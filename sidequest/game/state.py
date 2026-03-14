@@ -1,0 +1,50 @@
+"""Game state — the single source of truth for the current session."""
+
+from __future__ import annotations
+
+import json
+
+from pydantic import BaseModel
+
+from sidequest.game.character import Character
+
+
+class GameState(BaseModel):
+    """Everything the agents need to know about the current game."""
+
+    characters: list[Character] = []
+    location: str = "The crossroads outside a small village"
+    time_of_day: str = "dusk"
+    quest_log: dict[str, str] = {}
+    notes: list[str] = []
+
+    def to_json(self) -> str:
+        return self.model_dump_json(indent=2)
+
+    def apply_patch(self, patch: dict) -> None:
+        """Apply a partial update from the world_state agent."""
+        if "location" in patch:
+            self.location = patch["location"]
+
+        if "time_of_day" in patch:
+            self.time_of_day = patch["time_of_day"]
+
+        if "quest_updates" in patch:
+            self.quest_log.update(patch["quest_updates"])
+
+        if "notes" in patch and isinstance(patch["notes"], str):
+            self.notes.append(patch["notes"])
+
+        # Per-character HP changes
+        hp_changes: dict[str, int] = patch.get("hp_changes", {})
+        for char in self.characters:
+            if char.name in hp_changes:
+                char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
+
+        # Inventory changes applied to the first character (simplification)
+        if self.characters:
+            for item in patch.get("inventory_add", []):
+                self.characters[0].inventory.append(item)
+            for item in patch.get("inventory_remove", []):
+                if item in self.characters[0].inventory:
+                    self.characters[0].inventory.remove(item)
