@@ -45,7 +45,7 @@ stories:
     title: Session resume with Previously On recap
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-9-session-resume
