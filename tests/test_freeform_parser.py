@@ -14,12 +14,11 @@ Acceptance criteria:
 """
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
 from sidequest.game.character import Character
-from sidequest.game.narrative_character import Relationship
 from sidequest.genre.models import (
     GenrePack,
     Lore,
