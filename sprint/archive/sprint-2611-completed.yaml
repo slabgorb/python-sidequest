@@ -124,3 +124,8 @@ completed_stories:
     title: Renderer abstraction and async game loop
     points: 3
     completed: '2026-03-15'
+  - id: 4-1
+    epic: ''
+    title: Textual App Skeleton with CSS Layout
+    points: 3
+    completed: '2026-03-15'
