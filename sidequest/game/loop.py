@@ -8,6 +8,7 @@ from rich.console import Console
 from rich.prompt import Prompt
 
 from sidequest.renderer.base import Renderer
+from sidequest.renderer.display import ImageDisplay
 from sidequest.renderer.models import RenderResult
 from sidequest.renderer.queue import RenderQueue
 
@@ -24,6 +25,7 @@ class GameLoop:
         self._orchestrator = orchestrator
         self._renderer = renderer
         self._console = console
+        self._display = ImageDisplay(console)
         self._render_queue = RenderQueue(renderer, self._on_render_complete)
 
     async def start(self) -> None:
@@ -47,9 +49,7 @@ class GameLoop:
 
     async def _on_render_complete(self, result: RenderResult) -> None:
         """Callback when an image finishes rendering."""
-        if result.worker == "null":
-            return
-        self._console.print(f"[dim]🎨 Image ready: {result.image_path}[/dim]")
+        self._display.show(result)
 
     async def run(self) -> None:
         """Main loop — read input, process turns, display results."""
