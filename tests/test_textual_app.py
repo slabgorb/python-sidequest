@@ -21,9 +21,9 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.asyncio
-
 from sidequest.ui.app import SidequestApp
+
+pytestmark = pytest.mark.asyncio
 
 # ---------------------------------------------------------------------------
 # AC1: SidequestApp extends textual.app.App
@@ -44,7 +44,6 @@ class TestSidequestAppClass:
 
     def test_app_has_css_path(self):
         """App should reference styles.css for layout."""
-        app = SidequestApp()
         # CSS_PATH should be set on the class
         assert SidequestApp.CSS_PATH is not None
 
