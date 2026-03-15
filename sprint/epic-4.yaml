@@ -126,9 +126,11 @@ stories:
     title: Session Picker — Load/Save UI with Session Previews
     points: 3
     priority: p2
-    status: backlog
+    status: in-progress
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    branch: feat/4-13-session-picker-load-save-ui
   - id: 4-14
     title: Headless Test Harness — Textual Pilot Tests for CI
     points: 3
