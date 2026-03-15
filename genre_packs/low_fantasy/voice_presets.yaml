@@ -1,0 +1,4 @@
+# Voice preset configuration — stub for E6 (voice synthesis)
+# Will define TTS voice parameters, pitch, cadence, and accent
+# presets for NPC archetypes in the low fantasy setting.
+placeholder: true

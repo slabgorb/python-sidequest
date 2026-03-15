@@ -1,0 +1,37 @@
+stat_generation: point_buy
+point_buy_budget: 27
+magic_level: low
+
+allowed_classes:
+  - Fighter
+  - Ranger
+  - Rogue
+  - Cleric
+  - Druid
+  - Bard
+  - Barbarian
+  - Monk
+
+allowed_races:
+  - Human
+  - Dwarf
+  - Elf
+  - Halfling
+
+banned_spells:
+  - Fireball
+  - Wish
+  - Meteor Swarm
+  - Power Word Kill
+  - Gate
+  - Teleport
+  - Plane Shift
+  - True Resurrection
+  - Time Stop
+
+hp_formula: "class_base * level"
+
+custom_rules:
+  rest_variant: gritty_realism
+  encumbrance: variant
+  injuries: lingering

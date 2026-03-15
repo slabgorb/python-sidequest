@@ -1,0 +1,24 @@
+# Character creation scenes — stub for E2-5 (full content later)
+- id: origin
+  title: Where Do You Come From?
+  narration: >-
+    The fire has burned low. Across the table, the old woman studies your
+    face and asks where you were raised.
+  choices: []
+  allows_freeform: true
+
+- id: occupation
+  title: What Did You Do Before This?
+  narration: >-
+    She nods slowly, then asks what trade you plied before the road
+    brought you here.
+  choices: []
+  allows_freeform: true
+
+- id: motivation
+  title: Why Did You Leave?
+  narration: >-
+    The old woman leans forward. Everyone has a reason for leaving home.
+    What is yours?
+  choices: []
+  allows_freeform: true
