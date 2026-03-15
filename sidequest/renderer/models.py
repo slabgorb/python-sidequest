@@ -1,0 +1,49 @@
+"""Data models for the render pipeline.
+
+RenderTier: 5 image tiers with distinct latency/quality tradeoffs.
+StageCue: Backend-agnostic render request.
+RenderResult: Render output with image path, dimensions, timing.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel
+
+
+class RenderTier(str, Enum):
+    """Image generation tiers, each with distinct latency/quality tradeoffs."""
+
+    TACTICAL_SKETCH = "tactical_sketch"
+    SCENE_ILLUSTRATION = "scene_illustration"
+    PORTRAIT = "portrait"
+    LANDSCAPE = "landscape"
+    CARTOGRAPHY = "cartography"
+
+
+class StageCue(BaseModel):
+    """Backend-agnostic render request — what to draw."""
+
+    tier: RenderTier
+    subject: str
+    mood: str = ""
+    location: str = ""
+    characters: list[str] = []
+    tags: list[str] = []
+    seed: int | None = None
+    metadata: dict[str, Any] = {}
+
+
+class RenderResult(BaseModel):
+    """Render output — where the image is and how long it took."""
+
+    image_path: Path
+    width: int
+    height: int
+    generation_time_ms: int
+    tier: RenderTier
+    cue: StageCue
+    worker: str
