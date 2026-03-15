@@ -174,3 +174,8 @@ completed_stories:
     title: Genre Theming — Color Schemes and Border Styles from Genre Packs
     points: 3
     completed: '2026-03-15'
+  - id: 4-8
+    epic: ''
+    title: Quest Log Panel — Reactive List from GameState.quest_log
+    points: 2
+    completed: '2026-03-15'
