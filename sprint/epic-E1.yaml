@@ -35,9 +35,12 @@ stories:
     title: Session persistence — state.json and narrative_log.jsonl
     points: 3
     priority: p0
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/E1-8-session-persistence
+    assignee: slabgorb
+    review_verdict: approved
   - id: E1-9
     title: Session resume with Previously On recap
     points: 3
