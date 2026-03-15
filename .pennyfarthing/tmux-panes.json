@@ -1,0 +1,21 @@
+{
+  "session": "pf-sidequest-0",
+  "socket": "pf",
+  "max_panes": 5,
+  "panes": [
+    {
+      "pane_id": "%2",
+      "role": "claude",
+      "title": "Claude Code",
+      "protected": true,
+      "owner": null
+    },
+    {
+      "pane_id": "%3",
+      "role": "tui",
+      "title": "TUI",
+      "protected": true,
+      "owner": null
+    }
+  ]
+}

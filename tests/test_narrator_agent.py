@@ -10,7 +10,6 @@ Acceptance criteria:
   AC4: Prompt instructs narrator to use backstory/personality/relationships
 """
 
-import pytest
 
 from sidequest.agents.narrator import (
     NARRATOR_SYSTEM_PROMPT,
