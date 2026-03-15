@@ -27,10 +27,12 @@ stories:
     title: Claude team mode orchestration
     points: 5
     priority: p0
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
     type: refactor
+    branch: feat/E1-7-claude-team-mode-orchestration
+    assignee: keithavery
   - id: E1-8
     title: Session persistence — state.json and narrative_log.jsonl
     points: 3
