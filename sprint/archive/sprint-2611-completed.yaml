@@ -194,3 +194,8 @@ completed_stories:
     title: Combat Mode — Contextual Action Bar and Initiative Tracker
     points: 5
     completed: '2026-03-15'
+  - id: 3-6
+    epic: ''
+    title: PromptComposer — genre pack style blocks, visual tags, negative prompts
+    points: 3
+    completed: '2026-03-15'

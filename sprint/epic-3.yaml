@@ -51,9 +51,12 @@ stories:
     title: PromptComposer — genre pack style blocks, visual tags, negative prompts
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/3-6-prompt-composer
   - id: 3-7
     title: Inline terminal image display — iTerm2 imgcat protocol
     points: 2
