@@ -4,10 +4,14 @@ import argparse
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.prompt import Prompt
+from rich.prompt import Confirm, Prompt
+from rich.table import Table
 
 from sidequest.game.character import Character
+from sidequest.game.character_builder import CharacterBuilder
 from sidequest.game.state import GameState
+from sidequest.genre.loader import GenrePackLoader
+from sidequest.genre.models import CharCreationScene, GenrePack
 from sidequest.orchestrator import Orchestrator
 
 console = Console()
@@ -34,39 +38,119 @@ def welcome() -> None:
     )
 
 
-def character_setup() -> list[Character]:
-    """Quick character builder for the players at the table."""
+def display_scene(scene: CharCreationScene, console: Console = console) -> None:
+    """Render a scene with narration and numbered choices."""
+    console.print(Panel(scene.narration.strip(), title=scene.title, border_style="cyan"))
+
+    for i, choice in enumerate(scene.choices, 1):
+        console.print(f"  [bold]{i}.[/bold] [green]{choice.label}[/green] — {choice.description}")
+
+    if scene.choices:
+        console.print()
+
+
+def display_character_summary(character: Character, console: Console = console) -> None:
+    """Render a character summary with narrative and mechanical fields."""
+    table = Table(title=f"{character.name}", border_style="bright_magenta")
+    table.add_column("Field", style="cyan")
+    table.add_column("Value")
+
+    table.add_row("Name", character.name)
+    table.add_row("Race", character.race)
+    table.add_row("Class", character.char_class)
+    table.add_row("Level", str(character.level))
+    table.add_row("HP", f"{character.hp}/{character.max_hp}")
+
+    if character.backstory:
+        table.add_row("Backstory", character.backstory)
+    if character.personality:
+        table.add_row("Personality", character.personality)
+
+    console.print(table)
+
+
+def run_single_creation(builder: CharacterBuilder, genre_pack: GenrePack) -> Character | None:
+    """Run the creation flow for one character."""
+    try:
+        # 1. Ask for name (reprompt on empty)
+        while True:
+            name = Prompt.ask("[cyan]What is your character's name?[/cyan]")
+            if name and name.strip():
+                builder.set_name(name)
+                break
+
+        builder.start()
+
+        # 2. Walk through scenes
+        while builder.current_scene:
+            scene = builder.current_scene
+            if not scene.choices:
+                # Confirmation scene — just display and move on
+                display_scene(scene)
+                break
+
+            display_scene(scene)
+            response = Prompt.ask("[green]Your choice[/green]")
+
+            if response == "?" and scene.allows_freeform:
+                # Freeform escape hatch — prompt for description
+                freeform_text = Prompt.ask("[yellow]Describe your answer[/yellow]")
+                builder.apply_freeform(freeform_text)
+            elif response.isdigit() and 1 <= int(response) <= len(scene.choices):
+                builder.apply_choice(int(response) - 1)
+            else:
+                # Non-numeric text treated as freeform
+                builder.apply_freeform(response)
+
+        # 3. Generate stats
+        builder.generate_stats()
+
+        # 4. Confirmation
+        character = builder.build()
+        display_character_summary(character)
+
+        if Confirm.ask("Accept this character?"):
+            return character
+        return None
+
+    except KeyboardInterrupt:
+        return None
+
+
+def character_creation_flow(genre_pack: GenrePack) -> list[Character]:
+    """Scene-based character creation driven by genre pack."""
     characters: list[Character] = []
-    console.print("\n[bold]Who's playing tonight?[/bold]\n")
-
     while True:
-        name = Prompt.ask("[cyan]Character name[/cyan] (blank to finish)")
-        if not name:
+        builder = CharacterBuilder(genre_pack)
+        character = run_single_creation(builder, genre_pack)
+        if character:
+            characters.append(character)
+        if not Confirm.ask("Add another player?"):
             break
-        char_class = Prompt.ask("[cyan]Class[/cyan]", default="Fighter")
-        race = Prompt.ask("[cyan]Race[/cyan]", default="Human")
-        level = int(Prompt.ask("[cyan]Level[/cyan]", default="1"))
-        characters.append(
-            Character(name=name, char_class=char_class, race=race, level=level)
-        )
-        console.print(f"  [green]+[/green] {name} the {race} {char_class} (lvl {level})\n")
-
     return characters
 
 
 def main() -> None:
     args = parse_args()
-    genre = args.genre
 
     welcome()
-    characters = character_setup()
+
+    # Load genre pack
+    loader = GenrePackLoader()
+    try:
+        genre_pack = loader.load(args.genre)
+    except FileNotFoundError:
+        console.print(f"[red]Genre pack '{args.genre}' not found.[/red]")
+        return
+
+    characters = character_creation_flow(genre_pack)
 
     if not characters:
         console.print("[yellow]No characters — nothing to quest for![/yellow]")
         return
 
     state = GameState(characters=characters)
-    orchestrator = Orchestrator(state=state)
+    orchestrator = Orchestrator(state=state, genre_pack=genre_pack)
 
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
     orchestrator.start()
