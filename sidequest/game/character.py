@@ -1,12 +1,22 @@
-"""Player character representation."""
+"""Unified player character — narrative identity + mechanical stats."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+from sidequest.game.narrative_character import NarrativeState, Relationship
 
 
 class Character(BaseModel):
-    """A player character at the table."""
+    """A player character combining narrative identity and mechanical stats."""
 
+    # Narrative identity
     name: str
+    description: str = ""
+    backstory: str = ""
+    personality: str = ""
+    relationships: list[Relationship] = []
+    narrative_state: NarrativeState = NarrativeState()
+
+    # Mechanical stats
     char_class: str = "Fighter"
     race: str = "Human"
     level: int = 1
@@ -14,6 +24,14 @@ class Character(BaseModel):
     max_hp: int = 10
     ac: int = 10
     inventory: list[str] = []
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, v: str) -> str:
+        stripped = v.strip()
+        if not stripped:
+            raise ValueError("name must not be empty")
+        return stripped
 
     def model_post_init(self, __context: object) -> None:
         # Rough HP defaults by class if not set explicitly
