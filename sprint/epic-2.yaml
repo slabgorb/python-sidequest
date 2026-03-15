@@ -92,9 +92,13 @@ stories:
     title: NPC Registry and Persistence
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-8-npc-registry-persistence
+    assignee: keithavery
   - id: 2-9
     title: NPC Archetype System
     points: 3
