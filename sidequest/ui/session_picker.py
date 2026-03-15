@@ -69,8 +69,16 @@ def list_sessions(saves_dir: Path) -> list[dict]:
     return sessions
 
 
+def _is_safe_path(saves_dir: Path, name: str) -> bool:
+    """Return True if *name* resolves to a path inside *saves_dir*."""
+    target = (saves_dir / name).resolve()
+    return str(target).startswith(str(saves_dir.resolve()))
+
+
 def delete_session(saves_dir: Path, name: str) -> None:
     """Delete a saved session directory.  No-op if it doesn't exist."""
+    if not _is_safe_path(saves_dir, name):
+        return
     target = saves_dir / name
     if target.exists():
         shutil.rmtree(target)
@@ -235,6 +243,10 @@ class SessionPickerScreen(Screen):
 
         session = self._sessions[self._selected_index]
         save_name = session.get("save_name", "")
+
+        if not _is_safe_path(self.saves_dir, save_name):
+            return
+
         state_file = self.saves_dir / save_name / "state.json"
 
         if state_file.exists():

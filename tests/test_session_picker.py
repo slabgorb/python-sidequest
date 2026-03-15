@@ -218,13 +218,12 @@ class TestLoadSession:
 
     async def test_load_restores_game_state(self, tmp_path):
         from sidequest.ui.app import SidequestApp
-        from sidequest.ui.session_picker import SessionPickerScreen, SessionLoaded
+        from sidequest.ui.session_picker import SessionPickerScreen
 
         _create_save(tmp_path, "save_1", "The Dungeon", ["Gorm"])
 
         current_state = GameState(location="Starting Area")
         app = SidequestApp(game_state=current_state)
-        messages = []
 
         async with app.run_test() as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=current_state)
@@ -285,7 +284,7 @@ class TestNewGame:
 
     async def test_new_game_posts_new_session_message(self, tmp_path):
         from sidequest.ui.app import SidequestApp
-        from sidequest.ui.session_picker import SessionPickerScreen, NewSessionRequested
+        from sidequest.ui.session_picker import SessionPickerScreen
 
         state = GameState(location="The Dungeon", characters=[Character(name="Gorm", char_class="Fighter")])
         app = SidequestApp(game_state=state)
