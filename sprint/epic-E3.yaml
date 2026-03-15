@@ -1,0 +1,8 @@
+id: E3
+type: epic
+title: Art Director
+description: SD/Flux integration, Art Director agent, visual tags, session seed management, inline terminal images
+priority: p1
+status: backlog
+repos: sidequest
+stories: []
