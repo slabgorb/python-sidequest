@@ -88,9 +88,12 @@ stories:
     title: Character Sheet Overlay — Detailed View on /party Command
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/4-9-character-sheet-overlay
   - id: 4-10
     title: Combat Mode — Contextual Action Bar and Initiative Tracker
     points: 5

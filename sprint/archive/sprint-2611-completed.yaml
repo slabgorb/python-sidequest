@@ -179,3 +179,8 @@ completed_stories:
     title: Quest Log Panel — Reactive List from GameState.quest_log
     points: 2
     completed: '2026-03-15'
+  - id: 4-9
+    epic: ''
+    title: Character Sheet Overlay — Detailed View on /party Command
+    points: 3
+    completed: '2026-03-15'
