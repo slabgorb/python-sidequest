@@ -1,0 +1,153 @@
+"""LLM-based intent router for classifying player input into game actions.
+
+Story E1-6: Replaces keyword-based routing with LLM classification.
+"""
+
+from __future__ import annotations
+
+import json
+from enum import Enum
+
+from pydantic import BaseModel, field_validator
+
+from sidequest.game.state import GameState
+
+
+class Intent(str, Enum):
+    """Game action categories."""
+
+    COMBAT = "combat"
+    DIALOGUE = "dialogue"
+    EXPLORATION = "exploration"
+    INVENTORY = "inventory"
+    WORLD_QUERY = "world_query"
+    META = "meta"
+
+
+VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state"}
+
+DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
+    Intent.COMBAT: "combat",
+    Intent.DIALOGUE: "npc",
+    Intent.EXPLORATION: "narrator",
+    Intent.INVENTORY: "world_state",
+    Intent.WORLD_QUERY: "world_state",
+    Intent.META: "narrator",
+}
+
+
+class IntentRoute(BaseModel):
+    """A routing decision: which intent was detected and which agents handle it."""
+
+    intent: Intent
+    agents: list[str]
+    confidence: float
+    reasoning: str
+    trigger_art: bool = False
+
+    @property
+    def primary_agent(self) -> str:
+        return self.agents[0]
+
+    @field_validator("confidence")
+    @classmethod
+    def confidence_in_range(cls, v: float) -> float:
+        if not 0.0 <= v <= 1.0:
+            raise ValueError("confidence must be between 0 and 1")
+        return v
+
+    @field_validator("agents")
+    @classmethod
+    def agents_valid(cls, v: list[str]) -> list[str]:
+        if not v:
+            raise ValueError("agents must not be empty")
+        for agent in v:
+            if agent not in VALID_AGENTS:
+                raise ValueError(f"unknown agent: {agent}")
+        return v
+
+
+def _fallback_route() -> IntentRoute:
+    """Default route when LLM output cannot be parsed."""
+    return IntentRoute(
+        intent=Intent.EXPLORATION,
+        agents=["narrator"],
+        confidence=0.3,
+        reasoning="Fallback — could not parse LLM response",
+    )
+
+
+class IntentRouter:
+    """Classifies player natural language input into game actions using an LLM."""
+
+    def classify(self, player_input: str, game_state: GameState) -> IntentRoute:
+        prompt = self.build_classification_prompt(player_input, game_state)
+        raw = self._call_llm(prompt)
+        return self._parse_response(raw)
+
+    def build_classification_prompt(self, player_input: str, game_state: GameState) -> str:
+        intent_list = ", ".join(i.value for i in Intent)
+        agent_list = ", ".join(sorted(VALID_AGENTS))
+
+        characters_info = ""
+        if game_state.characters:
+            chars = []
+            for c in game_state.characters:
+                chars.append(f"  - {c.name} (Level {c.level} {c.race} {c.char_class})")
+            characters_info = "\n".join(chars)
+
+        return (
+            "You are an intent classifier for a tabletop RPG game.\n"
+            "Classify the player's input into one of these intents and assign agents.\n\n"
+            f"Available intents: {intent_list}\n"
+            f"Available agents: {agent_list}\n\n"
+            "Game context:\n"
+            f"  Location: {game_state.location}\n"
+            f"  Time: {game_state.time_of_day}\n"
+            f"  Characters:\n{characters_info}\n\n"
+            f"Player input: {player_input}\n\n"
+            "Respond with a JSON object containing:\n"
+            '  "intent": one of the available intents\n'
+            '  "agents": list of agent names to handle this action\n'
+            '  "confidence": float between 0 and 1\n'
+            '  "reasoning": brief explanation\n'
+            '  "trigger_art": boolean, true if the scene is visually dramatic\n'
+        )
+
+    def _call_llm(self, prompt: str) -> str:
+        """Call the LLM. Overridden in tests via mock."""
+        raise NotImplementedError("LLM backend not configured")
+
+    def _parse_response(self, raw: str) -> IntentRoute:
+        """Parse LLM JSON response into an IntentRoute, with fallbacks."""
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            return _fallback_route()
+
+        # Resolve intent
+        raw_intent = data.get("intent", "exploration")
+        try:
+            intent = Intent(raw_intent)
+        except ValueError:
+            return _fallback_route()
+
+        # Resolve agents
+        raw_agents = data.get("agents", [])
+        agents = [a for a in raw_agents if a in VALID_AGENTS]
+        if not agents:
+            agents = [DEFAULT_AGENT_FOR_INTENT[intent]]
+
+        confidence = data.get("confidence", 0.5)
+        confidence = max(0.0, min(1.0, float(confidence)))
+
+        reasoning = data.get("reasoning", "")
+        trigger_art = bool(data.get("trigger_art", False))
+
+        return IntentRoute(
+            intent=intent,
+            agents=agents,
+            confidence=confidence,
+            reasoning=reasoning,
+            trigger_art=trigger_art,
+        )
