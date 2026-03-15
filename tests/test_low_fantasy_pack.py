@@ -23,12 +23,6 @@ import pytest
 
 from sidequest.genre import GenrePack, GenrePackLoader
 from sidequest.genre.models import (
-    Faction,
-    Lore,
-    NpcArchetype,
-    PackMeta,
-    PromptExtensions,
-    RulesConfig,
     StatGenMethod,
 )
 

@@ -79,23 +79,37 @@ stories:
     title: Freeform Character Escape Hatch
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-7-freeform-char-escape
+    assignee: keithavery
+    review_findings: 'HIGH: Uncaught ValidationError from Character/NarrativeState construction (lines 90-110 outside try/except). MEDIUM: Substring class matching without word boundaries. MEDIUM: CLASS_STAT_PRIORITY dead code.'
+    review_verdict: approved
   - id: 2-8
     title: NPC Registry and Persistence
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-8-npc-registry-persistence
+    assignee: keithavery
   - id: 2-9
     title: NPC Archetype System
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-9-npc-archetype-system
+    assignee: slabgorb
   - id: 2-10
     title: Encounter Tagging in Narrative Log
     points: 2
