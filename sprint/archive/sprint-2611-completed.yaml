@@ -129,3 +129,8 @@ completed_stories:
     title: Textual App Skeleton with CSS Layout
     points: 3
     completed: '2026-03-15'
+  - id: 4-2
+    epic: ''
+    title: Narrative Panel — RichLog with Auto-Scroll and Markup
+    points: 3
+    completed: '2026-03-15'
