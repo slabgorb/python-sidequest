@@ -172,19 +172,22 @@ class TestNarrativePanel:
 class TestInputWidget:
     """Input widget should accept text input."""
 
-    async def test_input_widget_is_input(self):
-        """Input widget should be a Textual Input."""
+    async def test_input_widget_is_command_input(self):
+        """Input widget should be a CommandInput (story 4-4 upgrade)."""
+        from sidequest.ui.command_input import CommandInput
+
+        async with SidequestApp().run_test() as pilot:
+            widget = pilot.app.query_one("#input-widget")
+            assert isinstance(widget, CommandInput)
+
+    async def test_input_has_placeholder(self):
+        """Inner Input should have a placeholder hint."""
         from textual.widgets import Input
 
         async with SidequestApp().run_test() as pilot:
             widget = pilot.app.query_one("#input-widget")
-            assert isinstance(widget, Input)
-
-    async def test_input_has_placeholder(self):
-        """Input should have a placeholder hint."""
-        async with SidequestApp().run_test() as pilot:
-            widget = pilot.app.query_one("#input-widget")
-            assert widget.placeholder, "Input should have placeholder text"
+            inner = list(widget.query(Input))[0]
+            assert inner.placeholder, "Input should have placeholder text"
 
 
 # ---------------------------------------------------------------------------
