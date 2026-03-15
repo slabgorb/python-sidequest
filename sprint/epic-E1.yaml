@@ -86,6 +86,9 @@ stories:
     title: Enhance World State agent with narrative log
     points: 3
     priority: p0
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/E1-14-world-state-narrative
+    assignee: slabgorb
+    review_verdict: approved
