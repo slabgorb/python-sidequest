@@ -73,3 +73,8 @@ completed_stories:
     title: Agent Prompt Composition from Genre Pack
     points: 3
     completed: '2026-03-15'
+  - id: 2-4
+    epic: ''
+    title: CharacterBuilder Model and State Machine
+    points: 5
+    completed: '2026-03-15'

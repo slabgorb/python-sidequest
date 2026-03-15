@@ -48,6 +48,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 2-5
     title: Character Creation Scene Definitions — Low Fantasy
     points: 3
