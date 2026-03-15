@@ -12,7 +12,7 @@ Acceptance criteria:
   AC6: Hardcoded "Low fantasy" text remains as fallback default
 """
 
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 
