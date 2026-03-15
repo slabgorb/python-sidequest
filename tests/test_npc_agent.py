@@ -10,8 +10,6 @@ Acceptance criteria:
   AC4: Low fantasy tone
 """
 
-import pytest
-
 from sidequest.agents.npc import (
     NPC_SYSTEM_PROMPT,
     format_npc_context,
@@ -173,20 +171,19 @@ class TestFormatNPCContextDefaults:
         char = Character(name="Elara", personality="")
         ctx = format_npc_context(char)
         lines = ctx.split("\n")
-        personality_lines = [l for l in lines if "personality" in l.lower() and ":" in l]
-        # If there's a personality label, it shouldn't have empty value
-        for line in personality_lines:
-            after_colon = line.split(":", 1)[1].strip() if ":" in line else ""
-            assert after_colon != "", f"Empty personality label found: {line!r}"
+        personality_lines = [entry for entry in lines if "personality" in entry.lower() and ":" in entry]
+        for entry in personality_lines:
+            after_colon = entry.split(":", 1)[1].strip() if ":" in entry else ""
+            assert after_colon != "", f"Empty personality label found: {entry!r}"
 
     def test_omits_empty_backstory(self):
         char = Character(name="Elara", backstory="")
         ctx = format_npc_context(char)
         lines = ctx.split("\n")
-        backstory_lines = [l for l in lines if "backstory" in l.lower() and ":" in l]
-        for line in backstory_lines:
-            after_colon = line.split(":", 1)[1].strip() if ":" in line else ""
-            assert after_colon != "", f"Empty backstory label found: {line!r}"
+        backstory_lines = [entry for entry in lines if "backstory" in entry.lower() and ":" in entry]
+        for entry in backstory_lines:
+            after_colon = entry.split(":", 1)[1].strip() if ":" in entry else ""
+            assert after_colon != "", f"Empty backstory label found: {entry!r}"
 
 
 # ---------------------------------------------------------------------------
