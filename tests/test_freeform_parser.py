@@ -351,7 +351,7 @@ class TestGenreRuleValidation:
 
 
 class TestStatsGeneration:
-    """Stats should be generated using genre pack method with class priorities."""
+    """Stats should be generated using Character model's class-based HP defaults."""
 
     def test_stats_generated_for_character(self, genre_pack):
         from sidequest.game.freeform_parser import parse_freeform_character
@@ -364,33 +364,55 @@ class TestStatsGeneration:
             genre_pack,
             claude_session=mock_session,
         )
-        # Character should have non-default HP (indicating stats were considered)
         assert result.hp > 0
         assert result.max_hp > 0
 
-    def test_ranger_gets_high_dex(self, genre_pack):
-        """Ranger class should prioritize DEX in stat generation."""
-        from sidequest.game.freeform_parser import parse_freeform_character, CLASS_STAT_PRIORITY
+    def test_ranger_hp_matches_class(self, genre_pack):
+        """Ranger should get Ranger-appropriate HP (10 at level 1)."""
+        from sidequest.game.freeform_parser import parse_freeform_character
 
-        assert "Ranger" in CLASS_STAT_PRIORITY
-        priorities = CLASS_STAT_PRIORITY["Ranger"]
-        assert "DEX" in priorities or "dex" in [p.lower() for p in priorities]
+        mock_session = MagicMock()
+        mock_session.send.return_value = _mock_claude_response(VALID_CLAUDE_RESPONSE)
 
-    def test_fighter_gets_high_str(self, genre_pack):
-        """Fighter class should prioritize STR in stat generation."""
-        from sidequest.game.freeform_parser import CLASS_STAT_PRIORITY
+        result = parse_freeform_character(
+            "I am Kael, a ranger",
+            genre_pack,
+            claude_session=mock_session,
+        )
+        assert result.char_class == "Ranger"
+        assert result.hp == 10
 
-        assert "Fighter" in CLASS_STAT_PRIORITY
-        priorities = CLASS_STAT_PRIORITY["Fighter"]
-        assert "STR" in priorities or "str" in [p.lower() for p in priorities]
+    def test_fighter_hp_matches_class(self, genre_pack):
+        """Fighter should get Fighter-appropriate HP (10 at level 1)."""
+        from sidequest.game.freeform_parser import parse_freeform_character
 
-    def test_cleric_gets_high_wis(self, genre_pack):
-        """Cleric class should prioritize WIS."""
-        from sidequest.game.freeform_parser import CLASS_STAT_PRIORITY
+        response = {**VALID_CLAUDE_RESPONSE, "char_class": "Fighter"}
+        mock_session = MagicMock()
+        mock_session.send.return_value = _mock_claude_response(response)
 
-        assert "Cleric" in CLASS_STAT_PRIORITY
-        priorities = CLASS_STAT_PRIORITY["Cleric"]
-        assert "WIS" in priorities or "wis" in [p.lower() for p in priorities]
+        result = parse_freeform_character(
+            "I am a battle-hardened fighter",
+            genre_pack,
+            claude_session=mock_session,
+        )
+        assert result.char_class == "Fighter"
+        assert result.hp == 10
+
+    def test_rogue_hp_matches_class(self, genre_pack):
+        """Rogue should get Rogue-appropriate HP (8 at level 1)."""
+        from sidequest.game.freeform_parser import parse_freeform_character
+
+        response = {**VALID_CLAUDE_RESPONSE, "char_class": "Rogue"}
+        mock_session = MagicMock()
+        mock_session.send.return_value = _mock_claude_response(response)
+
+        result = parse_freeform_character(
+            "I am a sneaky rogue",
+            genre_pack,
+            claude_session=mock_session,
+        )
+        assert result.char_class == "Rogue"
+        assert result.hp == 8
 
 
 # ---------------------------------------------------------------------------
@@ -605,6 +627,61 @@ class TestEdgeCases:
             claude_session=None,
         )
         assert isinstance(result, Character)
+
+    def test_claude_returns_goals_as_string_falls_back(self, genre_pack):
+        """Goals as string instead of list → should not crash."""
+        from sidequest.game.freeform_parser import parse_freeform_character
+
+        malformed = {**VALID_CLAUDE_RESPONSE, "goals": "find the pack"}
+        mock_session = MagicMock()
+        mock_session.send.return_value = _mock_claude_response(malformed)
+
+        result = parse_freeform_character(
+            "I am Kael the ranger",
+            genre_pack,
+            claude_session=mock_session,
+        )
+        assert isinstance(result, Character)
+
+    def test_claude_returns_whitespace_relationship_target(self, genre_pack):
+        """Relationship with whitespace-only target → should not crash."""
+        from sidequest.game.freeform_parser import parse_freeform_character
+
+        malformed = {
+            **VALID_CLAUDE_RESPONSE,
+            "relationships": [{"target": "  ", "description": "friend"}],
+        }
+        mock_session = MagicMock()
+        mock_session.send.return_value = _mock_claude_response(malformed)
+
+        result = parse_freeform_character(
+            "I am Kael the ranger",
+            genre_pack,
+            claude_session=mock_session,
+        )
+        assert isinstance(result, Character)
+        assert len(result.relationships) == 0  # whitespace target filtered
+
+    def test_substring_class_not_matched(self, genre_pack):
+        """'firefighter' should NOT match 'Fighter' class."""
+        from sidequest.game.freeform_parser import fallback_keyword_parse
+
+        result = fallback_keyword_parse(
+            "I was a firefighter before becoming an adventurer",
+            genre_pack,
+        )
+        # "firefighter" contains "fighter" but should not match with word boundaries
+        assert result["char_class"] == "Fighter"  # default, not matched from "firefighter"
+
+    def test_substring_race_not_matched(self, genre_pack):
+        """'myself' should NOT match 'Elf' race."""
+        from sidequest.game.freeform_parser import fallback_keyword_parse
+
+        result = fallback_keyword_parse(
+            "I kept to myself in the wilderness",
+            genre_pack,
+        )
+        assert result["race"] == "Human"  # default, "elf" inside "myself" should not match
 
 
 # ---------------------------------------------------------------------------

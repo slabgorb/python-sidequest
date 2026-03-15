@@ -19,18 +19,6 @@ if TYPE_CHECKING:
     from sidequest.orchestrator import ClaudeSession
 
 
-# Stat priority by class — which ability scores to favor
-CLASS_STAT_PRIORITY: dict[str, list[str]] = {
-    "Fighter": ["STR", "CON"],
-    "Ranger": ["DEX", "WIS"],
-    "Rogue": ["DEX", "CHA"],
-    "Cleric": ["WIS", "CON"],
-    "Druid": ["WIS", "CON"],
-    "Bard": ["CHA", "DEX"],
-    "Barbarian": ["STR", "CON"],
-    "Monk": ["DEX", "WIS"],
-}
-
 FREEFORM_PARSE_PROMPT = """\
 You are a character creation assistant for a {genre_name} RPG.
 
@@ -76,6 +64,16 @@ def parse_freeform_character(
     else:
         parsed = fallback_keyword_parse(text, genre_pack)
 
+    try:
+        return _build_character(parsed, genre_pack)
+    except Exception:
+        # Malformed parsed data (wrong types, validation errors) — fall back
+        fallback = fallback_keyword_parse(text, genre_pack)
+        return _build_character(fallback, genre_pack)
+
+
+def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character:
+    """Build a Character from parsed data, validating against genre rules."""
     # Validate class/race against genre rules
     char_class = parsed.get("char_class", "Fighter")
     race = parsed.get("race", "Human")
@@ -86,15 +84,22 @@ def parse_freeform_character(
     if genre_pack.rules.allowed_races and race not in genre_pack.rules.allowed_races:
         race = genre_pack.rules.allowed_races[0]
 
-    # Build relationships
+    # Build relationships — skip malformed entries
     relationships = []
     for rel in parsed.get("relationships", []):
-        if isinstance(rel, dict) and rel.get("target") and rel.get("description"):
-            relationships.append(Relationship(target=rel["target"], description=rel["description"]))
+        if isinstance(rel, dict) and isinstance(rel.get("target"), str) and isinstance(rel.get("description"), str):
+            target = rel["target"].strip()
+            desc = rel["description"].strip()
+            if target and desc:
+                relationships.append(Relationship(target=target, description=desc))
 
-    # Build narrative state
+    # Build narrative state — ensure goals is a list
     goals = parsed.get("goals", [])
+    if not isinstance(goals, list):
+        goals = []
     emotional_state = parsed.get("emotional_state", "")
+    if not isinstance(emotional_state, str):
+        emotional_state = ""
     narrative_state = NarrativeState(goals=goals, emotional_state=emotional_state)
 
     name = parsed.get("name", "") or "Unnamed Wanderer"
@@ -117,17 +122,17 @@ def fallback_keyword_parse(text: str, genre_pack: GenrePack) -> dict[str, Any]:
     }
     lower = text.lower()
 
-    # Extract class by keyword matching against allowed_classes
+    # Extract class by keyword matching against allowed_classes (word boundaries)
     result["char_class"] = "Fighter"  # default
     for cls in genre_pack.rules.allowed_classes:
-        if cls.lower() in lower:
+        if re.search(r"\b" + re.escape(cls.lower()) + r"\b", lower):
             result["char_class"] = cls
             break
 
-    # Extract race by keyword matching against allowed_races
+    # Extract race by keyword matching against allowed_races (word boundaries)
     result["race"] = "Human"  # default
     for race in genre_pack.rules.allowed_races:
-        if race.lower() in lower:
+        if re.search(r"\b" + re.escape(race.lower()) + r"\b", lower):
             result["race"] = race
             break
 
