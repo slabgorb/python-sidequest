@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 import pexpect
 
@@ -96,9 +96,15 @@ class ClaudeSession:
 class Orchestrator:
     """Manages the council of Claude agents that collectively act as DM."""
 
-    def __init__(self, state: GameState, genre_pack: GenrePack | None = None) -> None:
+    def __init__(
+        self,
+        state: GameState,
+        genre_pack: GenrePack | None = None,
+        renderer: Any | None = None,
+    ) -> None:
         self.state = state
         self.genre_pack = genre_pack
+        self.renderer = renderer
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 

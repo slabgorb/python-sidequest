@@ -35,9 +35,11 @@ stories:
     title: SDXL worker — tier config, LCM-LoRA, MPS warm-up
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    branch: feat/3-4-sdxl-worker
   - id: 3-5
     title: Flux worker — schnell for text, dev for cartography
     points: 3

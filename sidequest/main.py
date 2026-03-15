@@ -1,6 +1,7 @@
 """SideQuest entry point — boots the AI Dungeon Master."""
 
 import argparse
+import asyncio
 
 from rich.console import Console
 from rich.panel import Panel
@@ -130,7 +131,8 @@ def character_creation_flow(genre_pack: GenrePack) -> list[Character]:
     return characters
 
 
-def main() -> None:
+async def _async_main() -> None:
+    """Async entry point — supports concurrent media rendering alongside game loop."""
     args = parse_args()
 
     welcome()
@@ -158,7 +160,9 @@ def main() -> None:
     # Main game loop — players type actions, orchestrator routes to agents
     try:
         while True:
-            player_input = Prompt.ask("\n[bold green]> What do you do?[/bold green]")
+            player_input = await asyncio.get_event_loop().run_in_executor(
+                None, Prompt.ask, "\n[bold green]> What do you do?[/bold green]"
+            )
             if player_input.lower() in ("quit", "exit", "q"):
                 break
             response = orchestrator.handle_player_input(player_input)
@@ -169,6 +173,10 @@ def main() -> None:
         console.print("\n[dim]Ending session...[/dim]")
         orchestrator.stop()
         console.print("[bold]Thanks for playing![/bold]")
+
+
+def main() -> None:
+    asyncio.run(_async_main())
 
 
 if __name__ == "__main__":
