@@ -1,5 +1,7 @@
 """SideQuest entry point — boots the AI Dungeon Master."""
 
+import argparse
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Prompt
@@ -9,6 +11,16 @@ from sidequest.game.state import GameState
 from sidequest.orchestrator import Orchestrator
 
 console = Console()
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="SideQuest — AI Dungeon Master")
+    parser.add_argument(
+        "--genre",
+        default="low_fantasy",
+        help="Genre pack to load (default: low_fantasy)",
+    )
+    return parser.parse_args()
 
 
 def welcome() -> None:
@@ -43,6 +55,9 @@ def character_setup() -> list[Character]:
 
 
 def main() -> None:
+    args = parse_args()
+    genre = args.genre
+
     welcome()
     characters = character_setup()
 

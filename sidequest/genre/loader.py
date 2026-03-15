@@ -1,6 +1,8 @@
 """Genre pack loader — discovers and validates genre pack directories."""
 
+import re
 from pathlib import Path
+from typing import get_origin
 
 import yaml
 from pydantic import ValidationError
@@ -8,38 +10,32 @@ from pydantic import ValidationError
 from sidequest.genre.models import (
     CharCreationScene,
     GenrePack,
-    Lore,
     NpcArchetype,
     PackMeta,
+    Lore,
     PromptExtensions,
     RulesConfig,
     VisualStyle,
     VoicePresets,
 )
 
-# Maps YAML filename to (model_class, genre_pack_field, is_required)
-_FILE_MAP = {
-    "pack.yaml": (PackMeta, "meta", True),
-    "lore.yaml": (Lore, "lore", True),
-    "rules.yaml": (RulesConfig, "rules", True),
-    "prompts.yaml": (PromptExtensions, "prompts", True),
-    "archetypes.yaml": (list[NpcArchetype], "archetypes", False),
-    "char_creation.yaml": (list[CharCreationScene], "char_creation", False),
-    "visual_style.yaml": (VisualStyle, "visual_style", False),
-    "voice_presets.yaml": (VoicePresets, "voice_presets", False),
+# Maps YAML filename to (model_class, genre_pack_field, is_required, is_list, item_class)
+_FILE_MAP: dict[str, tuple] = {
+    "pack.yaml": (PackMeta, "meta", True, False, None),
+    "lore.yaml": (Lore, "lore", True, False, None),
+    "rules.yaml": (RulesConfig, "rules", True, False, None),
+    "prompts.yaml": (PromptExtensions, "prompts", True, False, None),
+    "archetypes.yaml": (None, "archetypes", False, True, NpcArchetype),
+    "char_creation.yaml": (None, "char_creation", False, True, CharCreationScene),
+    "visual_style.yaml": (VisualStyle, "visual_style", False, False, None),
+    "voice_presets.yaml": (VoicePresets, "voice_presets", False, False, None),
 }
+
+_VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 
 
 class GenrePackLoader:
     """Loads and validates genre packs from a directory of YAML files."""
-
-    REQUIRED_FILES = ["pack.yaml", "lore.yaml", "rules.yaml", "prompts.yaml"]
-    OPTIONAL_FILES = [
-        "archetypes.yaml",
-        "char_creation.yaml",
-        "visual_style.yaml",
-        "voice_presets.yaml",
-    ]
 
     def __init__(self, genre_packs_dir: Path | None = None):
         if genre_packs_dir is None:
@@ -56,6 +52,11 @@ class GenrePackLoader:
 
     def load(self, pack_name: str) -> GenrePack:
         """Load and validate a genre pack by name."""
+        if not _VALID_PACK_NAME.match(pack_name):
+            raise ValueError(
+                f"Invalid pack name '{pack_name}': must contain only alphanumeric, hyphens, underscores"
+            )
+
         pack_dir = self.base_dir / pack_name
         if not pack_dir.is_dir():
             raise FileNotFoundError(
@@ -63,16 +64,15 @@ class GenrePackLoader:
             )
 
         # Check required files exist
-        for filename in self.REQUIRED_FILES:
-            filepath = pack_dir / filename
-            if not filepath.exists():
+        for filename, (_, _, is_required, _, _) in _FILE_MAP.items():
+            if is_required and not (pack_dir / filename).exists():
                 raise FileNotFoundError(
                     f"Required file '{filename}' missing from genre pack '{pack_name}'"
                 )
 
         # Load each file
         pack_data: dict = {}
-        for filename, (model_cls, field_name, _required) in _FILE_MAP.items():
+        for filename, (model_cls, field_name, _, is_list, item_cls) in _FILE_MAP.items():
             filepath = pack_dir / filename
             if not filepath.exists():
                 continue
@@ -85,21 +85,17 @@ class GenrePackLoader:
                 ) from e
 
             if raw is None:
-                raw = {} if not isinstance(model_cls, type) or not issubclass(model_cls, list) else []
+                raw = [] if is_list else {}
 
-            # Validate individual file content
             try:
-                if field_name in ("archetypes", "char_creation"):
-                    # These are list fields — raw should be a list
+                if is_list:
                     if isinstance(raw, list):
-                        item_cls = NpcArchetype if field_name == "archetypes" else CharCreationScene
                         pack_data[field_name] = [item_cls.model_validate(item) for item in raw]
                     else:
                         pack_data[field_name] = raw
                 else:
                     if isinstance(raw, dict):
-                        validated = model_cls.model_validate(raw)
-                        pack_data[field_name] = validated
+                        pack_data[field_name] = model_cls.model_validate(raw)
                     else:
                         pack_data[field_name] = raw
             except ValidationError as e:
