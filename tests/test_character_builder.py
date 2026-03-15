@@ -227,7 +227,7 @@ class TestStateTransitions:
         builder.apply_choice(0)  # crucible
         builder.set_name("Gareth")
         builder.generate_stats()
-        character = builder.build()
+        builder.build()
         assert builder.state == BuilderState.COMPLETE
 
     def test_cannot_apply_choice_in_idle_state(self, genre_pack):
@@ -366,8 +366,9 @@ class TestApplyChoice:
         builder = CharacterBuilder(genre_pack)
         builder.start()
         result = builder.apply_choice(0)
-        # Should return the next scene (crucible)
-        assert result is not None or builder.current_scene is not None
+        # Should return the next scene (crucible) as a CharCreationScene
+        assert result is not None
+        assert isinstance(result, CharCreationScene)
 
     def test_out_of_range_choice_raises(self, genre_pack):
         builder = CharacterBuilder(genre_pack)
@@ -391,7 +392,7 @@ class TestApplyFreeform:
     def test_freeform_stores_text(self, genre_pack):
         builder = CharacterBuilder(genre_pack)
         builder.start()
-        result = builder.apply_freeform("raised by wolves")
+        builder.apply_freeform("raised by wolves")
         assert "raised by wolves" in builder.freeform_inputs
 
     def test_freeform_returns_raw_text(self, genre_pack):
@@ -399,9 +400,7 @@ class TestApplyFreeform:
         builder.start()
         result = builder.apply_freeform("raised by wolves")
         assert isinstance(result, dict)
-        assert result.get("text") == "raised by wolves" or "raised by wolves" in str(
-            result
-        )
+        assert result["text"] == "raised by wolves"
 
     def test_freeform_advances_scene(self, genre_pack):
         builder = CharacterBuilder(genre_pack)
