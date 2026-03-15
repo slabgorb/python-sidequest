@@ -1,0 +1,268 @@
+"""CharacterBuilder — state machine driving character creation through genre-defined scenes.
+
+Story 2-4: CharacterBuilder Model and State Machine.
+Pure logic, no LLM calls. Stores raw freeform text for later interpretation.
+"""
+
+import random
+from enum import Enum
+from typing import Any
+
+from sidequest.game.character import Character
+from sidequest.genre.models import CharCreationScene, GenrePack, StatGenMethod
+
+
+class BuilderState(str, Enum):
+    """States for the character creation state machine."""
+
+    IDLE = "idle"
+    IN_PROGRESS = "in_progress"
+    CONFIRMATION = "confirmation"
+    COMPLETE = "complete"
+
+
+class BuilderIncompleteError(Exception):
+    """Raised when build() is called before all required fields are set."""
+
+
+class InvalidChoiceError(Exception):
+    """Raised when a choice violates genre pack rules or is out of range."""
+
+
+class CharacterBuilder:
+    """State machine that drives character creation through genre-defined scenes.
+
+    Manages state transitions, validates choices against genre rules,
+    accumulates mechanical effects, and produces a completed Character.
+    """
+
+    def __init__(self, genre_pack: GenrePack) -> None:
+        self.genre_pack = genre_pack
+        self.scenes: list[CharCreationScene] = list(genre_pack.char_creation)
+        self.state = BuilderState.IDLE
+        self.current_scene_index: int = 0
+        self.choices_made: list[dict[str, Any]] = []
+        self.freeform_inputs: list[str] = []
+        self.personality_fragments: list[str] = []
+        self.backstory_fragments: list[str] = []
+        self.name: str = ""
+        self.race: str = ""
+        self.char_class: str = ""
+        self.stats: dict[str, int] = {}
+
+    @property
+    def current_scene(self) -> CharCreationScene | None:
+        """Return the current scene, or None if not started."""
+        if self.state == BuilderState.IDLE:
+            return None
+        if self.current_scene_index < len(self.scenes):
+            return self.scenes[self.current_scene_index]
+        return None
+
+    def start(self) -> CharCreationScene:
+        """Transition from IDLE to IN_PROGRESS and return the first scene."""
+        self.state = BuilderState.IN_PROGRESS
+        return self.scenes[self.current_scene_index]
+
+    def _validate_state_for_action(self) -> None:
+        if self.state == BuilderState.IDLE:
+            raise InvalidChoiceError("Cannot apply choices before starting.")
+        if self.state == BuilderState.COMPLETE:
+            raise InvalidChoiceError("Builder is already complete.")
+
+    def _validate_choice_against_rules(self, effects: dict[str, Any]) -> None:
+        """Check class_hint and race_hint against genre pack allowed lists."""
+        rules = self.genre_pack.rules
+
+        class_hint = effects.get("class_hint")
+        if class_hint and rules.allowed_classes and class_hint not in rules.allowed_classes:
+            raise InvalidChoiceError(
+                f"Class '{class_hint}' is not allowed. "
+                f"Allowed: {rules.allowed_classes}"
+            )
+
+        race_hint = effects.get("race_hint")
+        if race_hint and rules.allowed_races and race_hint not in rules.allowed_races:
+            raise InvalidChoiceError(
+                f"Race '{race_hint}' is not allowed. "
+                f"Allowed: {rules.allowed_races}"
+            )
+
+    def _apply_effects(self, effects: dict[str, Any]) -> None:
+        """Extract known mechanical effects into builder fields."""
+        if "race_hint" in effects:
+            self.race = effects["race_hint"]
+        if "class_hint" in effects:
+            self.char_class = effects["class_hint"]
+        if "personality_trait" in effects:
+            self.personality_fragments.append(effects["personality_trait"])
+
+    def _advance_scene(self) -> None:
+        """Move to the next scene and update state if needed."""
+        self.current_scene_index += 1
+        if self.current_scene_index >= len(self.scenes):
+            self.state = BuilderState.CONFIRMATION
+        else:
+            scene = self.scenes[self.current_scene_index]
+            # If we've reached the confirmation scene (no choices, not freeform),
+            # transition to CONFIRMATION state
+            if not scene.choices and not scene.allows_freeform:
+                self.state = BuilderState.CONFIRMATION
+
+    def apply_choice(self, choice_index: int) -> CharCreationScene | None:
+        """Apply a structured choice and advance to the next scene."""
+        self._validate_state_for_action()
+
+        scene = self.current_scene
+        if scene is None:
+            raise InvalidChoiceError("No current scene.")
+
+        if choice_index < 0 or choice_index >= len(scene.choices):
+            raise InvalidChoiceError(
+                f"Choice index {choice_index} out of range for scene '{scene.id}' "
+                f"with {len(scene.choices)} choices."
+            )
+
+        choice = scene.choices[choice_index]
+        effects = dict(choice.mechanical_effects)
+
+        self._validate_choice_against_rules(effects)
+        self._apply_effects(effects)
+        self.choices_made.append(effects)
+        self._advance_scene()
+
+        return self.current_scene
+
+    def apply_freeform(self, text: str) -> dict[str, str]:
+        """Store freeform text for later LLM interpretation. No LLM call here."""
+        self._validate_state_for_action()
+
+        scene = self.current_scene
+        if scene is None:
+            raise InvalidChoiceError("No current scene.")
+        if not scene.allows_freeform:
+            raise InvalidChoiceError(
+                f"Scene '{scene.id}' does not allow freeform input."
+            )
+
+        self.freeform_inputs.append(text)
+        self.backstory_fragments.append(text)
+        self._advance_scene()
+
+        return {"text": text, "scene_id": scene.id}
+
+    def set_name(self, name: str) -> None:
+        """Set the character's name."""
+        if not name or not name.strip():
+            raise ValueError("Name must not be empty or whitespace.")
+        self.name = name.strip()
+
+    def generate_stats(self) -> dict[str, int]:
+        """Generate ability scores using the genre pack's stat generation method."""
+        method = self.genre_pack.rules.stat_generation
+        stat_names = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+
+        if method == StatGenMethod.POINT_BUY:
+            self.stats = self._point_buy(
+                stat_names, self.genre_pack.rules.point_buy_budget
+            )
+        elif method == StatGenMethod.FOUR_D6_DROP:
+            self.stats = self._four_d6_drop(stat_names)
+        else:
+            # Standard array fallback
+            values = [15, 14, 13, 12, 10, 8]
+            self.stats = dict(zip(stat_names, values))
+
+        return dict(self.stats)
+
+    @staticmethod
+    def _point_buy(stat_names: list[str], budget: int) -> dict[str, int]:
+        """Allocate stats using point buy. All start at 8, spend up to budget.
+
+        Cost: 8-13 = 1 pt per increment, 14 = 2 pts, 15 = 2 pts.
+        Uses round-robin to distribute evenly across stats.
+        """
+        stats = {name: 8 for name in stat_names}
+        remaining = budget
+
+        # Round-robin: raise each stat by 1 in turn until budget exhausted
+        changed = True
+        while remaining > 0 and changed:
+            changed = False
+            for name in stat_names:
+                if stats[name] >= 15 or remaining <= 0:
+                    continue
+                cost = 1 if stats[name] < 13 else 2
+                if remaining >= cost:
+                    stats[name] += 1
+                    remaining -= cost
+                    changed = True
+
+        return stats
+
+    @staticmethod
+    def _four_d6_drop(stat_names: list[str]) -> dict[str, int]:
+        """Roll 4d6, drop lowest, for each stat."""
+        stats = {}
+        for name in stat_names:
+            rolls = [random.randint(1, 6) for _ in range(4)]
+            rolls.sort()
+            stats[name] = sum(rolls[1:])  # drop lowest
+        return stats
+
+    def build(self) -> Character:
+        """Produce a validated Character from accumulated choices."""
+        if self.state not in (BuilderState.CONFIRMATION, BuilderState.COMPLETE):
+            raise BuilderIncompleteError(
+                "Must complete all scenes before building."
+            )
+        if not self.name:
+            raise BuilderIncompleteError("Character name is required.")
+
+        # Apply defaults
+        race = self.race or "Human"
+        char_class = self.char_class or "Fighter"
+
+        character = Character(
+            name=self.name,
+            race=race,
+            char_class=char_class,
+            backstory=" ".join(self.backstory_fragments) if self.backstory_fragments else "",
+            personality=", ".join(self.personality_fragments) if self.personality_fragments else "",
+        )
+
+        self.state = BuilderState.COMPLETE
+        return character
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize builder state for session save."""
+        return {
+            "state": self.state.value,
+            "current_scene_index": self.current_scene_index,
+            "choices_made": self.choices_made,
+            "freeform_inputs": self.freeform_inputs,
+            "personality_fragments": self.personality_fragments,
+            "backstory_fragments": self.backstory_fragments,
+            "name": self.name,
+            "race": self.race,
+            "char_class": self.char_class,
+            "stats": self.stats,
+        }
+
+    @classmethod
+    def from_dict(
+        cls, data: dict[str, Any], genre_pack: GenrePack
+    ) -> "CharacterBuilder":
+        """Restore a builder from serialized state."""
+        builder = cls(genre_pack)
+        builder.state = BuilderState(data["state"])
+        builder.current_scene_index = data["current_scene_index"]
+        builder.choices_made = data.get("choices_made", [])
+        builder.freeform_inputs = data.get("freeform_inputs", [])
+        builder.personality_fragments = data.get("personality_fragments", [])
+        builder.backstory_fragments = data.get("backstory_fragments", [])
+        builder.name = data.get("name", "")
+        builder.race = data.get("race", "")
+        builder.char_class = data.get("char_class", "")
+        builder.stats = data.get("stats", {})
+        return builder
