@@ -17,9 +17,11 @@ stories:
     title: SceneInterpreter — rules-based narrative to StageCue extraction
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/3-2-scene-interpreter
   - id: 3-3
     title: Media worker subprocess pattern — JSON stdin/stdout protocol
     points: 3

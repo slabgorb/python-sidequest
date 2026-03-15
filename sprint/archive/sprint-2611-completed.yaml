@@ -134,3 +134,8 @@ completed_stories:
     title: Narrative Panel — RichLog with Auto-Scroll and Markup
     points: 3
     completed: '2026-03-15'
+  - id: 3-2
+    epic: ''
+    title: SceneInterpreter — rules-based narrative to StageCue extraction
+    points: 3
+    completed: '2026-03-15'
