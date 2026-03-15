@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from sidequest.game.npc import NPC, NPCRegistry
-from sidequest.genre.models import GenrePack, NpcArchetype
+from sidequest.genre.models import NpcArchetype
 
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "genre_packs"
@@ -361,7 +361,7 @@ class TestArchetypeInstantiationEdgeCases:
     def test_instantiate_preserves_archetype(self):
         """Instantiation does not mutate the original archetype."""
         arch = _veteran_archetype()
-        npc = arch.instantiate(name="Modified")
+        arch.instantiate(name="Modified")
         assert arch.name == "Grizzled Veteran"  # unchanged
 
     def test_multiple_instantiations_independent(self):

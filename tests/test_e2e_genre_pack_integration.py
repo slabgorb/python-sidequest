@@ -10,8 +10,6 @@ These tests use the real low_fantasy genre pack on disk — no mocks, no fixture
 
 from pathlib import Path
 
-import pytest
-
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
     BuilderState,
@@ -370,7 +368,7 @@ class TestGenrePackToNPCSystem:
             registry.add(npc)
 
         # Find by role — archetype role maps to NPC role
-        veteran_results = registry.find_by_role("generic")
+        registry.find_by_role("generic")
         merchant_arch = next(a for a in pack.archetypes if a.name == "Traveling Merchant")
         expected_role = merchant_arch.role if merchant_arch.role != "generic" else "traveling merchant"
         merchant_results = registry.find_by_role(expected_role)
