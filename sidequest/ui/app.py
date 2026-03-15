@@ -13,6 +13,7 @@ from textual.widgets import RichLog, Static
 
 from sidequest.game.state import GameState
 from sidequest.ui.action_bar import ActionBar
+from sidequest.ui.audio_status import AudioStatus
 from sidequest.ui.command_input import CommandInput
 from sidequest.ui.image_panel import ImagePanel
 from sidequest.ui.party_status import PartyStatusPanel
@@ -101,6 +102,7 @@ class SidequestApp(App):
         yield ActionBar(game_state=self.game_state, id="action-bar")
         yield CommandInput(id="input-widget")
         yield ImagePanel(id="image-panel")
+        yield AudioStatus(id="audio-status")
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
 
     def on_mount(self) -> None:
