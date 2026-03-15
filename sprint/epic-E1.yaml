@@ -10,7 +10,7 @@ stories:
     title: Narrative character model
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-1-narrative-character-model
@@ -35,7 +35,7 @@ stories:
     title: Session persistence — state.json and narrative_log.jsonl
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-8-session-persistence
@@ -52,7 +52,7 @@ stories:
     title: Unified character model — merge narrative + mechanical
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-10-unified-character-model
@@ -61,7 +61,7 @@ stories:
     title: Enhance Narrator agent with narrative-first style
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-10-unified-character-model
@@ -70,7 +70,7 @@ stories:
     title: Enhance Combat agent with narrative wrapping
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-10-unified-character-model
@@ -79,7 +79,7 @@ stories:
     title: Enhance NPC agent with personality + mechanical awareness
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-13-npc-personality
@@ -89,7 +89,7 @@ stories:
     title: Enhance World State agent with narrative log
     points: 3
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     branch: feat/E1-14-world-state-narrative
