@@ -20,7 +20,6 @@ from rich.console import Console
 
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
-    BuilderState,
     CharacterBuilder,
 )
 from sidequest.game.state import GameState
@@ -183,7 +182,7 @@ class TestMainGenrePackWiring:
 
         with patch("sidequest.main.GenrePackLoader") as mock_loader_cls, \
              patch("sidequest.main.character_creation_flow") as mock_flow, \
-             patch("sidequest.main.Orchestrator") as mock_orch, \
+             patch("sidequest.main.Orchestrator"), \
              patch("sidequest.main.welcome"), \
              patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]):
             mock_loader = MagicMock()
