@@ -28,9 +28,12 @@ stories:
     title: Party Status Panel — Live HP Bars from GameState
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/4-3-party-status-panel-hp-bars
   - id: 4-4
     title: Input Widget — Freeform Text with History and Slash Commands
     points: 3
