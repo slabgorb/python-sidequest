@@ -77,7 +77,7 @@ class TestNullRendererConcurrent:
 
         results = await asyncio.gather(*[renderer.render(cue) for cue in cues])
 
-        assert len(results) == 5
+        assert len(results) == len(RenderTier)
         for result, cue in zip(results, cues):
             assert result.cue == cue
             assert result.tier == cue.tier

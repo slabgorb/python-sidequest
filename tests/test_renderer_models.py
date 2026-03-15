@@ -46,8 +46,8 @@ class TestRenderTier:
     def test_has_cartography(self):
         assert RenderTier.CARTOGRAPHY == "cartography"
 
-    def test_exactly_five_tiers(self):
-        assert len(RenderTier) == 5
+    def test_exactly_six_tiers(self):
+        assert len(RenderTier) == 6
 
     def test_tier_is_string_enum(self):
         """Tiers are string enums for JSON serialization."""
