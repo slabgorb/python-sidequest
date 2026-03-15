@@ -79,10 +79,11 @@ stories:
     title: Freeform Character Escape Hatch
     points: 3
     priority: p2
-    status: in_review
+    status: done
     started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     branch: feat/2-7-freeform-char-escape
     assignee: keithavery
     review_findings: 'HIGH: Uncaught ValidationError from Character/NarrativeState construction (lines 90-110 outside try/except). MEDIUM: Substring class matching without word boundaries. MEDIUM: CLASS_STAT_PRIORITY dead code.'
