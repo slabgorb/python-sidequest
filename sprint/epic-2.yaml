@@ -45,17 +45,23 @@ stories:
     title: CharacterBuilder Model and State Machine
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     review_verdict: approved
   - id: 2-5
     title: Character Creation Scene Definitions — Low Fantasy
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     review_verdict: approved
   - id: 2-6
     title: Character Creation CLI Flow
