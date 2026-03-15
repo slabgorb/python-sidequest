@@ -70,7 +70,7 @@ def parse_freeform_character(
             )
             response = claude_session.send(prompt)
             parsed = json.loads(response)
-        except (json.JSONDecodeError, Exception):
+        except Exception:
             # Claude returned invalid JSON or errored — fall back
             parsed = fallback_keyword_parse(text, genre_pack)
     else:
