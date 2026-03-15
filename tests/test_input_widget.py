@@ -283,7 +283,7 @@ class TestCommandSubmission:
 
     async def test_enter_submits_command(self):
         """Pressing Enter should emit a CommandSubmitted message."""
-        from sidequest.ui.command_input import CommandInput, CommandSubmitted
+        from sidequest.ui.command_input import CommandInput
 
         app = SidequestApp()
         submitted = []
