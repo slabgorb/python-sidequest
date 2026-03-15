@@ -162,7 +162,7 @@ class TestGenreContextHeaderFormat:
     def test_header_on_its_own_line(self):
         result = narrator_compose_prompt("Base.", "Extension.")
         lines = result.split("\n")
-        header_lines = [l for l in lines if "[GENRE CONTEXT]" in l]
+        header_lines = [line for line in lines if "[GENRE CONTEXT]" in line]
         assert len(header_lines) == 1
         assert header_lines[0].strip() == "[GENRE CONTEXT]"
 

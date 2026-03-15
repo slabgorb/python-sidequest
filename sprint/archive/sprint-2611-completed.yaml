@@ -78,3 +78,13 @@ completed_stories:
     title: CharacterBuilder Model and State Machine
     points: 5
     completed: '2026-03-15'
+  - id: 2-5
+    epic: ''
+    title: Character Creation Scene Definitions — Low Fantasy
+    points: 3
+    completed: '2026-03-15'
+  - id: 2-6
+    epic: ''
+    title: Character Creation CLI Flow
+    points: 5
+    completed: '2026-03-15'
