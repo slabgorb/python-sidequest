@@ -16,10 +16,6 @@ Acceptance criteria:
   AC5: Tests verify disposition logic and dialogue variations
 """
 
-import json
-
-import pytest
-
 from sidequest.game.npc import NPC, NPCRegistry
 from sidequest.genre.models import NpcArchetype
 
