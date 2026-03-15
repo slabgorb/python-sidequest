@@ -1,0 +1,69 @@
+"""Shared pytest fixtures for Sidequest UI tests.
+
+Story 4-14: Headless Test Harness — provides reusable fixtures and helpers
+for all Textual Pilot integration tests.
+
+These fixtures depend on sidequest.testing which does not yet exist (RED state).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
+
+from sidequest.game.character import Character
+from sidequest.game.state import CombatState, GameState
+
+
+# ---------------------------------------------------------------------------
+# Game state fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def game_state() -> GameState:
+    """Standard test game state with a two-character party."""
+    return GameState(
+        characters=[
+            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(name="Elara", char_class="Wizard", race="Elf", hp=6, max_hp=6),
+        ],
+        location="The crossroads outside a small village",
+        time_of_day="dusk",
+        quest_log={"Find the missing merchant": "active"},
+    )
+
+
+@pytest.fixture
+def combat_game_state(game_state: GameState) -> GameState:
+    """Game state with active combat."""
+    game_state.combat = CombatState(
+        in_combat=True,
+        turn_order=["Thrain", "Goblin", "Elara"],
+        current_turn="Thrain",
+        available_actions=["attack", "defend", "flee"],
+        enemies=[{"name": "Goblin", "hp": 8, "max_hp": 8}],
+        round_number=1,
+    )
+    return game_state
+
+
+@pytest.fixture
+def mock_orchestrator(game_state: GameState) -> MagicMock:
+    """Mock orchestrator that returns canned responses."""
+    orchestrator = MagicMock()
+    orchestrator.handle_player_input = MagicMock(return_value="You see a dark cave.")
+    orchestrator.start = MagicMock()
+    orchestrator.stop = MagicMock()
+    orchestrator.state = game_state
+    return orchestrator
+
+
+@pytest.fixture
+def saves_dir(tmp_path: Path) -> Path:
+    """Temporary directory for save/load tests."""
+    d = tmp_path / "saves"
+    d.mkdir()
+    return d
