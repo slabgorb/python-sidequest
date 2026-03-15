@@ -88,3 +88,13 @@ completed_stories:
     title: Character Creation CLI Flow
     points: 5
     completed: '2026-03-15'
+  - id: 2-7
+    epic: ''
+    title: Freeform Character Escape Hatch
+    points: 3
+    completed: '2026-03-15'
+  - id: 2-8
+    epic: ''
+    title: NPC Registry and Persistence
+    points: 5
+    completed: '2026-03-15'
