@@ -189,3 +189,8 @@ completed_stories:
     title: Flux worker — schnell for text, dev for cartography
     points: 3
     completed: '2026-03-15'
+  - id: 4-10
+    epic: ''
+    title: Combat Mode — Contextual Action Bar and Initiative Tracker
+    points: 5
+    completed: '2026-03-15'

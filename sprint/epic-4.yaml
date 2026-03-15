@@ -98,9 +98,12 @@ stories:
     title: Combat Mode — Contextual Action Bar and Initiative Tracker
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/4-10-combat-mode-action-bar
   - id: 4-11
     title: Responsive Layout — Graceful Collapse on Smaller Terminals
     points: 3
