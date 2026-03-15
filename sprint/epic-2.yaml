@@ -1,8 +1,92 @@
-id: 2
+id: "2"
 type: epic
 title: Genre Packs & Character Creation
 description: Genre pack format, low fantasy pack, scene-based character builder, freeform escape hatch, NPC persistence model
 priority: p1
 status: backlog
 repos: sidequest
-stories: []
+stories:
+  - id: 2-1
+    title: Genre Pack Schema and Loader
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-2
+    title: Low Fantasy Genre Pack — Lore and Rules
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-3
+    title: Agent Prompt Composition from Genre Pack
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-4
+    title: CharacterBuilder Model and State Machine
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-5
+    title: Character Creation Scene Definitions — Low Fantasy
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-6
+    title: Character Creation CLI Flow
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-7
+    title: Freeform Character Escape Hatch
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-8
+    title: NPC Registry and Persistence
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-9
+    title: NPC Archetype System
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-10
+    title: Encounter Tagging in Narrative Log
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-11
+    title: Disposition-Aware NPC Dialogue
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 2-12
+    title: End-to-End Genre Pack Integration Test
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd

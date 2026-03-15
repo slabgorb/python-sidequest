@@ -1,4 +1,4 @@
-id: 6
+id: "6"
 type: epic
 title: Voice Synthesis
 description: 'Voice synthesis pipeline: TTS engines (Piper, XTTS v2), character voice routing, post-processing effects, streaming playback. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter).'

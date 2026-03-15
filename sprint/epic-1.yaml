@@ -1,4 +1,4 @@
-id: 1
+id: "1"
 type: epic
 title: Core Storytelling Loop
 description: 'Narrative-first RPG core loop: unified character model (narrative + mechanical), enhanced agents with narrative wrapping, LLM intent routing, Claude team mode orchestration, state persistence, session save/load, recap'

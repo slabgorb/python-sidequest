@@ -1,4 +1,4 @@
-id: 5
+id: "5"
 type: epic
 title: Ambiance & Polish
 description: 'Music Master agent, ambient audio, additional genre packs. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter). AudioMixer from E6 provides ducking and mixing.'

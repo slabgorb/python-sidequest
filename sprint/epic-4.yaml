@@ -1,8 +1,106 @@
-id: 4
+id: "4"
 type: epic
 title: Terminal UI
 description: tmux layout with narrative/party/image panels, Rich/Textual, leverage Pennyfarthing infrastructure
 priority: p2
 status: backlog
 repos: sidequest
-stories: []
+stories:
+  - id: 4-1
+    title: Textual App Skeleton with CSS Layout
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-2
+    title: Narrative Panel — RichLog with Auto-Scroll and Markup
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-3
+    title: Party Status Panel — Live HP Bars from GameState
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-4
+    title: Input Widget — Freeform Text with History and Slash Commands
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-5
+    title: Orchestrator Integration — Wire UI to Game Loop
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-6
+    title: Image Panel — iTerm2 imgcat Display in Textual Widget
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-7
+    title: Genre Theming — Color Schemes and Border Styles from Genre Packs
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-8
+    title: Quest Log Panel — Reactive List from GameState.quest_log
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-9
+    title: Character Sheet Overlay — Detailed View on /party Command
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-10
+    title: Combat Mode — Contextual Action Bar and Initiative Tracker
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-11
+    title: Responsive Layout — Graceful Collapse on Smaller Terminals
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-12
+    title: Audio Status Indicator — Now Playing / Voice Active
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-13
+    title: Session Picker — Load/Save UI with Session Previews
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 4-14
+    title: Headless Test Harness — Textual Pilot Tests for CI
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd

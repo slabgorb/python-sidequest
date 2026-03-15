@@ -1,4 +1,4 @@
-id: 3
+id: "3"
 type: epic
 title: Art Director
 description: 'Theatre Model foundation + image generation. Shared media infra (Renderer, SceneInterpreter, worker subprocess pattern) used by E5 and E6. SDXL primary (art direction), Flux for text/maps. 5 image tiers from 2s tactical sketches to 90s cartography.'
