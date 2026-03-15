@@ -144,6 +144,19 @@ class VoicePresets(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+class GenreTheme(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    primary: str = "#8B7355"
+    secondary: str = "#6B4423"
+    accent: str = "#CD853F"
+    background: str = "#1a1a1a"
+    surface: str = "#2d2d2d"
+    text: str = "#d4c5a9"
+    border_style: str = "solid"
+    panel_overrides: dict[str, dict[str, str]] = {}
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -155,3 +168,4 @@ class GenrePack(BaseModel):
     char_creation: list[CharCreationScene] = []
     visual_style: VisualStyle = VisualStyle()
     voice_presets: VoicePresets = VoicePresets()
+    theme: GenreTheme = GenreTheme()

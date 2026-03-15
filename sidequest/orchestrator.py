@@ -41,7 +41,7 @@ from sidequest.comms.channel import Channel
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
-    from sidequest.genre.models import GenrePack
+    from sidequest.genre.models import GenrePack, GenreTheme
 
 
 # How long to wait for Claude to finish a response (seconds)
@@ -117,6 +117,8 @@ class Orchestrator:
             npc_prompt = npc_compose(npc_prompt, genre_pack.prompts.npc)
             ws_prompt = ws_compose(ws_prompt, genre_pack.prompts.world_state)
 
+        self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
+
         self.sessions: dict[str, ClaudeSession] = {
             "narrator": ClaudeSession("narrator", narrator_prompt, self.workdir),
             "combat": ClaudeSession("combat", combat_prompt, self.workdir),
@@ -125,6 +127,11 @@ class Orchestrator:
                 "world_state", ws_prompt, self.workdir
             ),
         }
+
+    @property
+    def theme(self) -> GenreTheme | None:
+        """Return the genre theme if a genre pack is loaded."""
+        return self._theme
 
     def _sync_state(self) -> None:
         """Write current game state to disk so all agents can reference it."""
