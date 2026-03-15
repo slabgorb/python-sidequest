@@ -98,9 +98,15 @@ class SidequestApp(App):
 
     def on_command_input_submitted(self, event: CommandInput.Submitted) -> None:
         """Handle player command submission — route through orchestrator."""
+        command = event.command
+
+        # Handle /party toggle before orchestrator routing
+        if command.strip().lower() == "/party":
+            self._toggle_character_sheet()
+            return
+
         if self.orchestrator is None:
             return
-        command = event.command
         self.append_narrative(command, speaker="you")
         try:
             response = self.orchestrator.handle_player_input(command)
@@ -125,6 +131,22 @@ class SidequestApp(App):
             narrative.write(f"[bold]{speaker}:[/bold] {text}")
         else:
             narrative.write(text)
+
+    def _toggle_character_sheet(self) -> None:
+        """Toggle the character sheet overlay on/off."""
+        from sidequest.ui.character_sheet import CharacterSheetScreen
+
+        # If character sheet is already showing, dismiss it
+        if isinstance(self.screen, CharacterSheetScreen):
+            self.pop_screen()
+            return
+
+        # Don't open sheet for empty party
+        characters = self.game_state.characters if self.game_state else []
+        if not characters:
+            return
+
+        self.push_screen(CharacterSheetScreen(characters=characters, index=0))
 
     def clear_narrative(self) -> None:
         """Clear all content from the narrative panel."""
