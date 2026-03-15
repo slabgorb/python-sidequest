@@ -48,9 +48,12 @@ stories:
     title: Orchestrator Integration — Wire UI to Game Loop
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/4-5-orchestrator-integration-wire-ui
   - id: 4-6
     title: Image Panel — iTerm2 imgcat Display in Textual Widget
     points: 5
