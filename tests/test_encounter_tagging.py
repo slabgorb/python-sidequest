@@ -308,6 +308,7 @@ class TestEncounterTagNPCIntegration:
         npc = archetype.instantiate(name="Olga the Merchant")
         registry = NPCRegistry()
         registry.add(npc)
+        registry.add_archetype(archetype)
 
         tag = EncounterTag(
             npc_id=npc.id,
