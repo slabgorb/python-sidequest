@@ -641,7 +641,7 @@ class TestPilotCombatIntegration:
 
             buttons = list(bar.query(Button))
             attack_btn = next(
-                (b for b in buttons if "attack" in b.label.lower()),
+                (b for b in buttons if "attack" in str(b.label).lower()),
                 None,
             )
             assert attack_btn is not None, "Should have an attack button"
@@ -685,7 +685,7 @@ class TestCombatActionValidation:
         """A valid combat action should be accepted."""
         state = _make_game_state_in_combat()
         app = SidequestApp(game_state=state)
-        async with app.run_test(size=(120, 40)) as pilot:
+        async with app.run_test(size=(120, 40)) as _pilot:
             # /attack should be valid when "attack" is in available_actions
             assert app.is_valid_combat_action("attack")
 
@@ -693,7 +693,7 @@ class TestCombatActionValidation:
         """An action not in available_actions should be rejected."""
         state = _make_game_state_in_combat()
         app = SidequestApp(game_state=state)
-        async with app.run_test(size=(120, 40)) as pilot:
+        async with app.run_test(size=(120, 40)) as _pilot:
             # "summon" is not in available_actions
             assert not app.is_valid_combat_action("summon")
 
@@ -701,7 +701,7 @@ class TestCombatActionValidation:
         """Combat commands should route through orchestrator when in combat."""
         state = _make_game_state_in_combat()
         app = SidequestApp(game_state=state)
-        async with app.run_test(size=(120, 40)) as pilot:
+        async with app.run_test(size=(120, 40)) as _pilot:
             # Verify the app recognizes combat commands
             assert app.is_combat_command("/attack Goblin Scout")
 
@@ -709,7 +709,7 @@ class TestCombatActionValidation:
         """Non-combat commands should still work during combat."""
         state = _make_game_state_in_combat()
         app = SidequestApp(game_state=state)
-        async with app.run_test(size=(120, 40)) as pilot:
+        async with app.run_test(size=(120, 40)) as _pilot:
             # /party should still toggle character sheet during combat
             assert not app.is_combat_command("/party")
 
