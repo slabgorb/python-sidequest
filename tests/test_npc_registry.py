@@ -17,7 +17,6 @@ Acceptance criteria:
 """
 
 import json
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
