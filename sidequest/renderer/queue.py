@@ -1,0 +1,52 @@
+"""Async queue that processes StageCues through a Renderer in background."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+from collections.abc import Awaitable, Callable
+
+from sidequest.renderer.base import Renderer
+from sidequest.renderer.models import RenderResult, StageCue
+
+
+class RenderQueue:
+    """Async queue that processes StageCues through a Renderer in background."""
+
+    def __init__(
+        self,
+        renderer: Renderer,
+        on_complete: Callable[[RenderResult], Awaitable[None]],
+    ) -> None:
+        self._renderer = renderer
+        self._on_complete = on_complete
+        self._queue: asyncio.Queue[StageCue] = asyncio.Queue()
+        self._task: asyncio.Task[None] | None = None
+
+    async def start(self) -> None:
+        """Start the background worker."""
+        self._task = asyncio.create_task(self._worker())
+
+    async def stop(self) -> None:
+        """Drain queue and stop the worker."""
+        if self._task:
+            self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task
+            self._task = None
+
+    async def submit(self, cue: StageCue) -> None:
+        """Enqueue a render request."""
+        await self._queue.put(cue)
+
+    async def _worker(self) -> None:
+        """Process cues one at a time (GPU is the bottleneck)."""
+        while True:
+            cue = await self._queue.get()
+            try:
+                result = await self._renderer.render(cue)
+                await self._on_complete(result)
+            except Exception:
+                pass  # Log in future; don't crash the queue
+            finally:
+                self._queue.task_done()
