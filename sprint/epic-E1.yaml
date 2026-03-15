@@ -76,9 +76,12 @@ stories:
     title: Enhance NPC agent with personality + mechanical awareness
     points: 3
     priority: p0
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/E1-13-enhance-npc-agent
+    assignee: slabgorb
+    review_verdict: approved
   - id: E1-14
     title: Enhance World State agent with narrative log
     points: 3
