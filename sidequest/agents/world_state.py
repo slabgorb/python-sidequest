@@ -52,6 +52,13 @@ Respond ONLY with the JSON object. No prose, no markdown fences, no explanation.
 """
 
 
+def compose_prompt(base: str, genre_extension: str) -> str:
+    """Append genre-specific context to the base system prompt."""
+    if not genre_extension or not genre_extension.strip():
+        return base
+    return f"{base}\n\n[GENRE CONTEXT]\n{genre_extension}"
+
+
 def format_world_state_context(state: GameState) -> str:
     """Format the current game state for the World State agent."""
     lines = ["## World State"]

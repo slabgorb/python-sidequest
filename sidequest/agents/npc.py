@@ -64,6 +64,13 @@ Respond in character as the NPC, with brief stage directions in italics.
 """
 
 
+def compose_prompt(base: str, genre_extension: str) -> str:
+    """Append genre-specific context to the base system prompt."""
+    if not genre_extension or not genre_extension.strip():
+        return base
+    return f"{base}\n\n[GENRE CONTEXT]\n{genre_extension}"
+
+
 def format_npc_context(npc: Character, *, game_state: GameState | None = None) -> str:
     """Format an NPC's narrative and mechanical data for dialogue context."""
     lines = [f"## {npc.name} — {npc.race} {npc.char_class} (Level {npc.level})"]

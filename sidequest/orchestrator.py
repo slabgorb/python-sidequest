@@ -33,14 +33,15 @@ from typing import TYPE_CHECKING
 
 import pexpect
 
-from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT
-from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT
-from sidequest.agents.npc import NPC_SYSTEM_PROMPT
-from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT
+from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
+from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
+from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
+from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose
 from sidequest.comms.channel import Channel
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
+    from sidequest.genre.models import GenrePack
 
 
 # How long to wait for Claude to finish a response (seconds)
@@ -95,20 +96,33 @@ class ClaudeSession:
 class Orchestrator:
     """Manages the council of Claude agents that collectively act as DM."""
 
-    def __init__(self, state: GameState) -> None:
+    def __init__(self, state: GameState, genre_pack: GenrePack | None = None) -> None:
         self.state = state
+        self.genre_pack = genre_pack
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 
         # Write initial game state so agents can read it
         self._sync_state()
 
+        # Compose prompts — genre extensions augment base prompts
+        narrator_prompt = NARRATOR_SYSTEM_PROMPT
+        combat_prompt = COMBAT_SYSTEM_PROMPT
+        npc_prompt = NPC_SYSTEM_PROMPT
+        ws_prompt = WORLD_STATE_SYSTEM_PROMPT
+
+        if genre_pack:
+            narrator_prompt = narrator_compose(narrator_prompt, genre_pack.prompts.narrator)
+            combat_prompt = combat_compose(combat_prompt, genre_pack.prompts.combat)
+            npc_prompt = npc_compose(npc_prompt, genre_pack.prompts.npc)
+            ws_prompt = ws_compose(ws_prompt, genre_pack.prompts.world_state)
+
         self.sessions: dict[str, ClaudeSession] = {
-            "narrator": ClaudeSession("narrator", NARRATOR_SYSTEM_PROMPT, self.workdir),
-            "combat": ClaudeSession("combat", COMBAT_SYSTEM_PROMPT, self.workdir),
-            "npc": ClaudeSession("npc", NPC_SYSTEM_PROMPT, self.workdir),
+            "narrator": ClaudeSession("narrator", narrator_prompt, self.workdir),
+            "combat": ClaudeSession("combat", combat_prompt, self.workdir),
+            "npc": ClaudeSession("npc", npc_prompt, self.workdir),
             "world_state": ClaudeSession(
-                "world_state", WORLD_STATE_SYSTEM_PROMPT, self.workdir
+                "world_state", ws_prompt, self.workdir
             ),
         }
 
