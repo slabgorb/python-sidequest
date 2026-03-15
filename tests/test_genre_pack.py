@@ -519,36 +519,110 @@ class TestGenrePackLoaderDiscovery:
 class TestGenreCLIFlag:
     """AC6: --genre CLI flag in main.py selects the genre pack."""
 
-    def test_main_accepts_genre_flag(self):
-        """main.py should accept --genre argument."""
-        from sidequest.main import main
-        import inspect
+    def test_genre_flag_parsed_from_argv(self):
+        """main.py parses --genre from sys.argv."""
+        import sys
 
-        sig = inspect.signature(main)
-        # main should accept genre parameter, or we check argparse/click setup
-        # The key test: importing main should not fail, and the flag should exist
-        assert callable(main)
+        from sidequest.main import parse_args
+
+        with patch.object(sys, "argv", ["sidequest", "--genre", "sci_fi"]):
+            args = parse_args()
+            assert args.genre == "sci_fi"
 
     def test_genre_flag_defaults_to_low_fantasy(self):
-        """AC6: Default genre is low_fantasy."""
+        """AC6: Default genre is low_fantasy when no --genre flag."""
         import sys
+
+        from sidequest.main import parse_args
 
         with patch.object(sys, "argv", ["sidequest"]):
-            # When no --genre flag, default should be low_fantasy
-            from sidequest.main import main
+            args = parse_args()
+            assert args.genre == "low_fantasy"
 
-            # We verify the default through the CLI parser
-            # This will need to be adapted based on implementation
-            assert True  # Placeholder — real test below
+    def test_genre_flag_selects_pack_directory(self, tmp_path):
+        """AC6: --genre value is used to load the matching genre pack."""
+        # Create a minimal pack
+        pack_dir = tmp_path / "dark_fantasy"
+        pack_dir.mkdir()
+        (pack_dir / "pack.yaml").write_text(
+            "name: Dark Fantasy\nversion: '1.0.0'\ndescription: D\n"
+        )
+        (pack_dir / "lore.yaml").write_text("world_name: Shadowrealm\n")
+        (pack_dir / "rules.yaml").write_text("{}\n")
+        (pack_dir / "prompts.yaml").write_text("{}\n")
 
-    def test_genre_flag_passes_to_loader(self):
-        """AC6: --genre flag value is passed to GenrePackLoader."""
-        import sys
+        loader = GenrePackLoader(genre_packs_dir=tmp_path)
+        pack = loader.load("dark_fantasy")
+        assert pack.meta.name == "Dark Fantasy"
+        assert pack.lore.world_name == "Shadowrealm"
 
-        with patch.object(
-            sys, "argv", ["sidequest", "--genre", "sci_fi"]
-        ):
-            # The genre flag should be forwarded to GenrePackLoader
-            from sidequest.main import main
 
-            assert callable(main)
+# ---------------------------------------------------------------------------
+# Edge cases: list field defaults + path traversal
+# ---------------------------------------------------------------------------
+
+
+class TestLoaderEdgeCases:
+    """Edge cases found during review."""
+
+    def test_empty_archetypes_yaml_returns_list(self, tmp_path):
+        """Empty archetypes.yaml should default to a list, not a dict."""
+        pack_dir = tmp_path / "empty_list_pack"
+        pack_dir.mkdir()
+        (pack_dir / "pack.yaml").write_text(
+            "name: EL\nversion: '1.0.0'\ndescription: D\n"
+        )
+        (pack_dir / "lore.yaml").write_text("world_name: W\n")
+        (pack_dir / "rules.yaml").write_text("{}\n")
+        (pack_dir / "prompts.yaml").write_text("{}\n")
+        # Empty YAML file — yaml.safe_load returns None
+        (pack_dir / "archetypes.yaml").write_text("")
+
+        loader = GenrePackLoader(genre_packs_dir=tmp_path)
+        pack = loader.load("empty_list_pack")
+        assert isinstance(pack.archetypes, list)
+
+    def test_empty_char_creation_yaml_returns_list(self, tmp_path):
+        """Empty char_creation.yaml should default to a list, not a dict."""
+        pack_dir = tmp_path / "empty_cc_pack"
+        pack_dir.mkdir()
+        (pack_dir / "pack.yaml").write_text(
+            "name: EC\nversion: '1.0.0'\ndescription: D\n"
+        )
+        (pack_dir / "lore.yaml").write_text("world_name: W\n")
+        (pack_dir / "rules.yaml").write_text("{}\n")
+        (pack_dir / "prompts.yaml").write_text("{}\n")
+        (pack_dir / "char_creation.yaml").write_text("")
+
+        loader = GenrePackLoader(genre_packs_dir=tmp_path)
+        pack = loader.load("empty_cc_pack")
+        assert isinstance(pack.char_creation, list)
+
+    def test_path_traversal_blocked(self, tmp_path):
+        """load() must reject pack names that escape the base directory.
+
+        Even if ../../etc resolves to a valid directory, the loader should
+        reject it because the resolved path is outside genre_packs_dir.
+        """
+        # Create a pack outside genre_packs_dir that could be reached via traversal
+        outside_dir = tmp_path / "outside"
+        outside_dir.mkdir()
+        genre_dir = tmp_path / "genre_packs"
+        genre_dir.mkdir()
+        # The traversal target exists as a directory
+        (outside_dir / "pack.yaml").write_text(
+            "name: Evil\nversion: '1.0.0'\ndescription: Escaped\n"
+        )
+        (outside_dir / "lore.yaml").write_text("world_name: W\n")
+        (outside_dir / "rules.yaml").write_text("{}\n")
+        (outside_dir / "prompts.yaml").write_text("{}\n")
+
+        loader = GenrePackLoader(genre_packs_dir=genre_dir)
+        with pytest.raises((FileNotFoundError, ValueError)):
+            loader.load("../outside")
+
+    def test_dotdot_in_pack_name_blocked(self, tmp_path):
+        """Pack names containing '..' should be rejected even if target exists."""
+        loader = GenrePackLoader(genre_packs_dir=tmp_path)
+        with pytest.raises((FileNotFoundError, ValueError)):
+            loader.load("../../../passwd")
