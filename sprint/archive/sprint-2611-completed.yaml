@@ -119,3 +119,8 @@ completed_stories:
     title: End-to-End Genre Pack Integration Test
     points: 3
     completed: '2026-03-15'
+  - id: 3-1
+    epic: ''
+    title: Renderer abstraction and async game loop
+    points: 3
+    completed: '2026-03-15'
