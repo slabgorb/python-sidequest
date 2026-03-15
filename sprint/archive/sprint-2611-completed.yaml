@@ -219,3 +219,8 @@ completed_stories:
     title: Session Picker — Load/Save UI with Session Previews
     points: 3
     completed: '2026-03-15'
+  - id: 4-14
+    epic: ''
+    title: Headless Test Harness — Textual Pilot Tests for CI
+    points: 3
+    completed: '2026-03-15'
