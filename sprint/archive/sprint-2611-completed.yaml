@@ -149,3 +149,8 @@ completed_stories:
     title: Input Widget — Freeform Text with History and Slash Commands
     points: 3
     completed: '2026-03-15'
+  - id: 3-3
+    epic: ''
+    title: Media worker subprocess pattern — JSON stdin/stdout protocol
+    points: 3
+    completed: '2026-03-15'
