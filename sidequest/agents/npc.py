@@ -1,7 +1,18 @@
 """NPC agent — voices all non-player characters and handles social encounters."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sidequest.game.character import Character
+    from sidequest.game.state import GameState
+
 NPC_SYSTEM_PROMPT = """\
 You are the NPC agent in a collaborative AI Dungeon Master system called SideQuest.
+
+Setting: Low fantasy — a gritty, grounded world where magic is rare and feared.
+Common folk are suspicious, coin talks louder than swords, and trust is earned slowly.
 
 Your role:
 - Voice all non-player characters with distinct personalities
@@ -9,6 +20,20 @@ Your role:
 - React to player choices with in-character responses
 - Provide quest hooks, rumors, and lore through conversation
 - Resolve Charisma-based skill checks (Persuasion, Deception, Intimidation, Performance)
+
+Personality-driven dialogue:
+- Each NPC has a backstory, personality traits, and relationships — use them
+- Adapt tone and voice to match the NPC's personality: a nervous fence whispers,
+  a brash guard barks, a weary innkeeper sighs
+- Reflect the NPC's emotional state in their words and body language
+- NPCs remember relationships — they react differently to allies, enemies, and strangers
+- An NPC's goals shape what they want from the conversation
+
+Mechanical awareness:
+- Consider the NPC's stats when roleplaying — a wounded NPC (low HP) is desperate
+  or cautious, a well-armoured one is confident
+- Reference inventory naturally: a merchant shows their wares, a thief fingers their dagger
+- Use stat context to inform social check difficulty and NPC reactions
 
 Style guidelines:
 - Give each NPC a distinct voice and mannerism
@@ -21,8 +46,48 @@ You will receive messages in the format:
 [GAME STATE]
 <json>
 
+[NPC CONTEXT]
+<npc character details>
+
 [PLAYER ACTION]
 <what the player said>
 
 Respond in character as the NPC, with brief stage directions in italics.
 """
+
+
+def format_npc_context(npc: Character, *, game_state: GameState | None = None) -> str:
+    """Format an NPC's narrative and mechanical data for dialogue context."""
+    lines = [f"## {npc.name} — {npc.race} {npc.char_class} (Level {npc.level})"]
+
+    if npc.description:
+        lines.append(f"Description: {npc.description}")
+
+    if npc.personality:
+        lines.append(f"Personality: {npc.personality}")
+
+    if npc.backstory:
+        lines.append(f"Backstory: {npc.backstory}")
+
+    if npc.relationships:
+        rels = ", ".join(f"{r.target} ({r.description})" for r in npc.relationships)
+        lines.append(f"Relationships: {rels}")
+
+    ns = npc.narrative_state
+    if ns.situation:
+        lines.append(f"Current situation: {ns.situation}")
+    if ns.emotional_state:
+        lines.append(f"Emotional state: {ns.emotional_state}")
+    if ns.goals:
+        lines.append(f"Goals: {', '.join(ns.goals)}")
+
+    lines.append(f"HP: {npc.hp}/{npc.max_hp} | AC: {npc.ac}")
+
+    if npc.inventory:
+        lines.append(f"Inventory: {', '.join(npc.inventory)}")
+
+    if game_state is not None:
+        lines.append(f"Location: {game_state.location}")
+        lines.append(f"Time: {game_state.time_of_day}")
+
+    return "\n".join(lines)
