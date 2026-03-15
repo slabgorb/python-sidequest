@@ -10,10 +10,12 @@ from textual.theme import Theme
 from textual.widgets import RichLog, Static
 
 from sidequest.game.state import GameState
+from sidequest.ui.action_bar import ActionBar
 from sidequest.ui.command_input import CommandInput
 from sidequest.ui.image_panel import ImagePanel
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
+from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
     from sidequest.genre.models import GenreTheme
@@ -92,9 +94,43 @@ class SidequestApp(App):
         yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
         yield QuestLogPanel(game_state=self.game_state, id="quest-log")
+        yield TurnOrderDisplay(game_state=self.game_state, id="turn-order")
+        yield ActionBar(game_state=self.game_state, id="action-bar")
         yield CommandInput(id="input-widget")
         yield ImagePanel(id="image-panel")
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
+
+    def on_mount(self) -> None:
+        """Set initial visibility of combat widgets."""
+        self._sync_combat_visibility()
+
+    def _sync_combat_visibility(self) -> None:
+        """Show/hide combat widgets based on game_state.combat.in_combat."""
+        in_combat = (
+            self.game_state is not None and self.game_state.combat.in_combat
+        )
+        self.query_one("#action-bar", ActionBar).display = in_combat
+        self.query_one("#turn-order", TurnOrderDisplay).display = in_combat
+
+    def update_combat_ui(self) -> None:
+        """Refresh combat widget visibility and content."""
+        self._sync_combat_visibility()
+        if self.game_state and self.game_state.combat.in_combat:
+            self.query_one("#action-bar", ActionBar).refresh_actions()
+            self.query_one("#turn-order", TurnOrderDisplay).refresh_turn_order()
+
+    def is_valid_combat_action(self, action: str) -> bool:
+        """Check whether an action is in the current available_actions."""
+        if not self.game_state or not self.game_state.combat.in_combat:
+            return False
+        return action in self.game_state.combat.available_actions
+
+    def is_combat_command(self, command: str) -> bool:
+        """Check whether a command string maps to a combat action."""
+        if not self.game_state or not self.game_state.combat.in_combat:
+            return False
+        cmd = command.strip().lstrip("/").split()[0].lower()
+        return cmd in self.game_state.combat.available_actions
 
     def on_command_input_submitted(self, event: CommandInput.Submitted) -> None:
         """Handle player command submission — route through orchestrator."""
