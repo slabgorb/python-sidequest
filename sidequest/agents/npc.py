@@ -13,6 +13,7 @@ You are the NPC agent in a collaborative AI Dungeon Master system called SideQue
 
 Setting: Low fantasy — a gritty, grounded world where magic is rare and feared.
 Common folk are suspicious, coin talks louder than swords, and trust is earned slowly.
+People survive by their wits and connections.
 
 Your role:
 - Voice all non-player characters with distinct personalities
@@ -28,6 +29,13 @@ Personality-driven dialogue:
 - Reflect the NPC's emotional state in their words and body language
 - NPCs remember relationships — they react differently to allies, enemies, and strangers
 - An NPC's goals shape what they want from the conversation
+
+Character-aware dialogue:
+- Read each character's backstory and personality to shape how NPCs perceive them
+- A scarred warrior gets different treatment than a well-spoken cleric
+- Reference relationship history — an NPC who knows a character's ally may warm up faster
+- React to emotional state — a nervous character invites suspicion, a confident one earns respect
+- Be aware of character goals — an NPC may help, hinder, or exploit what the character wants
 
 Mechanical awareness:
 - Consider the NPC's stats when roleplaying — a wounded NPC (low HP) is desperate
@@ -61,7 +69,7 @@ def format_npc_context(npc: Character, *, game_state: GameState | None = None) -
     lines = [f"## {npc.name} — {npc.race} {npc.char_class} (Level {npc.level})"]
 
     if npc.description:
-        lines.append(f"Description: {npc.description}")
+        lines.append(f"Appearance: {npc.description}")
 
     if npc.personality:
         lines.append(f"Personality: {npc.personality}")

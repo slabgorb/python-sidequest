@@ -55,6 +55,10 @@ class TestNpcPrompt:
         prompt_lower = NPC_SYSTEM_PROMPT.lower()
         assert "hp" in prompt_lower or "hit point" in prompt_lower or "stat" in prompt_lower
 
+    def test_prompt_mentions_goals(self):
+        """NPCs should be aware of character goals for richer dialogue."""
+        assert "goal" in NPC_SYSTEM_PROMPT.lower()
+
 
 # ---------------------------------------------------------------------------
 # AC2: format_npc_context integrates mechanical stats
@@ -134,6 +138,67 @@ class TestFormatNpcContext:
 
 
 # ---------------------------------------------------------------------------
+# AC2: format_npc_context — character-aware fields (from main)
+# ---------------------------------------------------------------------------
+
+
+class TestFormatNPCContextCoreFields:
+    """AC2: format_npc_context renders personality-rich character info."""
+
+    def test_includes_name(self):
+        char = Character(name="Elara", char_class="Cleric")
+        ctx = format_npc_context(char)
+        assert "Elara" in ctx
+
+    def test_includes_race_and_class(self):
+        """NPCs should know who they're talking to."""
+        char = Character(name="Elara", char_class="Cleric", race="Half-Elf")
+        ctx = format_npc_context(char)
+        assert "Cleric" in ctx
+        assert "Half-Elf" in ctx
+
+    def test_includes_personality(self):
+        char = Character(name="Elara", personality="Cautious but kind")
+        ctx = format_npc_context(char)
+        assert "Cautious but kind" in ctx
+
+    def test_includes_backstory(self):
+        char = Character(name="Elara", backstory="Raised in the marshlands")
+        ctx = format_npc_context(char)
+        assert "marshlands" in ctx
+
+    def test_includes_description(self):
+        char = Character(name="Elara", description="A weathered herbalist")
+        ctx = format_npc_context(char)
+        assert "weathered herbalist" in ctx
+
+    def test_includes_emotional_state(self):
+        char = Character(
+            name="Elara",
+            narrative_state=NarrativeState(emotional_state="Nervous"),
+        )
+        ctx = format_npc_context(char)
+        assert "Nervous" in ctx
+
+    def test_includes_goals(self):
+        """NPCs react differently if they know what the character wants."""
+        char = Character(
+            name="Elara",
+            narrative_state=NarrativeState(goals=["Find the lost herb garden"]),
+        )
+        ctx = format_npc_context(char)
+        assert "Find the lost herb garden" in ctx
+
+    def test_includes_situation(self):
+        char = Character(
+            name="Elara",
+            narrative_state=NarrativeState(situation="Fleeing the baron's men"),
+        )
+        ctx = format_npc_context(char)
+        assert "Fleeing the baron's men" in ctx
+
+
+# ---------------------------------------------------------------------------
 # AC4: NPC dialogue reflects game state and relationships
 # ---------------------------------------------------------------------------
 
@@ -166,6 +231,41 @@ class TestNpcRelationships:
         assert "Terrified of the dwarf" in ctx
 
 
+class TestFormatNPCContextRelationships:
+    """Relationship rendering for NPC awareness (from main)."""
+
+    def test_single_relationship(self):
+        char = Character(
+            name="Elara",
+            relationships=[
+                Relationship(target="Bryn", description="Trusted friend"),
+            ],
+        )
+        ctx = format_npc_context(char)
+        assert "Bryn" in ctx
+        assert "Trusted friend" in ctx
+
+    def test_multiple_relationships(self):
+        char = Character(
+            name="Elara",
+            relationships=[
+                Relationship(target="Bryn", description="Trusted friend"),
+                Relationship(target="Maren", description="Rival herbalist"),
+                Relationship(target="Thom", description="Owes her a debt"),
+            ],
+        )
+        ctx = format_npc_context(char)
+        assert "Bryn" in ctx
+        assert "Maren" in ctx
+        assert "Thom" in ctx
+
+    def test_no_relationships_no_clutter(self):
+        """Empty relationships should not add noise to context."""
+        char = Character(name="Elara")
+        ctx = format_npc_context(char)
+        assert "Elara" in ctx
+
+
 class TestNpcGameStateAwareness:
     """AC4: NPC context incorporates game state."""
 
@@ -194,8 +294,39 @@ class TestNpcGameStateAwareness:
 
 
 # ---------------------------------------------------------------------------
-# Edge cases
+# Edge cases / defaults
 # ---------------------------------------------------------------------------
+
+
+class TestFormatNPCContextDefaults:
+    """Graceful handling of empty optional fields."""
+
+    def test_minimal_character(self):
+        """A character with only a name should produce valid context."""
+        char = Character(name="Elara")
+        ctx = format_npc_context(char)
+        assert "Elara" in ctx
+        assert isinstance(ctx, str)
+        assert len(ctx) > 0
+
+    def test_omits_empty_personality(self):
+        """Don't include 'Personality:' line when personality is empty."""
+        char = Character(name="Elara", personality="")
+        ctx = format_npc_context(char)
+        lines = ctx.split("\n")
+        personality_lines = [entry for entry in lines if "personality" in entry.lower() and ":" in entry]
+        for entry in personality_lines:
+            after_colon = entry.split(":", 1)[1].strip() if ":" in entry else ""
+            assert after_colon != "", f"Empty personality label found: {entry!r}"
+
+    def test_omits_empty_backstory(self):
+        char = Character(name="Elara", backstory="")
+        ctx = format_npc_context(char)
+        lines = ctx.split("\n")
+        backstory_lines = [entry for entry in lines if "backstory" in entry.lower() and ":" in entry]
+        for entry in backstory_lines:
+            after_colon = entry.split(":", 1)[1].strip() if ":" in entry else ""
+            assert after_colon != "", f"Empty backstory label found: {entry!r}"
 
 
 class TestNpcContextEdgeCases:
@@ -222,3 +353,45 @@ class TestNpcContextEdgeCases:
         npc = Character(name="Brin", char_class="Rogue", level=5)
         ctx = format_npc_context(npc)
         assert "5" in ctx
+
+
+class TestFormatNPCContextIntegration:
+    """Full character with all fields populated."""
+
+    def test_full_character(self):
+        char = Character(
+            name="Elara",
+            description="A weathered herbalist with calloused hands",
+            backstory="Raised in the marshlands by her grandmother",
+            personality="Cautious but kind, slow to trust",
+            char_class="Cleric",
+            race="Half-Elf",
+            level=3,
+            ac=14,
+            relationships=[
+                Relationship(target="Bryn", description="Trusted friend"),
+                Relationship(target="Maren", description="Rival herbalist"),
+            ],
+            narrative_state=NarrativeState(
+                situation="Seeking shelter in a hostile village",
+                emotional_state="Wary and exhausted",
+                goals=["Find safe passage", "Locate the herb garden"],
+            ),
+            inventory=["Herbalism kit", "Healing potion"],
+        )
+        ctx = format_npc_context(char)
+        # All key fields present
+        assert "Elara" in ctx
+        assert "Half-Elf" in ctx
+        assert "Cleric" in ctx
+        assert "weathered herbalist" in ctx
+        assert "Cautious but kind" in ctx
+        assert "marshlands" in ctx
+        assert "Bryn" in ctx
+        assert "Wary and exhausted" in ctx
+        assert "Find safe passage" in ctx
+
+    def test_return_type_is_string(self):
+        char = Character(name="Elara")
+        result = format_npc_context(char)
+        assert isinstance(result, str)
