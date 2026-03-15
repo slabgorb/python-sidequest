@@ -11,7 +11,6 @@ Acceptance criteria:
   AC5: Handle missing or corrupted session files gracefully
 """
 
-import json
 from pathlib import Path
 
 import pytest
