@@ -13,7 +13,6 @@ import pytest
 from sidequest.media.flux_config import (
     FLUX_SUPPORTED_TIERS,
     FLUX_TIER_CONFIGS,
-    FluxTierConfig,
 )
 from sidequest.renderer.models import RenderTier
 

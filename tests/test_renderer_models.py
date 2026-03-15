@@ -4,12 +4,12 @@ Story 3-1: Renderer abstraction and async game loop
 RED phase — these tests define the data models for the render pipeline.
 
 Models:
-  - RenderTier: enum of 5 image tiers with distinct latency/quality tradeoffs
+  - RenderTier: enum of 6 image tiers with distinct latency/quality tradeoffs
   - StageCue: backend-agnostic render request (what to draw)
   - RenderResult: render output (where the image is, how long it took)
 
 Acceptance criteria covered:
-  AC1: RenderTier enum has exactly 5 tiers matching epic spec
+  AC1: RenderTier enum has exactly 6 tiers matching epic spec
   AC2: StageCue is a Pydantic model with required tier/subject and optional fields
   AC3: RenderResult is a Pydantic model capturing image path, dimensions, timing
   AC4: Both models serialize to JSON and back with full fidelity
