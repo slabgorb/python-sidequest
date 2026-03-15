@@ -199,3 +199,8 @@ completed_stories:
     title: PromptComposer — genre pack style blocks, visual tags, negative prompts
     points: 3
     completed: '2026-03-15'
+  - id: 4-11
+    epic: ''
+    title: Responsive Layout — Graceful Collapse on Smaller Terminals
+    points: 3
+    completed: '2026-03-15'

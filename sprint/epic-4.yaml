@@ -108,9 +108,11 @@ stories:
     title: Responsive Layout — Graceful Collapse on Smaller Terminals
     points: 3
     priority: p2
-    status: backlog
+    status: in-progress
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    branch: feat/4-11-responsive-layout-graceful-collapse
   - id: 4-12
     title: Audio Status Indicator — Now Playing / Voice Active
     points: 2
