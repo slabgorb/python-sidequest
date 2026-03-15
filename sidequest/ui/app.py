@@ -5,9 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from textual.app import App, ComposeResult
-from textual.widgets import Input, RichLog, Static
+from textual.widgets import RichLog, Static
 
 from sidequest.game.state import GameState
+from sidequest.ui.command_input import CommandInput
 from sidequest.ui.party_status import PartyStatusPanel
 
 
@@ -24,7 +25,7 @@ class SidequestApp(App):
     def compose(self) -> ComposeResult:
         yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
-        yield Input(placeholder="What do you do?", id="input-widget")
+        yield CommandInput(id="input-widget")
         yield Static("", id="image-panel")
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
 
