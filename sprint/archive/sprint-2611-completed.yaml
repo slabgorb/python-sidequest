@@ -224,3 +224,8 @@ completed_stories:
     title: Headless Test Harness — Textual Pilot Tests for CI
     points: 3
     completed: '2026-03-15'
+  - id: 3-8
+    epic: ''
+    title: Scene cache — hash by location, characters, mood, seed
+    points: 2
+    completed: '2026-03-15'
