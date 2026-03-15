@@ -3,7 +3,7 @@ type: epic
 title: Art Director
 description: 'Theatre Model foundation + image generation. Shared media infra (Renderer, SceneInterpreter, worker subprocess pattern) used by E5 and E6. SDXL primary (art direction), Flux for text/maps. 5 image tiers from 2s tactical sketches to 90s cartography.'
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 3-1
@@ -67,9 +67,12 @@ stories:
     title: Inline terminal image display — iTerm2 imgcat protocol
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/3-7-inline-terminal-image-display
   - id: 3-8
     title: Scene cache — hash by location, characters, mood, seed
     points: 2

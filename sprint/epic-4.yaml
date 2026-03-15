@@ -138,9 +138,12 @@ stories:
     title: Headless Test Harness — Textual Pilot Tests for CI
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/4-14-headless-test-harness
   - id: 4-15
     title: Peloton Layout Setting — Configurable tmux Pane Arrangement
     points: 2
