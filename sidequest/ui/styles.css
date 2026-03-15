@@ -64,6 +64,13 @@ Screen {
     border: solid $accent;
 }
 
+#audio-status {
+    column-span: 2;
+    dock: bottom;
+    height: auto;
+    background: $surface;
+}
+
 #info-bar {
     column-span: 2;
     dock: bottom;
