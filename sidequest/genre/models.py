@@ -1,0 +1,114 @@
+"""Pydantic models for genre pack YAML files."""
+
+from enum import Enum
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
+
+class Faction(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str
+    disposition: str = "neutral"
+
+
+class Lore(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    world_name: str
+    history: str = ""
+    factions: list[Faction] = []
+    cosmology: str = ""
+    geography: str = ""
+
+
+class StatGenMethod(str, Enum):
+    POINT_BUY = "point_buy"
+    FOUR_D6_DROP = "4d6_drop_lowest"
+    STANDARD_ARRAY = "standard_array"
+
+
+class RulesConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    stat_generation: StatGenMethod = StatGenMethod.POINT_BUY
+    point_buy_budget: int = 27
+    allowed_classes: list[str] = []
+    allowed_races: list[str] = []
+    banned_spells: list[str] = []
+    magic_level: str = "low"
+    hp_formula: str = "class_base * level"
+    custom_rules: dict[str, str] = {}
+
+
+class PackMeta(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    version: str
+    description: str
+    min_sidequest_version: str = "0.1.0"
+
+
+class PromptExtensions(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    narrator: str = ""
+    combat: str = ""
+    npc: str = ""
+    world_state: str = ""
+
+
+class NpcArchetype(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str
+    personality_traits: list[str] = []
+    typical_classes: list[str] = []
+    typical_races: list[str] = []
+    stat_ranges: dict[str, tuple[int, int]] = {}
+    inventory_hints: list[str] = []
+    dialogue_quirks: list[str] = []
+    disposition_default: int = 0
+
+
+class CharCreationChoice(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    label: str
+    description: str
+    mechanical_effects: dict[str, Any] = {}
+
+
+class CharCreationScene(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    title: str
+    narration: str
+    choices: list[CharCreationChoice] = []
+    allows_freeform: bool = True
+
+
+class VisualStyle(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class VoicePresets(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+class GenrePack(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    meta: PackMeta
+    lore: Lore
+    rules: RulesConfig
+    prompts: PromptExtensions
+    archetypes: list[NpcArchetype] = []
+    char_creation: list[CharCreationScene] = []
+    visual_style: VisualStyle = VisualStyle()
+    voice_presets: VoicePresets = VoicePresets()

@@ -5,6 +5,7 @@ description = "An AI Dungeon Master powered by coordinated Claude agents, so eve
 requires-python = ">=3.11"
 dependencies = [
     "pexpect>=4.9",
+    "pyyaml>=6.0",
     "rich>=13.0",
     "pydantic>=2.0",
 ]
