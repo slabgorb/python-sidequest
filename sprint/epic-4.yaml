@@ -117,9 +117,11 @@ stories:
     title: Audio Status Indicator — Now Playing / Voice Active
     points: 2
     priority: p2
-    status: backlog
+    status: in-progress
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    branch: feat/4-12-audio-status-indicator
   - id: 4-13
     title: Session Picker — Load/Save UI with Session Previews
     points: 3

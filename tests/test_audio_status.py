@@ -431,7 +431,6 @@ class TestRenderingCorrectness:
         """AudioStatus should define DEFAULT_CSS for proper sizing."""
         from sidequest.ui.audio_status import AudioStatus
 
-        widget = AudioStatus()
         assert hasattr(AudioStatus, "DEFAULT_CSS") or hasattr(
             AudioStatus, "COMPONENT_CLASSES"
         ), "Widget should define DEFAULT_CSS or COMPONENT_CLASSES"
