@@ -37,4 +37,11 @@ def generate_theme_css(theme: GenreTheme) -> str:
         lines.append(f"    color: {theme.text};")
         lines.append("}")
 
+    # Character sheet overlay
+    lines.append("#character-sheet {")
+    lines.append(f"    border: {theme.border_style} {theme.primary};")
+    lines.append(f"    background: {theme.surface};")
+    lines.append(f"    color: {theme.text};")
+    lines.append("}")
+
     return "\n".join(lines) + "\n"
