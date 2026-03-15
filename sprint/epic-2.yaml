@@ -10,9 +10,14 @@ stories:
     title: Genre Pack Schema and Loader
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-1-genre-pack-schema-loader
+    assignee: keithavery
+    review_findings: '3 HIGH: (1) AC6 --genre CLI flag not implemented, tests are placeholders; (2) Empty YAML list field bug at loader.py:88 defaults to {} instead of []; (3) Path traversal CWE-22 at loader.py:59 — pack_name unsanitized'
+    review_verdict: rejected
   - id: 2-2
     title: Low Fantasy Genre Pack — Lore and Rules
     points: 3

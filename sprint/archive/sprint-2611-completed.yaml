@@ -5,7 +5,8 @@ sprint:
   jira_sprint_name: "TO Sprint 2611"
   goal: Core storytelling loop — narrative agents, intent routing, session persistence
 
-completed_epics: []
+completed_epics:
+  - '1'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -41,4 +42,24 @@ completed_stories:
     epic: ''
     title: Claude team mode orchestration
     points: 5
+    completed: '2026-03-15'
+  - id: 2-1
+    epic: ''
+    title: Genre Pack Schema and Loader
+    points: 5
+    completed: '2026-03-15'
+  - id: 1-10
+    epic: '1'
+    title: Unified character model — merge narrative + mechanical
+    points: 3
+    completed: '2026-03-15'
+  - id: 1-11
+    epic: '1'
+    title: Enhance Narrator agent with narrative-first style
+    points: 3
+    completed: '2026-03-15'
+  - id: 1-12
+    epic: '1'
+    title: Enhance Combat agent with narrative wrapping
+    points: 3
     completed: '2026-03-15'

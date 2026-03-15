@@ -23,3 +23,7 @@ pf peloton stop                           # Clean up when all phases done
 ```
 
 **Do NOT** fall back to standard exit-protocol handoffs for phased workflows unless peloton mode fails.
+
+## Idle Notifications During Subagent Work
+
+Teammates (especially Reviewer) spawn their own subagents. While waiting for subagents to return, the teammate goes idle between rounds — this produces a stream of `idle_notification` messages. This is **normal behavior**, not a sign of being stuck. Do not nudge or respawn teammates that are idle while their subagents are still working. Wait for their substantive report.

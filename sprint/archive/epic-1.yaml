@@ -3,7 +3,7 @@ type: epic
 title: Core Storytelling Loop
 description: 'Narrative-first RPG core loop: unified character model (narrative + mechanical), enhanced agents with narrative wrapping, LLM intent routing, Claude team mode orchestration, state persistence, session save/load, recap'
 priority: p0
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 1-1
@@ -100,3 +100,4 @@ stories:
     branch: feat/1-14-world-state-narrative
     assignee: slabgorb
     review_verdict: approved
+completed: '2026-03-15'
