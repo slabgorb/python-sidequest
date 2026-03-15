@@ -48,6 +48,22 @@ Screen {
     border: solid $accent;
 }
 
+#action-bar {
+    column-span: 2;
+    dock: bottom;
+    height: auto;
+    border: solid $accent;
+}
+
+#turn-order {
+    column-span: 1;
+    row-span: 1;
+    min-width: 20;
+    max-width: 60;
+    height: auto;
+    border: solid $accent;
+}
+
 #info-bar {
     column-span: 2;
     dock: bottom;

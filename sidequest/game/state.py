@@ -4,14 +4,27 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from sidequest.game.character import Character
 from sidequest.game.npc import NPCRegistry
 
 
+class CombatState(BaseModel):
+    """Tracks active combat: initiative, actions, enemies."""
+
+    in_combat: bool = False
+    turn_order: list[str] = []
+    current_turn: str = ""
+    available_actions: list[str] = []
+    enemies: list[dict] = []
+    round_number: int = 0
+
+
 class GameState(BaseModel):
     """Everything the agents need to know about the current game."""
+
+    model_config = ConfigDict(validate_assignment=True)
 
     characters: list[Character] = []
     npc_registry: NPCRegistry = NPCRegistry()
@@ -20,6 +33,7 @@ class GameState(BaseModel):
     quest_log: dict[str, str] = {}
     notes: list[str] = []
     narrative_log: list[dict] = []
+    combat: CombatState = CombatState()
 
     def to_json(self) -> str:
         return self.model_dump_json(indent=2)
@@ -56,6 +70,14 @@ class GameState(BaseModel):
         # Narrative log entry
         if "narrative_log_entry" in patch and isinstance(patch["narrative_log_entry"], dict):
             self.narrative_log.append(patch["narrative_log_entry"])
+
+        # Combat state updates (partial merge)
+        if "combat" in patch:
+            combat_data = patch["combat"]
+            if isinstance(combat_data, dict):
+                current = self.combat.model_dump()
+                current.update(combat_data)
+                self.combat = CombatState(**current)
 
         # Inventory changes applied to the first character (simplification)
         if self.characters:
