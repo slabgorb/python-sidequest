@@ -68,3 +68,8 @@ completed_stories:
     title: Low Fantasy Genre Pack — Lore and Rules
     points: 3
     completed: '2026-03-15'
+  - id: 2-3
+    epic: ''
+    title: Agent Prompt Composition from Genre Pack
+    points: 3
+    completed: '2026-03-15'

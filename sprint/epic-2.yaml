@@ -33,9 +33,14 @@ stories:
     title: Agent Prompt Composition from Genre Pack
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-3-agent-prompt-composition
+    assignee: keithavery
+    review_verdict: approved
   - id: 2-4
     title: CharacterBuilder Model and State Machine
     points: 5
