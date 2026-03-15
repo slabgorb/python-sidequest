@@ -108,28 +108,31 @@ stories:
     title: Responsive Layout — Graceful Collapse on Smaller Terminals
     points: 3
     priority: p2
-    status: in-progress
+    status: done
     started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     branch: feat/4-11-responsive-layout-graceful-collapse
   - id: 4-12
     title: Audio Status Indicator — Now Playing / Voice Active
     points: 2
     priority: p2
-    status: in-progress
+    status: done
     started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     branch: feat/4-12-audio-status-indicator
   - id: 4-13
     title: Session Picker — Load/Save UI with Session Previews
     points: 3
     priority: p2
-    status: in-progress
+    status: done
     started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     branch: feat/4-13-session-picker-load-save-ui
   - id: 4-14
     title: Headless Test Harness — Textual Pilot Tests for CI
