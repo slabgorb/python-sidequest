@@ -3,7 +3,7 @@ type: epic
 title: Genre Packs & Character Creation
 description: Genre pack format, low fantasy pack, scene-based character builder, freeform escape hatch, NPC persistence model
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 2-1
@@ -136,6 +136,11 @@ stories:
     title: End-to-End Genre Pack Integration Test
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-12-e2e-genre-pack-integration-test
+    assignee: slabgorb
+completed: '2026-03-15'
