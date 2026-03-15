@@ -1,0 +1,4 @@
+name: Another Pack
+version: "0.5.0"
+description: A second pack for listing tests
+min_sidequest_version: "0.1.0"

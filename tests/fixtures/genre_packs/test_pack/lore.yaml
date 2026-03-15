@@ -1,0 +1,8 @@
+world_name: Testlandia
+history: A realm created for testing purposes
+factions:
+  - name: Test Guild
+    description: A guild of testers
+    disposition: friendly
+cosmology: The stars are made of assertions
+geography: Rolling hills of mock data

@@ -1,0 +1,4 @@
+name: Test Pack
+version: "1.0.0"
+description: A test genre pack for unit tests
+min_sidequest_version: "0.1.0"

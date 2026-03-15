@@ -1,0 +1,13 @@
+- id: origin
+  title: Where do you hail from?
+  narration: The fire crackles as the elder asks of your origins...
+  choices:
+    - label: Village
+      description: A simple farming village
+      mechanical_effects:
+        background: Folk Hero
+    - label: City
+      description: A bustling trade city
+      mechanical_effects:
+        background: Guild Artisan
+  allows_freeform: true

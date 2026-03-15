@@ -1,0 +1,14 @@
+stat_generation: point_buy
+point_buy_budget: 27
+allowed_classes:
+  - Fighter
+  - Ranger
+allowed_races:
+  - Human
+  - Elf
+banned_spells:
+  - Wish
+magic_level: low
+hp_formula: "class_base * level"
+custom_rules:
+  rest_variant: gritty_realism
