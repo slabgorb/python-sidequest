@@ -59,8 +59,11 @@ class CharacterBuilder:
             return self.scenes[self.current_scene_index]
         return None
 
-    def start(self) -> CharCreationScene:
+    def start(self) -> CharCreationScene | None:
         """Transition from IDLE to IN_PROGRESS and return the first scene."""
+        if not self.scenes:
+            self.state = BuilderState.CONFIRMATION
+            return None
         self.state = BuilderState.IN_PROGRESS
         return self.scenes[self.current_scene_index]
 
