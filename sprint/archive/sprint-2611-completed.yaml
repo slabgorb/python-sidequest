@@ -32,3 +32,8 @@ completed_stories:
     title: Session resume with Previously On recap
     points: 3
     completed: '2026-03-15'
+  - id: E1-6
+    epic: ''
+    title: LLM-based intent router
+    points: 5
+    completed: '2026-03-15'
