@@ -26,9 +26,10 @@ stories:
     title: Media worker subprocess pattern — JSON stdin/stdout protocol
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/3-3-media-worker-subprocess
   - id: 3-4
     title: SDXL worker — tier config, LCM-LoRA, MPS warm-up
     points: 3
