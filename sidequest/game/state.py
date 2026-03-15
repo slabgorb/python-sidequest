@@ -16,6 +16,7 @@ class GameState(BaseModel):
     time_of_day: str = "dusk"
     quest_log: dict[str, str] = {}
     notes: list[str] = []
+    narrative_log: list[dict] = []
 
     def to_json(self) -> str:
         return self.model_dump_json(indent=2)
@@ -39,6 +40,10 @@ class GameState(BaseModel):
         for char in self.characters:
             if char.name in hp_changes:
                 char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
+
+        # Narrative log entry
+        if "narrative_log_entry" in patch and isinstance(patch["narrative_log_entry"], dict):
+            self.narrative_log.append(patch["narrative_log_entry"])
 
         # Inventory changes applied to the first character (simplification)
         if self.characters:
