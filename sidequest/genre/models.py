@@ -139,6 +139,12 @@ class CharCreationScene(BaseModel):
 class VisualStyle(BaseModel):
     model_config = ConfigDict(extra="allow")
 
+    positive_suffix: str = ""
+    negative_prompt: str = ""
+    preferred_model: str = "sdxl"
+    base_seed: int = 0
+    visual_tag_overrides: dict[str, str] = {}
+
 
 class VoicePresets(BaseModel):
     model_config = ConfigDict(extra="allow")
