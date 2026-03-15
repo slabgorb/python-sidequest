@@ -12,9 +12,6 @@ Acceptance criteria:
   AC6: Tests cover: auto-scroll on append, rich markup rendering, async message handling
 """
 
-import asyncio
-from unittest.mock import AsyncMock
-
 import pytest
 
 from sidequest.ui.app import SidequestApp
