@@ -164,3 +164,8 @@ completed_stories:
     title: Image Panel — iTerm2 imgcat Display in Textual Widget
     points: 5
     completed: '2026-03-15'
+  - id: 3-4
+    epic: ''
+    title: SDXL worker — tier config, LCM-LoRA, MPS warm-up
+    points: 3
+    completed: '2026-03-15'
