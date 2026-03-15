@@ -1,15 +1,18 @@
-"""NPC model and registry — narrative identity + mechanical stats."""
+"""NPC model and registry for game NPCs."""
 
 from __future__ import annotations
 
 import uuid
-from typing import Iterator
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, field_validator
 
+if TYPE_CHECKING:
+    from sidequest.genre.models import NpcArchetype
+
 
 class NPC(BaseModel):
-    """A non-player character combining narrative identity and mechanical stats."""
+    """A non-player character with narrative identity and mechanical stats."""
 
     # Identity
     id: str = ""
@@ -49,30 +52,28 @@ class NPC(BaseModel):
 
     def model_post_init(self, __context: object) -> None:
         if not self.id:
-            self.id = f"npc-{uuid.uuid4().hex[:12]}"
+            self.id = str(uuid.uuid4())
 
 
 class NPCRegistry(BaseModel):
-    """Registry of all NPCs in the game world."""
+    """Registry of NPCs and archetypes with CRUD operations and lookup."""
 
     npcs: list[NPC] = []
+    archetypes: list = []  # list[NpcArchetype] — untyped to avoid circular Pydantic resolution
 
     def add(self, npc: NPC) -> NPC:
-        """Add an NPC to the registry. Raises ValueError if ID already exists."""
-        if npc.id in self:
+        if any(n.id == npc.id for n in self.npcs):
             raise ValueError(f"NPC with id '{npc.id}' already exists")
         self.npcs.append(npc)
         return npc
 
     def get(self, npc_id: str) -> NPC:
-        """Get an NPC by ID. Raises KeyError if not found."""
         for npc in self.npcs:
             if npc.id == npc_id:
                 return npc
         raise KeyError(npc_id)
 
     def update(self, npc: NPC) -> NPC:
-        """Replace an NPC by ID. Raises KeyError if not found."""
         for i, existing in enumerate(self.npcs):
             if existing.id == npc.id:
                 self.npcs[i] = npc
@@ -80,24 +81,48 @@ class NPCRegistry(BaseModel):
         raise KeyError(npc.id)
 
     def remove(self, npc_id: str) -> NPC:
-        """Remove an NPC by ID. Returns the removed NPC. Raises KeyError if not found."""
         for i, npc in enumerate(self.npcs):
             if npc.id == npc_id:
                 return self.npcs.pop(i)
         raise KeyError(npc_id)
 
     def find_by_role(self, role: str) -> list[NPC]:
-        """Find all NPCs with the given role (case-insensitive)."""
-        role_lower = role.lower()
-        return [npc for npc in self.npcs if npc.role.lower() == role_lower]
+        return [npc for npc in self.npcs if npc.role.lower() == role.lower()]
+
+    # Archetype management
+
+    def add_archetype(self, archetype: NpcArchetype) -> None:
+        if any(a.id == archetype.id for a in self.archetypes):
+            raise ValueError(f"Archetype with id '{archetype.id}' already exists")
+        self.archetypes.append(archetype)
+
+    def get_archetype(self, archetype_id: str) -> NpcArchetype:
+        for arch in self.archetypes:
+            if arch.id == archetype_id:
+                return arch
+        raise KeyError(archetype_id)
+
+    def find_archetypes_by_name(self, name: str) -> list[NpcArchetype]:
+        return [a for a in self.archetypes if a.name.lower() == name.lower()]
+
+    def list_archetypes(self) -> list[NpcArchetype]:
+        return list(self.archetypes)
+
+    def remove_archetype(self, archetype_id: str) -> NpcArchetype:
+        for i, arch in enumerate(self.archetypes):
+            if arch.id == archetype_id:
+                return self.archetypes.pop(i)
+        raise KeyError(archetype_id)
+
+    def load_archetypes(self, archetypes: list[NpcArchetype]) -> None:
+        for arch in archetypes:
+            self.add_archetype(arch)
 
     def __len__(self) -> int:
         return len(self.npcs)
 
-    def __iter__(self) -> Iterator[NPC]:
+    def __iter__(self):
         return iter(self.npcs)
 
-    def __contains__(self, npc_id: object) -> bool:
-        if not isinstance(npc_id, str):
-            return False
+    def __contains__(self, npc_id: str) -> bool:
         return any(npc.id == npc_id for npc in self.npcs)

@@ -103,9 +103,12 @@ stories:
     title: NPC Archetype System
     points: 3
     priority: p2
-    status: backlog
+    status: in_progress
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    branch: feat/2-9-npc-archetype-system
+    assignee: slabgorb
   - id: 2-10
     title: Encounter Tagging in Narrative Log
     points: 2
