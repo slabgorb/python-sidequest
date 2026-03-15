@@ -5,9 +5,12 @@ from __future__ import annotations
 import random
 import uuid
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
+
+if TYPE_CHECKING:
+    from sidequest.game.npc import NPC
 
 
 class Faction(BaseModel):
@@ -89,7 +92,7 @@ class NpcArchetype(BaseModel):
             if lo > hi:
                 raise ValueError(f"stat_ranges[{stat}]: min {lo} > max {hi}")
 
-    def instantiate(self, **overrides: Any) -> Any:
+    def instantiate(self, **overrides: Any) -> NPC:
         from sidequest.game.npc import NPC
 
         # Generate stats from ranges

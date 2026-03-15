@@ -59,7 +59,7 @@ class NPCRegistry(BaseModel):
     """Registry of NPCs and archetypes with CRUD operations and lookup."""
 
     npcs: list[NPC] = []
-    archetypes: list = []
+    archetypes: list = []  # list[NpcArchetype] — untyped to avoid circular Pydantic resolution
 
     def add(self, npc: NPC) -> NPC:
         if any(n.id == npc.id for n in self.npcs):
@@ -96,25 +96,25 @@ class NPCRegistry(BaseModel):
             raise ValueError(f"Archetype with id '{archetype.id}' already exists")
         self.archetypes.append(archetype)
 
-    def get_archetype(self, archetype_id: str):
+    def get_archetype(self, archetype_id: str) -> NpcArchetype:
         for arch in self.archetypes:
             if arch.id == archetype_id:
                 return arch
         raise KeyError(archetype_id)
 
-    def find_archetypes_by_name(self, name: str) -> list:
+    def find_archetypes_by_name(self, name: str) -> list[NpcArchetype]:
         return [a for a in self.archetypes if a.name.lower() == name.lower()]
 
-    def list_archetypes(self) -> list:
+    def list_archetypes(self) -> list[NpcArchetype]:
         return list(self.archetypes)
 
-    def remove_archetype(self, archetype_id: str):
+    def remove_archetype(self, archetype_id: str) -> NpcArchetype:
         for i, arch in enumerate(self.archetypes):
             if arch.id == archetype_id:
                 return self.archetypes.pop(i)
         raise KeyError(archetype_id)
 
-    def load_archetypes(self, archetypes: list) -> None:
+    def load_archetypes(self, archetypes: list[NpcArchetype]) -> None:
         for arch in archetypes:
             self.add_archetype(arch)
 
