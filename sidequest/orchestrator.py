@@ -1,8 +1,12 @@
-"""Orchestrator — spawns and coordinates interactive Claude Code sessions.
+"""Orchestrator — spawns and coordinates Claude CLI agent sessions.
 
-Each agent is a live `claude` CLI process (Claude Max subscription) running
-in interactive mode.  No `-p` flag, no API keys — just your Max sub doing
-the heavy lifting across multiple specialist sessions.
+Each agent is a `claude` CLI process (Claude Max subscription) running
+in one of two modes:
+- **Headless**: `claude -p` subprocesses for production use
+- **Tmux**: Visible tmux panes for debugging and evaluation
+
+No API keys needed — just your Max sub doing the heavy lifting across
+multiple specialist sessions.
 
 Architecture
 ------------
@@ -26,12 +30,13 @@ Architecture
 
 from __future__ import annotations
 
+import enum
 import json
+import subprocess
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
-
-import pexpect
 
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
@@ -47,50 +52,132 @@ if TYPE_CHECKING:
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
 
-# Prompt marker that Claude Code prints when ready for input
-READY_MARKER = ">"
+
+class AgentError(Exception):
+    """Raised when a Claude agent returns a non-zero exit code."""
 
 
-class ClaudeSession:
-    """A single interactive `claude` CLI session."""
+class AgentTimeoutError(AgentError):
+    """Raised when a Claude agent exceeds its timeout."""
 
-    def __init__(self, name: str, system_prompt: str, workdir: Path) -> None:
+
+class ExecutionMode(enum.Enum):
+    """How agents are executed."""
+
+    HEADLESS = "headless"
+    TMUX = "tmux"
+
+
+class ClaudeAgent:
+    """A Claude CLI agent session with two execution modes."""
+
+    def __init__(
+        self,
+        name: str,
+        system_prompt: str,
+        *,
+        mode: ExecutionMode = ExecutionMode.HEADLESS,
+        model: str | None = "sonnet",
+    ) -> None:
         self.name = name
         self.system_prompt = system_prompt
-        self.workdir = workdir
-        self.process: pexpect.spawn | None = None
+        self.mode = mode
+        self.model = model
+        self.session_id = str(uuid.uuid4())
+        self._send_count = 0
+
+    # -- Headless mode --------------------------------------------------------
+
+    def _send_headless(self, message: str) -> str:
+        cmd = [
+            "claude",
+            "-p",
+            message,
+            "--system-prompt",
+            self.system_prompt,
+            "--session-id",
+            self.session_id,
+            "--output-format",
+            "json",
+            "--permission-mode",
+            "bypass",
+        ]
+        if self.model:
+            cmd.extend(["--model", self.model])
+
+        if self._send_count > 0:
+            cmd.extend(["--resume", self.session_id])
+
+        try:
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=RESPONSE_TIMEOUT,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise AgentTimeoutError(
+                f"Agent '{self.name}' timed out after {RESPONSE_TIMEOUT}s"
+            ) from exc
+
+        if result.returncode != 0:
+            raise AgentError(
+                f"Agent '{self.name}' failed (exit {result.returncode}): {result.stderr}"
+            )
+
+        self._send_count += 1
+
+        # Parse JSON output, fall back to raw text
+        try:
+            data = json.loads(result.stdout)
+            return data.get("result", result.stdout)
+        except (json.JSONDecodeError, AttributeError):
+            return result.stdout
+
+    # -- Tmux mode ------------------------------------------------------------
 
     def start(self) -> None:
-        """Spawn an interactive claude process with a system prompt file."""
-        prompt_file = self.workdir / f"{self.name}_prompt.md"
-        prompt_file.write_text(self.system_prompt)
-
-        # Launch claude in interactive mode, reading system prompt from
-        # a CLAUDE.md-style file in the working directory.
-        self.process = pexpect.spawn(
-            "claude",
-            args=["--system-prompt", str(prompt_file)],
-            cwd=str(self.workdir),
-            encoding="utf-8",
-            timeout=RESPONSE_TIMEOUT,
+        """Start the agent in tmux mode — creates a named tmux session."""
+        subprocess.run(
+            ["tmux", "new-session", "-d", "-s", f"sidequest-{self.name}"],
+            capture_output=True,
+            text=True,
         )
-        # Wait for the initial ready prompt
-        self.process.expect(READY_MARKER)
-
-    def send(self, message: str) -> str:
-        """Send a message and return Claude's response."""
-        if self.process is None:
-            raise RuntimeError(f"Session '{self.name}' not started")
-
-        self.process.sendline(message)
-        self.process.expect(READY_MARKER)
-        # Everything between our send and the next prompt marker is the response
-        return self.process.before.strip()
 
     def stop(self) -> None:
-        if self.process and self.process.isalive():
-            self.process.sendline("/exit")
-            self.process.close(force=True)
+        """Stop the agent — kills the tmux session."""
+        subprocess.run(
+            ["tmux", "kill-session", "-t", f"sidequest-{self.name}"],
+            capture_output=True,
+            text=True,
+        )
+
+    def _send_tmux(self, message: str) -> str:
+        target = f"sidequest-{self.name}"
+
+        # Send the message via tmux send-keys
+        subprocess.run(
+            ["tmux", "send-keys", "-t", target, message, "Enter"],
+            capture_output=True,
+            text=True,
+        )
+
+        # Capture pane output
+        result = subprocess.run(
+            ["tmux", "capture-pane", "-t", target, "-p"],
+            capture_output=True,
+            text=True,
+        )
+        self._send_count += 1
+        return result.stdout.strip()
+
+    # -- Public API -----------------------------------------------------------
+
+    def send(self, message: str) -> str:
+        """Send a message to the agent and return its response."""
+        if self.mode == ExecutionMode.HEADLESS:
+            return self._send_headless(message)
+        return self._send_tmux(message)
 
 
 class Orchestrator:
@@ -102,11 +189,14 @@ class Orchestrator:
         genre_pack: GenrePack | None = None,
         renderer: Any | None = None,
         save_dir: Path | None = None,
+        *,
+        mode: ExecutionMode = ExecutionMode.HEADLESS,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
         self.renderer = renderer
         self.save_dir = save_dir
+        self.mode = mode
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 
@@ -127,13 +217,11 @@ class Orchestrator:
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
 
-        self.sessions: dict[str, ClaudeSession] = {
-            "narrator": ClaudeSession("narrator", narrator_prompt, self.workdir),
-            "combat": ClaudeSession("combat", combat_prompt, self.workdir),
-            "npc": ClaudeSession("npc", npc_prompt, self.workdir),
-            "world_state": ClaudeSession(
-                "world_state", ws_prompt, self.workdir
-            ),
+        self.sessions: dict[str, ClaudeAgent] = {
+            "narrator": ClaudeAgent("narrator", narrator_prompt, mode=mode),
+            "combat": ClaudeAgent("combat", combat_prompt, mode=mode),
+            "npc": ClaudeAgent("npc", npc_prompt, mode=mode),
+            "world_state": ClaudeAgent("world_state", ws_prompt, mode=mode),
         }
 
     @property
@@ -146,6 +234,7 @@ class Orchestrator:
         state_file = self.workdir / "game_state.json"
         state_file.write_text(self.state.to_json())
 
+
     def start(self) -> None:
         """Boot all agent sessions."""
         for session in self.sessions.values():
@@ -157,18 +246,13 @@ class Orchestrator:
             session.stop()
 
     def _route(self, player_input: str) -> str:
-        """Decide which agent(s) should handle the input.
-
-        Simple keyword routing for now — will evolve into an LLM-based
-        router that reads intent.
-        """
+        """Decide which agent should handle the input."""
         lower = player_input.lower()
 
         if any(kw in lower for kw in ("attack", "fight", "cast", "hit", "shoot")):
             return "combat"
         if any(kw in lower for kw in ("talk", "speak", "ask", "persuade", "barter")):
             return "npc"
-        # Default to narrator for exploration, movement, investigation, etc.
         return "narrator"
 
     def handle_player_input(self, player_input: str) -> str:
@@ -176,14 +260,13 @@ class Orchestrator:
         agent_name = self._route(player_input)
         session = self.sessions[agent_name]
 
-        # Include current state context with the player's action
         context = (
             f"[GAME STATE]\n{self.state.to_json()}\n\n"
             f"[PLAYER ACTION]\n{player_input}"
         )
         response = session.send(context)
 
-        # After each action, ask the world_state agent to update state
+        # After each action, ask world_state to update state
         state_update = self.sessions["world_state"].send(
             f"Given this player action and DM response, output ONLY a JSON "
             f"patch to the game state. Action: {player_input} | "
@@ -207,5 +290,4 @@ class Orchestrator:
             patch = json.loads(raw_update)
             self.state.apply_patch(patch)
         except (json.JSONDecodeError, KeyError):
-            # World state agent didn't return valid JSON — that's ok for now
             pass
