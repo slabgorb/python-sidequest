@@ -1,7 +1,7 @@
 id: E5
 type: epic
 title: Ambiance & Polish
-description: Music Master, additional genre packs, session history, campaign management, custom maps
+description: 'Music Master agent, ambient audio, additional genre packs. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter). AudioMixer from E6 provides ducking and mixing.'
 priority: p2
 status: backlog
 repos: sidequest

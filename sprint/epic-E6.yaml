@@ -1,18 +1,11 @@
 id: E6
 type: epic
 title: Voice Synthesis
-description: 'Real-time TTS narration pipeline: synthesis engines (Piper, XTTS v2), character voice routing, post-processing effects, streaming playback. Rendering layer — not an agent. AudioMixer becomes shared infra for E5 Music Master.'
+description: 'Voice synthesis pipeline: TTS engines (Piper, XTTS v2), character voice routing, post-processing effects, streaming playback. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter).'
 priority: p2
 status: backlog
 repos: sidequest
 stories:
-  - id: E6-1
-    title: Renderer abstraction — extract text rendering from main.py
-    points: 2
-    priority: p1
-    status: backlog
-    repos: sidequest
-    workflow: tdd
   - id: E6-2
     title: Piper TTS integration — SynthesisEngine protocol and PiperEngine
     points: 3

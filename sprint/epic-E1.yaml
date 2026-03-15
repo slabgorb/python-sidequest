@@ -50,6 +50,7 @@ stories:
     workflow: tdd
     branch: feat/E1-9-session-resume
     assignee: slabgorb
+    review_verdict: approved
   - id: E1-10
     title: Unified character model — merge narrative + mechanical
     points: 3

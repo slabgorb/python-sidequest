@@ -27,3 +27,8 @@ completed_stories:
     title: Session persistence — state.json and narrative_log.jsonl
     points: 3
     completed: '2026-03-15'
+  - id: E1-9
+    epic: ''
+    title: Session resume with Previously On recap
+    points: 3
+    completed: '2026-03-15'
