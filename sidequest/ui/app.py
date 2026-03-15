@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.app import App, ComposeResult
+from textual.events import Resize
+from textual.geometry import Size
 from textual.theme import Theme
 from textual.widgets import RichLog, Static
 
@@ -15,6 +17,7 @@ from sidequest.ui.command_input import CommandInput
 from sidequest.ui.image_panel import ImagePanel
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
+from sidequest.ui.responsive import get_visible_panels
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
@@ -101,20 +104,41 @@ class SidequestApp(App):
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
 
     def on_mount(self) -> None:
-        """Set initial visibility of combat widgets."""
-        self._sync_combat_visibility()
+        """Set initial visibility based on terminal size and combat state."""
+        self._apply_responsive_layout()
 
-    def _sync_combat_visibility(self) -> None:
-        """Show/hide combat widgets based on game_state.combat.in_combat."""
+    def on_resize(self, event) -> None:
+        """Re-apply responsive layout when terminal size changes."""
+        self._apply_responsive_layout()
+
+    async def resize(self, width: int, height: int) -> None:
+        """Programmatically resize the app and trigger layout update."""
+        new_size = Size(width, height)
+        self._size = new_size
+        self.post_message(Resize(new_size, new_size))
+        self._apply_responsive_layout()
+
+    def _apply_responsive_layout(self) -> None:
+        """Show/hide panels based on terminal width and combat state."""
+        visible = get_visible_panels(self.size.width)
         in_combat = (
             self.game_state is not None and self.game_state.combat.in_combat
         )
+
+        # Responsive panels (non-combat)
+        for panel_id in ("image-panel", "quest-log", "party-status", "info-bar"):
+            self.query_one(f"#{panel_id}").display = panel_id in visible
+
+        # Combat panels: action-bar always visible during combat,
+        # turn-order visible if in combat AND responsive allows it
         self.query_one("#action-bar", ActionBar).display = in_combat
-        self.query_one("#turn-order", TurnOrderDisplay).display = in_combat
+        self.query_one("#turn-order", TurnOrderDisplay).display = (
+            in_combat and "turn-order" in visible
+        )
 
     def update_combat_ui(self) -> None:
         """Refresh combat widget visibility and content."""
-        self._sync_combat_visibility()
+        self._apply_responsive_layout()
         if self.game_state and self.game_state.combat.in_combat:
             self.query_one("#action-bar", ActionBar).refresh_actions()
             self.query_one("#turn-order", TurnOrderDisplay).refresh_turn_order()
