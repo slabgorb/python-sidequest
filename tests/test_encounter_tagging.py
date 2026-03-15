@@ -10,9 +10,6 @@ Acceptance criteria:
   AC4: Test coverage for tag creation, persistence, and retrieval
 """
 
-import json
-from pathlib import Path
-
 import pytest
 
 from sidequest.game.npc import NPC, NPCRegistry
