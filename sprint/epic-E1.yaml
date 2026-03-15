@@ -45,9 +45,11 @@ stories:
     title: Session resume with Previously On recap
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/E1-9-session-resume
+    assignee: slabgorb
   - id: E1-10
     title: Unified character model — merge narrative + mechanical
     points: 3
