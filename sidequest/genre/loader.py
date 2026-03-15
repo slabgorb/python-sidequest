@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sidequest.genre.models import (
     CharCreationScene,
     GenrePack,
+    GenreTheme,
     NpcArchetype,
     PackMeta,
     Lore,
@@ -28,6 +29,7 @@ _FILE_MAP: dict[str, tuple] = {
     "char_creation.yaml": (None, "char_creation", False, True, CharCreationScene),
     "visual_style.yaml": (VisualStyle, "visual_style", False, False, None),
     "voice_presets.yaml": (VoicePresets, "voice_presets", False, False, None),
+    "theme.yaml": (GenreTheme, "theme", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
