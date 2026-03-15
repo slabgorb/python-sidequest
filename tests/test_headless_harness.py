@@ -15,12 +15,10 @@ This story creates reusable test infrastructure:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
 import pytest
 
 from sidequest.game.character import Character
-from sidequest.game.state import CombatState, GameState
+from sidequest.game.state import GameState
 
 pytestmark = pytest.mark.asyncio
 

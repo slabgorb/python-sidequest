@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import MagicMock
-
 from sidequest.game.state import GameState
 from sidequest.ui.app import SidequestApp
 
