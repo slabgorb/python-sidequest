@@ -58,6 +58,7 @@ def allowed_races(genre_pack: GenrePack) -> list[str]:
 
 
 EXPECTED_SCENE_IDS = ["origins", "crucible", "companion", "the_road", "confirmation"]
+CONTENT_SCENE_IDS = ["origins", "crucible", "companion", "the_road"]
 
 
 class TestSceneCount:
@@ -83,12 +84,12 @@ class TestSceneCount:
 class TestSceneStructure:
     """Every non-confirmation scene must have rich narration, choices, and freeform."""
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_scene_has_narration(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         assert scene.narration, f"Scene '{scene_id}' has empty narration"
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_narration_is_multiline(self, scenes_by_id, scene_id):
         """Narration should be 2-4 paragraphs of evocative prose, not a single line."""
         scene = scenes_by_id[scene_id]
@@ -98,21 +99,21 @@ class TestSceneStructure:
             f"Scene '{scene_id}' narration has {len(paragraphs)} paragraph(s), expected >= 2"
         )
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_scene_has_choices(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         assert len(scene.choices) >= 3, (
             f"Scene '{scene_id}' has {len(scene.choices)} choices, expected >= 3"
         )
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_scene_has_at_most_four_choices(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         assert len(scene.choices) <= 4, (
             f"Scene '{scene_id}' has {len(scene.choices)} choices, expected <= 4"
         )
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_scene_allows_freeform(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         assert scene.allows_freeform is True, (
@@ -128,7 +129,7 @@ class TestSceneStructure:
 class TestChoiceStructure:
     """Every choice must have label, description (1-2 sentences), and effects."""
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_choices_have_labels(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         for i, choice in enumerate(scene.choices):
@@ -136,7 +137,7 @@ class TestChoiceStructure:
                 f"Scene '{scene_id}', choice {i} has empty label"
             )
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_choices_have_descriptions(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         for i, choice in enumerate(scene.choices):
@@ -144,7 +145,7 @@ class TestChoiceStructure:
                 f"Scene '{scene_id}', choice {i} has empty description"
             )
 
-    @pytest.mark.parametrize("scene_id", ["origins", "crucible", "companion", "the_road"])
+    @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_choices_have_mechanical_effects(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         for i, choice in enumerate(scene.choices):
@@ -158,40 +159,32 @@ class TestChoiceStructure:
 # ---------------------------------------------------------------------------
 
 
+def _assert_choices_have_effect(scene: CharCreationScene, field: str) -> None:
+    """Assert every choice in a scene has a given mechanical_effects key."""
+    for i, choice in enumerate(scene.choices):
+        assert field in choice.mechanical_effects, (
+            f"Scene '{scene.id}', choice {i} ('{choice.label}') missing '{field}'"
+        )
+
+
 class TestOriginsEffects:
     """Origins scene choices must map to race_hint and background."""
 
     def test_origins_choices_have_race_hint(self, scenes_by_id):
-        scene = scenes_by_id["origins"]
-        for i, choice in enumerate(scene.choices):
-            assert "race_hint" in choice.mechanical_effects, (
-                f"Origins choice {i} ('{choice.label}') missing 'race_hint'"
-            )
+        _assert_choices_have_effect(scenes_by_id["origins"], "race_hint")
 
     def test_origins_choices_have_background(self, scenes_by_id):
-        scene = scenes_by_id["origins"]
-        for i, choice in enumerate(scene.choices):
-            assert "background" in choice.mechanical_effects, (
-                f"Origins choice {i} ('{choice.label}') missing 'background'"
-            )
+        _assert_choices_have_effect(scenes_by_id["origins"], "background")
 
 
 class TestCrucibleEffects:
     """Crucible scene choices must map to class_hint and personality_trait."""
 
     def test_crucible_choices_have_class_hint(self, scenes_by_id):
-        scene = scenes_by_id["crucible"]
-        for i, choice in enumerate(scene.choices):
-            assert "class_hint" in choice.mechanical_effects, (
-                f"Crucible choice {i} ('{choice.label}') missing 'class_hint'"
-            )
+        _assert_choices_have_effect(scenes_by_id["crucible"], "class_hint")
 
     def test_crucible_choices_have_personality_trait(self, scenes_by_id):
-        scene = scenes_by_id["crucible"]
-        for i, choice in enumerate(scene.choices):
-            assert "personality_trait" in choice.mechanical_effects, (
-                f"Crucible choice {i} ('{choice.label}') missing 'personality_trait'"
-            )
+        _assert_choices_have_effect(scenes_by_id["crucible"], "personality_trait")
 
 
 # ---------------------------------------------------------------------------
@@ -203,36 +196,20 @@ class TestCompanionEffects:
     """Companion scene choices must create a relationship entry and personality_trait."""
 
     def test_companion_choices_have_relationship(self, scenes_by_id):
-        scene = scenes_by_id["companion"]
-        for i, choice in enumerate(scene.choices):
-            assert "relationship" in choice.mechanical_effects, (
-                f"Companion choice {i} ('{choice.label}') missing 'relationship'"
-            )
+        _assert_choices_have_effect(scenes_by_id["companion"], "relationship")
 
     def test_companion_choices_have_personality_trait(self, scenes_by_id):
-        scene = scenes_by_id["companion"]
-        for i, choice in enumerate(scene.choices):
-            assert "personality_trait" in choice.mechanical_effects, (
-                f"Companion choice {i} ('{choice.label}') missing 'personality_trait'"
-            )
+        _assert_choices_have_effect(scenes_by_id["companion"], "personality_trait")
 
 
 class TestTheRoadEffects:
     """The Road scene choices must set goals and emotional_state."""
 
     def test_the_road_choices_have_goals(self, scenes_by_id):
-        scene = scenes_by_id["the_road"]
-        for i, choice in enumerate(scene.choices):
-            assert "goals" in choice.mechanical_effects, (
-                f"The Road choice {i} ('{choice.label}') missing 'goals'"
-            )
+        _assert_choices_have_effect(scenes_by_id["the_road"], "goals")
 
     def test_the_road_choices_have_emotional_state(self, scenes_by_id):
-        scene = scenes_by_id["the_road"]
-        for i, choice in enumerate(scene.choices):
-            assert "emotional_state" in choice.mechanical_effects, (
-                f"The Road choice {i} ('{choice.label}') missing 'emotional_state'"
-            )
+        _assert_choices_have_effect(scenes_by_id["the_road"], "emotional_state")
 
 
 # ---------------------------------------------------------------------------
@@ -342,8 +319,8 @@ class TestBuilderIntegration:
     def test_builder_produces_character_from_full_scenes(self, genre_pack):
         """Full walkthrough: choices through all scenes, build a character."""
         builder = CharacterBuilder(genre_pack)
-        builder.set_name("Aldric")
         builder.start()
+        builder.set_name("Aldric")
 
         # Walk all content scenes
         for _ in range(4):
