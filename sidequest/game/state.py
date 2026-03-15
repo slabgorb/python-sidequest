@@ -7,12 +7,14 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from sidequest.game.character import Character
+from sidequest.game.npc import NPCRegistry
 
 
 class GameState(BaseModel):
     """Everything the agents need to know about the current game."""
 
     characters: list[Character] = []
+    npc_registry: NPCRegistry = NPCRegistry()
     location: str = "The crossroads outside a small village"
     time_of_day: str = "dusk"
     quest_log: dict[str, str] = {}
