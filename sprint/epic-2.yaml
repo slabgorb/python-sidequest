@@ -114,9 +114,13 @@ stories:
     title: Encounter Tagging in Narrative Log
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-10-encounter-tagging-narrative-log
+    assignee: slabgorb
   - id: 2-11
     title: Disposition-Aware NPC Dialogue
     points: 3
