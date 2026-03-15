@@ -38,9 +38,12 @@ stories:
     title: Input Widget — Freeform Text with History and Slash Commands
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/4-4-input-widget-freeform-history
   - id: 4-5
     title: Orchestrator Integration — Wire UI to Game Loop
     points: 5

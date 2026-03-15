@@ -144,3 +144,8 @@ completed_stories:
     title: Party Status Panel — Live HP Bars from GameState
     points: 3
     completed: '2026-03-15'
+  - id: 4-4
+    epic: ''
+    title: Input Widget — Freeform Text with History and Slash Commands
+    points: 3
+    completed: '2026-03-15'
