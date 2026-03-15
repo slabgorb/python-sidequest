@@ -13,6 +13,7 @@ from sidequest.game.state import GameState
 from sidequest.ui.command_input import CommandInput
 from sidequest.ui.image_panel import ImagePanel
 from sidequest.ui.party_status import PartyStatusPanel
+from sidequest.ui.quest_log import QuestLogPanel
 
 if TYPE_CHECKING:
     from sidequest.genre.models import GenreTheme
@@ -90,6 +91,7 @@ class SidequestApp(App):
     def compose(self) -> ComposeResult:
         yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
+        yield QuestLogPanel(game_state=self.game_state, id="quest-log")
         yield CommandInput(id="input-widget")
         yield ImagePanel(id="image-panel")
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
@@ -109,6 +111,7 @@ class SidequestApp(App):
                 speaker="system",
             )
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
+        self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a message to the narrative panel.

@@ -1,12 +1,12 @@
 /* SideQuest Terminal UI — CSS Layout
- * Defines five responsive panels: narrative, party-status, input-widget, image-panel, info-bar
+ * Defines six responsive panels: narrative, party-status, quest-log, input-widget, image-panel, info-bar
  */
 
 Screen {
     layout: grid;
-    grid-size: 2 3;
+    grid-size: 2 4;
     grid-columns: 3fr 1fr;
-    grid-rows: 1fr auto auto;
+    grid-rows: 1fr 1fr auto auto;
 }
 
 #narrative {
@@ -18,6 +18,15 @@ Screen {
 }
 
 #party-status {
+    column-span: 1;
+    row-span: 1;
+    min-width: 20;
+    max-width: 60;
+    height: 100%;
+    border: solid $secondary;
+}
+
+#quest-log {
     column-span: 1;
     row-span: 1;
     min-width: 20;
