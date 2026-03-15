@@ -1,9 +1,14 @@
 """SidequestApp — main Textual application with CSS-based panel layout."""
 
+from __future__ import annotations
+
 from pathlib import Path
 
 from textual.app import App, ComposeResult
 from textual.widgets import Input, RichLog, Static
+
+from sidequest.game.state import GameState
+from sidequest.ui.party_status import PartyStatusPanel
 
 
 class SidequestApp(App):
@@ -12,9 +17,13 @@ class SidequestApp(App):
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
 
+    def __init__(self, game_state: GameState | None = None, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.game_state = game_state
+
     def compose(self) -> ComposeResult:
         yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
-        yield Static("Party Status", id="party-status")
+        yield PartyStatusPanel(game_state=self.game_state, id="party-status")
         yield Input(placeholder="What do you do?", id="input-widget")
         yield Static("", id="image-panel")
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
