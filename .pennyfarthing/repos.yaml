@@ -5,3 +5,5 @@ repos:
     default_branch: main
     path: .
     type: standalone
+    language: python
+    lint_command: ruff check .
