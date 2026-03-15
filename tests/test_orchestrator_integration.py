@@ -11,7 +11,7 @@ Acceptance criteria:
   AC5: Integration tests verify the full loop: input → orchestrator → agents → display
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
