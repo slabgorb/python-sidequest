@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -20,6 +21,15 @@ class GameState(BaseModel):
 
     def to_json(self) -> str:
         return self.model_dump_json(indent=2)
+
+    def save(self, path: Path) -> None:
+        """Save game state to a JSON file."""
+        path.write_text(self.model_dump_json(indent=2))
+
+    @classmethod
+    def load(cls, path: Path) -> GameState:
+        """Load game state from a JSON file."""
+        return cls.model_validate_json(path.read_text())
 
     def apply_patch(self, patch: dict) -> None:
         """Apply a partial update from the world_state agent."""

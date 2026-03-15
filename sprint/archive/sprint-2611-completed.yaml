@@ -22,3 +22,8 @@ completed_stories:
     title: Enhance World State agent with narrative log
     points: 3
     completed: '2026-03-15'
+  - id: E1-8
+    epic: ''
+    title: Session persistence — state.json and narrative_log.jsonl
+    points: 3
+    completed: '2026-03-15'
