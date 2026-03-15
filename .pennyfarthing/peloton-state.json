@@ -1,13 +1,13 @@
 {
   "active": true,
-  "story_id": "3-4",
+  "story_id": "3-5",
   "workflow": "tdd",
-  "team_name": "peloton-3-4",
+  "team_name": "peloton-3-5",
   "agents": [
     "tea",
     "dev",
     "architect",
     "reviewer"
   ],
-  "created_at": "2026-03-15T19:36:13.531274+00:00"
+  "created_at": "2026-03-15T19:57:23.290452+00:00"
 }

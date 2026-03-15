@@ -42,9 +42,11 @@ stories:
     title: Flux worker — schnell for text, dev for cartography
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/3-5-flux-worker
   - id: 3-6
     title: PromptComposer — genre pack style blocks, visual tags, negative prompts
     points: 3

@@ -184,3 +184,8 @@ completed_stories:
     title: Character Sheet Overlay — Detailed View on /party Command
     points: 3
     completed: '2026-03-15'
+  - id: 3-5
+    epic: ''
+    title: Flux worker — schnell for text, dev for cartography
+    points: 3
+    completed: '2026-03-15'
