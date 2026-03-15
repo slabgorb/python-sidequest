@@ -10,6 +10,7 @@ from textual.widgets import RichLog, Static
 
 from sidequest.game.state import GameState
 from sidequest.ui.command_input import CommandInput
+from sidequest.ui.image_panel import ImagePanel
 from sidequest.ui.party_status import PartyStatusPanel
 
 if TYPE_CHECKING:
@@ -36,7 +37,7 @@ class SidequestApp(App):
         yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
         yield CommandInput(id="input-widget")
-        yield Static("", id="image-panel")
+        yield ImagePanel(id="image-panel")
         yield Static("SideQuest — AI Dungeon Master", id="info-bar")
 
     def on_command_input_submitted(self, event: CommandInput.Submitted) -> None:
