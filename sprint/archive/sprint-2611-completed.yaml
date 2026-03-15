@@ -209,3 +209,8 @@ completed_stories:
     title: Audio Status Indicator — Now Playing / Voice Active
     points: 2
     completed: '2026-03-15'
+  - id: 3-7
+    epic: ''
+    title: Inline terminal image display — iTerm2 imgcat protocol
+    points: 2
+    completed: '2026-03-15'
