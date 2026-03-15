@@ -3,7 +3,7 @@ type: epic
 title: Genre Packs & Character Creation
 description: Genre pack format, low fantasy pack, scene-based character builder, freeform escape hatch, NPC persistence model
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 2-1
@@ -79,41 +79,68 @@ stories:
     title: Freeform Character Escape Hatch
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-7-freeform-char-escape
+    assignee: keithavery
+    review_findings: 'HIGH: Uncaught ValidationError from Character/NarrativeState construction (lines 90-110 outside try/except). MEDIUM: Substring class matching without word boundaries. MEDIUM: CLASS_STAT_PRIORITY dead code.'
+    review_verdict: approved
   - id: 2-8
     title: NPC Registry and Persistence
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-8-npc-registry-persistence
+    assignee: keithavery
   - id: 2-9
     title: NPC Archetype System
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-9-npc-archetype-system
+    assignee: slabgorb
   - id: 2-10
     title: Encounter Tagging in Narrative Log
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-10-encounter-tagging-narrative-log
+    assignee: slabgorb
   - id: 2-11
     title: Disposition-Aware NPC Dialogue
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    assignee: slabgorb
+    branch: feat/2-11-disposition-aware-npc-dialogue
   - id: 2-12
     title: End-to-End Genre Pack Integration Test
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    branch: feat/2-12-e2e-genre-pack-integration-test
+    assignee: slabgorb
+completed: '2026-03-15'

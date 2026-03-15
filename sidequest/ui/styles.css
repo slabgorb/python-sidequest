@@ -1,0 +1,47 @@
+/* SideQuest Terminal UI — CSS Layout
+ * Defines five responsive panels: narrative, party-status, input-widget, image-panel, info-bar
+ */
+
+Screen {
+    layout: grid;
+    grid-size: 2 3;
+    grid-columns: 3fr 1fr;
+    grid-rows: 1fr auto auto;
+}
+
+#narrative {
+    column-span: 1;
+    row-span: 1;
+    min-width: 40;
+    height: 100%;
+    border: solid $primary;
+}
+
+#party-status {
+    column-span: 1;
+    row-span: 1;
+    min-width: 20;
+    max-width: 60;
+    height: 100%;
+    border: solid $secondary;
+}
+
+#input-widget {
+    column-span: 2;
+    dock: bottom;
+    min-width: 40;
+}
+
+#image-panel {
+    column-span: 1;
+    row-span: 1;
+    min-width: 20;
+    border: solid $accent;
+}
+
+#info-bar {
+    column-span: 2;
+    dock: bottom;
+    height: auto;
+    background: $surface;
+}

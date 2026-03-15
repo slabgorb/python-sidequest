@@ -7,6 +7,7 @@ sprint:
 
 completed_epics:
   - '1'
+  - '2'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -87,4 +88,54 @@ completed_stories:
     epic: ''
     title: Character Creation CLI Flow
     points: 5
+    completed: '2026-03-15'
+  - id: 2-7
+    epic: ''
+    title: Freeform Character Escape Hatch
+    points: 3
+    completed: '2026-03-15'
+  - id: 2-8
+    epic: ''
+    title: NPC Registry and Persistence
+    points: 5
+    completed: '2026-03-15'
+  - id: 2-9
+    epic: ''
+    title: NPC Archetype System
+    points: 3
+    completed: '2026-03-15'
+  - id: 2-10
+    epic: ''
+    title: Encounter Tagging in Narrative Log
+    points: 2
+    completed: '2026-03-15'
+  - id: 2-11
+    epic: ''
+    title: Disposition-Aware NPC Dialogue
+    points: 3
+    completed: '2026-03-15'
+  - id: 2-12
+    epic: ''
+    title: End-to-End Genre Pack Integration Test
+    points: 3
+    completed: '2026-03-15'
+  - id: 3-1
+    epic: ''
+    title: Renderer abstraction and async game loop
+    points: 3
+    completed: '2026-03-15'
+  - id: 4-1
+    epic: ''
+    title: Textual App Skeleton with CSS Layout
+    points: 3
+    completed: '2026-03-15'
+  - id: 4-2
+    epic: ''
+    title: Narrative Panel — RichLog with Auto-Scroll and Markup
+    points: 3
+    completed: '2026-03-15'
+  - id: 3-2
+    epic: ''
+    title: SceneInterpreter — rules-based narrative to StageCue extraction
+    points: 3
     completed: '2026-03-15'

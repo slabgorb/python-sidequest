@@ -1,9 +1,16 @@
 """Pydantic models for genre pack YAML files."""
 
+from __future__ import annotations
+
+import random
+import uuid
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict
+
+if TYPE_CHECKING:
+    from sidequest.game.npc import NPC
 
 
 class Faction(BaseModel):
@@ -64,8 +71,10 @@ class PromptExtensions(BaseModel):
 class NpcArchetype(BaseModel):
     model_config = ConfigDict(extra="allow")
 
+    id: str = ""
     name: str
     description: str
+    role: str = "generic"
     personality_traits: list[str] = []
     typical_classes: list[str] = []
     typical_races: list[str] = []
@@ -73,6 +82,40 @@ class NpcArchetype(BaseModel):
     inventory_hints: list[str] = []
     dialogue_quirks: list[str] = []
     disposition_default: int = 0
+
+    def model_post_init(self, __context: object) -> None:
+        if not self.id:
+            self.id = str(uuid.uuid4())
+
+    def validate_stat_ranges(self) -> None:
+        for stat, (lo, hi) in self.stat_ranges.items():
+            if lo > hi:
+                raise ValueError(f"stat_ranges[{stat}]: min {lo} > max {hi}")
+
+    def instantiate(self, **overrides: Any) -> NPC:
+        from sidequest.game.npc import NPC
+
+        # Generate stats from ranges
+        generated_stats: dict[str, int] = {}
+        for stat, (lo, hi) in self.stat_ranges.items():
+            generated_stats[stat] = random.randint(lo, hi)
+
+        # Apply stat overrides (partial override keeps generated values)
+        if "stats" in overrides:
+            generated_stats.update(overrides.pop("stats"))
+
+        data: dict[str, Any] = {
+            "name": self.name,
+            "role": self.role if self.role != "generic" else self.name.lower(),
+            "description": self.description,
+            "personality": ", ".join(self.personality_traits),
+            "dialogue_quirks": list(self.dialogue_quirks),
+            "disposition": self.disposition_default,
+            "inventory": list(self.inventory_hints),
+            "stats": generated_stats,
+        }
+        data.update(overrides)
+        return NPC(**data)
 
 
 class CharCreationChoice(BaseModel):
