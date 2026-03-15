@@ -103,10 +103,11 @@ stories:
     title: NPC Archetype System
     points: 3
     priority: p2
-    status: in_progress
+    status: done
     started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
     branch: feat/2-9-npc-archetype-system
     assignee: slabgorb
   - id: 2-10

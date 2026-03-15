@@ -98,3 +98,8 @@ completed_stories:
     title: NPC Registry and Persistence
     points: 5
     completed: '2026-03-15'
+  - id: 2-9
+    epic: ''
+    title: NPC Archetype System
+    points: 3
+    completed: '2026-03-15'
