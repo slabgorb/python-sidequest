@@ -1,0 +1,14 @@
+sprint:
+  name: "TO Sprint 2611"
+  number: 2611
+  jira_sprint_id: 1
+  jira_sprint_name: "TO Sprint 2611"
+  goal: Core storytelling loop — narrative agents, intent routing, session persistence
+
+completed_epics: []
+completed_stories:
+  - id: E1-1
+    epic: ''
+    title: Narrative character model
+    points: 3
+    completed: '2026-03-15'

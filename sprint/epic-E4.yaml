@@ -1,0 +1,8 @@
+id: E4
+type: epic
+title: Terminal UI
+description: tmux layout with narrative/party/image panels, Rich/Textual, leverage Pennyfarthing infrastructure
+priority: p2
+status: backlog
+repos: sidequest
+stories: []
