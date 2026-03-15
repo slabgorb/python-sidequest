@@ -17,3 +17,8 @@ completed_stories:
     title: Enhance NPC agent with personality + mechanical awareness
     points: 3
     completed: '2026-03-15'
+  - id: E1-14
+    epic: ''
+    title: Enhance World State agent with narrative log
+    points: 3
+    completed: '2026-03-15'
