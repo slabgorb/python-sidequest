@@ -1,14 +1,14 @@
-# Story E1-8: Session persistence — state.json and save/load
+# Story 1-8: Session persistence — state.json and save/load
 
 ---
-story_id: "E1-8"
+story_id: "1-8"
 jira_key: ""
 epic: "E1"
 workflow: "tdd"
 ---
 
 ## Story Details
-- **ID:** E1-8
+- **ID:** 1-8
 - **Title:** Session persistence — state.json and save/load
 - **Points:** 3
 - **Priority:** p0
@@ -44,7 +44,7 @@ workflow: "tdd"
 5. Both serialization paths are tested with TDD (tests first)
 6. State save/load round-trip test passes (save then load produces identical state)
 
-**Dependencies:** E1-10 (Unified character model), E1-14 (World State narrative log)
+**Dependencies:** 1-10 (Unified character model), 1-14 (World State narrative log)
 
 ## Delivery Findings
 
@@ -93,7 +93,7 @@ No deviations at setup.
 
 ## SM Assessment
 
-Story E1-8 adds save/load capability to GameState and a NarrativeLog class for JSONL persistence. This enables session resume (E1-9). GameState already has `to_json()` and Pydantic serialization — save/load extends this to disk. The narrative_log field added in E1-14 provides the data for JSONL logging. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
+Story 1-8 adds save/load capability to GameState and a NarrativeLog class for JSONL persistence. This enables session resume (1-9). GameState already has `to_json()` and Pydantic serialization — save/load extends this to disk. The narrative_log field added in 1-14 provides the data for JSONL logging. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
 
 ## TEA Assessment
 
@@ -125,7 +125,7 @@ Story E1-8 adds save/load capability to GameState and a NarrativeLog class for J
 - `sidequest/game/persistence.py` - New file. NarrativeLog class with append-only JSONL persistence (.append and .load methods).
 
 **Tests:** 133/133 passing (GREEN) — 30 new persistence tests + 103 existing
-**Branch:** feat/E1-8-session-persistence (pushed)
+**Branch:** feat/1-8-session-persistence (pushed)
 
 **Implementation approach:** Leveraged Pydantic's built-in model_dump_json/model_validate_json for GameState serialization — minimal code, maximum correctness. NarrativeLog uses simple file append with json.dumps per line (JSONL). Load handles missing files gracefully (returns empty list).
 
@@ -164,7 +164,7 @@ Story E1-8 adds save/load capability to GameState and a NarrativeLog class for J
 | simplify-quality | 1 high, 4 medium, 2 low | All type-safety findings in pre-existing apply_patch code |
 | simplify-efficiency | 2 high, 1 medium | to_json pre-existing, empty text guard is correct (false positive), apply_patch pre-existing |
 
-**Applied:** 0 fixes (no high-confidence findings in E1-8 scope)
+**Applied:** 0 fixes (no high-confidence findings in 1-8 scope)
 **Flagged for Review:** 1 — save/to_json duplication (minor DRY)
 **Noted:** 0
 **Reverted:** 0
@@ -188,7 +188,7 @@ Story E1-8 adds save/load capability to GameState and a NarrativeLog class for J
 | 8 | reviewer-simplifier | Yes | findings | 1 high, 2 medium, 1 low | dismissed 4 — to_json is pre-existing, NarrativeLog guards are correct (walrus suggestion would break on missing files) |
 
 All received: Yes
-Total findings: 0 confirmed, 32 dismissed (with rationale), 6 deferred (out of E1-8 scope)
+Total findings: 0 confirmed, 32 dismissed (with rationale), 6 deferred (out of 1-8 scope)
 
 ## Reviewer Assessment
 
@@ -214,11 +214,11 @@ Total findings: 0 confirmed, 32 dismissed (with rationale), 6 deferred (out of E
 
 9. [DOC] Comment-analyzer: clean. All docstrings accurate.
 
-10. [TYPE] Type-design flagged `NarrativeLog` using `dict` entries. Deferred — same finding from E1-14 review, valid for future typed model story.
+10. [TYPE] Type-design flagged `NarrativeLog` using `dict` entries. Deferred — same finding from 1-14 review, valid for future typed model story.
 
 11. [SEC] Security flagged file permissions. Dismissed — single-user CLI game, not a shared system service.
 
-12. [SIMPLE] Simplifier flagged `to_json()`/`save()` duplication. Dismissed — `to_json()` is pre-existing, not E1-8 scope.
+12. [SIMPLE] Simplifier flagged `to_json()`/`save()` duplication. Dismissed — `to_json()` is pre-existing, not 1-8 scope.
 
 **Handoff:** To Vizzini (SM) for finish-story
 

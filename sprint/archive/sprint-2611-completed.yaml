@@ -7,37 +7,37 @@ sprint:
 
 completed_epics: []
 completed_stories:
-  - id: E1-1
+  - id: 1-1
     epic: ''
     title: Narrative character model
     points: 3
     completed: '2026-03-15'
-  - id: E1-13
+  - id: 1-13
     epic: ''
     title: Enhance NPC agent with personality + mechanical awareness
     points: 3
     completed: '2026-03-15'
-  - id: E1-14
+  - id: 1-14
     epic: ''
     title: Enhance World State agent with narrative log
     points: 3
     completed: '2026-03-15'
-  - id: E1-8
+  - id: 1-8
     epic: ''
     title: Session persistence — state.json and narrative_log.jsonl
     points: 3
     completed: '2026-03-15'
-  - id: E1-9
+  - id: 1-9
     epic: ''
     title: Session resume with Previously On recap
     points: 3
     completed: '2026-03-15'
-  - id: E1-6
+  - id: 1-6
     epic: ''
     title: LLM-based intent router
     points: 5
     completed: '2026-03-15'
-  - id: E1-7
+  - id: 1-7
     epic: ''
     title: Claude team mode orchestration
     points: 5

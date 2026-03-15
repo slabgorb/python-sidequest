@@ -1,21 +1,20 @@
-# Pennyfarthing Development - tmux config
-# Usage: ./tmux-dev (launcher script)
+# Pennyfarthing Development - tmux config (sidebar left)
+# Usage: just start (or ./start-session)
 #
-# Layout (top/bottom):
-# ┌──────────────────────────────────────┐
-# │            claude code               │
-# ├──────────────────────────────────────┤
-# │              TUI                     │
-# └──────────────────────────────────────┘
+# Layout (sidebar left):
+# ┌────────────┬─────────────────────────┐
+# │            │                         │
+# │    TUI     │       claude code       │
+# │            │                         │
+# └────────────┴─────────────────────────┘
 
 # --- Key passthrough ---
-# Enable extended keys (CSI u mode) so shift+enter, ctrl+enter, etc.
-# are properly distinguished from plain enter in Claude Code CLI.
-# "always" forces CSI u output without waiting for the app to request it
-# (Claude Code / Ink does not send the mode-1 request sequence).
-set -s extended-keys always
-set -s extended-keys-format csi-u
-set -as terminal-features ",*:extkeys"
+# extended-keys disabled: causes DA response leak (?62;22;52c) with Ghostty,
+# even on tmux next-3.7. Ghostty handles shift+enter natively via its own
+# CSI-u implementation, so tmux's extended-keys is unnecessary here.
+# set -s extended-keys always
+# set -s extended-keys-format csi-u
+# set -as terminal-features ",*:extkeys"
 set -as terminal-features ",*:clipboard"
 
 # --- Clipboard (OSC 52) ---
@@ -84,13 +83,13 @@ set -g focus-events on
 set -g history-limit 50000
 
 # --- Pane splitting ---
-# New splits target the top pane (Claude Code work area) rather than
-# rearranging the whole layout. The bottom pane (TUI) stays untouched.
-# Vertical split (left/right) within top pane
-bind | split-window -h -t '{top}'
-bind \\ split-window -h -t '{top}'
-# Horizontal split (top/bottom) within top pane
-bind - split-window -v -t '{top}'
+# New splits target the right pane (Claude Code work area) rather than
+# rearranging the whole layout. The left pane (TUI) stays untouched.
+# Vertical split (left/right) within right pane
+bind | split-window -h -t '{right}'
+bind \\ split-window -h -t '{right}'
+# Horizontal split (top/bottom) within right pane
+bind - split-window -v -t '{right}'
 
 # --- Pane resize ---
 # Aggressively resize windows when switching between clients with different

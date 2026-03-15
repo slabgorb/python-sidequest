@@ -4,14 +4,14 @@
   "max_panes": 5,
   "panes": [
     {
-      "pane_id": "%2",
+      "pane_id": "%113",
       "role": "claude",
       "title": "Claude Code",
       "protected": true,
       "owner": null
     },
     {
-      "pane_id": "%3",
+      "pane_id": "%114",
       "role": "tui",
       "title": "TUI",
       "protected": true,

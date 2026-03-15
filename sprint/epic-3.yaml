@@ -1,4 +1,4 @@
-id: E3
+id: 3
 type: epic
 title: Art Director
 description: 'Theatre Model foundation + image generation. Shared media infra (Renderer, SceneInterpreter, worker subprocess pattern) used by E5 and E6. SDXL primary (art direction), Flux for text/maps. 5 image tiers from 2s tactical sketches to 90s cartography.'
@@ -6,56 +6,56 @@ priority: p1
 status: backlog
 repos: sidequest
 stories:
-  - id: E3-1
+  - id: 3-1
     title: Renderer abstraction and async game loop
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-2
+  - id: 3-2
     title: SceneInterpreter — rules-based narrative to StageCue extraction
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-3
+  - id: 3-3
     title: Media worker subprocess pattern — JSON stdin/stdout protocol
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-4
+  - id: 3-4
     title: SDXL worker — tier config, LCM-LoRA, MPS warm-up
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-5
+  - id: 3-5
     title: Flux worker — schnell for text, dev for cartography
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-6
+  - id: 3-6
     title: PromptComposer — genre pack style blocks, visual tags, negative prompts
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-7
+  - id: 3-7
     title: Inline terminal image display — iTerm2 imgcat protocol
     points: 2
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E3-8
+  - id: 3-8
     title: Scene cache — hash by location, characters, mood, seed
     points: 2
     priority: p2

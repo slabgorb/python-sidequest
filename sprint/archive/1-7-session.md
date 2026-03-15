@@ -1,13 +1,13 @@
 ---
-story_id: "E1-7"
+story_id: "1-7"
 jira_key: "none"
 epic: "E1"
 workflow: "tdd"
 ---
-# Story E1-7: Claude team mode orchestration
+# Story 1-7: Claude team mode orchestration
 
 ## Story Details
-- **ID:** E1-7
+- **ID:** 1-7
 - **Jira Key:** none (no Jira)
 - **Epic:** E1 (Core Storytelling Loop)
 - **Workflow:** tdd

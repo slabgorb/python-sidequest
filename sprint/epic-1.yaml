@@ -1,4 +1,4 @@
-id: E1
+id: 1
 type: epic
 title: Core Storytelling Loop
 description: 'Narrative-first RPG core loop: unified character model (narrative + mechanical), enhanced agents with narrative wrapping, LLM intent routing, Claude team mode orchestration, state persistence, session save/load, recap'
@@ -6,97 +6,97 @@ priority: p0
 status: backlog
 repos: sidequest
 stories:
-  - id: E1-1
+  - id: 1-1
     title: Narrative character model
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-1-narrative-character-model
+    branch: feat/1-1-narrative-character-model
     assignee: slabgorb
     review_verdict: approved
-  - id: E1-6
+  - id: 1-6
     title: LLM-based intent router
     points: 5
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
-  - id: E1-7
+  - id: 1-7
     title: Claude team mode orchestration
     points: 5
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     type: refactor
-    branch: feat/E1-7-claude-team-mode-orchestration
+    branch: feat/1-7-claude-team-mode-orchestration
     assignee: keithavery
-  - id: E1-8
+  - id: 1-8
     title: Session persistence — state.json and narrative_log.jsonl
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-8-session-persistence
+    branch: feat/1-8-session-persistence
     assignee: slabgorb
     review_verdict: approved
-  - id: E1-9
+  - id: 1-9
     title: Session resume with Previously On recap
     points: 3
     priority: p1
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-9-session-resume
+    branch: feat/1-9-session-resume
     assignee: slabgorb
     review_verdict: approved
-  - id: E1-10
+  - id: 1-10
     title: Unified character model — merge narrative + mechanical
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-10-unified-character-model
+    branch: feat/1-10-unified-character-model
     assignee: slabgorb
-  - id: E1-11
+  - id: 1-11
     title: Enhance Narrator agent with narrative-first style
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-10-unified-character-model
+    branch: feat/1-10-unified-character-model
     assignee: slabgorb
-  - id: E1-12
+  - id: 1-12
     title: Enhance Combat agent with narrative wrapping
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-10-unified-character-model
+    branch: feat/1-10-unified-character-model
     assignee: slabgorb
-  - id: E1-13
+  - id: 1-13
     title: Enhance NPC agent with personality + mechanical awareness
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-13-npc-personality
+    branch: feat/1-13-npc-personality
     assignee: slabgorb
     review_verdict: approved
-  - id: E1-14
+  - id: 1-14
     title: Enhance World State agent with narrative log
     points: 3
     priority: p0
     status: done
     repos: sidequest
     workflow: tdd
-    branch: feat/E1-14-world-state-narrative
+    branch: feat/1-14-world-state-narrative
     assignee: slabgorb
     review_verdict: approved

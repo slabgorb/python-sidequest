@@ -1,14 +1,14 @@
 ---
-story_id: "E1-1"
-jira_key: "E1-1"
+story_id: "1-1"
+jira_key: "1-1"
 epic: "E1"
 workflow: "tdd"
 ---
-# Story E1-1: Narrative character model
+# Story 1-1: Narrative character model
 
 ## Story Details
-- **ID:** E1-1
-- **Jira Key:** E1-1
+- **ID:** 1-1
+- **Jira Key:** 1-1
 - **Epic:** E1 (Core Storytelling Loop)
 - **Workflow:** tdd
 - **Points:** 3
@@ -59,7 +59,7 @@ The narrative character model will be used by:
 ## Delivery Findings
 
 ### TEA (test design)
-- **Gap** (non-blocking): Existing `Character` model in `sidequest/game/character.py` is RPG-focused (HP, AC, class, race, level). Story E1-1 creates a new `NarrativeCharacter` in a separate module. The old `Character` model and its references in `state.py` will need updating in a future story. Affects `sidequest/game/character.py` (needs deprecation or removal when agents are rewritten). *Found by TEA during test design.*
+- **Gap** (non-blocking): Existing `Character` model in `sidequest/game/character.py` is RPG-focused (HP, AC, class, race, level). Story 1-1 creates a new `NarrativeCharacter` in a separate module. The old `Character` model and its references in `state.py` will need updating in a future story. Affects `sidequest/game/character.py` (needs deprecation or removal when agents are rewritten). *Found by TEA during test design.*
 
 ### Dev (implementation)
 - No upstream findings during implementation.
@@ -84,7 +84,7 @@ The narrative character model will be used by:
   - Spec source: Session context
   - Spec text: "foundational data model for representing characters"
   - Implementation: Tests import from `sidequest.game.narrative_character` rather than modifying `sidequest.game.character`
-  - Rationale: Existing `Character` is RPG-focused (HP, AC, class); a clean new module avoids breaking existing code while other stories (E1-2 through E1-5) rewrite the agents
+  - Rationale: Existing `Character` is RPG-focused (HP, AC, class); a clean new module avoids breaking existing code while other stories (1-2 through 1-5) rewrite the agents
   - Severity: minor
   - Forward impact: Old `Character` model remains until agent rewrite stories deprecate it
 
@@ -132,7 +132,7 @@ Total findings: 2 confirmed, 30 dismissed (with rationale), 5 deferred
 - [SIMPLE] Validator duplication (2 findings): Two validators with intentionally different behavior (one strips, one guards) in 44 lines. Shared helper adds indirection for no benefit.
 
 **Deferred to future stories:**
-- [TYPE] `Relationship.target` as typed reference → E1-5 (World State with NPC catalog)
+- [TYPE] `Relationship.target` as typed reference → 1-5 (World State with NPC catalog)
 - [TYPE] `goals` as richer type with lifecycle → future story (goal tracking)
 - [TYPE] Narrative text semantic types → future story (agent prompt construction)
 
@@ -154,7 +154,7 @@ Total findings: 2 confirmed, 30 dismissed (with rationale), 5 deferred
 10. [DOC] Docstrings are minimal but adequate for a 44-line internal module. Tests serve as primary documentation.
 11. [SIMPLE] No unnecessary complexity. 44 lines for 3 models is lean. Validator similarity is intentional (different strip behavior).
 12. [SEC] No injection risk — fields populated by AI agents, not untrusted user input. No network/DB/auth surface.
-13. [TYPE] `Relationship.target` as plain string is acceptable for E1-1 foundation. Typed references deferred to E1-5 (World State).
+13. [TYPE] `Relationship.target` as plain string is acceptable for 1-1 foundation. Typed references deferred to 1-5 (World State).
 
 **No Critical or High severity issues found.**
 
@@ -208,7 +208,7 @@ All 6 ACs verified against implementation:
 - `sidequest/game/narrative_character.py` - Three Pydantic models: Relationship, NarrativeState, NarrativeCharacter
 
 **Tests:** 38/38 passing (GREEN)
-**Branch:** feat/E1-1-narrative-character-model (pushed)
+**Branch:** feat/1-1-narrative-character-model (pushed)
 
 **Handoff:** To next phase (verify)
 
@@ -237,10 +237,10 @@ All 6 ACs verified against implementation:
 
 ## SM Assessment
 
-**Setup complete.** Story E1-1 is ready for the red phase.
+**Setup complete.** Story 1-1 is ready for the red phase.
 
 - Session file created with full context and acceptance criteria
-- Feature branch `feat/E1-1-narrative-character-model` created from main
+- Feature branch `feat/1-1-narrative-character-model` created from main
 - Story status updated to in_progress
 - Assignee: slabgorb
 - Workflow: tdd (phased) — next phase: red (TEA/Fezzik)

@@ -1,13 +1,13 @@
 ---
-story_id: "E1-6"
+story_id: "1-6"
 jira_key: "none"
 epic: "E1"
 workflow: "tdd"
 ---
-# Story E1-6: LLM-based intent router
+# Story 1-6: LLM-based intent router
 
 ## Story Details
-- **ID:** E1-6
+- **ID:** 1-6
 - **Jira Key:** none
 - **Workflow:** tdd
 - **Stack Parent:** none

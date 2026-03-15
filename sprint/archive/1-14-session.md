@@ -1,14 +1,14 @@
-# Story E1-14: Enhance World State agent with narrative awareness
+# Story 1-14: Enhance World State agent with narrative awareness
 
 ---
-story_id: "E1-14"
+story_id: "1-14"
 jira_key: ""
 epic: "E1"
 workflow: "tdd"
 ---
 
 ## Story Details
-- **ID:** E1-14
+- **ID:** 1-14
 - **Title:** Enhance World State agent with narrative awareness
 - **Points:** 3
 - **Priority:** p0
@@ -43,7 +43,7 @@ workflow: "tdd"
 4. World State maintains a narrative log of all state changes with timestamps
 5. All changes covered by tests
 
-**Dependencies:** E1-10 (Unified character model), E1-11 (Narrator enhancement), E1-12 (Combat enhancement), E1-13 (NPC enhancement)
+**Dependencies:** 1-10 (Unified character model), 1-11 (Narrator enhancement), 1-12 (Combat enhancement), 1-13 (NPC enhancement)
 
 ## Delivery Findings
 
@@ -94,7 +94,7 @@ No deviations at setup.
 
 ## SM Assessment
 
-Story E1-14 completes the agent enhancement sequence (E1-11 narrator, E1-12 combat, E1-13 NPC, E1-14 world state). The World State agent at `sidequest/agents/world_state.py` needs narrative awareness — integrating emotional/relational context into state updates and maintaining a narrative log. Dependencies (E1-10 through E1-13) are all complete. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
+Story 1-14 completes the agent enhancement sequence (1-11 narrator, 1-12 combat, 1-13 NPC, 1-14 world state). The World State agent at `sidequest/agents/world_state.py` needs narrative awareness — integrating emotional/relational context into state updates and maintaining a narrative log. Dependencies (1-10 through 1-13) are all complete. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
 
 ## TEA Assessment
 
@@ -128,7 +128,7 @@ Story E1-14 completes the agent enhancement sequence (E1-11 narrator, E1-12 comb
 - `sidequest/game/state.py` - Added narrative_log field to GameState. Extended apply_patch to handle narrative_log_entry key.
 
 **Tests:** 137/137 passing (GREEN) — 27 new world state tests + 110 existing
-**Branch:** feat/E1-14-world-state-narrative (pushed)
+**Branch:** feat/1-14-world-state-narrative (pushed)
 
 **Implementation approach:** Followed established pattern from sibling agents. format_world_state_context takes the full GameState (not individual characters) since the world state agent needs the complete picture. Added narrative_log as list[dict] on GameState for flexible timestamped entries.
 
@@ -162,9 +162,9 @@ Story E1-14 completes the agent enhancement sequence (E1-11 narrator, E1-12 comb
 
 | Teammate | Status | Findings |
 |----------|--------|----------|
-| simplify-reuse | 6 high, 2 medium, 1 low | Cross-file duplication across all four agent formatters — dismissed as intentional pattern, out of E1-14 scope |
+| simplify-reuse | 6 high, 2 medium, 1 low | Cross-file duplication across all four agent formatters — dismissed as intentional pattern, out of 1-14 scope |
 | simplify-quality | 1 high, 1 low | Vacuous OR assertion in test (flagged for reviewer), fragile substring check (noted) |
-| simplify-efficiency | 3 high, 2 medium | False positive on dict.get(), NarrativeCharacter is E1-10 scope, test style matches siblings |
+| simplify-efficiency | 3 high, 2 medium | False positive on dict.get(), NarrativeCharacter is 1-10 scope, test style matches siblings |
 
 **Applied:** 1 fix — removed extraneous f-string prefix at world_state.py:57 (ruff F541)
 **Flagged for Review:** 1 — vacuous OR assertion in test_empty_quest_log
@@ -182,7 +182,7 @@ Story E1-14 completes the agent enhancement sequence (E1-11 narrator, E1-12 comb
 |---|-----------|----------|--------|----------|----------|
 | 1 | reviewer-preflight | Yes | clean | none | N/A |
 | 2 | reviewer-edge-hunter | Yes | findings | 11 | dismissed 8 (Pydantic guarantees defaults), deferred 3 (narrative_log schema — non-blocking) |
-| 3 | reviewer-silent-failure-hunter | Yes | findings | 5 | dismissed 5 (all pre-existing code in orchestrator.py/channel.py, not E1-14) |
+| 3 | reviewer-silent-failure-hunter | Yes | findings | 5 | dismissed 5 (all pre-existing code in orchestrator.py/channel.py, not 1-14) |
 | 4 | reviewer-test-analyzer | Yes | findings | 2 high, 8 medium, 6 low | confirmed 2 as LOW (vacuous OR assertion, fragile substring), dismissed 14 (match sibling test patterns) |
 | 5 | reviewer-comment-analyzer | Yes | findings | 1 high, 1 medium | dismissed 2 (npc_attitudes pre-existing, inventory comment pre-existing) |
 | 6 | reviewer-type-design | Yes | findings | 3 high, 1 medium | deferred 4 (narrative_log schema and PRD field alignment — future story) |
@@ -190,7 +190,7 @@ Story E1-14 completes the agent enhancement sequence (E1-11 narrator, E1-12 comb
 | 8 | reviewer-simplifier | Yes | findings | 2 high, 3 medium, 1 low | dismissed 6 (pre-existing code patterns, test style preference) |
 
 All received: Yes
-Total findings: 2 confirmed (LOW), 36 dismissed (with rationale), 7 deferred (out of E1-14 scope)
+Total findings: 2 confirmed (LOW), 36 dismissed (with rationale), 7 deferred (out of 1-14 scope)
 
 ## Reviewer Assessment
 
@@ -210,19 +210,19 @@ Total findings: 2 confirmed (LOW), 36 dismissed (with rationale), 7 deferred (ou
 
 6. [VERIFIED] Security: No secrets, no user input handling, no file I/O, no network. Pure formatting and Pydantic models. Clean.
 
-7. [VERIFIED] Wiring: `format_world_state_context` defined and tested but not yet called from orchestrator — consistent with E1-14 scope (enhance agent, not wire up orchestration which is E1-7).
+7. [VERIFIED] Wiring: `format_world_state_context` defined and tested but not yet called from orchestrator — consistent with 1-14 scope (enhance agent, not wire up orchestration which is 1-7).
 
 8. [VERIFIED] AC coverage: AC1 (narrative in prompt) — 7 prompt tests + context tests. AC2 (emotional/relational) — 4 emotional context tests. AC3 (consistency) — quest/location/character state rendering. AC4 (narrative log) — 6 tests covering field, defaults, timestamps, apply_patch, context rendering. AC5 (test coverage) — 27 tests.
 
 9. [EDGE] Edge-hunter found missing guards on Pydantic fields. Dismissed — Pydantic models guarantee non-None defaults for all fields. The `narrative_log` entry schema concern is deferred as non-blocking.
 
-10. [SILENT] Silent-failure-hunter found issues in orchestrator.py and channel.py. Dismissed — all pre-existing code, not E1-14 scope.
+10. [SILENT] Silent-failure-hunter found issues in orchestrator.py and channel.py. Dismissed — all pre-existing code, not 1-14 scope.
 
-11. [DOC] Comment-analyzer found `npc_attitudes` in prompt example but not handled by apply_patch. Logged as improvement — pre-existing, not E1-14 scope.
+11. [DOC] Comment-analyzer found `npc_attitudes` in prompt example but not handled by apply_patch. Logged as improvement — pre-existing, not 1-14 scope.
 
 12. [TYPE] Type-design found `narrative_log: list[dict]` lacks schema. Deferred — valid concern but matches project's incremental approach. Future story for `NarrativeLogEntry` model.
 
-13. [SEC] Security: clean for E1-14 scope. Unvalidated dict input matches existing pattern.
+13. [SEC] Security: clean for 1-14 scope. Unvalidated dict input matches existing pattern.
 
 14. [SIMPLE] Simplifier suggested test parameterization and helper extraction. Dismissed — style preference matching established patterns.
 
@@ -230,7 +230,7 @@ Total findings: 2 confirmed (LOW), 36 dismissed (with rationale), 7 deferred (ou
 
 ## Notes
 
-- This story completes the agent enhancement sequence from E1-11 through E1-14
+- This story completes the agent enhancement sequence from 1-11 through 1-14
 - World State agent is in `sidequest/agents/world_state.py`
 - Game state model is in `sidequest/game/state.py`
-- Character model is unified via E1-10 changes
+- Character model is unified via 1-10 changes

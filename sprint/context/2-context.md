@@ -27,9 +27,9 @@ Without E2, every session starts with a blank `Character(name="...")` and every 
 | `SessionManager` | Character creation integrates with session save/load | Done |
 | Agent system prompts (narrator, combat, npc, world_state) | Genre packs override/extend these prompts | Done |
 | `Orchestrator` + `ClaudeAgent` | Character builder uses Claude agent for narrative flow | Done |
-| LLM-based intent router (E1-6) | Not a hard dependency -- keyword router works for E2 | Backlog |
+| LLM-based intent router (1-6) | Not a hard dependency -- keyword router works for E2 | Backlog |
 
-E1-6 (intent router) and E1-7 (team mode orchestration) are in backlog/in-progress. E2 should not block on E1-6 -- the keyword router is sufficient. E1-7 should land first since E2's character builder will spawn a Claude session.
+1-6 (intent router) and 1-7 (team mode orchestration) are in backlog/in-progress. E2 should not block on 1-6 -- the keyword router is sufficient. 1-7 should land first since E2's character builder will spawn a Claude session.
 
 ### What downstream epics need from E2
 
@@ -145,33 +145,33 @@ Stories are ordered by dependency. Points use Fibonacci (1/2/3/5/8).
 
 | ID | Title | Points | Priority | Rationale |
 |---|---|---|---|---|
-| E2-1 | Genre pack schema and loader | 5 | p0 | Everything else depends on this. Define `GenrePack` Pydantic model, `GenrePackLoader` class, directory structure. Include validation and error reporting. |
-| E2-2 | Low fantasy genre pack -- lore and rules | 3 | p0 | First real pack. Write `lore.yaml`, `rules.yaml` with stat gen method, class/race restrictions, magic rules. This is creative work + data entry. |
-| E2-3 | Agent prompt composition from genre pack | 3 | p0 | Wire `prompts.yaml` into the orchestrator so each agent gets genre-specific prompt extensions appended to its base system prompt. |
+| 2-1 | Genre pack schema and loader | 5 | p0 | Everything else depends on this. Define `GenrePack` Pydantic model, `GenrePackLoader` class, directory structure. Include validation and error reporting. |
+| 2-2 | Low fantasy genre pack -- lore and rules | 3 | p0 | First real pack. Write `lore.yaml`, `rules.yaml` with stat gen method, class/race restrictions, magic rules. This is creative work + data entry. |
+| 2-3 | Agent prompt composition from genre pack | 3 | p0 | Wire `prompts.yaml` into the orchestrator so each agent gets genre-specific prompt extensions appended to its base system prompt. |
 
 ### Phase 2: Character Creation
 
 | ID | Title | Points | Priority | Rationale |
 |---|---|---|---|---|
-| E2-4 | CharacterBuilder model and state machine | 5 | p0 | The `CharacterBuilder` class that holds intermediate creation state, processes scene choices, and emits a `Character`. Pure logic, no LLM. TDD-friendly. |
-| E2-5 | Character creation scene definitions (low fantasy) | 3 | p1 | Write `char_creation.yaml` for the low fantasy pack. Define 4-5 scenes with choices and mechanical mappings. Creative work. |
-| E2-6 | Character creation CLI flow | 5 | p0 | Wire the builder into `main.py` with Claude agent narration. Player sees narrative scenes, makes choices or types freeform, gets a character. |
-| E2-7 | Freeform character escape hatch | 3 | p1 | Parse a freeform character description into a valid `Character`. Uses Claude to interpret prose and map to stats. Can be invoked at any point during creation or as standalone. |
+| 2-4 | CharacterBuilder model and state machine | 5 | p0 | The `CharacterBuilder` class that holds intermediate creation state, processes scene choices, and emits a `Character`. Pure logic, no LLM. TDD-friendly. |
+| 2-5 | Character creation scene definitions (low fantasy) | 3 | p1 | Write `char_creation.yaml` for the low fantasy pack. Define 4-5 scenes with choices and mechanical mappings. Creative work. |
+| 2-6 | Character creation CLI flow | 5 | p0 | Wire the builder into `main.py` with Claude agent narration. Player sees narrative scenes, makes choices or types freeform, gets a character. |
+| 2-7 | Freeform character escape hatch | 3 | p1 | Parse a freeform character description into a valid `Character`. Uses Claude to interpret prose and map to stats. Can be invoked at any point during creation or as standalone. |
 
 ### Phase 3: NPC Persistence
 
 | ID | Title | Points | Priority | Rationale |
 |---|---|---|---|---|
-| E2-8 | NPC registry and persistence | 5 | p0 | `npcs.json` in session dir. CRUD operations for NPC `Character` instances + disposition tracking. Session save/load includes NPC data. |
-| E2-9 | NPC archetype system | 3 | p1 | Load archetypes from genre pack. Generate new NPCs from archetypes with randomized personality traits and stats. |
-| E2-10 | Encounter tagging in narrative log | 2 | p1 | Extend world_state agent to tag narrative log entries with involved NPC names. Add query method to retrieve entries by NPC. |
-| E2-11 | Disposition-aware NPC dialogue | 3 | p1 | NPC agent reads disposition score and encounter history before generating dialogue. Hostile NPCs refuse deals, friendly ones offer discounts. |
+| 2-8 | NPC registry and persistence | 5 | p0 | `npcs.json` in session dir. CRUD operations for NPC `Character` instances + disposition tracking. Session save/load includes NPC data. |
+| 2-9 | NPC archetype system | 3 | p1 | Load archetypes from genre pack. Generate new NPCs from archetypes with randomized personality traits and stats. |
+| 2-10 | Encounter tagging in narrative log | 2 | p1 | Extend world_state agent to tag narrative log entries with involved NPC names. Add query method to retrieve entries by NPC. |
+| 2-11 | Disposition-aware NPC dialogue | 3 | p1 | NPC agent reads disposition score and encounter history before generating dialogue. Hostile NPCs refuse deals, friendly ones offer discounts. |
 
 ### Phase 4: Integration
 
 | ID | Title | Points | Priority | Rationale |
 |---|---|---|---|---|
-| E2-12 | End-to-end genre pack integration test | 3 | p1 | Load low fantasy pack, create a character, run a short session with NPC interaction, save, reload, verify NPC persistence. Not a unit test -- a smoke test for the whole E2 surface. |
+| 2-12 | End-to-end genre pack integration test | 3 | p1 | Load low fantasy pack, create a character, run a short session with NPC interaction, save, reload, verify NPC persistence. Not a unit test -- a smoke test for the whole E2 surface. |
 
 **Total: 43 points across 12 stories.**
 

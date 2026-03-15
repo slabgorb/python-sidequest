@@ -1,14 +1,14 @@
-# Story E1-9: Session resume with Previously On recap
+# Story 1-9: Session resume with Previously On recap
 
 ---
-story_id: "E1-9"
+story_id: "1-9"
 jira_key: ""
 epic: "E1"
 workflow: "tdd"
 ---
 
 ## Story Details
-- **ID:** E1-9
+- **ID:** 1-9
 - **Title:** Session resume with "Previously On" recap
 - **Points:** 3
 - **Priority:** p1
@@ -43,7 +43,7 @@ workflow: "tdd"
 4. Resume game with loaded character, world state, and interaction history
 5. Handle missing or corrupted session files gracefully
 
-**Dependencies:** E1-8 (Session persistence — save/load and NarrativeLog)
+**Dependencies:** 1-8 (Session persistence — save/load and NarrativeLog)
 
 ## Delivery Findings
 
@@ -88,11 +88,11 @@ No deviations at setup.
 - TEA and Dev both reported no deviations. Confirmed — implementation matches all 5 ACs without drift. No undocumented deviations found.
 
 ### Architect (reconcile)
-- No additional deviations found. All 5 ACs fully addressed. SessionManager correctly composes existing E1-8 components (GameState.load + NarrativeLog) with a minimal recap formatter — no architectural drift.
+- No additional deviations found. All 5 ACs fully addressed. SessionManager correctly composes existing 1-8 components (GameState.load + NarrativeLog) with a minimal recap formatter — no architectural drift.
 
 ## SM Assessment
 
-Story E1-9 adds session resume with a "Previously On" narrative recap. Builds on E1-8's GameState.save/.load and NarrativeLog. The recap generates a narrative summary from the JSONL log entries, displays it to the player, then resumes with the loaded state. Graceful handling of missing/corrupted files needed. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
+Story 1-9 adds session resume with a "Previously On" narrative recap. Builds on 1-8's GameState.save/.load and NarrativeLog. The recap generates a narrative summary from the JSONL log entries, displays it to the player, then resumes with the loaded state. Graceful handling of missing/corrupted files needed. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
 
 ## TEA Assessment
 
@@ -122,7 +122,7 @@ Story E1-9 adds session resume with a "Previously On" narrative recap. Builds on
 - `sidequest/game/session.py` - New file. SessionManager class with .load() method returning SessionResult (state, narrative_entries, recap). Recap generation includes "Previously On" header, party members, event descriptions in order, and current location.
 
 **Tests:** 179/179 passing (GREEN) — 22 new session resume tests + 157 existing
-**Branch:** feat/E1-9-session-resume (pushed)
+**Branch:** feat/1-9-session-resume (pushed)
 
 **Implementation approach:** SessionResult dataclass holds state + entries + recap. SessionManager.load() ties together GameState.load, NarrativeLog.load, and recap generation. Recap is a simple text formatter — no LLM needed for this phase.
 
@@ -179,12 +179,12 @@ Story E1-9 adds session resume with a "Previously On" narrative recap. Builds on
 | 3 | reviewer-silent-failure-hunter | Yes | findings | 3 high, 1 medium | dismissed 4 — .get() defaults are correct graceful behavior for recap formatting |
 | 4 | reviewer-test-analyzer | Yes | findings | 3 high, 5 medium, 2 low | dismissed 10 — substring matching is the project test pattern, broad Exception catch is intentional (multiple error types possible) |
 | 5 | reviewer-comment-analyzer | Yes | findings | 1 high | confirmed 1 as LOW — docstring says "save/load" but only load implemented |
-| 6 | reviewer-type-design | Yes | findings | 4 high, 1 medium | deferred 5 — same list[dict] untyped concern from E1-8/E1-14, valid future story |
+| 6 | reviewer-type-design | Yes | findings | 4 high, 1 medium | deferred 5 — same list[dict] untyped concern from 1-8/1-14, valid future story |
 | 7 | reviewer-security | Yes | findings | 1 medium | dismissed 1 — JSONL malformed line in pre-existing persistence.py |
 | 8 | reviewer-simplifier | Yes | findings | 2 high | dismissed 2 — hasattr and path tests are cheap API contract insurance |
 
 All received: Yes
-Total findings: 1 confirmed (LOW — docstring), 25 dismissed (with rationale), 5 deferred (out of E1-9 scope)
+Total findings: 1 confirmed (LOW — docstring), 25 dismissed (with rationale), 5 deferred (out of 1-9 scope)
 
 ## Reviewer Assessment
 
@@ -192,7 +192,7 @@ Total findings: 1 confirmed (LOW — docstring), 25 dismissed (with rationale), 
 
 **Observations:**
 
-1. [VERIFIED] Data flow traced: disk files → `GameState.load` + `NarrativeLog.load` → `SessionManager.load` → `_generate_recap` → `SessionResult` (state + entries + recap string). Pure delegation to tested E1-8 components.
+1. [VERIFIED] Data flow traced: disk files → `GameState.load` + `NarrativeLog.load` → `SessionManager.load` → `_generate_recap` → `SessionResult` (state + entries + recap string). Pure delegation to tested 1-8 components.
 
 2. [VERIFIED] Pattern consistency: `SessionManager` at `session.py:21` follows composition pattern — delegates to `GameState.load` and `NarrativeLog.load` rather than reimplementing. `SessionResult` dataclass is minimal. Correct.
 
@@ -208,7 +208,7 @@ Total findings: 1 confirmed (LOW — docstring), 25 dismissed (with rationale), 
 
 8. [TEST] Test-analyzer flagged broad `pytest.raises(Exception)`. Dismissed — corrupted JSON can raise either `JSONDecodeError` or `ValidationError` depending on corruption type; broad catch is intentional.
 
-9. [TYPE] Type-design flagged `list[dict]` for narrative entries. Deferred — same finding from E1-8 and E1-14 reviews, valid for future `NarrativeEntry` typed model.
+9. [TYPE] Type-design flagged `list[dict]` for narrative entries. Deferred — same finding from 1-8 and 1-14 reviews, valid for future `NarrativeEntry` typed model.
 
 10. [SEC] Security: clean. No injection surface, file I/O delegates to tested components.
 

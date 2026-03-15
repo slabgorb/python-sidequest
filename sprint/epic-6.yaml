@@ -1,4 +1,4 @@
-id: E6
+id: 6
 type: epic
 title: Voice Synthesis
 description: 'Voice synthesis pipeline: TTS engines (Piper, XTTS v2), character voice routing, post-processing effects, streaming playback. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter).'
@@ -6,42 +6,42 @@ priority: p2
 status: backlog
 repos: sidequest
 stories:
-  - id: E6-2
+  - id: 6-2
     title: Piper TTS integration — SynthesisEngine protocol and PiperEngine
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E6-3
+  - id: 6-3
     title: Character voice routing — narrative segment parsing and voice presets
     points: 3
     priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E6-4
+  - id: 6-4
     title: Post-processing effects chain — Pedalboard presets per character
     points: 3
     priority: p2
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E6-5
+  - id: 6-5
     title: Streaming synthesis — sentence-level text and audio streaming
     points: 3
     priority: p2
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E6-6
+  - id: 6-6
     title: XTTS v2 integration — zero-shot voice cloning for key NPCs
     points: 3
     priority: p2
     status: backlog
     repos: sidequest
     workflow: tdd
-  - id: E6-7
+  - id: 6-7
     title: AudioMixer — ambience playback, ducking, volume management
     points: 3
     priority: p2

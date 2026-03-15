@@ -1,14 +1,14 @@
-# Story E1-13: Enhance NPC agent with personality + mechanical awareness
+# Story 1-13: Enhance NPC agent with personality + mechanical awareness
 
 ---
-story_id: "E1-13"
+story_id: "1-13"
 jira_key: ""
 epic: "E1"
 workflow: "tdd"
 ---
 
 ## Story Details
-- **ID:** E1-13
+- **ID:** 1-13
 - **Title:** Enhance NPC agent with personality + mechanical awareness
 - **Points:** 3
 - **Priority:** p0
@@ -43,7 +43,7 @@ workflow: "tdd"
 4. NPC dialogue reflects current game state and relationships
 5. All changes covered by tests
 
-**Dependencies:** E1-10 (Unified character model), E1-11 (Narrator enhancement), E1-12 (Combat enhancement)
+**Dependencies:** 1-10 (Unified character model), 1-11 (Narrator enhancement), 1-12 (Combat enhancement)
 
 ## Delivery Findings
 
@@ -67,7 +67,7 @@ No upstream findings at setup.
 - **Improvement** (non-blocking): Cross-agent formatter duplication — `format_npc_context`, `format_character_context`, and `format_combat_context` share ~85% logic. A shared base formatter could reduce duplication. Affects `sidequest/agents/npc.py`, `sidequest/agents/narrator.py`, `sidequest/agents/combat.py` (future refactoring story). *Found by TEA during test verification.*
 
 ### Reviewer (code review)
-- **Improvement** (non-blocking): `Character.char_class` and `Character.race` are unconstrained strings; `model_post_init` silently defaults unknown classes to HP=8*level. Affects `sidequest/game/character.py` (add Literal type or enum constraint — E1-10 scope). *Found by Reviewer during code review.*
+- **Improvement** (non-blocking): `Character.char_class` and `Character.race` are unconstrained strings; `model_post_init` silently defaults unknown classes to HP=8*level. Affects `sidequest/game/character.py` (add Literal type or enum constraint — 1-10 scope). *Found by Reviewer during code review.*
 - **Improvement** (non-blocking): `test_omits_empty_optional_fields` at `tests/test_npc_agent.py:204` uses vacuous OR assertion that always passes. Affects `tests/test_npc_agent.py` (simplify to `assert "Backstory:" not in ctx`). *Found by Reviewer during code review.*
 
 ## Impact Summary
@@ -97,11 +97,11 @@ No deviations at setup.
 - TEA and Dev both reported no deviations. Confirmed — implementation matches all 5 ACs without drift. No undocumented deviations found.
 
 ### Architect (reconcile)
-- No additional deviations found. TEA, Dev, and Reviewer entries are consistent. All 5 ACs fully addressed with no drift, no deferrals, and no undocumented deviations. The implementation follows the established pattern from E1-11 (narrator) and E1-12 (combat) without architectural divergence.
+- No additional deviations found. TEA, Dev, and Reviewer entries are consistent. All 5 ACs fully addressed with no drift, no deferrals, and no undocumented deviations. The implementation follows the established pattern from 1-11 (narrator) and 1-12 (combat) without architectural divergence.
 
 ## SM Assessment
 
-Story E1-13 follows the established pattern from E1-11 (Narrator) and E1-12 (Combat) — enhancing an existing agent with narrative wrapping and mechanical awareness. The NPC agent at `sidequest/agents/npc.py` needs personality trait evaluation and stat integration in dialogue generation. Dependencies (E1-10, E1-11, E1-12) are all complete. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
+Story 1-13 follows the established pattern from 1-11 (Narrator) and 1-12 (Combat) — enhancing an existing agent with narrative wrapping and mechanical awareness. The NPC agent at `sidequest/agents/npc.py` needs personality trait evaluation and stat integration in dialogue generation. Dependencies (1-10, 1-11, 1-12) are all complete. TDD workflow: Fezzik (TEA) writes failing tests first, then Inigo (Dev) makes them pass.
 
 ## TEA Assessment
 
@@ -134,7 +134,7 @@ Story E1-13 follows the established pattern from E1-11 (Narrator) and E1-12 (Com
 - `sidequest/agents/npc.py` - Enhanced NPC_SYSTEM_PROMPT with personality-driven dialogue, emotional state, relationship, backstory, low fantasy tone, mechanical stat awareness. Added format_npc_context() function with optional game_state parameter.
 
 **Tests:** 109/109 passing (GREEN) — 23 new NPC tests + 86 existing
-**Branch:** feat/E1-13-npc-personality (pushed)
+**Branch:** feat/1-13-npc-personality (pushed)
 
 **Implementation approach:** Followed the established pattern from narrator.py (format_character_context) and combat.py (format_combat_context). Added game_state parameter for location/time awareness per AC4.
 
@@ -172,7 +172,7 @@ Story E1-13 follows the established pattern from E1-11 (Narrator) and E1-12 (Com
 | simplify-quality | clean | No issues |
 | simplify-efficiency | 1 medium, 1 low | Test parameterization suggestion — dismissed (individual test names aid debugging) |
 
-**Applied:** 0 high-confidence fixes (high findings affect files outside story scope — narrator.py, combat.py — and represent intentional architectural duplication per E1-11/E1-12 pattern)
+**Applied:** 0 high-confidence fixes (high findings affect files outside story scope — narrator.py, combat.py — and represent intentional architectural duplication per 1-11/1-12 pattern)
 **Flagged for Review:** 1 — cross-agent formatter consolidation as future refactoring story
 **Noted:** 2 low-confidence observations (test parameterization, OR assertion style)
 **Reverted:** 0
@@ -187,16 +187,16 @@ Story E1-13 follows the established pattern from E1-11 (Narrator) and E1-12 (Com
 | # | Specialist | Received | Status | Findings | Decision |
 |---|-----------|----------|--------|----------|----------|
 | 1 | reviewer-preflight | Yes | clean | none | N/A |
-| 2 | reviewer-edge-hunter | Yes | findings | 1 high | dismissed 1 — hp>max_hp display is a model invariant issue (E1-10), not a formatter concern; same pattern in narrator/combat |
+| 2 | reviewer-edge-hunter | Yes | findings | 1 high | dismissed 1 — hp>max_hp display is a model invariant issue (1-10), not a formatter concern; same pattern in narrator/combat |
 | 3 | reviewer-silent-failure-hunter | Yes | clean | none | N/A |
 | 4 | reviewer-test-analyzer | Yes | findings | 3 high, 5 medium, 2 low | confirmed 1 high (vacuous OR assertion), dismissed 7 (substring checks match sibling pattern), deferred 2 medium (edge case coverage) |
 | 5 | reviewer-comment-analyzer | Yes | findings | 1 high, 1 medium | dismissed 2 — minimal docstrings are project convention (narrator/combat don't doc params either) |
-| 6 | reviewer-type-design | Yes | findings | 2 high, 3 medium, 2 low | deferred 7 — all stringly-typed issues are in character.py/state.py (E1-10 scope), not E1-13 |
+| 6 | reviewer-type-design | Yes | findings | 2 high, 3 medium, 2 low | deferred 7 — all stringly-typed issues are in character.py/state.py (1-10 scope), not 1-13 |
 | 7 | reviewer-security | Yes | clean | none | N/A |
-| 8 | reviewer-simplifier | Yes | findings | 3 high, 1 medium | dismissed 4 — if-guards are correct (prevent empty labels in output), test parameterization is style preference matching E1-11/E1-12 |
+| 8 | reviewer-simplifier | Yes | findings | 3 high, 1 medium | dismissed 4 — if-guards are correct (prevent empty labels in output), test parameterization is style preference matching 1-11/1-12 |
 
 All received: Yes
-Total findings: 1 confirmed (LOW — vacuous assertion), 14 dismissed (with rationale), 9 deferred (out of E1-13 scope)
+Total findings: 1 confirmed (LOW — vacuous assertion), 14 dismissed (with rationale), 9 deferred (out of 1-13 scope)
 
 ## Reviewer Assessment
 
@@ -214,29 +214,29 @@ Total findings: 1 confirmed (LOW — vacuous assertion), 14 dismissed (with rati
 
 5. [VERIFIED] Security: No secrets, no user input handling, no file I/O, no network calls. System prompt is static. Character data flowing to LLM context is by design. Clean.
 
-6. [VERIFIED] Wiring: `format_npc_context` defined and tested but not yet called from orchestrator — consistent with E1-13 scope (enhance agent, not wire up orchestration which is E1-7).
+6. [VERIFIED] Wiring: `format_npc_context` defined and tested but not yet called from orchestrator — consistent with 1-13 scope (enhance agent, not wire up orchestration which is 1-7).
 
 7. [VERIFIED] `game_state` parameter uses `is not None` check (not truthiness) at `npc.py:89` — correct for distinguishing "not provided" from "empty state".
 
 8. [VERIFIED] AC coverage: AC1 (personality in prompt) — 4 prompt tests + context tests. AC2 (mechanical stats) — HP/AC/inventory/level tests. AC3 (tone/voice) — prompt instructs adaptation. AC4 (game state + relationships) — game_state param + relationship rendering. AC5 (test coverage) — 23 tests.
 
-9. [EDGE] Edge-hunter found 1 boundary condition (hp>max_hp display). Dismissed — `format_npc_context` is a display function, not a validator. Same unclamped display in narrator/combat formatters. Model invariant belongs in E1-10.
+9. [EDGE] Edge-hunter found 1 boundary condition (hp>max_hp display). Dismissed — `format_npc_context` is a display function, not a validator. Same unclamped display in narrator/combat formatters. Model invariant belongs in 1-10.
 
 10. [SILENT] Silent-failure-hunter: clean. No try/except, no fallback logic, no error suppression. Function is pure string formatting that propagates all exceptions.
 
 11. [DOC] Comment-analyzer found undocumented `game_state` param in docstring. Dismissed — project convention is minimal one-line docstrings (narrator.py and combat.py follow same pattern).
 
-12. [TYPE] Type-design found stringly-typed `char_class`/`race` in Character model and unconstrained `time_of_day`/`location` in GameState. All deferred — these are E1-10/model-level concerns, not E1-13 scope.
+12. [TYPE] Type-design found stringly-typed `char_class`/`race` in Character model and unconstrained `time_of_day`/`location` in GameState. All deferred — these are 1-10/model-level concerns, not 1-13 scope.
 
 13. [SEC] Security: clean. No injection surface, no secrets, no file I/O, no network. Pure string formatter consuming validated Pydantic data.
 
-14. [SIMPLE] Simplifier suggested removing if-guards and parameterizing tests. Dismissed — if-guards prevent empty labels in output (correct behavior), test parameterization is style preference matching E1-11/E1-12 sibling tests.
+14. [SIMPLE] Simplifier suggested removing if-guards and parameterizing tests. Dismissed — if-guards prevent empty labels in output (correct behavior), test parameterization is style preference matching 1-11/1-12 sibling tests.
 
 **Handoff:** To Vizzini (SM) for finish-story
 
 ## Notes
 
-- This story follows E1-11 and E1-12 in the narrative enhancement sequence
+- This story follows 1-11 and 1-12 in the narrative enhancement sequence
 - NPC agent is in `sidequest/agents/npc.py`
-- Character model is unified via E1-10 changes
+- Character model is unified via 1-10 changes
 - Integration with game state and personality system required
