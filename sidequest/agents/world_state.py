@@ -54,7 +54,7 @@ Respond ONLY with the JSON object. No prose, no markdown fences, no explanation.
 
 def format_world_state_context(state: GameState) -> str:
     """Format the current game state for the World State agent."""
-    lines = [f"## World State"]
+    lines = ["## World State"]
     lines.append(f"Location: {state.location}")
     lines.append(f"Time: {state.time_of_day}")
 
