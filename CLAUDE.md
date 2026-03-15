@@ -15,11 +15,22 @@ An AI Dungeon Master powered by coordinated Claude agents, so everyone gets to p
 ```
 sidequest/
 ├── sidequest/               # Main package
-│   ├── main.py              # CLI entry point
-│   ├── orchestrator.py      # Agent coordination
+│   ├── main.py              # CLI entry point (--genre flag)
+│   ├── orchestrator.py      # Agent coordination + genre prompt composition
 │   ├── agents/              # AI agents (narrator, combat, npc, world_state)
-│   ├── game/                # Game logic (character, state, rules)
+│   ├── game/                # Game logic
+│   │   ├── character.py     # Unified character model (narrative + mechanical)
+│   │   ├── character_builder.py  # Character creation state machine
+│   │   ├── state.py         # GameState (save/load/patch)
+│   │   ├── session.py       # Session persistence
+│   │   └── persistence.py   # Save/load helpers
+│   ├── genre/               # Genre pack system
+│   │   ├── models.py        # Pydantic models (GenrePack, Lore, Rules, etc.)
+│   │   └── loader.py        # GenrePackLoader (discovery + validation)
 │   └── comms/               # Communication (channel)
+├── genre_packs/             # Genre pack data (YAML)
+│   └── low_fantasy/         # Default genre pack
+├── docs/                    # Documentation
 ├── .claude/                 # Claude Code configuration
 ├── .pennyfarthing/          # Pennyfarthing framework
 ├── .session/                # Active work sessions
@@ -76,8 +87,12 @@ python -m pytest -k "pattern"          # Run specific tests
 python -m pytest --tb=short            # Shorter tracebacks
 ```
 
-## Important Notes
+## Architecture
 
-- Agents in `sidequest/agents/` are game AI agents (narrator, combat, NPC, world state) — not Pennyfarthing workflow agents
-- The orchestrator coordinates game agents, not sprint workflow
+See `docs/architecture.md` for the full system design. Key points:
+
+- **Agents** in `sidequest/agents/` are game AI agents (narrator, combat, NPC, world state) — not Pennyfarthing workflow agents
+- **Orchestrator** coordinates game agents with genre-aware prompt composition
+- **Genre packs** are swappable YAML directories that configure tone, rules, NPCs, and character creation. See `docs/genre-packs.md`
+- **CharacterBuilder** is a state machine that drives character creation through genre-defined scenes
 - Uses pexpect for process communication, Rich for terminal UI, Pydantic for data models
