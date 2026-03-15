@@ -125,9 +125,13 @@ stories:
     title: Disposition-Aware NPC Dialogue
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-15'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-15'
+    assignee: slabgorb
+    branch: feat/2-11-disposition-aware-npc-dialogue
   - id: 2-12
     title: End-to-End Genre Pack Integration Test
     points: 3

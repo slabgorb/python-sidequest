@@ -108,3 +108,8 @@ completed_stories:
     title: Encounter Tagging in Narrative Log
     points: 2
     completed: '2026-03-15'
+  - id: 2-11
+    epic: ''
+    title: Disposition-Aware NPC Dialogue
+    points: 3
+    completed: '2026-03-15'
