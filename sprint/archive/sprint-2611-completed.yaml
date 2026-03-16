@@ -270,3 +270,8 @@ completed_stories:
     title: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
     points: 3
     completed: '2026-03-16'
+  - id: 7-6
+    epic: ''
+    title: Intent router — replace keyword matching with LLM-based routing
+    points: 3
+    completed: '2026-03-16'
