@@ -260,3 +260,8 @@ completed_stories:
     title: World state structured output — json-schema for reliable JSON patches
     points: 2
     completed: '2026-03-16'
+  - id: 7-4
+    epic: ''
+    title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
+    points: 3
+    completed: '2026-03-16'
