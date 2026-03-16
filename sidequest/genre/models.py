@@ -7,7 +7,7 @@ import uuid
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     from sidequest.game.npc import NPC
@@ -202,8 +202,10 @@ class AIGenerationConfig(BaseModel):
 class CreatureVoicePreset(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    pitch: float = 1.0
-    rate: float = 1.0
+    creature_type: str = ""
+    description: str = ""
+    pitch: float = Field(default=1.0, ge=0.1, le=3.0)
+    rate: float = Field(default=1.0, ge=0.1, le=3.0)
     effects: list[dict[str, Any]] = []
 
 
@@ -215,6 +217,13 @@ class AudioConfig(BaseModel):
     creature_voice_presets: dict[str, CreatureVoicePreset] = {}
     mixer: MixerSettings = MixerSettings()
     ai_generation: AIGenerationConfig = AIGenerationConfig()
+
+    def get_voice_preset(self, creature_type: str) -> CreatureVoicePreset:
+        """Look up a voice preset by creature type (case-insensitive). Returns default for unknown."""
+        key = creature_type.lower()
+        if key in self.creature_voice_presets:
+            return self.creature_voice_presets[key]
+        return CreatureVoicePreset()
 
 
 class GenrePack(BaseModel):
