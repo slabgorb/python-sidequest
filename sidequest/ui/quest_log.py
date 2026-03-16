@@ -40,6 +40,10 @@ class QuestLogPanel(Widget):
             entries.append(Label(f"{title} — {status}"))
         return entries
 
+    def on_quest_log_changed(self, event: object) -> None:
+        """Handle QuestLogChanged message — refresh quest display."""
+        self.refresh_quests()
+
     def refresh_quests(self) -> None:
         """Re-render the panel to reflect current GameState."""
         self.query("Label, Static").remove()

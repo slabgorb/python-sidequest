@@ -57,6 +57,10 @@ class PartyStatusPanel(Widget):
             entries.append(bar)
         return entries
 
+    def on_character_stats_changed(self, event: object) -> None:
+        """Handle CharacterStatsChanged message — refresh party display."""
+        self.refresh_party()
+
     def refresh_party(self) -> None:
         """Re-render the panel to reflect current GameState."""
         self.query("Label, ProgressBar, Static").remove()
