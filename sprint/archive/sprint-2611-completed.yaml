@@ -378,3 +378,8 @@ completed_stories:
     title: Low fantasy audio asset pack — curate CC tracks + SFX
     points: 2
     completed: '2026-03-16'
+  - id: 8-11
+    epic: ''
+    title: 'TUI integration: character creation as Textual screen'
+    points: 5
+    completed: '2026-03-16'
