@@ -104,7 +104,7 @@ class ClaudeAgent:
             "--output-format",
             "json",
             "--permission-mode",
-            "bypass",
+            "bypassPermissions",
         ]
         if self.model:
             cmd.extend(["--model", self.model])
