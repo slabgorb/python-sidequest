@@ -169,26 +169,19 @@ stories:
     title: 'Playtest review: audio pipeline end-to-end'
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
+    completed: '2026-03-16'
+    branch: feat/8-17-playtest-audio-pipeline
+    review_verdict: approved
   - id: 8-18
     title: 'TUI polish: combat transitions, HP colors, quest styling, image UX'
+    description: |
+      Bundle of P3 polish items from epic 8 playtests: - Combat enter/exit narrative transitions ("Combat begins!", "Victory!") - Turn order show player HP alongside enemies - Remove silent exception swallowing in action bar - HP bar color coding (green >50%, yellow 25-50%, red <25%) - Quest log visual distinction (bold active, dim completed, red failed) - Genre-aware image placeholder text - Image panel visible at MEDIUM tier (>=80 cols) - Loading indicator during image render - Narrative styling differentiation (DM vs system messages) - Audio status managed by responsive layout (hide at narrow) - Smooth CSS transitions on panel show/hide
     points: 3
     priority: p2
     status: backlog
     repos: sidequest
     workflow: tdd
-    description: >
-      Bundle of P3 polish items from epic 8 playtests:
-      - Combat enter/exit narrative transitions ("Combat begins!", "Victory!")
-      - Turn order show player HP alongside enemies
-      - Remove silent exception swallowing in action bar
-      - HP bar color coding (green >50%, yellow 25-50%, red <25%)
-      - Quest log visual distinction (bold active, dim completed, red failed)
-      - Genre-aware image placeholder text
-      - Image panel visible at MEDIUM tier (>=80 cols)
-      - Loading indicator during image render
-      - Narrative styling differentiation (DM vs system messages)
-      - Audio status managed by responsive layout (hide at narrow)
-      - Smooth CSS transitions on panel show/hide
+completed: '2026-03-16'
