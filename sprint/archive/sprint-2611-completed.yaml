@@ -363,3 +363,8 @@ completed_stories:
     title: Orchestrator audio pipeline hookup
     points: 2
     completed: '2026-03-16'
+  - id: 8-10
+    epic: ''
+    title: 'Playtest review: full end-to-end coherence'
+    points: 3
+    completed: '2026-03-16'
