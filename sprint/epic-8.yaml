@@ -3,7 +3,7 @@ type: epic
 title: Interactive Playtesting & UX Review
 description: End-to-end playtesting skill — agent launches sidequest, plays through it via ReAct loop, evaluates functional and visual quality
 priority: p1
-status: in-progress
+status: done
 repos: sidequest
 stories:
   - id: 8-1
@@ -156,9 +156,12 @@ stories:
     title: 'TUI playtest: full end-to-end coherence'
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on:
       - 8-13
       - 8-14
+    completed: '2026-03-16'
+    branch: feat/8-15-tui-e2e-coherence
+    review_verdict: approved

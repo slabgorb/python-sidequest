@@ -424,3 +424,8 @@ completed_stories:
     title: 'TUI integration: image panel renders on scene transitions'
     points: 3
     completed: '2026-03-16'
+  - id: 8-15
+    epic: ''
+    title: 'TUI playtest: full end-to-end coherence'
+    points: 3
+    completed: '2026-03-16'
