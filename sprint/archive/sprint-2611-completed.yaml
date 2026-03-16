@@ -333,3 +333,8 @@ completed_stories:
     title: Peloton Layout Setting — Configurable tmux Pane Arrangement
     points: 2
     completed: '2026-03-16'
+  - id: 5-3
+    epic: ''
+    title: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
+    points: 3
+    completed: '2026-03-16'
