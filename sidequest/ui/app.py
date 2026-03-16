@@ -66,6 +66,7 @@ class SidequestApp(App):
         game_state: GameState | None = None,
         orchestrator: Orchestrator | None = None,
         theme: GenreTheme | None = None,
+        saves_dir: Path | None = None,
         **kwargs,
     ) -> None:
         # Pre-set _genre_theme so descriptor works during super().__init__()
@@ -74,6 +75,7 @@ class SidequestApp(App):
         super().__init__(**kwargs)
         self.game_state = game_state
         self.orchestrator = orchestrator
+        self.saves_dir = saves_dir or Path.home() / ".sidequest" / "saves"
         if theme is not None:
             self.theme = theme
             from sidequest.ui.theme import generate_theme_css
@@ -180,6 +182,14 @@ class SidequestApp(App):
             )
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
+
+    def on_session_loaded(self, event) -> None:
+        """Handle SessionLoaded message from SessionPickerScreen."""
+        self.game_state = event.game_state
+
+    def on_new_session_requested(self, event) -> None:
+        """Handle NewSessionRequested message from SessionPickerScreen."""
+        pass  # Character creation flow will be triggered by caller
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a message to the narrative panel.

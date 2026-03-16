@@ -101,10 +101,12 @@ class Orchestrator:
         state: GameState,
         genre_pack: GenrePack | None = None,
         renderer: Any | None = None,
+        save_dir: Path | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
         self.renderer = renderer
+        self.save_dir = save_dir
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 
@@ -189,8 +191,15 @@ class Orchestrator:
         )
         self._apply_state_update(state_update)
         self._sync_state()
+        self._auto_save()
 
         return response
+
+    def _auto_save(self) -> None:
+        """Save game state to save_dir after each turn."""
+        if self.save_dir is not None:
+            self.save_dir.mkdir(parents=True, exist_ok=True)
+            self.state.save(self.save_dir / "state.json")
 
     def _apply_state_update(self, raw_update: str) -> None:
         """Try to parse and apply a JSON state patch from the world_state agent."""
