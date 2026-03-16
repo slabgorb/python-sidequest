@@ -162,7 +162,7 @@ async def _async_main() -> None:
     orchestrator = Orchestrator(state=state, genre_pack=genre_pack)
 
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
-    await orchestrator.start()
+    orchestrator.start()
 
     # Generate opening narration before the game loop
     with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
