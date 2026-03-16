@@ -6,15 +6,12 @@ zero-shot voice cloning from reference audio samples.
 
 from __future__ import annotations
 
-import asyncio
-import hashlib
-import tempfile
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
-from sidequest.voice.errors import ModelLoadError, SynthesisFailedError, VoicePresetError
+from sidequest.voice.errors import ModelLoadError, SynthesisFailedError
 from sidequest.voice.protocol import AudioSegment, SynthesisEngine, SynthesisMode, VoicePreset
 
 
@@ -149,7 +146,7 @@ class TestVoiceReferenceManager:
     """Voice reference loading, caching, and metadata."""
 
     def test_import_voice_reference_manager(self):
-        from sidequest.voice.xtts import VoiceReferenceManager
+        pass
 
     def test_load_reference_from_file(self, tmp_path: Path):
         from sidequest.voice.xtts import VoiceReferenceManager
