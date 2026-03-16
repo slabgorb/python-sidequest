@@ -2,10 +2,47 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import Any, TYPE_CHECKING
+
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
+
+
+class WorldStatePatch(BaseModel):
+    """Structured patch for world state updates — enforces JSON schema."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    location: str | None = None
+    inventory_add: list[str] | None = None
+    inventory_remove: list[str] | None = None
+    hp_changes: dict[str, int] | None = None
+    npc_attitudes: dict[str, str] | None = None
+    quest_updates: dict[str, str] | None = None
+    notes: str | None = None
+    time_of_day: str | None = None
+    narrative_log_entry: dict[str, str] | None = None
+    combat: dict[str, Any] | None = None
+
+
+def validate_patch(raw: Any) -> WorldStatePatch:
+    """Validate a raw patch (dict or JSON string) and return a WorldStatePatch.
+
+    Raises ValueError/ValidationError on invalid input.
+    """
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON string: {exc}") from exc
+
+    if not isinstance(raw, dict):
+        raise TypeError(f"Expected dict, got {type(raw).__name__}")
+
+    return WorldStatePatch(**raw)
 
 WORLD_STATE_SYSTEM_PROMPT = """\
 You are the WORLD STATE agent in a collaborative AI Dungeon Master system called SideQuest.
@@ -20,7 +57,7 @@ Your role:
   evaluating how the world reacts to their actions
 - Track emotional state shifts — NPCs grow suspicious, allies lose trust,
   the party mood darkens after a loss
-- Output ONLY valid JSON patches to update the game state
+- Output ONLY structured JSON patches matching the schema below to update the game state
 - Never narrate — you are the world's memory, not its voice
 
 Narrative awareness:
@@ -30,7 +67,7 @@ Narrative awareness:
   closes early and merchants are wary
 - Log significant events with timestamps for narrative continuity
 
-Output format — a JSON object with keys to update:
+Output format — a structured JSON object conforming to the WorldStatePatch schema:
 {
   "location": "The Rusty Tankard, backroom",
   "inventory_add": ["old iron key"],
