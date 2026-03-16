@@ -45,10 +45,12 @@ stories:
     title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
     depends_on: 7-3
+    assignee: keithavery
+    branch: feat/7-4-combat-state-roundtrip
   - id: 7-5
     title: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
     points: 3
