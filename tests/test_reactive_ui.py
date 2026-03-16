@@ -412,7 +412,7 @@ class TestCombatPanelReactive:
 
             await pilot.pause()
 
-            turn_order = app.query_one("#turn-order")
+            #turn_order = app.query_one("#turn-order")
             # The turn order widget should reflect the new current turn
             assert game_state.combat.current_turn == "Goblin"
 

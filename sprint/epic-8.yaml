@@ -1,0 +1,53 @@
+id: "8"
+type: epic
+title: Interactive Playtesting & UX Review
+description: End-to-end playtesting skill — agent launches sidequest, plays through it via ReAct loop, evaluates functional and visual quality
+priority: p1
+status: in-progress
+repos: sidequest
+stories:
+  - id: 8-1
+    title: Validate tmux send/read behavior
+    points: 1
+    priority: p1
+    status: done
+    repos: .
+    workflow: trivial
+    completed: '2026-03-16'
+    branch: feat/8-1-validate-tmux-behavior
+  - id: 8-2
+    title: Fix pf-ux-tandem to use pf tmux read
+    points: 1
+    priority: p1
+    status: done
+    repos: .
+    workflow: trivial
+    completed: '2026-03-16'
+    branch: feat/8-2-fix-ux-tandem-tmux
+  - id: 8-3
+    title: Playtest skill — ReAct loop and interactive playbook
+    points: 3
+    priority: p1
+    status: done
+    repos: .
+    workflow: tdd
+    completed: '2026-03-16'
+    branch: feat/8-3-playtest-skill
+  - id: 8-4
+    title: UX Designer observation mode
+    points: 3
+    priority: p1
+    status: done
+    repos: .
+    workflow: tdd
+    completed: '2026-03-16'
+    branch: feat/8-4-ux-review-integration
+  - id: 8-5
+    title: Playtest metrics and scoring rubric
+    points: 2
+    priority: p1
+    status: done
+    repos: .
+    workflow: trivial
+    completed: '2026-03-16'
+    branch: feat/8-5-playtest-metrics

@@ -504,7 +504,6 @@ class TestLoreInjectionEdgeCases:
 
     def test_base_prompt_preserved_with_lore(self):
         """Base system prompts are not damaged by lore injection."""
-        from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT
 
         pack = _make_genre_pack()
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)

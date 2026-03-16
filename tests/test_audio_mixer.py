@@ -10,7 +10,6 @@ Acceptance criteria:
   AC4: Volume management — per-channel volume, fade in/out, mute/unmute
 """
 
-import asyncio
 
 import numpy as np
 import pytest

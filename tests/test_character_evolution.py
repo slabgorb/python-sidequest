@@ -4,10 +4,8 @@ Agents update relationships, emotional state, and goals via structured patches.
 Changes persist across save/load cycles.
 """
 
-import json
 from pathlib import Path
 
-import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import NarrativeState, Relationship

@@ -13,7 +13,7 @@ Acceptance criteria:
 from __future__ import annotations
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -226,7 +226,7 @@ class TestInvalidPatchHandling:
         """GameState.apply_patch should raise on invalid patch structure."""
         from sidequest.agents.world_state import validate_patch
 
-        state = GameState()
+        _ = GameState()
         # This should raise, not silently pass
         with pytest.raises(Exception):
             validate_patch({"hp_changes": "not_a_dict"})
