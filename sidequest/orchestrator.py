@@ -93,24 +93,23 @@ class ClaudeAgent:
     # -- Headless mode --------------------------------------------------------
 
     def _send_headless(self, message: str) -> str:
-        cmd = [
-            "claude",
-            "-p",
-            message,
-            "--system-prompt",
-            self.system_prompt,
-            "--session-id",
-            self.session_id,
-            "--output-format",
-            "json",
-            "--permission-mode",
-            "bypassPermissions",
-        ]
+        if self._send_count == 0:
+            cmd = [
+                "claude", "-p", message,
+                "--system-prompt", self.system_prompt,
+                "--session-id", self.session_id,
+                "--output-format", "json",
+                "--permission-mode", "bypassPermissions",
+            ]
+        else:
+            cmd = [
+                "claude", "-p", message,
+                "--resume", self.session_id,
+                "--output-format", "json",
+                "--permission-mode", "bypassPermissions",
+            ]
         if self.model:
             cmd.extend(["--model", self.model])
-
-        if self._send_count > 0:
-            cmd.extend(["--resume", self.session_id])
 
         try:
             result = subprocess.run(

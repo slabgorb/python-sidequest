@@ -16,6 +16,13 @@
       "title": "TUI",
       "protected": true,
       "owner": null
+    },
+    {
+      "pane_id": "%359",
+      "role": "worker",
+      "title": "\u2802 Playtest verification",
+      "protected": false,
+      "owner": null
     }
   ]
 }
