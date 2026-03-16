@@ -40,9 +40,13 @@ stories:
     title: Streaming synthesis — sentence-level text and audio streaming
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-16'
+    branch: feat/6-5-streaming-synthesis
+    assignee: keithavery
+    review_verdict: approved
   - id: 6-6
     title: XTTS v2 integration — zero-shot voice cloning for key NPCs
     points: 3

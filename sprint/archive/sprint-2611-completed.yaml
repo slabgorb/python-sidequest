@@ -245,3 +245,8 @@ completed_stories:
     title: Post-processing effects chain — Pedalboard presets per character
     points: 3
     completed: '2026-03-16'
+  - id: 6-5
+    epic: ''
+    title: Streaming synthesis — sentence-level text and audio streaming
+    points: 3
+    completed: '2026-03-16'
