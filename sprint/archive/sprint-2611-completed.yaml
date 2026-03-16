@@ -358,3 +358,8 @@ completed_stories:
     title: 'Playtest review: image generation integration'
     points: 2
     completed: '2026-03-16'
+  - id: 5-6
+    epic: ''
+    title: Orchestrator audio pipeline hookup
+    points: 2
+    completed: '2026-03-16'
