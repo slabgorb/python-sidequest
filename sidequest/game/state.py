@@ -34,6 +34,7 @@ class GameState(BaseModel):
     notes: list[str] = []
     narrative_log: list[dict] = []
     combat: CombatState = CombatState()
+    agent_sessions: dict[str, str] = {}
 
     def to_json(self) -> str:
         return self.model_dump_json(indent=2)
