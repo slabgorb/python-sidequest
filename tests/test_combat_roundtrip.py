@@ -622,13 +622,19 @@ class TestOrchestratorCombatRoundtrip:
         assert hasattr(Orchestrator, "_apply_combat_update")
 
     def test_combat_route_triggers_combat_agent(self):
-        """Combat keywords should route to the combat agent."""
+        """Combat input routes to combat agent via IntentRouter."""
+        from unittest.mock import patch as mock_patch
         from sidequest.orchestrator import Orchestrator
+        from sidequest.agents.intent_router import Intent, IntentRoute
 
         state = _make_game_state_in_combat()
-        orch = Orchestrator.__new__(Orchestrator)
-        orch.state = state
-        assert orch._route("I attack the goblin") == "combat"
+        orch = Orchestrator(state=state)
+        combat_route = IntentRoute(
+            intent=Intent.COMBAT, agents=["combat"], confidence=0.9, reasoning="attack"
+        )
+        with mock_patch.object(orch.intent_router, "classify", return_value=combat_route):
+            result = orch._route("I attack the goblin")
+            assert result.primary_agent == "combat"
 
     def test_worldstatepatch_combat_field_passes_to_apply_patch(self):
         """WorldStatePatch with combat dict should update GameState.combat."""

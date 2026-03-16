@@ -42,11 +42,12 @@ from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as 
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
+from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
 from sidequest.comms.channel import Channel
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
-    from sidequest.genre.models import GenrePack, GenreTheme
+    from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
 
 
 # How long to wait for Claude to finish a response (seconds)
@@ -216,6 +217,10 @@ class Orchestrator:
             ws_prompt = ws_compose(ws_prompt, genre_pack.prompts.world_state)
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
+        self.intent_router = IntentRouter()
+        self._routing_config: IntentRoutingConfig | None = (
+            genre_pack.intent_routing if genre_pack else None
+        )
 
         self.sessions: dict[str, ClaudeAgent] = {
             "narrator": ClaudeAgent("narrator", narrator_prompt, mode=mode),
@@ -245,19 +250,43 @@ class Orchestrator:
         for session in self.sessions.values():
             session.stop()
 
-    def _route(self, player_input: str) -> str:
-        """Decide which agent should handle the input."""
-        lower = player_input.lower()
+    def _route(self, player_input: str) -> IntentRoute:
+        """Classify player input via IntentRouter and apply genre config."""
+        try:
+            route = self.intent_router.classify(player_input, self.state)
+        except Exception:
+            return _fallback_route()
 
-        if any(kw in lower for kw in ("attack", "fight", "cast", "hit", "shoot")):
-            return "combat"
-        if any(kw in lower for kw in ("talk", "speak", "ask", "persuade", "barter")):
-            return "npc"
-        return "narrator"
+        # Determine confidence threshold
+        threshold = 0.4
+        if self._routing_config:
+            threshold = self._routing_config.confidence_threshold
+
+        # Low confidence → narrator fallback
+        if route.confidence < threshold:
+            return _fallback_route()
+
+        # Genre pack: disabled intents → narrator fallback
+        if self._routing_config and route.intent.value in self._routing_config.disabled_intents:
+            return _fallback_route()
+
+        # Genre pack: agent overrides
+        if self._routing_config and route.intent.value in self._routing_config.agent_overrides:
+            override = self._routing_config.agent_overrides[route.intent.value]
+            route = IntentRoute(
+                intent=route.intent,
+                agents=[override],
+                confidence=route.confidence,
+                reasoning=route.reasoning,
+                trigger_art=route.trigger_art,
+            )
+
+        return route
 
     def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the DM response."""
-        agent_name = self._route(player_input)
+        route = self._route(player_input)
+        agent_name = route.primary_agent
         session = self.sessions[agent_name]
 
         context = (
