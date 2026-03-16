@@ -83,9 +83,36 @@ class IntentRouter:
     """Classifies player natural language input into game actions using an LLM."""
 
     def classify(self, player_input: str, game_state: GameState) -> IntentRoute:
-        prompt = self.build_classification_prompt(player_input, game_state)
-        raw = self._call_llm(prompt)
-        return self._parse_response(raw)
+        # If already in combat, route to combat agent
+        if game_state.combat and game_state.combat.in_combat:
+            return IntentRoute(
+                intent=Intent.COMBAT,
+                agents=["combat"],
+                confidence=0.9,
+                reasoning="Player is in active combat",
+            )
+
+        # Keyword detection for combat triggers
+        combat_keywords = {
+            "attack", "fight", "cast", "strike", "draw weapon",
+            "draw sword", "charge", "shoot", "defend", "block", "parry",
+        }
+        lower_input = player_input.lower()
+        if any(kw in lower_input for kw in combat_keywords):
+            return IntentRoute(
+                intent=Intent.COMBAT,
+                agents=["combat"],
+                confidence=0.7,
+                reasoning=f"Combat keyword detected in: {player_input}",
+            )
+
+        # Fall through to LLM classification (or fallback)
+        try:
+            prompt = self.build_classification_prompt(player_input, game_state)
+            raw = self._call_llm(prompt)
+            return self._parse_response(raw)
+        except NotImplementedError:
+            return _fallback_route()
 
     def build_classification_prompt(self, player_input: str, game_state: GameState) -> str:
         intent_list = ", ".join(i.value for i in Intent)

@@ -14,6 +14,7 @@ These tests cover:
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -90,7 +91,7 @@ class TestAutoSaveAfterTurn:
         mock_session.send = MagicMock(return_value="You see a dark cave.")
         orch.sessions = {"narrator": mock_session, "world_state": mock_session}
 
-        orch.handle_player_input("look around")
+        asyncio.run(orch.handle_player_input("look around"))
 
         state_file = save_dir / "state.json"
         assert state_file.exists(), "State should be auto-saved after each turn"
@@ -112,7 +113,7 @@ class TestAutoSaveAfterTurn:
 
         # Simulate a state change
         state.location = "Inside the dark cave"
-        orch.handle_player_input("enter the cave")
+        asyncio.run(orch.handle_player_input("enter the cave"))
 
         saved = GameState.load(save_dir / "state.json")
         assert saved.location == "Inside the dark cave"

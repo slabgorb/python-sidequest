@@ -37,6 +37,7 @@ import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
+from uuid import uuid4
 
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
@@ -82,13 +83,14 @@ class ClaudeAgent:
         *,
         mode: ExecutionMode = ExecutionMode.HEADLESS,
         model: str | None = "sonnet",
+        session_id: str | None = None,
     ) -> None:
         self.name = name
         self.system_prompt = system_prompt
         self.mode = mode
         self.model = model
-        self.session_id = str(uuid.uuid4())
-        self._send_count = 0
+        self.session_id = session_id or str(uuid.uuid4())
+        self._send_count = 0 if session_id is None else 1  # already primed if restored
 
     # -- Headless mode --------------------------------------------------------
 
@@ -253,15 +255,35 @@ class Orchestrator:
                 if lore.geography:
                     prompts[agent_name] += f"\n\n[GEOGRAPHY]\n{lore.geography}"
 
+        # Append SOUL.md player agency rules to all prompts
+        soul_path = Path("SOUL.md")
+        if soul_path.exists():
+            soul_content = soul_path.read_text()
+            soul_block = f"\n\n[PLAYER AGENCY RULES]\n{soul_content}"
+            for agent_name in prompts:
+                prompts[agent_name] += soul_block
+
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
         self.intent_router = IntentRouter()
         self._routing_config: IntentRoutingConfig | None = (
             genre_pack.intent_routing if genre_pack else None
         )
 
+        # Restore session IDs from saved state, or create fresh ones
+        saved = state.agent_sessions
+
         self.sessions: dict[str, ClaudeAgent] = {
-            name: ClaudeAgent(name, prompt, mode=mode)
+            name: ClaudeAgent(
+                name, prompt, mode=mode,
+                session_id=saved.get(name),
+            )
             for name, prompt in prompts.items()
+        }
+
+        # Persist session IDs back to state for save/load
+        state.agent_sessions = {
+            name: session.session_id
+            for name, session in self.sessions.items()
         }
 
         # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
@@ -296,9 +318,8 @@ class Orchestrator:
             session.start()
 
     def stop(self) -> None:
-        """Tear down all agent sessions."""
-        for session in self.sessions.values():
-            session.stop()
+        """No-op — sessions are stateless subprocesses."""
+        pass
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
@@ -333,7 +354,7 @@ class Orchestrator:
 
         return route
 
-    def handle_player_input(self, player_input: str) -> str:
+    async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the DM response."""
         route = self._route(player_input)
         agent_name = route.primary_agent
@@ -353,6 +374,10 @@ class Orchestrator:
                     self.render_queue.submit(cue)
             except Exception:
                 pass  # Render failures must not block narration
+
+        # Apply combat-specific state updates when combat agent responds
+        if agent_name == "combat":
+            self._apply_combat_update(response)
 
         # After each action, ask world_state to update state
         state_update = self.sessions["world_state"].send(

@@ -13,7 +13,7 @@ Acceptance criteria:
 
 from io import StringIO
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from rich.console import Console
@@ -230,6 +230,8 @@ class TestMainGenrePackWiring:
             char = Character(name="Test", char_class="Fighter")
             mock_flow.return_value = [char]
             mock_orch = MagicMock()
+            mock_orch.start = AsyncMock()
+            mock_orch.handle_player_input = AsyncMock()
             mock_orch_cls.return_value = mock_orch
 
             main()
@@ -615,6 +617,8 @@ class TestCharacterAddedToGameState:
             char = Character(name="Gareth", char_class="Fighter")
             mock_flow.return_value = [char]
             mock_orch = MagicMock()
+            mock_orch.start = AsyncMock()
+            mock_orch.handle_player_input = AsyncMock()
             mock_orch_cls.return_value = mock_orch
 
             main()
