@@ -1,0 +1,98 @@
+# Playtest Review Workflow - UX-Led Interactive Review & Fix
+#
+# When to use: End-to-end playtesting where a UX Designer runs the app,
+# an Architect triages findings, and a Dev implements fixes. For stories
+# where the goal is "play it, find what's broken, fix it."
+#
+# Team pairings:
+#   - PLAYTEST phase: UX-Designer (lead) — runs /pf-playtest --ux-review,
+#     captures screens, produces scored report with findings
+#   - TRIAGE phase: Architect (lead) + UX-Designer — Architect prioritizes
+#     findings, designs fixes. UX-Designer clarifies intent via SendMessage.
+#   - FIX phase: Dev (lead) + Architect — Dev implements fixes. Architect
+#     validates approach via SendMessage.
+#   - VERIFY phase: UX-Designer re-runs playtest to confirm fixes land
+#
+# Flow: SM → UX-Designer → Architect (+UX) → Dev (+Architect) → UX-Designer → Reviewer → SM
+
+workflow:
+  name: playtest-review
+  description: UX-led interactive playtest — run the app, find issues, fix them, verify
+  version: "1.0.0"
+
+  phases:
+    - name: setup
+      agent: sm
+      output: [session_file, branches, story_context]
+
+    - name: playtest
+      agent: ux-designer
+      input: [session_file, story_context]
+      output: [playtest_report, ux_findings, scored_report]
+      gate:
+        file: gates/design-review
+        type: design_review
+        condition: Playtest report produced with per-screen findings and scores
+
+    - name: triage
+      agent: architect
+      input: [playtest_report, ux_findings, story_context]
+      output: [fix_plan, prioritized_findings]
+      gate:
+        file: gates/design-review
+        type: design_review
+        condition: Findings triaged with fix plan and priority ordering
+      team:
+        teammates:
+          - agent: ux-designer
+            task: "Clarify UX intent behind findings. Answer questions about expected behavior via SendMessage."
+
+    - name: fix
+      agent: dev
+      input: [fix_plan, prioritized_findings, playtest_report, story_context]
+      output: [implementation, passing_tests]
+      gate:
+        file: gates/tests-pass
+        type: tests_pass
+        condition: Fixes implemented, existing tests still pass
+      team:
+        teammates:
+          - agent: architect
+            task: "Validate fix approach matches triage plan. Flag scope creep via SendMessage."
+
+    - name: verify
+      agent: ux-designer
+      input: [implementation, playtest_report, story_context]
+      output: [verification_report, before_after_comparison]
+      gate:
+        file: gates/design-review
+        type: design_review
+        condition: Re-run playtest confirms fixes landed, no regressions
+
+    - name: review
+      agent: reviewer
+      input: [implementation, verification_report, fix_plan]
+      output: [approval]
+      entry_gate:
+        file: gates/status-sync
+        type: status_sync
+        condition: Story status is in_review in both YAML and Jira
+      gate:
+        file: gates/approval
+        type: approval
+        condition: Code review approved, UX fixes verified
+
+    - name: finish
+      agent: sm
+      input: [approval]
+      output: [archived_session, story_summary]
+      entry_gate:
+        file: gates/status-sync
+        type: status_sync
+        condition: Story status is in_review in both YAML and Jira
+
+  triggers:
+    tags: [team, playtest-review]
+    points:
+      min: 2
+    default: false
