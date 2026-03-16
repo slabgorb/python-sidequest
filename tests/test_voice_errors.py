@@ -8,7 +8,6 @@ Acceptance criteria covered:
   AC3: Edge cases (error propagation)
 """
 
-import pytest
 
 
 class TestVoiceErrorHierarchy:

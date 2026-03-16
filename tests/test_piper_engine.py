@@ -8,7 +8,7 @@ Acceptance criteria covered:
   AC3: Integration tests, edge cases
 """
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch  # noqa: F401
 
 import pytest
 

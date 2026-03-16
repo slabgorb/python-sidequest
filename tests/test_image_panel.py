@@ -15,7 +15,7 @@ Acceptance criteria:
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -146,7 +146,7 @@ class TestImagePanelRendererIntegration:
         from sidequest.ui.image_panel import ImagePanel
 
         cue = StageCue(tier=RenderTier.SCENE_ILLUSTRATION, subject="A dark forest")
-        result = RenderResult(
+        _ = RenderResult(
             image_path=Path("/tmp/test_scene.png"),
             width=512,
             height=512,
