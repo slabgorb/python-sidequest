@@ -30,6 +30,7 @@ import asyncio
 import json
 import logging
 from asyncio.subprocess import PIPE
+from pathlib import Path
 from typing import Any, TYPE_CHECKING
 from uuid import uuid4
 
@@ -131,6 +132,16 @@ class Orchestrator:
             combat_prompt = combat_compose(combat_prompt, genre_pack.prompts.combat)
             npc_prompt = npc_compose(npc_prompt, genre_pack.prompts.npc)
             ws_prompt = ws_compose(ws_prompt, genre_pack.prompts.world_state)
+
+        # Append SOUL.md player agency rules to all prompts
+        soul_path = Path("SOUL.md")
+        if soul_path.exists():
+            soul_content = soul_path.read_text()
+            soul_block = f"\n\n[PLAYER AGENCY RULES]\n{soul_content}"
+            narrator_prompt += soul_block
+            combat_prompt += soul_block
+            npc_prompt += soul_block
+            ws_prompt += soul_block
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
 
