@@ -29,6 +29,12 @@ workflow:
       agent: ux-designer
       input: [session_file, story_context]
       output: [playtest_report, ux_findings, scored_report]
+      visibility: foreground  # Playtest output MUST be visible to the user
+      notes: >
+        In peloton mode, run the playtest in the foreground (not a background
+        agent) so the user can watch it live. The whole point of a playtest
+        review is seeing the game in action. When spawning UX Designer for
+        this phase, do NOT use run_in_background.
       gate:
         file: gates/design-review
         type: design_review
