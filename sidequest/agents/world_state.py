@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any, TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState

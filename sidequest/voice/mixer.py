@@ -6,9 +6,7 @@ with per-channel volume, mute, fade, ducking, and ambience looping/crossfade.
 
 from __future__ import annotations
 
-import asyncio
-from dataclasses import dataclass, field
-from pathlib import Path
+from dataclasses import dataclass
 
 import numpy as np
 

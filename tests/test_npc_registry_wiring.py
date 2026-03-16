@@ -10,9 +10,6 @@ Acceptance criteria:
   AC4: NPC registry persists across save/load (with archetypes + attitudes)
 """
 
-import json
-import tempfile
-from pathlib import Path
 
 import pytest
 

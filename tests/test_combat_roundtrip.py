@@ -432,7 +432,7 @@ class TestCombatUIRefreshRoundtrip:
     @pytest.mark.asyncio
     async def test_update_combat_ui_called_after_roundtrip(self):
         """Orchestrator should call update_combat_ui after applying combat patch."""
-        from unittest.mock import MagicMock, patch
+        from unittest.mock import MagicMock
 
         from sidequest.ui.app import SidequestApp
 
