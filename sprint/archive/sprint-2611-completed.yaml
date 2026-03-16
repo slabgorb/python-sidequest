@@ -240,3 +240,8 @@ completed_stories:
     title: Character voice routing — narrative segment parsing and voice presets
     points: 3
     completed: '2026-03-16'
+  - id: 6-4
+    epic: ''
+    title: Post-processing effects chain — Pedalboard presets per character
+    points: 3
+    completed: '2026-03-16'
