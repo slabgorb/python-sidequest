@@ -235,3 +235,8 @@ completed_stories:
     title: Piper TTS integration — SynthesisEngine protocol and PiperEngine
     points: 3
     completed: '2026-03-16'
+  - id: 6-3
+    epic: ''
+    title: Character voice routing — narrative segment parsing and voice presets
+    points: 3
+    completed: '2026-03-16'
