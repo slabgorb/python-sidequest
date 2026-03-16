@@ -99,11 +99,12 @@ stories:
     title: Low fantasy audio asset pack — curate CC tracks + SFX
     points: 2
     priority: p1
-    status: in_progress
+    status: done
+    started: '2026-03-16'
     repos: pennyfarthing
     workflow: trivial
     depends_on: 5-4
-    started: '2026-03-16'
+    completed: '2026-03-16'
     branch: feat/5-11-low-fantasy-audio-asset-pack
   - id: 5-12
     title: AudioStatus widget enhancement — mood + track display
