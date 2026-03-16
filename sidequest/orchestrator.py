@@ -43,6 +43,10 @@ from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as comb
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
+from sidequest.audio.interpreter import AudioInterpreter
+from sidequest.audio.library_backend import LibraryBackend
+from sidequest.audio.mixer import AudioMixer
+from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
@@ -196,6 +200,7 @@ class Orchestrator:
         *,
         mode: ExecutionMode = ExecutionMode.HEADLESS,
         lore_config: dict[str, bool] | None = None,
+        audio_base_path: Path | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
@@ -203,6 +208,7 @@ class Orchestrator:
         self.save_dir = save_dir
         self.mode = mode
         self.lore_config = lore_config
+        self.audio_base_path = audio_base_path
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 
@@ -294,6 +300,40 @@ class Orchestrator:
         else:
             self.render_queue = None
 
+        # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
+        self._init_audio_pipeline(genre_pack, audio_base_path)
+
+    def _init_audio_pipeline(
+        self,
+        genre_pack: GenrePack | None,
+        audio_base_path: Path | None,
+    ) -> None:
+        """Set up audio pipeline components, or None if not configured."""
+        audio_config = genre_pack.audio if genre_pack else None
+        has_audio = (
+            audio_config is not None
+            and audio_base_path is not None
+            and (audio_config.mood_tracks or audio_config.sfx_library)
+        )
+
+        if has_audio:
+            assert audio_config is not None
+            assert audio_base_path is not None
+            try:
+                self.audio_mixer: AudioMixer | None = AudioMixer()
+            except Exception:
+                self.audio_mixer = None
+            self.audio_backend: LibraryBackend | None = LibraryBackend(audio_config, audio_base_path)
+            self.audio_interpreter: AudioInterpreter | None = AudioInterpreter()
+            self.audio_queue: AudioQueue | None = AudioQueue(
+                backend=self.audio_backend, mixer=self.audio_mixer,
+            )
+        else:
+            self.audio_mixer = None
+            self.audio_backend = None
+            self.audio_interpreter = None
+            self.audio_queue = None
+
     def _lore_enabled(self, agent_name: str) -> bool:
         """Check if lore injection is enabled for the given agent."""
         if self.lore_config is None:
@@ -311,14 +351,19 @@ class Orchestrator:
         state_file.write_text(self.state.to_json())
 
 
-    def start(self) -> None:
-        """Boot all agent sessions."""
+    async def start(self) -> None:
+        """Boot all agent sessions and start audio queue."""
         for session in self.sessions.values():
             session.start()
+        if self.audio_queue is not None:
+            await self.audio_queue.start()
 
-    def stop(self) -> None:
-        """No-op — sessions are stateless subprocesses."""
-        pass
+    async def stop(self) -> None:
+        """Stop audio queue and shut down mixer."""
+        if self.audio_queue is not None:
+            await self.audio_queue.stop()
+        if self.audio_mixer is not None:
+            self.audio_mixer.shutdown()
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
@@ -373,6 +418,17 @@ class Orchestrator:
                     self.render_queue.submit(cue)
             except Exception:
                 pass  # Render failures must not block narration
+
+        # Audio pipeline: interpret narrative → enqueue cues
+        if self.audio_interpreter is not None and self.audio_queue is not None:
+            try:
+                audio_cues = self.audio_interpreter.interpret(
+                    response, self.genre_pack.audio,
+                )
+                for cue in audio_cues:
+                    await self.audio_queue.enqueue(cue)
+            except Exception:
+                pass  # Audio failures must not block narration
 
         # Apply combat-specific state updates when combat agent responds
         if agent_name == "combat":
