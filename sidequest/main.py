@@ -162,7 +162,7 @@ async def _async_main() -> None:
     orchestrator = Orchestrator(state=state, genre_pack=genre_pack)
 
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
-    orchestrator.start()
+    await orchestrator.start()
 
     # Generate opening narration before the game loop
     with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
@@ -181,7 +181,7 @@ async def _async_main() -> None:
             if player_input.lower() in ("quit", "exit", "q"):
                 break
             with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
-                response = orchestrator.handle_player_input(player_input)
+                response = await orchestrator.handle_player_input(player_input)
             console.print(f"\n[bold yellow]DM:[/bold yellow] {response}")
     except KeyboardInterrupt:
         pass
