@@ -162,15 +162,15 @@ async def _async_main() -> None:
     orchestrator = Orchestrator(state=state, genre_pack=genre_pack)
 
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
-    await orchestrator.start()
+    orchestrator.start()
 
     # Generate opening narration before the game loop
     with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
-        opening = orchestrator.handle_player_input(
+        opening = await orchestrator.handle_player_input(
             "The adventure begins. Narrate the opening scene — set the atmosphere, "
             "describe where the characters find themselves, and give them a reason to act."
         )
-    console.print(f"\n[bold yellow]DM:[/bold yellow] {opening}\n")
+    console.print(Panel(str(opening).strip(), title="[bold yellow]DM[/bold yellow]", border_style="yellow"))
 
     # Main game loop — players type actions, orchestrator routes to agents
     try:
@@ -180,9 +180,13 @@ async def _async_main() -> None:
             )
             if player_input.lower() in ("quit", "exit", "q"):
                 break
-            with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
-                response = await orchestrator.handle_player_input(player_input)
-            console.print(f"\n[bold yellow]DM:[/bold yellow] {response}")
+            try:
+                with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
+                    response = await orchestrator.handle_player_input(player_input)
+                console.print(Panel(str(response).strip(), title="[bold yellow]DM[/bold yellow]", border_style="yellow"))
+            except Exception as e:
+                console.print(f"\n[red]The DM council hit a snag: {e}[/red]")
+                console.print("[dim]Try again or type 'quit' to exit.[/dim]\n")
     except KeyboardInterrupt:
         pass
     finally:
