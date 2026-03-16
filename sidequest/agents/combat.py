@@ -2,10 +2,42 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import Any, TYPE_CHECKING
+
+from pydantic import BaseModel, ConfigDict
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
+
+
+class CombatPatch(BaseModel):
+    """Structured patch for combat state updates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    in_combat: bool | None = None
+    turn_order: list[str] | None = None
+    current_turn: str | None = None
+    available_actions: list[str] | None = None
+    enemies: list[dict] | None = None
+    round_number: int | None = None
+    active_effects: list[dict] | None = None
+    hp_changes: dict[str, int] | None = None
+
+
+def validate_combat_patch(raw: Any) -> CombatPatch:
+    """Validate a raw patch (dict or JSON string) and return a CombatPatch."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSON string: {exc}") from exc
+
+    if not isinstance(raw, dict):
+        raise TypeError(f"Expected dict, got {type(raw).__name__}")
+
+    return CombatPatch(**raw)
 
 COMBAT_SYSTEM_PROMPT = """\
 You are the COMBAT agent in a collaborative AI Dungeon Master system called SideQuest.

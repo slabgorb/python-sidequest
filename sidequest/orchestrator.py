@@ -284,6 +284,18 @@ class Orchestrator:
             self.save_dir.mkdir(parents=True, exist_ok=True)
             self.state.save(self.save_dir / "state.json")
 
+    def _apply_combat_update(self, raw_update: str) -> None:
+        """Validate and apply a combat-specific patch, then notify UI."""
+        from sidequest.agents.combat import validate_combat_patch
+
+        try:
+            patch = validate_combat_patch(raw_update)
+            self.state.apply_combat_patch(patch)
+            if self.renderer and hasattr(self.renderer, "update_combat_ui"):
+                self.renderer.update_combat_ui()
+        except Exception:
+            pass
+
     def _apply_state_update(self, raw_update: str) -> None:
         """Validate and apply a JSON state patch from the world_state agent."""
         try:

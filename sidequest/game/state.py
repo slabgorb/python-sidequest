@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
@@ -19,6 +20,7 @@ class CombatState(BaseModel):
     available_actions: list[str] = []
     enemies: list[dict] = []
     round_number: int = 0
+    active_effects: list[dict] = []
 
 
 class GameState(BaseModel):
@@ -47,6 +49,29 @@ class GameState(BaseModel):
     def load(cls, path: Path) -> GameState:
         """Load game state from a JSON file."""
         return cls.model_validate_json(path.read_text())
+
+    def apply_combat_patch(self, patch: Any) -> None:
+        """Apply a CombatPatch to the combat state, syncing character HP."""
+        from sidequest.agents.combat import CombatPatch
+
+        if not isinstance(patch, CombatPatch):
+            raise TypeError("Expected a CombatPatch instance")
+
+        updates = patch.model_dump(exclude_none=True)
+
+        # Extract hp_changes before applying to combat state
+        hp_changes: dict[str, int] = updates.pop("hp_changes", {})
+
+        # Merge into current combat state
+        if updates:
+            current = self.combat.model_dump()
+            current.update(updates)
+            self.combat = CombatState(**current)
+
+        # Sync character HP with clamping
+        for char in self.characters:
+            if char.name in hp_changes:
+                char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
 
     def apply_patch(self, patch: dict) -> None:
         """Apply a partial update from the world_state agent."""
