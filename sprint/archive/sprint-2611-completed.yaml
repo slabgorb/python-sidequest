@@ -269,57 +269,57 @@ completed_stories:
     points: 2
     completed: '2026-03-16'
   - id: 7-1
-    epic: 
+    epic:
     title: SOUL.md prompt injection — bake player agency rules into all agent system prompts
     points: 2
     completed: '2026-03-16'
   - id: 7-2
-    epic: 
+    epic:
     title: Session persistence — auto-save after turns, SessionPicker on startup
     points: 3
     completed: '2026-03-16'
   - id: 7-3
-    epic: 
+    epic:
     title: World state structured output — json-schema for reliable JSON patches
     points: 2
     completed: '2026-03-16'
   - id: 7-4
-    epic: 
+    epic:
     title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
     points: 3
     completed: '2026-03-16'
   - id: 7-5
-    epic: 
+    epic:
     title: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
     points: 3
     completed: '2026-03-16'
   - id: 7-6
-    epic: 
+    epic:
     title: Intent router — replace keyword matching with LLM-based routing
     points: 3
     completed: '2026-03-16'
   - id: 7-7
-    epic: 
+    epic:
     title: Narrative character evolution — agents update relationships, emotional state, goals
     points: 3
     completed: '2026-03-16'
   - id: 7-8
-    epic: 
+    epic:
     title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
     points: 3
     completed: '2026-03-16'
   - id: 7-9
-    epic: 
+    epic:
     title: Lore injection — pass genre lore and factions into agent context
     points: 2
     completed: '2026-03-16'
   - id: 7-10
-    epic: 
+    epic:
     title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
     points: 3
     completed: '2026-03-16'
   - id: 7-11
-    epic: 
+    epic:
     title: Save and reload game state — full round-trip persist/restore of GameState to disk
     points: 3
     completed: '2026-03-16'
@@ -342,4 +342,9 @@ completed_stories:
     epic: ''
     title: AudioInterpreter — narrative to AudioCue extraction
     points: 3
+    completed: '2026-03-16'
+  - id: 5-4
+    epic: ''
+    title: LibraryBackend — curated audio playback from genre packs
+    points: 2
     completed: '2026-03-16'
