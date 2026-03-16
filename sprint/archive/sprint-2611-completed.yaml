@@ -414,3 +414,8 @@ completed_stories:
     title: 'TUI integration: combat flow with action bar and turn order'
     points: 5
     completed: '2026-03-16'
+  - id: 8-16
+    epic: ''
+    title: 'TUI integration: AudioStatus widget in game layout'
+    points: 2
+    completed: '2026-03-16'

@@ -153,7 +153,7 @@ stories:
     title: 'TUI integration: AudioStatus widget in game layout'
     points: 2
     priority: p1
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
     depends_on: 8-12

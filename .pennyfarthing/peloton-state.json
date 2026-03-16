@@ -1,13 +1,14 @@
 {
   "active": true,
-  "story_id": "8-10",
-  "workflow": "playtest-review",
-  "team_name": "peloton-8-10",
+  "story_id": "8-16",
+  "workflow": "tdd",
+  "team_name": "peloton-8-16",
   "agents": [
-    "ux-designer",
-    "architect",
+    "tea",
     "dev",
+    "architect",
     "reviewer"
   ],
-  "created_at": "2026-03-16T19:08:08.706184+00:00"
+  "layout": "grid",
+  "created_at": "2026-03-16T20:59:02.303823+00:00"
 }
