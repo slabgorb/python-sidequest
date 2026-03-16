@@ -163,6 +163,14 @@ class GenreTheme(BaseModel):
     panel_overrides: dict[str, dict[str, str]] = {}
 
 
+class IntentRoutingConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    agent_overrides: dict[str, str] = {}
+    confidence_threshold: float = 0.4
+    disabled_intents: list[str] = []
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -175,3 +183,4 @@ class GenrePack(BaseModel):
     visual_style: VisualStyle = VisualStyle()
     voice_presets: VoicePresets = VoicePresets()
     theme: GenreTheme = GenreTheme()
+    intent_routing: IntentRoutingConfig = IntentRoutingConfig()

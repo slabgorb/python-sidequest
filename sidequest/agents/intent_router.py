@@ -19,6 +19,7 @@ class Intent(str, Enum):
     COMBAT = "combat"
     DIALOGUE = "dialogue"
     EXPLORATION = "exploration"
+    EXAMINE = "examine"
     INVENTORY = "inventory"
     WORLD_QUERY = "world_query"
     META = "meta"
@@ -30,6 +31,7 @@ DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.COMBAT: "combat",
     Intent.DIALOGUE: "npc",
     Intent.EXPLORATION: "narrator",
+    Intent.EXAMINE: "narrator",
     Intent.INVENTORY: "world_state",
     Intent.WORLD_QUERY: "world_state",
     Intent.META: "narrator",

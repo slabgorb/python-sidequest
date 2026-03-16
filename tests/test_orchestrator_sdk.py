@@ -758,28 +758,33 @@ class TestNoPexpectDependency:
 
 
 class TestRoutingPreserved:
-    """Routing logic should continue to work with ClaudeAgent."""
+    """Routing uses IntentRouter; falls back to narrator without LLM."""
 
-    def test_combat_keywords_route_to_combat(self):
+    def test_route_returns_intent_route(self):
+        from sidequest.orchestrator import Orchestrator
+        from sidequest.agents.intent_router import IntentRoute
+
+        state = GameState()
+        orch = Orchestrator(state)
+        result = orch._route("I attack the goblin")
+        assert isinstance(result, IntentRoute)
+        assert result.primary_agent == "narrator"
+
+    def test_route_fallback_on_unconfigured_llm(self):
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
         orch = Orchestrator(state)
-        assert orch._route("I attack the goblin") == "combat"
+        result = orch._route("I talk to the innkeeper")
+        assert result.primary_agent == "narrator"
 
-    def test_social_keywords_route_to_npc(self):
+    def test_route_fallback_exploration(self):
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
         orch = Orchestrator(state)
-        assert orch._route("I talk to the innkeeper") == "npc"
-
-    def test_exploration_routes_to_narrator(self):
-        from sidequest.orchestrator import Orchestrator
-
-        state = GameState()
-        orch = Orchestrator(state)
-        assert orch._route("I search the chest") == "narrator"
+        result = orch._route("I search the chest")
+        assert result.primary_agent == "narrator"
 
 
 # ---------------------------------------------------------------------------
