@@ -41,7 +41,7 @@ from typing import Any, TYPE_CHECKING
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
-from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose
+from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
 from sidequest.comms.channel import Channel
 
 if TYPE_CHECKING:
@@ -285,9 +285,9 @@ class Orchestrator:
             self.state.save(self.save_dir / "state.json")
 
     def _apply_state_update(self, raw_update: str) -> None:
-        """Try to parse and apply a JSON state patch from the world_state agent."""
+        """Validate and apply a JSON state patch from the world_state agent."""
         try:
-            patch = json.loads(raw_update)
-            self.state.apply_patch(patch)
-        except (json.JSONDecodeError, KeyError):
+            validated = validate_patch(raw_update)
+            self.state.apply_patch(validated.model_dump(exclude_none=True))
+        except Exception:
             pass

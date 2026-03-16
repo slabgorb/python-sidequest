@@ -5,6 +5,7 @@ description: 'Connect all built-but-disconnected subsystems: SOUL.md injection, 
 priority: p0
 status: backlog
 repos: sidequest
+jira: MSSCI-7
 stories:
   - id: 7-1
     title: SOUL.md prompt injection — bake player agency rules into all agent system prompts
@@ -32,9 +33,12 @@ stories:
     title: World state structured output — json-schema for reliable JSON patches
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    jira: MSSCI-73
+    assignee: keithavery
+    branch: feat/7-3-world-state-structured-output
   - id: 7-4
     title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
     points: 3
