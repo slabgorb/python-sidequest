@@ -43,11 +43,13 @@ from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as comb
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
+from sidequest.agents.music_director import MusicDirector
 from sidequest.audio.interpreter import AudioInterpreter
 from sidequest.audio.library_backend import LibraryBackend
 from sidequest.audio.mixer import AudioMixer
 from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
+from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.renderer.queue import RenderQueue
@@ -319,20 +321,37 @@ class Orchestrator:
         if has_audio:
             assert audio_config is not None
             assert audio_base_path is not None
+            mixer_settings = audio_config.mixer
             try:
-                self.audio_mixer: AudioMixer | None = AudioMixer()
+                self.audio_mixer: AudioMixer | None = AudioMixer(
+                    duck_level=10 ** (mixer_settings.duck_amount_db / 20),
+                )
             except Exception:
                 self.audio_mixer = None
+            if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
+                self.audio_mixer.set_volume("music", mixer_settings.music_volume)
+                self.audio_mixer.set_volume("sfx", mixer_settings.sfx_volume)
+                self.audio_mixer.crossfade_duration_ms = mixer_settings.crossfade_default_ms
             self.audio_backend: LibraryBackend | None = LibraryBackend(audio_config, audio_base_path)
             self.audio_interpreter: AudioInterpreter | None = AudioInterpreter()
+            self.music_director: MusicDirector | None = MusicDirector(audio_config)
             self.audio_queue: AudioQueue | None = AudioQueue(
                 backend=self.audio_backend, mixer=self.audio_mixer,
             )
+            self.effects_library: EffectsPresetLibrary | None = EffectsPresetLibrary()
+            if audio_config.creature_voice_presets:
+                preset_data = {
+                    name: {"effects": preset.effects}
+                    for name, preset in audio_config.creature_voice_presets.items()
+                }
+                self.effects_library.load_from_dict(preset_data)
         else:
             self.audio_mixer = None
             self.audio_backend = None
             self.audio_interpreter = None
+            self.music_director = None
             self.audio_queue = None
+            self.effects_library = None
 
     def _lore_enabled(self, agent_name: str) -> bool:
         """Check if lore injection is enabled for the given agent."""
@@ -426,16 +445,26 @@ class Orchestrator:
             except Exception:
                 pass  # Render failures must not block narration
 
-        # Audio pipeline: interpret narrative → enqueue cues
-        if self.audio_interpreter is not None and self.audio_queue is not None:
-            try:
-                audio_cues = self.audio_interpreter.interpret(
-                    response, self.genre_pack.audio,
-                )
-                for cue in audio_cues:
+        # Audio pipeline: MusicDirector (Claude-powered) with AudioInterpreter fallback
+        if self.audio_queue is not None:
+            audio_cues = []
+            if self.music_director is not None:
+                try:
+                    audio_cues = self.music_director.interpret(response, self.state)
+                except Exception:
+                    pass  # Fall through to AudioInterpreter
+            if not audio_cues and self.audio_interpreter is not None:
+                try:
+                    audio_cues = self.audio_interpreter.interpret(
+                        response, self.genre_pack.audio,
+                    )
+                except Exception:
+                    pass  # Audio failures must not block narration
+            for cue in audio_cues:
+                try:
                     await self.audio_queue.enqueue(cue)
-            except Exception:
-                pass  # Audio failures must not block narration
+                except Exception:
+                    pass
 
         # Apply combat-specific state updates when combat agent responds
         if agent_name == "combat":
