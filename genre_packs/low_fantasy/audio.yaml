@@ -27,6 +27,8 @@ sfx_library:
 
 creature_voice_presets:
   dragon:
+    creature_type: dragon
+    description: "Deep, rumbling voice with cavernous reverb"
     pitch: 0.6
     rate: 0.8
     effects:
@@ -37,6 +39,8 @@ creature_voice_presets:
         params:
           cutoff_hz: 2000
   goblin:
+    creature_type: goblin
+    description: "High-pitched, fast, chittering voice"
     pitch: 1.4
     rate: 1.3
     effects:
@@ -44,6 +48,8 @@ creature_voice_presets:
         params:
           cutoff_hz: 300
   undead:
+    creature_type: undead
+    description: "Hollow, echoing rasp from beyond the grave"
     pitch: 0.7
     rate: 0.6
     effects:
