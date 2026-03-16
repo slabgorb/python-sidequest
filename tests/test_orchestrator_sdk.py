@@ -286,7 +286,7 @@ class TestSessionPersistence:
 
     @patch("subprocess.run")
     def test_same_session_id_across_sends(self, mock_run):
-        """Multiple send() calls use the same --session-id."""
+        """First send uses --session-id, subsequent sends use --resume with same ID."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
@@ -302,13 +302,17 @@ class TestSessionPersistence:
         calls = mock_run.call_args_list
         assert len(calls) == 2
 
-        def extract_session_id(call_args):
-            cmd = call_args[0][0]
-            idx = cmd.index("--session-id") + 1
-            return cmd[idx]
+        # First call uses --session-id
+        cmd1 = calls[0][0][0]
+        assert "--session-id" in cmd1
+        sid1 = cmd1[cmd1.index("--session-id") + 1]
 
-        sid1 = extract_session_id(calls[0])
-        sid2 = extract_session_id(calls[1])
+        # Second call uses --resume with the same session ID
+        cmd2 = calls[1][0][0]
+        assert "--resume" in cmd2
+        assert "--session-id" not in cmd2
+        sid2 = cmd2[cmd2.index("--resume") + 1]
+
         assert sid1 == sid2
 
     @patch("subprocess.run")
