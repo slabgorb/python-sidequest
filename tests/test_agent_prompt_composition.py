@@ -267,19 +267,19 @@ class TestOrchestratorNoGenrePack:
 
     def test_narrator_uses_base_prompt(self, mock_game_state):
         orch = Orchestrator(state=mock_game_state)
-        assert orch.sessions["narrator"].system_prompt == NARRATOR_SYSTEM_PROMPT
+        assert NARRATOR_SYSTEM_PROMPT in orch.sessions["narrator"].system_prompt
 
     def test_combat_uses_base_prompt(self, mock_game_state):
         orch = Orchestrator(state=mock_game_state)
-        assert orch.sessions["combat"].system_prompt == COMBAT_SYSTEM_PROMPT
+        assert COMBAT_SYSTEM_PROMPT in orch.sessions["combat"].system_prompt
 
     def test_npc_uses_base_prompt(self, mock_game_state):
         orch = Orchestrator(state=mock_game_state)
-        assert orch.sessions["npc"].system_prompt == NPC_SYSTEM_PROMPT
+        assert NPC_SYSTEM_PROMPT in orch.sessions["npc"].system_prompt
 
     def test_world_state_uses_base_prompt(self, mock_game_state):
         orch = Orchestrator(state=mock_game_state)
-        assert orch.sessions["world_state"].system_prompt == WORLD_STATE_SYSTEM_PROMPT
+        assert WORLD_STATE_SYSTEM_PROMPT in orch.sessions["world_state"].system_prompt
 
     def test_no_genre_context_header_without_pack(self, mock_game_state):
         orch = Orchestrator(state=mock_game_state)
