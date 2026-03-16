@@ -245,12 +245,17 @@ class SidequestApp(App):
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a message to the narrative panel.
 
-        Args:
-            text: The message content (supports Rich markup).
-            speaker: Optional speaker label (e.g. "narrator", "dm", "system").
+        DM responses are rendered as markdown. System/player messages use
+        Rich markup for inline formatting.
         """
+        from rich.markdown import Markdown as RichMarkdown
+
         narrative = self.query_one("#narrative", RichLog)
-        if speaker:
+        if speaker == "dm":
+            # Prepend the DM label to the markdown so they appear on same line
+            labeled_text = f"**DM:** {text}"
+            narrative.write(RichMarkdown(labeled_text))
+        elif speaker:
             narrative.write(f"[bold]{speaker}:[/bold] {text}")
         else:
             narrative.write(text)
