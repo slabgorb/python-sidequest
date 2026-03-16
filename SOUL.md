@@ -8,4 +8,8 @@ Rules that govern how all AI agents (narrator, combat, NPC, world state) interac
 
 **Genre Truth.** Consequences follow the genre pack's tone and lethality. Don't soften beyond it, don't escalate beyond it.
 
+**Cost Scales with Drama.** Computational effort should follow narrative weight. A quiet walk through town is cheap. A charmed player perceiving a false reality, a traitor receiving secret objectives, a blind character navigating by sound — these earn the extra work. Don't spend cycles on nothing; don't skimp when the story demands it.
+
+**Diamonds and Coal.** Detail signals importance. If the AI lavishes description on a minor character, players will treat them as significant — that's a Chekhov's gun misfire. Match narrative detail to narrative weight. But stay responsive: if players take genuine interest in a minor character, promote them. Give them a name, a motive, a thread. The medium allows this — coal can become a diamond when the players choose to polish it.
+
 **The Test.** If a response includes the player doing something they didn't ask to do, it's wrong.
