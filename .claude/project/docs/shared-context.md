@@ -61,3 +61,25 @@ python -m pytest --tb=short            # Shorter tracebacks
 python -m build                        # Build distribution
 ruff check .                           # Lint
 ```
+
+## Debugging the TUI
+
+When investigating UI issues (missing panels, broken layout, sprint display problems), **use `pf tmux` commands to inspect what the user actually sees** rather than only reading YAML files:
+
+```bash
+pf tmux tui                            # Find the TUI pane for this session
+pf tmux read <pane>                    # Capture visible content of a pane
+pf tmux list                           # Show all panes with role and status
+pf tmux window                         # Show window and all its panes
+```
+
+Look at the actual rendered output before diagnosing — the problem may be in rendering, not data.
+
+## Multi-Session Repos (sq-1, sq-2, etc.)
+
+This project runs multiple parallel working directories (sq-1, sq-2, etc.) against the same remote. They are the same codebase — like two developers working independently. Keep them in sync:
+
+- **Push and pull regularly** — divergence causes missing epic shards and stale sprint indexes
+- **Epic shard files** (`sprint/epic-N.yaml`) get deleted by the finish ceremony when an epic completes. If one repo finishes an epic, the other loses the shard on next pull.
+- **Sprint index** (`current-sprint.yaml` epics list) must include all active epics across all sessions
+- **Different branches are normal** — sq-1 may be on `develop`, sq-2 on `main`. Check before assuming sync state.
