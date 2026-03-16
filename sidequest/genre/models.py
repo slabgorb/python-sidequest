@@ -171,6 +171,52 @@ class IntentRoutingConfig(BaseModel):
     disabled_intents: list[str] = []
 
 
+class MoodTrack(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    path: str
+    title: str = ""
+    bpm: int = 0
+
+
+class MixerSettings(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    music_volume: float = 0.4
+    sfx_volume: float = 0.7
+    voice_volume: float = 1.0
+    duck_music_for_voice: bool = True
+    duck_amount_db: float = -12.0
+    crossfade_default_ms: int = 3000
+
+
+class AIGenerationConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    enabled: bool = True
+    model: str = "musicgen_small"
+    max_generation_time_s: int = 15
+    cache_generated: bool = True
+
+
+class CreatureVoicePreset(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    pitch: float = 1.0
+    rate: float = 1.0
+    effects: list[dict[str, Any]] = []
+
+
+class AudioConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    mood_tracks: dict[str, list[MoodTrack]] = {}
+    sfx_library: dict[str, list[str]] = {}
+    creature_voice_presets: dict[str, CreatureVoicePreset] = {}
+    mixer: MixerSettings = MixerSettings()
+    ai_generation: AIGenerationConfig = AIGenerationConfig()
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -184,3 +230,4 @@ class GenrePack(BaseModel):
     voice_presets: VoicePresets = VoicePresets()
     theme: GenreTheme = GenreTheme()
     intent_routing: IntentRoutingConfig = IntentRoutingConfig()
+    audio: AudioConfig = AudioConfig()
