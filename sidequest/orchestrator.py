@@ -44,6 +44,7 @@ from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compos
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
 from sidequest.comms.channel import Channel
+from sidequest.genre.lore import format_factions_context, format_lore_context
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
@@ -192,12 +193,14 @@ class Orchestrator:
         save_dir: Path | None = None,
         *,
         mode: ExecutionMode = ExecutionMode.HEADLESS,
+        lore_config: dict[str, bool] | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
         self.renderer = renderer
         self.save_dir = save_dir
         self.mode = mode
+        self.lore_config = lore_config
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 
@@ -205,16 +208,49 @@ class Orchestrator:
         self._sync_state()
 
         # Compose prompts — genre extensions augment base prompts
-        narrator_prompt = NARRATOR_SYSTEM_PROMPT
-        combat_prompt = COMBAT_SYSTEM_PROMPT
-        npc_prompt = NPC_SYSTEM_PROMPT
-        ws_prompt = WORLD_STATE_SYSTEM_PROMPT
+        prompts: dict[str, str] = {
+            "narrator": NARRATOR_SYSTEM_PROMPT,
+            "combat": COMBAT_SYSTEM_PROMPT,
+            "npc": NPC_SYSTEM_PROMPT,
+            "world_state": WORLD_STATE_SYSTEM_PROMPT,
+        }
+
+        compose_fns = {
+            "narrator": narrator_compose,
+            "combat": combat_compose,
+            "npc": npc_compose,
+            "world_state": ws_compose,
+        }
 
         if genre_pack:
-            narrator_prompt = narrator_compose(narrator_prompt, genre_pack.prompts.narrator)
-            combat_prompt = combat_compose(combat_prompt, genre_pack.prompts.combat)
-            npc_prompt = npc_compose(npc_prompt, genre_pack.prompts.npc)
-            ws_prompt = ws_compose(ws_prompt, genre_pack.prompts.world_state)
+            genre_extensions = {
+                "narrator": genre_pack.prompts.narrator,
+                "combat": genre_pack.prompts.combat,
+                "npc": genre_pack.prompts.npc,
+                "world_state": genre_pack.prompts.world_state,
+            }
+            for agent_name in prompts:
+                prompts[agent_name] = compose_fns[agent_name](
+                    prompts[agent_name], genre_extensions[agent_name]
+                )
+
+            # Inject lore sections into agent prompts
+            lore = genre_pack.lore
+            for agent_name in prompts:
+                if not self._lore_enabled(agent_name):
+                    continue
+
+                lore_text = format_lore_context(lore)
+                prompts[agent_name] += f"\n\n{lore_text}"
+
+                # NPC agent gets a dedicated [FACTIONS] section
+                if agent_name == "npc" and lore.factions:
+                    factions_text = format_factions_context(lore.factions)
+                    prompts[agent_name] += f"\n\n{factions_text}"
+
+                # All agents get [GEOGRAPHY] if available
+                if lore.geography:
+                    prompts[agent_name] += f"\n\n[GEOGRAPHY]\n{lore.geography}"
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
         self.intent_router = IntentRouter()
@@ -223,11 +259,15 @@ class Orchestrator:
         )
 
         self.sessions: dict[str, ClaudeAgent] = {
-            "narrator": ClaudeAgent("narrator", narrator_prompt, mode=mode),
-            "combat": ClaudeAgent("combat", combat_prompt, mode=mode),
-            "npc": ClaudeAgent("npc", npc_prompt, mode=mode),
-            "world_state": ClaudeAgent("world_state", ws_prompt, mode=mode),
+            name: ClaudeAgent(name, prompt, mode=mode)
+            for name, prompt in prompts.items()
         }
+
+    def _lore_enabled(self, agent_name: str) -> bool:
+        """Check if lore injection is enabled for the given agent."""
+        if self.lore_config is None:
+            return True
+        return self.lore_config.get(agent_name, True)
 
     @property
     def theme(self) -> GenreTheme | None:
