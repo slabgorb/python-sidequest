@@ -3,7 +3,7 @@ type: epic
 title: Voice Synthesis
 description: 'Voice synthesis pipeline: TTS engines (Piper, XTTS v2), character voice routing, post-processing effects, streaming playback. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter).'
 priority: p2
-status: done
+status: backlog
 repos: sidequest
 stories:
   - id: 6-2
@@ -67,6 +67,3 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-16'
-    branch: feat/6-7-audio-mixer-ambience-ducking
-    assignee: keithavery
-completed: '2026-03-16'
