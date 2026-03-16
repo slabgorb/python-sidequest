@@ -65,10 +65,13 @@ stories:
     title: 'Playtest review: exploration game loop'
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-6
+    completed: '2026-03-16'
+    branch: feat/8-7-playtest-exploration-game-loop
+    review_verdict: approved
   - id: 8-8
     title: 'Playtest review: combat loop'
     points: 3
