@@ -393,3 +393,8 @@ completed_stories:
     title: MusicGen AI generation backend + worker
     points: 3
     completed: '2026-03-16'
+  - id: 8-12
+    epic: ''
+    title: 'TUI integration: game loop in SidequestApp'
+    points: 5
+    completed: '2026-03-16'
