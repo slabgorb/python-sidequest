@@ -285,3 +285,8 @@ completed_stories:
     title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
     points: 3
     completed: '2026-03-16'
+  - id: 7-9
+    epic: ''
+    title: Lore injection — pass genre lore and factions into agent context
+    points: 2
+    completed: '2026-03-16'
