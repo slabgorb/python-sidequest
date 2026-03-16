@@ -39,9 +39,10 @@ def welcome() -> None:
     )
 
 
-def display_scene(scene: CharCreationScene, console: Console = console) -> None:
+def display_scene(scene: CharCreationScene, console: Console = console, narration_override: str | None = None) -> None:
     """Render a scene with narration and numbered choices."""
-    console.print(Panel(scene.narration.strip(), title=scene.title, border_style="cyan"))
+    text = narration_override or scene.narration.strip()
+    console.print(Panel(text, title=scene.title, border_style="cyan"))
 
     for i, choice in enumerate(scene.choices, 1):
         console.print(f"  [bold]{i}.[/bold] [green]{choice.label}[/green] — {choice.description}")
@@ -84,10 +85,16 @@ def run_single_creation(builder: CharacterBuilder, genre_pack: GenrePack) -> Cha
 
         # 2. Walk through scenes
         while builder.current_scene:
+            console.clear()
             scene = builder.current_scene
             if not scene.choices:
-                # Confirmation scene — just display and move on
-                display_scene(scene)
+                # Confirmation scene — interpolate character details
+                narration = scene.narration.format(
+                    name=builder.name,
+                    race=builder.race or "Human",
+                    **{"class": builder.char_class or "Fighter"},
+                )
+                display_scene(scene, narration_override=narration)
                 break
 
             display_scene(scene)
@@ -126,7 +133,7 @@ def character_creation_flow(genre_pack: GenrePack) -> list[Character]:
         character = run_single_creation(builder, genre_pack)
         if character:
             characters.append(character)
-        if not Confirm.ask("Add another player?"):
+        if not Confirm.ask("Create another player character?"):
             break
     return characters
 
@@ -157,6 +164,14 @@ async def _async_main() -> None:
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
     orchestrator.start()
 
+    # Generate opening narration before the game loop
+    with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
+        opening = orchestrator.handle_player_input(
+            "The adventure begins. Narrate the opening scene — set the atmosphere, "
+            "describe where the characters find themselves, and give them a reason to act."
+        )
+    console.print(f"\n[bold yellow]DM:[/bold yellow] {opening}\n")
+
     # Main game loop — players type actions, orchestrator routes to agents
     try:
         while True:
@@ -165,7 +180,8 @@ async def _async_main() -> None:
             )
             if player_input.lower() in ("quit", "exit", "q"):
                 break
-            response = orchestrator.handle_player_input(player_input)
+            with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
+                response = orchestrator.handle_player_input(player_input)
             console.print(f"\n[bold yellow]DM:[/bold yellow] {response}")
     except KeyboardInterrupt:
         pass
