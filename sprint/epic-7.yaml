@@ -21,9 +21,13 @@ stories:
     title: Session persistence — auto-save after turns, SessionPicker on startup
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-16'
+    branch: feat/7-2-session-persistence
+    assignee: keithavery
+    review_verdict: approved
   - id: 7-3
     title: World state structured output — json-schema for reliable JSON patches
     points: 2
@@ -81,6 +85,13 @@ stories:
     title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
     points: 3
     priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 7-11
+    title: Save and reload game state — full round-trip persist/restore of GameState to disk
+    points: 3
+    priority: p1
     status: backlog
     repos: sidequest
     workflow: tdd
