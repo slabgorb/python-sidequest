@@ -1,17 +1,17 @@
 {
-  "session": "pf-sq-1-0",
+  "session": "pf-sq-2-0",
   "socket": "pf",
   "max_panes": 5,
   "panes": [
     {
-      "pane_id": "%187",
-      "role": "worker",
-      "title": "\u2802 Orchestrator Async Refactor",
-      "protected": false,
+      "pane_id": "%348",
+      "role": "claude",
+      "title": "Claude Code",
+      "protected": true,
       "owner": null
     },
     {
-      "pane_id": "%188",
+      "pane_id": "%349",
       "role": "tui",
       "title": "TUI",
       "protected": true,
