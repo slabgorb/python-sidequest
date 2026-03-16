@@ -8,17 +8,17 @@ description: Live UX review tandem — spawn a UX designer to watch a tmux pane 
 <run>
 Spawn a UX designer teammate that watches a tmux pane and provides real-time usability feedback via Agent Teams.
 
-This is NOT the standard tandem-backseat protocol (observation files + PostToolUse injection). This uses native Agent Teams with `SendMessage` for real-time two-way collaboration, and `tmux capture-pane` for visual observation.
+This is NOT the standard tandem-backseat protocol (observation files + PostToolUse injection). This uses native Agent Teams with `SendMessage` for real-time two-way collaboration, and `pf tmux read` for visual observation.
 
 ## Step 1: Identify the Target Pane
 
 Find the tmux pane to observe:
 
 ```bash
-tmux list-panes -a -F '#{session_name}:#{window_index}.#{pane_index} #{pane_title} #{pane_current_command} [#{pane_width}x#{pane_height}]'
+pf tmux list --json
 ```
 
-Pick the pane running the target UI (e.g., a TUI, dev server output, or running application). Note the pane address in `{session}:{window}.{pane}` format.
+Pick the pane running the target UI (e.g., a TUI, dev server output, or running application). Note the pane reference (role, title, or pane_id).
 
 If the user specified a pane, use that. If not, choose the pane that most likely contains the UI under review.
 
@@ -70,7 +70,7 @@ Task:
 
     1. **Capture** the current pane state:
        ```bash
-       tmux capture-pane -t '{TARGET_PANE}' -p
+       pf tmux read <TARGET_PANE> --history 50
        ```
 
     2. **Analyze** what you see. Focus on:
@@ -173,11 +173,11 @@ To use a different observer, modify the spawn prompt's analysis criteria and cha
 
 ## Customizing the Observation Target
 
-The `tmux capture-pane` command can be replaced with other observation methods:
+The `pf tmux read` command can be replaced with other observation methods:
 
 | Target | Capture Method |
 |--------|---------------|
-| **tmux pane** (default) | `tmux capture-pane -t '{pane}' -p` |
+| **tmux pane** (default) | `pf tmux read <ref> --history 50` |
 | **Browser** | Screenshot via Playwright MCP / `browser_take_screenshot` |
 | **Log file** | `tail -n 50 /path/to/logfile` |
 | **API response** | `curl -s http://localhost:3000/api/status` |
@@ -189,6 +189,6 @@ The `tmux capture-pane` command can be replaced with other observation methods:
 | Communication | One-way (observation file + hook injection) | Two-way (`SendMessage`) |
 | Infrastructure | PostToolUse hook, observation files | Agent Teams (`TeamCreate`/`SendMessage`) |
 | Model | Haiku (background) | Sonnet (teammate) |
-| Observation | git diff, file reads | `tmux capture-pane` (visual) |
+| Observation | git diff, file reads | `pf tmux read` (visual) |
 | Lifecycle | Background task, auto-injected | Interactive team, manual confirm/reject |
 | Use case | Code-level observation during workflow | Visual/UX review of running UI |
