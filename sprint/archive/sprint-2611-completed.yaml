@@ -12,6 +12,7 @@ completed_epics:
   - '6'
   - '7'
   - '4'
+  - '5'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -407,4 +408,9 @@ completed_stories:
     epic: ''
     title: AudioStatus widget enhancement — mood + track display
     points: 2
+    completed: '2026-03-16'
+  - id: 8-13
+    epic: ''
+    title: 'TUI integration: combat flow with action bar and turn order'
+    points: 5
     completed: '2026-03-16'
