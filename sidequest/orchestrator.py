@@ -345,6 +345,13 @@ class Orchestrator:
         """Return the genre theme if a genre pack is loaded."""
         return self._theme
 
+    def audio_snapshot(self):
+        """Return a MixerSnapshot composing mixer state + queue mood."""
+        if self.audio_mixer is None:
+            return None
+        mood = self.audio_queue.current_mood if self.audio_queue else None
+        return self.audio_mixer.snapshot(mood=mood)
+
     def _sync_state(self) -> None:
         """Write current game state to disk so all agents can reference it."""
         state_file = self.workdir / "game_state.json"
@@ -443,6 +450,9 @@ class Orchestrator:
         self._apply_state_update(state_update)
         self._sync_state()
         self._auto_save()
+
+        # Refresh audio snapshot for UI consumption
+        self.audio_snapshot()
 
         return response
 

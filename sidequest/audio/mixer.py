@@ -158,6 +158,22 @@ class AudioMixer:
             self._ducked = False
             self._apply_volumes()
 
+    # -- snapshot -----------------------------------------------------------
+
+    def snapshot(self, mood=None):
+        """Return a frozen MixerSnapshot of the current mixer state."""
+        from sidequest.ui.audio_status import MixerSnapshot
+
+        return MixerSnapshot(
+            channel_volumes=dict(self._volumes),
+            channel_tracks={ch: self._current_track.get(ch) for ch in CHANNEL_NAMES},
+            channel_playing={ch: self._playing.get(ch, False) for ch in CHANNEL_NAMES},
+            channel_muted={ch: self._muted.get(ch, False) for ch in CHANNEL_NAMES},
+            master_volume=self._master_volume,
+            ducked=self._ducked,
+            mood=mood,
+        )
+
     # -- shutdown -----------------------------------------------------------
 
     def shutdown(self) -> None:
