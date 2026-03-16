@@ -45,6 +45,8 @@ from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prom
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
 from sidequest.comms.channel import Channel
 from sidequest.genre.lore import format_factions_context, format_lore_context
+from sidequest.scene_interpreter import SceneInterpreter
+from sidequest.renderer.queue import RenderQueue
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
@@ -263,6 +265,15 @@ class Orchestrator:
             for name, prompt in prompts.items()
         }
 
+        # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
+        self.scene_interpreter = SceneInterpreter(genre_pack)
+        if renderer is not None:
+            async def _on_render_complete(result: Any) -> None:
+                pass  # ImagePanel wired at UI layer
+            self.render_queue: RenderQueue | None = RenderQueue(renderer, _on_render_complete)
+        else:
+            self.render_queue = None
+
     def _lore_enabled(self, agent_name: str) -> bool:
         """Check if lore injection is enabled for the given agent."""
         if self.lore_config is None:
@@ -334,6 +345,15 @@ class Orchestrator:
             f"[PLAYER ACTION]\n{player_input}"
         )
         response = session.send(context)
+
+        # Emit StageCues to render queue (non-blocking)
+        if self.render_queue is not None:
+            try:
+                cues = self.scene_interpreter.interpret(response, self.state)
+                for cue in cues:
+                    self.render_queue.submit(cue)
+            except Exception:
+                pass  # Render failures must not block narration
 
         # After each action, ask world_state to update state
         state_update = self.sessions["world_state"].send(
