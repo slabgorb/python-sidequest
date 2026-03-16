@@ -1,0 +1,66 @@
+id: "10"
+type: epic
+title: "Multiplayer Turn Engine"
+description: "Barrier-sync turn management — collect blind simultaneous actions from all players, compose party prompt, route through orchestrator, deliver narration to player DMs. PRD FRs: 11-15, 18, 27-28."
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 10-1
+    title: "TurnManager — barrier-sync state machine (submit, all_submitted, reset, pending)"
+    points: 2
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 10-2
+    title: "MessageComposer — format party actions into [PARTY ACTIONS] prompt block"
+    points: 2
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 10-3
+    title: "MultiplayerSession — coordinate TurnManager + Orchestrator + response delivery"
+    points: 3
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on:
+      - 10-1
+      - 10-2
+  - id: 10-4
+    title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
+    points: 3
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on:
+      - 9-3
+      - 10-3
+  - id: 10-5
+    title: "Auto-save after each turn resolution"
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 10-3
+  - id: 10-6
+    title: "Message splitting for Discord 2000-char limit"
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 10-4
+  - id: 10-7
+    title: "Previously on... recap on session load"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 10-4

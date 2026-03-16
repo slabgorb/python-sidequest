@@ -1,0 +1,52 @@
+id: "12"
+type: epic
+title: "Discord Media Delivery"
+description: "Image embedding in Discord DMs — scene illustrations, NPC portraits, character portraits, map command. Wires existing SceneInterpreter + RenderQueue to Discord upload. PRD FRs: 19-22."
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 12-1
+    title: "Wire RenderQueue on_complete callback to Discord DM image upload"
+    points: 2
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 10-4
+  - id: 12-2
+    title: "Scene illustrations embedded inline with narration in DMs"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 12-1
+  - id: 12-3
+    title: "/map slash command — serve current area map image on demand"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on:
+      - 9-4
+      - 12-1
+  - id: 12-4
+    title: "Character portrait generation and posting on character creation"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on:
+      - 9-6
+      - 12-1
+  - id: 12-5
+    title: "NPC portrait and thumbnail embedding in narration DMs"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 12-1
