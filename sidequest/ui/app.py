@@ -24,6 +24,7 @@ from sidequest.ui.turn_order import TurnOrderDisplay
 if TYPE_CHECKING:
     from sidequest.genre.models import GenreTheme
     from sidequest.orchestrator import Orchestrator
+    from sidequest.ui.session_picker import NewSessionRequested, SessionLoaded
 
 
 class _GenreThemeDescriptor:
@@ -183,11 +184,11 @@ class SidequestApp(App):
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
-    def on_session_loaded(self, event) -> None:
+    def on_session_loaded(self, event: SessionLoaded) -> None:
         """Handle SessionLoaded message from SessionPickerScreen."""
         self.game_state = event.game_state
 
-    def on_new_session_requested(self, event) -> None:
+    def on_new_session_requested(self, event: NewSessionRequested) -> None:
         """Handle NewSessionRequested message from SessionPickerScreen."""
         pass  # Character creation flow will be triggered by caller
 
