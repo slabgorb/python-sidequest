@@ -9,6 +9,7 @@ completed_epics:
   - '1'
   - '2'
   - '3'
+  - '7'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -293,5 +294,20 @@ completed_stories:
   - id: 7-10
     epic: ''
     title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-11
+    epic: ''
+    title: Save and reload game state — full round-trip persist/restore of GameState to disk
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-1
+    epic: MSSCI-7
+    title: SOUL.md prompt injection — bake player agency rules into all agent system prompts
+    points: 2
+    completed: '2026-03-16'
+  - id: 7-2
+    epic: MSSCI-7
+    title: Session persistence — auto-save after turns, SessionPicker on startup
     points: 3
     completed: '2026-03-16'

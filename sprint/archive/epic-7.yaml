@@ -3,7 +3,7 @@ type: epic
 title: Integration Wiring
 description: 'Connect all built-but-disconnected subsystems: SOUL.md injection, session persistence, structured world state, combat roundtrip, NPC registry, intent router, reactive UI, renderer pipeline. No new systems — only wire existing code.'
 priority: p0
-status: backlog
+status: done
 repos: sidequest
 jira: MSSCI-7
 stories:
@@ -129,9 +129,14 @@ stories:
     branch: feat/7-10-renderer-pipeline
     assignee: keithavery
   - id: 7-11
+    jira: MSSCI-16489
     title: Save and reload game state — full round-trip persist/restore of GameState to disk
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-16'
+completed: '2026-03-16'
