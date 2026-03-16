@@ -3,16 +3,19 @@ type: epic
 title: Ambiance & Polish
 description: 'Music Master agent, ambient audio, additional genre packs. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter). AudioMixer from E6 provides ducking and mixing.'
 priority: p2
-status: backlog
+status: in_progress
 repos: sidequest
+jira: MSSCI-51
 stories:
   - id: 5-1
+    jira: MSSCI-51
     title: AudioCue model + AudioConfig genre pack schema
     points: 2
     priority: p0
-    status: backlog
-    repos: pennyfarthing
+    status: in_review
+    repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 5-2
     title: AudioInterpreter — narrative to AudioCue extraction
     points: 3
