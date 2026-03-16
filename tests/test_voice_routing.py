@@ -9,8 +9,6 @@ Acceptance criteria covered:
   AC3: Voice Router (text → (text, VoicePreset) pairs, SynthesisEngine integration, genre config)
 """
 
-import pytest
-
 
 # ---------------------------------------------------------------------------
 # AC1: Narrative Segment Parser
