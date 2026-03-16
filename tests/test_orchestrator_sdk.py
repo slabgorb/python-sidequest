@@ -758,7 +758,7 @@ class TestRoutingPreserved:
         orch = Orchestrator(state)
         result = orch._route("I attack the goblin")
         assert isinstance(result, IntentRoute)
-        assert result.primary_agent == "narrator"
+        assert result.primary_agent == "combat"
 
     def test_route_fallback_on_unconfigured_llm(self):
         from sidequest.orchestrator import Orchestrator
