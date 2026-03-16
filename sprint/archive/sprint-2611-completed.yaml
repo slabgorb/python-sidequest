@@ -388,3 +388,8 @@ completed_stories:
     title: MusicDirector Claude agent
     points: 3
     completed: '2026-03-16'
+  - id: 5-9
+    epic: ''
+    title: MusicGen AI generation backend + worker
+    points: 3
+    completed: '2026-03-16'
