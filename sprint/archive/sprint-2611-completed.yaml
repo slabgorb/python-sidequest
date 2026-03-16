@@ -290,3 +290,8 @@ completed_stories:
     title: Lore injection — pass genre lore and factions into agent context
     points: 2
     completed: '2026-03-16'
+  - id: 7-10
+    epic: ''
+    title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
+    points: 3
+    completed: '2026-03-16'
