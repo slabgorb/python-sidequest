@@ -8,6 +8,7 @@ sprint:
 completed_epics:
   - '1'
   - '2'
+  - '3'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -229,3 +230,8 @@ completed_stories:
     title: Scene cache — hash by location, characters, mood, seed
     points: 2
     completed: '2026-03-15'
+  - id: 6-2
+    epic: ''
+    title: Piper TTS integration — SynthesisEngine protocol and PiperEngine
+    points: 3
+    completed: '2026-03-16'
