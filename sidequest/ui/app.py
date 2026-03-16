@@ -196,9 +196,9 @@ class SidequestApp(App):
 
         if self.orchestrator is None or not self._agents_ready:
             return
-        self.append_narrative(command, speaker="you")
-        self.append_narrative("[dim italic]The DM considers...[/dim italic]")
-        self.query_one("#input-widget", CommandInput).disabled = True
+        self.append_narrative(f"[bold]> {command}[/bold]", speaker="you")
+        cmd_input = self.query_one("#input-widget", CommandInput)
+        cmd_input.set_processing()
         self.run_worker(self._handle_command(command), exclusive=True)
 
     async def _handle_command(self, command: str) -> None:
@@ -229,7 +229,7 @@ class SidequestApp(App):
         if self.orchestrator is not None:
             snapshot = self.orchestrator.audio_snapshot()
             self.query_one("#audio-status", AudioStatus).update_state(snapshot)
-        self.query_one("#input-widget", CommandInput).disabled = False
+        self.query_one("#input-widget", CommandInput).set_ready()
         if self.saves_dir and self.game_state:
             self.saves_dir.mkdir(parents=True, exist_ok=True)
             self.game_state.save(self.saves_dir / "autosave.json")
