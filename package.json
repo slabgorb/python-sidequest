@@ -1,0 +1,8 @@
+{
+  "name": "sidequest",
+  "version": "0.1.0",
+  "description": "An AI Dungeon Master powered by coordinated Claude agents",
+  "scripts": {
+    "lint": "ruff check sidequest tests"
+  }
+}
