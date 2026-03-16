@@ -43,6 +43,7 @@ class CharacterBuilder:
         self.current_scene_index: int = 0
         self.choices_made: list[dict[str, Any]] = []
         self.freeform_inputs: list[str] = []
+        self._scene_input_types: list[str] = []  # "choice" or "freeform" per scene
         self.personality_fragments: list[str] = []
         self.backstory_fragments: list[str] = []
         self.name: str = ""
@@ -112,6 +113,42 @@ class CharacterBuilder:
             if not scene.choices and not scene.allows_freeform:
                 self.state = BuilderState.CONFIRMATION
 
+    def revert_last_scene(self) -> CharCreationScene | None:
+        """Undo the last scene's effects and move back one scene.
+
+        Returns the scene we reverted to, or None if we can't go back further.
+        """
+        if self.current_scene_index <= 0:
+            return None
+        if self.state == BuilderState.IDLE or self.state == BuilderState.COMPLETE:
+            return None
+
+        # Decrement scene index
+        self.current_scene_index -= 1
+        self.state = BuilderState.IN_PROGRESS
+
+        # Pop the last accumulated entry — could be a choice or freeform
+        # We track which type was used per scene via _scene_input_types
+        if self._scene_input_types and self._scene_input_types[-1] == "freeform":
+            if self.freeform_inputs:
+                self.freeform_inputs.pop()
+            if self.backstory_fragments:
+                self.backstory_fragments.pop()
+            self._scene_input_types.pop()
+        elif self._scene_input_types and self._scene_input_types[-1] == "choice":
+            if self.choices_made:
+                popped = self.choices_made.pop()
+                # Revert mechanical effects
+                if "race_hint" in popped and self.race == popped["race_hint"]:
+                    self.race = ""
+                if "class_hint" in popped and self.char_class == popped["class_hint"]:
+                    self.char_class = ""
+                if "personality_trait" in popped and popped["personality_trait"] in self.personality_fragments:
+                    self.personality_fragments.remove(popped["personality_trait"])
+            self._scene_input_types.pop()
+
+        return self.current_scene
+
     def apply_choice(self, choice_index: int) -> CharCreationScene | None:
         """Apply a structured choice and advance to the next scene."""
         self._validate_state_for_action()
@@ -132,6 +169,7 @@ class CharacterBuilder:
         self._validate_choice_against_rules(effects)
         self._apply_effects(effects)
         self.choices_made.append(effects)
+        self._scene_input_types.append("choice")
         self._advance_scene()
 
         return self.current_scene
@@ -150,6 +188,7 @@ class CharacterBuilder:
 
         self.freeform_inputs.append(text)
         self.backstory_fragments.append(text)
+        self._scene_input_types.append("freeform")
         self._advance_scene()
 
         return {"text": text, "scene_id": scene.id}
@@ -244,6 +283,7 @@ class CharacterBuilder:
             "current_scene_index": self.current_scene_index,
             "choices_made": self.choices_made,
             "freeform_inputs": self.freeform_inputs,
+            "scene_input_types": self._scene_input_types,
             "personality_fragments": self.personality_fragments,
             "backstory_fragments": self.backstory_fragments,
             "name": self.name,
@@ -262,6 +302,7 @@ class CharacterBuilder:
         builder.current_scene_index = data["current_scene_index"]
         builder.choices_made = data.get("choices_made", [])
         builder.freeform_inputs = data.get("freeform_inputs", [])
+        builder._scene_input_types = data.get("scene_input_types", [])
         builder.personality_fragments = data.get("personality_fragments", [])
         builder.backstory_fragments = data.get("backstory_fragments", [])
         builder.name = data.get("name", "")

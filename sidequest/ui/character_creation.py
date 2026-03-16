@@ -55,6 +55,12 @@ class CharacterCreationScreen(Screen):
         margin: 0 0 1 0;
     }
 
+    #scene-progress {
+        text-align: right;
+        color: $text-muted;
+        margin: 0 0 1 0;
+    }
+
     #choices-container {
         height: auto;
     }
@@ -75,6 +81,10 @@ class CharacterCreationScreen(Screen):
     #accept-btn {
         margin: 1 0 0 0;
     }
+
+    #prev-btn {
+        margin: 1 0 0 0;
+    }
     """
 
     def __init__(self, genre_pack: GenrePack, **kwargs) -> None:
@@ -87,17 +97,21 @@ class CharacterCreationScreen(Screen):
     def compose(self) -> ComposeResult:
         with VerticalScroll(id="creation-container"):
             yield Static("[bold]What is your character's name?[/bold]", id="scene-title")
+            yield Static("", id="scene-progress")
             yield Static("", id="scene-narration")
             yield Input(placeholder="Enter your name...", id="name-input")
             yield Vertical(id="choices-container")
             yield Input(placeholder="Or describe your own answer...", id="freeform-input")
+            yield Button("Previous", id="prev-btn", variant="default")
             yield Static("", id="char-summary")
             yield Button("Begin Adventure", id="accept-btn", variant="success")
 
     def on_mount(self) -> None:
         # Start in NAME phase — only show the name input
+        self.query_one("#scene-progress").display = False
         self.query_one("#choices-container").display = False
         self.query_one("#freeform-input").display = False
+        self.query_one("#prev-btn").display = False
         self.query_one("#char-summary").display = False
         self.query_one("#accept-btn").display = False
         self.query_one("#name-input", Input).focus()
@@ -140,6 +154,11 @@ class CharacterCreationScreen(Screen):
         button_id = event.button.id or ""
         if button_id == "accept-btn":
             self._accept_character()
+        elif button_id == "prev-btn":
+            scene = self._builder.revert_last_scene()
+            if scene is not None:
+                self._phase = _Phase.SCENE
+                await self._render_scene()
         elif "-choice-" in button_id:
             # IDs are like "s1-choice-0", "s2-choice-1", etc.
             index = int(button_id.rsplit("-", 1)[1])
@@ -165,6 +184,12 @@ class CharacterCreationScreen(Screen):
             return
 
         self.query_one("#scene-title", Static).update(f"[bold]{scene.title}[/bold]")
+        total_scenes = len(self._builder.scenes)
+        scene_num = self._builder.current_scene_index + 1
+        self.query_one("#scene-progress", Static).update(
+            f"Scene {scene_num} of {total_scenes}"
+        )
+        self.query_one("#scene-progress").display = True
         self.query_one("#scene-narration", Static).update(scene.narration.strip())
 
         # Rebuild choice buttons — use scene counter for unique IDs
@@ -189,6 +214,9 @@ class CharacterCreationScreen(Screen):
         freeform.value = ""
         if scene.allows_freeform:
             freeform.focus()
+
+        # Show "Previous" button if not on first scene
+        self.query_one("#prev-btn").display = self._builder.current_scene_index > 0
 
         # Hide confirmation widgets
         self.query_one("#char-summary").display = False
@@ -233,8 +261,10 @@ class CharacterCreationScreen(Screen):
         self.query_one("#char-summary", Static).update("\n".join(lines))
 
         # Show confirmation widgets, hide scene widgets
+        self.query_one("#scene-progress").display = False
         self.query_one("#choices-container").display = False
         self.query_one("#freeform-input").display = False
+        self.query_one("#prev-btn").display = False
         self.query_one("#char-summary").display = True
         self.query_one("#accept-btn").display = True
 
