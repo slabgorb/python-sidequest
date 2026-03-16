@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import Relationship
@@ -27,7 +27,7 @@ class CombatState(BaseModel):
 class GameState(BaseModel):
     """Everything the agents need to know about the current game."""
 
-    model_config = ConfigDict(validate_assignment=True)
+    model_config = ConfigDict(validate_assignment=True, arbitrary_types_allowed=True)
 
     characters: list[Character] = []
     npc_registry: NPCRegistry = NPCRegistry()
@@ -38,6 +38,12 @@ class GameState(BaseModel):
     narrative_log: list[dict] = []
     combat: CombatState = CombatState()
     agent_sessions: dict[str, str] = {}
+    on_message: Callable | None = Field(default=None, exclude=True)
+
+    def _emit(self, msg: Any) -> None:
+        """Send a message via the on_message callback if set."""
+        if self.on_message is not None:
+            self.on_message(msg)
 
     def to_json(self) -> str:
         return self.model_dump_json(indent=2)
@@ -54,6 +60,7 @@ class GameState(BaseModel):
     def apply_combat_patch(self, patch: Any) -> None:
         """Apply a CombatPatch to the combat state, syncing character HP."""
         from sidequest.agents.combat import CombatPatch
+        from sidequest.ui.messages import CharacterStatsChanged, CombatStateChanged
 
         if not isinstance(patch, CombatPatch):
             raise TypeError("Expected a CombatPatch instance")
@@ -74,8 +81,19 @@ class GameState(BaseModel):
             if char.name in hp_changes:
                 char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
 
+        # Emit reactive messages
+        self._emit(CombatStateChanged(self))
+        if hp_changes:
+            self._emit(CharacterStatsChanged(self))
+
     def apply_patch(self, patch: dict) -> None:
         """Apply a partial update from the world_state agent."""
+        from sidequest.ui.messages import (
+            CharacterStatsChanged,
+            CombatStateChanged,
+            QuestLogChanged,
+        )
+
         if "location" in patch:
             self.location = patch["location"]
 
@@ -153,3 +171,11 @@ class GameState(BaseModel):
                     for goal in updates.get("goals_remove", []):
                         if goal in char.narrative_state.goals:
                             char.narrative_state.goals.remove(goal)
+
+        # Emit reactive messages based on what changed
+        if "hp_changes" in patch and patch["hp_changes"]:
+            self._emit(CharacterStatsChanged(self))
+        if "quest_updates" in patch and patch["quest_updates"]:
+            self._emit(QuestLogChanged(self))
+        if "combat" in patch:
+            self._emit(CombatStateChanged(self))

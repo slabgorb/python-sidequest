@@ -110,6 +110,8 @@ class SidequestApp(App):
 
     def on_mount(self) -> None:
         """Set initial visibility based on terminal size and combat state."""
+        if self.game_state is not None:
+            self.game_state.on_message = self.post_message
         self._apply_responsive_layout()
 
     def on_resize(self, event) -> None:
@@ -140,6 +142,10 @@ class SidequestApp(App):
         self.query_one("#turn-order", TurnOrderDisplay).display = (
             in_combat and "turn-order" in visible
         )
+
+    def on_combat_state_changed(self, event: object) -> None:
+        """Handle CombatStateChanged message — refresh combat UI."""
+        self.update_combat_ui()
 
     def update_combat_ui(self) -> None:
         """Refresh combat widget visibility and content."""
