@@ -8,7 +8,6 @@ Acceptance criteria covered:
        handle ellipses, abbreviations, quoted passages.
 """
 
-import pytest
 
 
 # ---------------------------------------------------------------------------
