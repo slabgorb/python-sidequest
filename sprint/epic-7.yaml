@@ -116,12 +116,17 @@ stories:
     assignee: keithavery
     branch: feat/7-9-lore-injection
   - id: 7-10
+    jira: MSSCI-16488
     title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
     points: 3
     priority: p2
-    status: backlog
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
+    branch: feat/7-10-renderer-pipeline
+    assignee: keithavery
   - id: 7-11
     title: Save and reload game state — full round-trip persist/restore of GameState to disk
     points: 3
