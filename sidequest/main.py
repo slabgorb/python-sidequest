@@ -14,8 +14,34 @@ from sidequest.game.state import GameState
 from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import CharCreationScene, GenrePack
 from sidequest.orchestrator import Orchestrator
+from sidequest.scene_interpreter import SceneInterpreter
 
 console = Console()
+
+
+def display_scene_cues(response_text: str, interpreter: SceneInterpreter, state: GameState) -> None:
+    """Display SceneInterpreter cues as Rich panels."""
+    try:
+        cues = interpreter.interpret(response_text, state)
+        for cue in cues:
+            parts = []
+            if cue.subject:
+                parts.append(cue.subject)
+            if cue.mood:
+                parts.append(f"Mood: {cue.mood}")
+            if cue.location:
+                parts.append(f"Location: {cue.location}")
+            if parts:
+                scene_text = " — ".join(parts)
+                tier_icon = {
+                    "landscape": "\U0001f3d4",
+                    "portrait": "\U0001f464",
+                    "scene_illustration": "\U0001f3a8",
+                    "tactical_sketch": "\u2694",
+                }.get(cue.tier.value, "\U0001f3ad")
+                console.print(Panel(scene_text, title=f"{tier_icon} Scene", border_style="dim"))
+    except Exception:
+        pass
 
 
 def parse_args() -> argparse.Namespace:
@@ -160,17 +186,19 @@ async def _async_main() -> None:
 
     state = GameState(characters=characters)
     orchestrator = Orchestrator(state=state, genre_pack=genre_pack)
+    scene_interpreter = orchestrator.scene_interpreter
 
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
     orchestrator.start()
 
     # Generate opening narration before the game loop
     with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
-        opening = orchestrator.handle_player_input(
+        opening = await orchestrator.handle_player_input(
             "The adventure begins. Narrate the opening scene — set the atmosphere, "
             "describe where the characters find themselves, and give them a reason to act."
         )
-    console.print(f"\n[bold yellow]DM:[/bold yellow] {opening}\n")
+    console.print(Panel(str(opening).strip(), title="[bold yellow]DM[/bold yellow]", border_style="yellow"))
+    display_scene_cues(str(opening), scene_interpreter, orchestrator.state)
 
     # Main game loop — players type actions, orchestrator routes to agents
     try:
@@ -180,9 +208,14 @@ async def _async_main() -> None:
             )
             if player_input.lower() in ("quit", "exit", "q"):
                 break
-            with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
-                response = await orchestrator.handle_player_input(player_input)
-            console.print(f"\n[bold yellow]DM:[/bold yellow] {response}")
+            try:
+                with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
+                    response = await orchestrator.handle_player_input(player_input)
+                console.print(Panel(str(response).strip(), title="[bold yellow]DM[/bold yellow]", border_style="yellow"))
+                display_scene_cues(str(response), scene_interpreter, orchestrator.state)
+            except Exception as e:
+                console.print(f"\n[red]The DM council hit a snag: {e}[/red]")
+                console.print("[dim]Try again or type 'quit' to exit.[/dim]\n")
     except KeyboardInterrupt:
         pass
     finally:

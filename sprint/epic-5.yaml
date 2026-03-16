@@ -16,21 +16,29 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 5-2
+    jira: MSSCI-16494
     title: AudioInterpreter — narrative to AudioCue extraction
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-16'
+    repos: sidequest
     workflow: tdd
     depends_on: 5-1
+    completed: '2026-03-16'
+    branch: feat/5-2-audiointerpret-narrative-to-audiocue
   - id: 5-3
+    jira: MSSCI-53
     title: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
     points: 3
     priority: p0
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
     depends_on: 5-1
+    completed: '2026-03-16'
+    branch: feat/5-3-audiomixer-pygame-3ch-crossfade-ducking
   - id: 5-4
     title: LibraryBackend — curated audio playback from genre packs
     points: 2
