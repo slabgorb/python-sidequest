@@ -211,6 +211,9 @@ class SidequestApp(App):
         if self.orchestrator is not None:
             snapshot = self.orchestrator.audio_snapshot()
             self.query_one("#audio-status", AudioStatus).update_state(snapshot)
+        if self.saves_dir and self.game_state:
+            self.saves_dir.mkdir(parents=True, exist_ok=True)
+            self.game_state.save(self.saves_dir / "autosave.json")
 
     def on_session_loaded(self, event: SessionLoaded) -> None:
         """Handle SessionLoaded message from SessionPickerScreen."""
