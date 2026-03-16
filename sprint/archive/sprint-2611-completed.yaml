@@ -353,3 +353,8 @@ completed_stories:
     title: AudioQueue — async background audio processing
     points: 2
     completed: '2026-03-16'
+  - id: 8-9
+    epic: ''
+    title: 'Playtest review: image generation integration'
+    points: 2
+    completed: '2026-03-16'
