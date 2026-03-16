@@ -280,3 +280,8 @@ completed_stories:
     title: Narrative character evolution — agents update relationships, emotional state, goals
     points: 3
     completed: '2026-03-16'
+  - id: 7-8
+    epic: ''
+    title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
+    points: 3
+    completed: '2026-03-16'

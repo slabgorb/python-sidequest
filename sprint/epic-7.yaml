@@ -91,17 +91,18 @@ stories:
     completed: '2026-03-16'
     assignee: keithavery
   - id: 7-8
+    jira: MSSCI-7-8
     title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
     points: 3
     priority: p2
-    status: in_progress
+    status: done
+    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
     depends_on: 7-4
+    completed: '2026-03-16'
     assignee: keithavery
-    started: '2026-03-16'
     branch: feat/7-8-reactive-ui
-    jira: MSSCI-7-8
   - id: 7-9
     title: Lore injection — pass genre lore and factions into agent context
     points: 2
