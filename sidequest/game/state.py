@@ -8,6 +8,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from sidequest.game.character import Character
+from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
 
 
@@ -112,3 +113,43 @@ class GameState(BaseModel):
             for item in patch.get("inventory_remove", []):
                 if item in self.characters[0].inventory:
                     self.characters[0].inventory.remove(item)
+
+        # Character evolution updates (relationships, emotional state, goals)
+        if "character_updates" in patch:
+            char_by_name = {c.name: c for c in self.characters}
+            for char_name, updates in patch["character_updates"].items():
+                char = char_by_name.get(char_name)
+                if char is None:
+                    continue
+
+                # Relationship operations
+                for rel_data in updates.get("relationships_add", []):
+                    char.relationships.append(
+                        Relationship(target=rel_data["target"], description=rel_data["description"])
+                    )
+                for rel_data in updates.get("relationships_update", []):
+                    for rel in char.relationships:
+                        if rel.target == rel_data["target"]:
+                            rel.description = rel_data["description"]
+                            break
+                for target_name in updates.get("relationships_remove", []):
+                    char.relationships = [
+                        r for r in char.relationships if r.target != target_name
+                    ]
+
+                # Emotional state and situation
+                if "emotional_state" in updates:
+                    char.narrative_state.emotional_state = updates["emotional_state"]
+                if "situation" in updates:
+                    char.narrative_state.situation = updates["situation"]
+
+                # Goal operations
+                if "goals_replace" in updates:
+                    char.narrative_state.goals = list(updates["goals_replace"])
+                else:
+                    for goal in updates.get("goals_add", []):
+                        if goal not in char.narrative_state.goals:
+                            char.narrative_state.goals.append(goal)
+                    for goal in updates.get("goals_remove", []):
+                        if goal in char.narrative_state.goals:
+                            char.narrative_state.goals.remove(goal)

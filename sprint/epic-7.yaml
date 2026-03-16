@@ -79,13 +79,16 @@ stories:
     branch: feat/7-6-intent-router
     review_verdict: approved
   - id: 7-7
+    jira: MSSCI-7-7
     title: Narrative character evolution — agents update relationships, emotional state, goals
     points: 3
     priority: p2
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
     depends_on: 7-5
+    assignee: keithavery
+    started: '2026-03-16'
   - id: 7-8
     title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
     points: 3
