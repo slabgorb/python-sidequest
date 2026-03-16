@@ -5,4 +5,99 @@ description: 'Music Master agent, ambient audio, additional genre packs. Depends
 priority: p2
 status: backlog
 repos: sidequest
-stories: []
+stories:
+  - id: 5-1
+    title: AudioCue model + AudioConfig genre pack schema
+    points: 2
+    priority: p0
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 5-2
+    title: AudioInterpreter — narrative to AudioCue extraction
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-1
+  - id: 5-3
+    title: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
+    points: 3
+    priority: p0
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-1
+  - id: 5-4
+    title: LibraryBackend — curated audio playback from genre packs
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-3
+  - id: 5-5
+    title: AudioQueue — async background audio processing
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-4
+  - id: 5-6
+    title: Orchestrator audio pipeline hookup
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-5
+  - id: 5-7
+    title: MusicDirector Claude agent
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-6
+  - id: 5-8
+    title: Creature voice presets in genre packs
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-1
+  - id: 5-9
+    title: MusicGen AI generation backend + worker
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-3
+  - id: 5-10
+    title: ModelMemoryManager — 80GB shared ML budget
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-9
+  - id: 5-11
+    title: Low fantasy audio asset pack — curate CC tracks + SFX
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+    depends_on: 5-4
+  - id: 5-12
+    title: AudioStatus widget enhancement — mood + track display
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 5-6
