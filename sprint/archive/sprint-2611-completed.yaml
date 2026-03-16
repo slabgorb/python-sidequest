@@ -10,6 +10,7 @@ completed_epics:
   - '2'
   - '3'
   - '6'
+  - '7'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -259,5 +260,65 @@ completed_stories:
   - id: 6-7
     epic: ''
     title: AudioMixer — ambience playback, ducking, volume management
+    points: 3
+    completed: '2026-03-16'
+  - id: 5-1
+    epic: ''
+    title: AudioCue model + AudioConfig genre pack schema
+    points: 2
+    completed: '2026-03-16'
+  - id: 7-1
+    epic: MSSCI-7
+    title: SOUL.md prompt injection — bake player agency rules into all agent system prompts
+    points: 2
+    completed: '2026-03-16'
+  - id: 7-2
+    epic: MSSCI-7
+    title: Session persistence — auto-save after turns, SessionPicker on startup
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-3
+    epic: MSSCI-7
+    title: World state structured output — json-schema for reliable JSON patches
+    points: 2
+    completed: '2026-03-16'
+  - id: 7-4
+    epic: MSSCI-7
+    title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-5
+    epic: MSSCI-7
+    title: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-6
+    epic: MSSCI-7
+    title: Intent router — replace keyword matching with LLM-based routing
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-7
+    epic: MSSCI-7
+    title: Narrative character evolution — agents update relationships, emotional state, goals
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-8
+    epic: MSSCI-7
+    title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-9
+    epic: MSSCI-7
+    title: Lore injection — pass genre lore and factions into agent context
+    points: 2
+    completed: '2026-03-16'
+  - id: 7-10
+    epic: MSSCI-7
+    title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
+    points: 3
+    completed: '2026-03-16'
+  - id: 7-11
+    epic: MSSCI-7
+    title: Save and reload game state — full round-trip persist/restore of GameState to disk
     points: 3
     completed: '2026-03-16'
