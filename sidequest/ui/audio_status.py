@@ -3,14 +3,22 @@
 Story 4-12: Displays current audio state (playing, paused, stopped)
 with track information. Provides a simple interface for voice synthesis
 integration.
+
+Story 5-12: Enhanced with MixerSnapshot support for mood + track display,
+per-channel volume levels, ducking and mute indicators.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from textual.widget import Widget
+
+if TYPE_CHECKING:
+    from sidequest.audio.models import MoodCategory
 
 
 class AudioState(Enum):
@@ -28,6 +36,19 @@ class TrackInfo:
     title: str
     duration_seconds: int
     elapsed_seconds: int
+
+
+@dataclass
+class MixerSnapshot:
+    """Frozen snapshot of AudioMixer state for widget rendering."""
+
+    channel_volumes: dict[str, float]
+    channel_tracks: dict[str, Path | None]
+    channel_playing: dict[str, bool]
+    channel_muted: dict[str, bool]
+    master_volume: float
+    ducked: bool
+    mood: MoodCategory | None
 
 
 def format_time(seconds: int) -> str:
@@ -51,6 +72,7 @@ class AudioStatus(Widget):
         super().__init__(id=id)
         self._state: AudioState = AudioState.STOPPED
         self._track_info: TrackInfo | None = None
+        self._mixer_snapshot: MixerSnapshot | None = None
 
     @property
     def state(self) -> AudioState:
@@ -67,13 +89,28 @@ class AudioStatus(Widget):
         """Current track information."""
         return self._track_info
 
+    @property
+    def mixer_snapshot(self) -> MixerSnapshot | None:
+        """Current mixer snapshot."""
+        return self._mixer_snapshot
+
     def update_track(self, info: TrackInfo | None) -> None:
         """Update the current track information."""
         self._track_info = info
         self.refresh()
 
+    def update_state(self, snapshot: MixerSnapshot | None) -> None:
+        """Update widget from a mixer snapshot."""
+        self._mixer_snapshot = snapshot
+        self.refresh()
+
     def render(self) -> str:
         """Render the audio status indicator."""
+        # If we have a mixer snapshot, use the enhanced rendering
+        if self._mixer_snapshot is not None:
+            return self._render_mixer()
+
+        # Legacy 4-12 rendering path
         if self._state == AudioState.STOPPED:
             return "■ Stopped"
 
@@ -90,3 +127,46 @@ class AudioStatus(Widget):
             return f"{icon} {label}: {self._track_info.title} [{elapsed}/{duration}]"
 
         return f"{icon} {label}"
+
+    def _render_mixer(self) -> str:
+        """Render from MixerSnapshot data."""
+        snap = self._mixer_snapshot
+        assert snap is not None
+        parts: list[str] = []
+
+        # Mood display
+        if snap.mood is not None:
+            parts.append(f"Mood: {snap.mood.value}")
+
+        # Per-channel info
+        any_playing = False
+        for ch_name in sorted(snap.channel_volumes):
+            playing = snap.channel_playing.get(ch_name, False)
+            track = snap.channel_tracks.get(ch_name)
+            vol = snap.channel_volumes[ch_name]
+            muted = snap.channel_muted.get(ch_name, False)
+
+            if playing and track is not None:
+                any_playing = True
+                track_stem = track.stem
+                vol_pct = int(vol * 100)
+                line = f"{ch_name}: {track_stem} [{vol_pct}%]"
+                if muted:
+                    line += " [MUTE]"
+                parts.append(line)
+            elif muted:
+                vol_pct = int(vol * 100)
+                parts.append(f"{ch_name}: — [{vol_pct}%] [MUTE]")
+
+        # Master volume
+        master_pct = int(snap.master_volume * 100)
+        parts.append(f"Master: {master_pct}%")
+
+        # Ducking indicator
+        if snap.ducked:
+            parts.append("DUCKED")
+
+        if not any_playing and snap.mood is None:
+            return "— Stopped | " + " | ".join(parts)
+
+        return " | ".join(parts)
