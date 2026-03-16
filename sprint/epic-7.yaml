@@ -11,7 +11,7 @@ stories:
     title: SOUL.md prompt injection — bake player agency rules into all agent system prompts
     points: 2
     priority: p0
-    status: done
+    status: in_review
     repos: sidequest
     workflow: tdd
     completed: '2026-03-16'
