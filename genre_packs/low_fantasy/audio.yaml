@@ -3,27 +3,29 @@
 
 mood_tracks:
   exploration:
-    - path: audio/music/exploration_placeholder.ogg
+    - path: audio/music/exploration.ogg
       title: "Wanderer's Path"
       bpm: 90
   combat:
-    - path: audio/music/combat_placeholder.ogg
+    - path: audio/music/combat.ogg
       title: "Steel and Mud"
       bpm: 140
   tension:
-    - path: audio/music/tension_placeholder.ogg
+    - path: audio/music/tension.ogg
       title: "Shadows Gather"
       bpm: 70
   tavern:
-    - path: audio/music/tavern_placeholder.ogg
+    - path: audio/music/tavern.ogg
       title: "The Merry Minstrel"
       bpm: 120
 
 sfx_library:
   sword_clash:
-    - audio/sfx/sword_clash_placeholder.ogg
+    - audio/sfx/sword_clash.ogg
   door_creak:
-    - audio/sfx/door_creak_placeholder.ogg
+    - audio/sfx/door_creak.ogg
+  thunder:
+    - audio/sfx/thunder.ogg
 
 creature_voice_presets:
   dragon:
