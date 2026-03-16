@@ -1,0 +1,83 @@
+"""PiperEngine — concrete SynthesisEngine using Piper TTS."""
+
+from __future__ import annotations
+
+import re
+
+from sidequest.voice.errors import ModelLoadError, SynthesisFailedError
+from sidequest.voice.protocol import AudioSegment, SynthesisEngine, SynthesisMode, VoicePreset
+
+
+class PiperEngine(SynthesisEngine):
+    """Text-to-speech engine backed by Piper TTS."""
+
+    DEFAULT_MODEL = "en_US-lessac-medium"
+    SAMPLE_RATE = 22050
+
+    def __init__(self, *, model: str | None = None) -> None:
+        self._default_model = model or self.DEFAULT_MODEL
+        self._is_ready = False
+
+    # -- SynthesisEngine interface -------------------------------------------
+
+    @property
+    def name(self) -> str:
+        return "piper"
+
+    @property
+    def supported_modes(self) -> list[SynthesisMode]:
+        return [SynthesisMode.BATCH]
+
+    async def synthesize(self, text: str, voice_preset: VoicePreset) -> AudioSegment:
+        if not self._is_ready:
+            raise ModelLoadError("Engine not ready — call warm_up() first")
+
+        normalized = self._normalize_text(text)
+        if not normalized:
+            return AudioSegment(data=b"", sample_rate=self.SAMPLE_RATE, channels=1)
+
+        model = self._select_model(voice_preset)
+        try:
+            raw = self._synthesize_raw(normalized, model=model)
+        except (ModelLoadError, SynthesisFailedError):
+            raise
+        except Exception as exc:
+            raise SynthesisFailedError(str(exc)) from exc
+
+        return AudioSegment(data=raw, sample_rate=self.SAMPLE_RATE, channels=1)
+
+    async def warm_up(self) -> None:
+        self._load_model()
+        self._is_ready = True
+
+    async def shutdown(self) -> None:
+        self._is_ready = False
+
+    # -- Properties ----------------------------------------------------------
+
+    @property
+    def default_model(self) -> str:
+        return self._default_model
+
+    @property
+    def is_ready(self) -> bool:
+        return self._is_ready
+
+    # -- Internal ------------------------------------------------------------
+
+    def _load_model(self) -> None:
+        """Load the Piper model. Overridden in tests via patch."""
+
+    def _synthesize_raw(self, text: str, *, model: str) -> bytes:
+        """Run Piper synthesis and return raw PCM bytes. Overridden in tests via patch."""
+        return b""
+
+    def _normalize_text(self, text: str) -> str:
+        """Normalize input text for TTS: strip, collapse whitespace, remove newlines."""
+        text = text.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+        text = re.sub(r"\s+", " ", text)
+        return text.strip()
+
+    def _select_model(self, preset: VoicePreset) -> str:
+        """Pick the model: preset override > engine default."""
+        return preset.model if preset.model is not None else self._default_model
