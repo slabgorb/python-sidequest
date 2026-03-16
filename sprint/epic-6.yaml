@@ -13,6 +13,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 6-3
     title: Character voice routing — narrative segment parsing and voice presets
     points: 3
