@@ -3,7 +3,7 @@ type: epic
 title: Ambiance & Polish
 description: 'Music Master agent, ambient audio, additional genre packs. Depends on E3 shared media infra (Renderer, worker pattern, SceneInterpreter). AudioMixer from E6 provides ducking and mixing.'
 priority: p2
-status: in_progress
+status: done
 repos: sidequest
 stories:
   - id: 5-1
@@ -13,17 +13,16 @@ stories:
     status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-16'
   - id: 5-2
     title: AudioInterpreter — narrative to AudioCue extraction
     points: 3
     priority: p1
     status: done
-    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
     depends_on: 5-1
     completed: '2026-03-16'
-    branch: feat/5-2-audiointerpret-narrative-to-audiocue
   - id: 5-3
     title: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
     points: 3
@@ -33,13 +32,11 @@ stories:
     workflow: tdd
     depends_on: 5-1
     completed: '2026-03-16'
-    branch: feat/5-3-audiomixer-pygame-3ch-crossfade-ducking
   - id: 5-4
     title: LibraryBackend — curated audio playback from genre packs
     points: 2
     priority: p1
     status: done
-    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
     depends_on: 5-3
@@ -49,71 +46,70 @@ stories:
     points: 2
     priority: p1
     status: done
-    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
     depends_on: 5-4
     completed: '2026-03-16'
-    branch: feat/5-5-audio-queue-async-background
   - id: 5-6
     title: Orchestrator audio pipeline hookup
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
     depends_on: 5-5
+    completed: '2026-03-16'
   - id: 5-7
     title: MusicDirector Claude agent
     points: 3
     priority: p2
     status: done
-    started: '2026-03-16'
-    repos: pennyfarthing
+    repos: sidequest
     workflow: tdd
     depends_on: 5-6
     completed: '2026-03-16'
-    branch: feat/5-7-music-director-claude-agent
   - id: 5-8
     title: Creature voice presets in genre packs
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
     depends_on: 5-1
+    completed: '2026-03-16'
   - id: 5-9
     title: MusicGen AI generation backend + worker
     points: 3
     priority: p2
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
     depends_on: 5-3
+    completed: '2026-03-16'
   - id: 5-10
     title: ModelMemoryManager — 80GB shared ML budget
     points: 2
     priority: p2
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
     depends_on: 5-9
+    completed: '2026-03-16'
   - id: 5-11
     title: Low fantasy audio asset pack — curate CC tracks + SFX
     points: 2
     priority: p1
     status: done
-    started: '2026-03-16'
-    repos: pennyfarthing
+    repos: sidequest
     workflow: trivial
     depends_on: 5-4
     completed: '2026-03-16'
-    branch: feat/5-11-low-fantasy-audio-asset-pack
   - id: 5-12
     title: AudioStatus widget enhancement — mood + track display
     points: 2
     priority: p2
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
     depends_on: 5-6
+    completed: '2026-03-16'
