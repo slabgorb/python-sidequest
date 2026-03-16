@@ -51,9 +51,13 @@ stories:
     title: XTTS v2 integration — zero-shot voice cloning for key NPCs
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-16'
+    branch: feat/6-6-xtts-v2-integration
+    assignee: keithavery
+    review_verdict: approved
   - id: 6-7
     title: AudioMixer — ambience playback, ducking, volume management
     points: 3
