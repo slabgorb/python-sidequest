@@ -311,7 +311,7 @@ class Orchestrator:
         state_file.write_text(self.state.to_json())
 
 
-    def start(self) -> None:
+    async def start(self) -> None:
         """Boot all agent sessions."""
         for session in self.sessions.values():
             session.start()

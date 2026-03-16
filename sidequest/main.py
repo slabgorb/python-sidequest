@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+from pathlib import Path
 
 from rich.console import Console
 from rich.panel import Panel
@@ -111,7 +112,7 @@ def run_single_creation(builder: CharacterBuilder, genre_pack: GenrePack) -> Cha
 
         # 2. Walk through scenes
         while builder.current_scene:
-            console.clear()
+            console.rule(style="dim")
             scene = builder.current_scene
             if not scene.choices:
                 # Confirmation scene — interpolate character details
@@ -185,7 +186,13 @@ async def _async_main() -> None:
         return
 
     state = GameState(characters=characters)
-    orchestrator = Orchestrator(state=state, genre_pack=genre_pack)
+
+    # Persist state immediately so character creation isn't lost on crash
+    save_dir = Path.home() / ".sidequest" / "saves"
+    save_dir.mkdir(parents=True, exist_ok=True)
+    state.save(save_dir / "state.json")
+
+    orchestrator = Orchestrator(state=state, genre_pack=genre_pack, save_dir=save_dir)
     scene_interpreter = orchestrator.scene_interpreter
 
     console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")

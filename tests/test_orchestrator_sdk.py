@@ -494,12 +494,21 @@ class TestOrchestratorLifecycle:
 
         state = GameState()
         orch = Orchestrator(state, mode=ExecutionMode.TMUX)
-        orch.start()
+        asyncio.run(orch.start())
 
         # Should have created tmux sessions for all 4 agents
         calls = [" ".join(c[0][0]) for c in mock_run.call_args_list]
         tmux_calls = [c for c in calls if "tmux" in c]
         assert len(tmux_calls) >= 4
+
+    def test_start_is_awaitable(self):
+        """start() must be async so main.py can await it (F1 fix)."""
+        from sidequest.orchestrator import Orchestrator
+
+        state = GameState()
+        orch = Orchestrator(state)
+        import inspect
+        assert inspect.iscoroutinefunction(orch.start)
 
     def test_stop_does_not_raise(self):
         """stop() completes without error (no-op for stateless subprocesses)."""
