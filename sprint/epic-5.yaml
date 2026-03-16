@@ -5,10 +5,8 @@ description: 'Music Master agent, ambient audio, additional genre packs. Depends
 priority: p2
 status: in_progress
 repos: sidequest
-jira: MSSCI-51
 stories:
   - id: 5-1
-    jira: MSSCI-51
     title: AudioCue model + AudioConfig genre pack schema
     points: 2
     priority: p0
@@ -16,12 +14,10 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 5-2
-    jira: MSSCI-16494
     title: AudioInterpreter — narrative to AudioCue extraction
     points: 3
     priority: p1
     status: done
-    assigned_to: keith.avery@1898andco.io
     started: '2026-03-16'
     repos: sidequest
     workflow: tdd
@@ -29,7 +25,6 @@ stories:
     completed: '2026-03-16'
     branch: feat/5-2-audiointerpret-narrative-to-audiocue
   - id: 5-3
-    jira: MSSCI-53
     title: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
     points: 3
     priority: p0

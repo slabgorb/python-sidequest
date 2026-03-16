@@ -1,7 +1,7 @@
 ---
 story_id: "7-4"
-jira_key: "MSSCI-7"
-epic: "MSSCI-7"
+jira_key: ""
+epic: ""
 workflow: "tdd"
 ---
 
@@ -10,7 +10,7 @@ workflow: "tdd"
 ## Story Details
 
 - **ID:** 7-4
-- **Jira Key:** MSSCI-7 (Epic-level)
+- **Jira Key:**  (Epic-level)
 - **Workflow:** tdd
 - **Stack Parent:** 7-3 (feat/7-3-world-state-structured-output)
 - **Points:** 3

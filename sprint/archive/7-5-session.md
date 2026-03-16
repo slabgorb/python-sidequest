@@ -1,15 +1,15 @@
 ---
 story_id: "7-5"
-jira_key: "MSSCI-16487"
-epic: "MSSCI-7"
+jira_key: ""
+epic: ""
 workflow: "tdd"
 ---
 # Story 7-5: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
 
 ## Story Details
 - **ID:** 7-5
-- **Jira Key:** MSSCI-16487
-- **Epic:** MSSCI-7 (Integration Wiring)
+- **Jira Key:** 
+- **Epic:**  (Integration Wiring)
 - **Workflow:** tdd
 - **Depends On:** 7-3 (complete)
 
