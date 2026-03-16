@@ -14,8 +14,6 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-16'
-    branch: feat/6-2-piper-tts-integration
-    assignee: keithavery
     review_verdict: approved
   - id: 6-3
     title: Character voice routing — narrative segment parsing and voice presets
@@ -69,6 +67,3 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-16'
-    branch: feat/6-7-audio-mixer-ambience-ducking
-    assignee: keithavery
-    review_verdict: approved

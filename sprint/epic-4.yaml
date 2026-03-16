@@ -148,6 +148,6 @@ stories:
     title: Peloton Layout Setting — Configurable tmux Pane Arrangement
     points: 2
     priority: p2
-    status: backlog
+    status: canceled
     repos: .
     workflow: trivial

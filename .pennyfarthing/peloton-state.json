@@ -1,13 +1,7 @@
 {
-  "active": true,
-  "story_id": "6-7",
-  "workflow": "tdd",
-  "team_name": "peloton-6-7",
-  "agents": [
-    "tea",
-    "dev",
-    "architect",
-    "reviewer"
-  ],
-  "created_at": "2026-03-16T11:07:38.658361+00:00"
+  "active": false,
+  "story_id": null,
+  "workflow": null,
+  "team_name": null,
+  "agents": []
 }
