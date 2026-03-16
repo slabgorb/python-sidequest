@@ -11,6 +11,7 @@ completed_epics:
   - '3'
   - '6'
   - '7'
+  - '4'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -320,5 +321,25 @@ completed_stories:
   - id: 7-11
     epic: MSSCI-7
     title: Save and reload game state — full round-trip persist/restore of GameState to disk
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-6
+    epic: ''
+    title: 'Playtest review: character creation flow'
+    points: 3
+    completed: '2026-03-16'
+  - id: 4-15
+    epic: '4'
+    title: Peloton Layout Setting — Configurable tmux Pane Arrangement
+    points: 2
+    completed: '2026-03-16'
+  - id: 5-3
+    epic: ''
+    title: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
+    points: 3
+    completed: '2026-03-16'
+  - id: 5-2
+    epic: ''
+    title: AudioInterpreter — narrative to AudioCue extraction
     points: 3
     completed: '2026-03-16'

@@ -1,588 +1,484 @@
-"""Tests for AudioMixer — ambience playback, ducking, volume management.
+"""Tests for AudioMixer — pygame.mixer, 3 channels, crossfade, ducking.
 
-Story 6-7: AudioMixer — ambience playback, ducking, volume management
+Story 5-3: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
 TDD RED — all tests should fail until implementation exists.
 
 Acceptance criteria:
-  AC1: AudioMixer core — create mixer, manage named channels, set master volume
-  AC2: Ambience playback — load/loop ambient tracks, crossfade between scenes
-  AC3: Ducking — automatically lower ambience volume when voice is playing
-  AC4: Volume management — per-channel volume, fade in/out, mute/unmute
+  AC1: Three named channels — music, sfx, ambience via pygame.mixer
+  AC2: Crossfade — smooth transition between tracks on a channel
+  AC3: Ducking — lower music volume during sfx/narration, restore after
+  AC4: Per-channel volume control
 """
 
+from __future__ import annotations
 
-import numpy as np
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
 import pytest
 
-from sidequest.voice.protocol import AudioSegment
-
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Fixtures
 # ---------------------------------------------------------------------------
 
 
-def _make_audio(duration_ms: float = 1000, sample_rate: int = 22050) -> AudioSegment:
-    """Create a dummy AudioSegment of a given duration."""
-    num_samples = int(sample_rate * duration_ms / 1000)
-    data = b"\x00\x01" * num_samples  # 2 bytes per sample, mono
-    return AudioSegment(
-        data=data,
-        sample_rate=sample_rate,
-        channels=1,
-        format="pcm_s16le",
-    )
+@pytest.fixture
+def mock_pygame():
+    """Mock pygame.mixer so tests run without audio hardware."""
+    with patch.dict("sys.modules", {"pygame": MagicMock(), "pygame.mixer": MagicMock()}):
+        import pygame.mixer as mixer_mod
+
+        # Make pygame.mixer.Channel return distinct mocks per index
+        channels: dict[int, MagicMock] = {}
+
+        def _get_channel(index: int) -> MagicMock:
+            if index not in channels:
+                ch = MagicMock(name=f"Channel({index})")
+                ch.get_busy.return_value = False
+                ch.get_volume.return_value = 1.0
+                channels[index] = ch
+            return channels[index]
+
+        mixer_mod.Channel.side_effect = _get_channel
+        mixer_mod.Sound.return_value = MagicMock(get_length=MagicMock(return_value=5.0))
+        mixer_mod.get_init.return_value = (44100, -16, 2)
+        mixer_mod.get_num_channels.return_value = 8
+
+        yield mixer_mod, channels
+
+
+@pytest.fixture
+def mixer(mock_pygame):
+    """Return an AudioMixer instance with mocked pygame."""
+    from sidequest.audio.mixer import AudioMixer
+
+    return AudioMixer()
 
 
 # ---------------------------------------------------------------------------
-# AC1: AudioMixer Core
+# AC1: Three named channels — music, sfx, ambience
 # ---------------------------------------------------------------------------
 
 
 class TestAudioMixerImport:
-    """AC1: AudioMixer can be imported and instantiated."""
+    """AC1: AudioMixer can be imported from the audio package."""
 
     def test_import(self):
-        from sidequest.voice.mixer import AudioMixer  # noqa: F401
+        from sidequest.audio.mixer import AudioMixer  # noqa: F401
 
-    def test_instantiate_default(self):
-        """AudioMixer can be created with default settings."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_instantiate(self, mock_pygame):
+        from sidequest.audio.mixer import AudioMixer
 
-        mixer = AudioMixer()
-        assert mixer is not None
-
-    def test_instantiate_with_sample_rate(self):
-        """AudioMixer can be created with a specific sample rate."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer(sample_rate=44100)
-        assert mixer.sample_rate == 44100
-
-    def test_default_sample_rate(self):
-        """Default sample rate is 22050 (matching Piper TTS output)."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        assert mixer.sample_rate == 22050
+        m = AudioMixer()
+        assert m is not None
 
 
-class TestAudioMixerChannels:
-    """AC1: Named channel management."""
+class TestChannelSetup:
+    """AC1: Mixer initializes three named channels."""
 
-    def test_create_channel(self):
-        """Can create a named channel."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_has_music_channel(self, mixer):
+        assert "music" in mixer.channels
 
-        mixer = AudioMixer()
-        mixer.create_channel("voice")
-        assert "voice" in mixer.channels
+    def test_has_sfx_channel(self, mixer):
+        assert "sfx" in mixer.channels
 
-    def test_create_multiple_channels(self):
-        """Can create multiple named channels."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        mixer.create_channel("voice")
-        mixer.create_channel("ambience")
-        mixer.create_channel("sfx")
-        assert len(mixer.channels) == 3
-
-    def test_duplicate_channel_raises(self):
-        """Creating a channel with an existing name raises ValueError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        mixer.create_channel("voice")
-        with pytest.raises(ValueError, match="voice"):
-            mixer.create_channel("voice")
-
-    def test_remove_channel(self):
-        """Can remove a named channel."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        mixer.create_channel("sfx")
-        mixer.remove_channel("sfx")
-        assert "sfx" not in mixer.channels
-
-    def test_remove_nonexistent_channel_raises(self):
-        """Removing a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        with pytest.raises(KeyError):
-            mixer.remove_channel("nonexistent")
-
-    def test_default_channels_on_init(self):
-        """AudioMixer creates 'voice' and 'ambience' channels by default."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        assert "voice" in mixer.channels
+    def test_has_ambience_channel(self, mixer):
         assert "ambience" in mixer.channels
 
+    def test_exactly_three_channels(self, mixer):
+        assert len(mixer.channels) == 3
 
-class TestMasterVolume:
-    """AC1: Master volume control."""
+    def test_channel_names(self, mixer):
+        assert set(mixer.channels) == {"music", "sfx", "ambience"}
 
-    def test_default_master_volume(self):
-        """Default master volume is 1.0."""
-        from sidequest.voice.mixer import AudioMixer
 
-        mixer = AudioMixer()
-        assert mixer.master_volume == 1.0
+class TestPygameMixerInit:
+    """AC1: AudioMixer initializes pygame.mixer on creation."""
 
-    def test_set_master_volume(self):
-        """Master volume can be set."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_mixer_init_called(self, mock_pygame):
+        pygame_mixer, _ = mock_pygame
+        from sidequest.audio.mixer import AudioMixer
 
-        mixer = AudioMixer()
-        mixer.master_volume = 0.5
-        assert mixer.master_volume == 0.5
+        AudioMixer()
+        pygame_mixer.init.assert_called_once()
 
-    def test_master_volume_clamps_to_range(self):
-        """Master volume is clamped to [0.0, 1.0]."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_mixer_sets_num_channels(self, mock_pygame):
+        pygame_mixer, _ = mock_pygame
+        from sidequest.audio.mixer import AudioMixer
 
-        mixer = AudioMixer()
-        mixer.master_volume = 1.5
-        assert mixer.master_volume == 1.0
-        mixer.master_volume = -0.5
-        assert mixer.master_volume == 0.0
+        AudioMixer()
+        pygame_mixer.set_num_channels.assert_called()
+        # Should reserve at least 3 channels
+        args = pygame_mixer.set_num_channels.call_args[0]
+        assert args[0] >= 3
 
 
 # ---------------------------------------------------------------------------
-# AC2: Ambience Playback
+# AC2: Crossfade between tracks on a channel
 # ---------------------------------------------------------------------------
 
 
-class TestAmbienceLoading:
-    """AC2: Load ambient audio tracks."""
+class TestCrossfade:
+    """AC2: Smooth crossfade transition between tracks on a channel."""
 
-    @pytest.mark.asyncio
-    async def test_load_ambience(self):
-        """Can load an AudioSegment as ambience."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_play_track_on_music_channel(self, mixer, tmp_path):
+        """Can play an audio file on the music channel."""
+        audio_file = tmp_path / "track.ogg"
+        audio_file.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=audio_file)
+        assert mixer.is_playing("music")
 
-        mixer = AudioMixer()
-        audio = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(audio)
-        assert mixer.has_ambience
+    def test_crossfade_replaces_track(self, mixer, tmp_path):
+        """Crossfading on a channel transitions to the new track."""
+        track_a = tmp_path / "a.ogg"
+        track_b = tmp_path / "b.ogg"
+        track_a.write_bytes(b"\x00" * 100)
+        track_b.write_bytes(b"\x00" * 100)
 
-    @pytest.mark.asyncio
-    async def test_load_ambience_from_path(self):
-        """Can load ambience from a file path (string)."""
-        from sidequest.voice.mixer import AudioMixer
+        mixer.play(channel="music", path=track_a)
+        mixer.crossfade(channel="music", path=track_b, duration_ms=2000)
 
-        mixer = AudioMixer()
-        # Should accept a path — implementation will handle loading
-        # For testing, we check the interface accepts it without error
-        await mixer.load_ambience_from_path("/fake/path/tavern.wav")
-        # Won't actually load since file doesn't exist, but method should exist
+        # After crossfade, the new track should be the active one
+        assert mixer.current_track("music") == track_b
 
-    @pytest.mark.asyncio
-    async def test_no_ambience_by_default(self):
-        """No ambience loaded by default."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_crossfade_default_duration(self, mixer, tmp_path):
+        """Default crossfade duration is 3000ms (matching AudioCue default)."""
+        track_a = tmp_path / "a.ogg"
+        track_b = tmp_path / "b.ogg"
+        track_a.write_bytes(b"\x00" * 100)
+        track_b.write_bytes(b"\x00" * 100)
 
-        mixer = AudioMixer()
-        assert not mixer.has_ambience
+        mixer.play(channel="music", path=track_a)
+        mixer.crossfade(channel="music", path=track_b)
 
+        assert mixer.crossfade_duration_ms == 3000
 
-class TestAmbienceLooping:
-    """AC2: Loop ambient tracks."""
+    def test_crossfade_custom_duration(self, mixer, tmp_path):
+        """Crossfade respects custom duration."""
+        track_a = tmp_path / "a.ogg"
+        track_b = tmp_path / "b.ogg"
+        track_a.write_bytes(b"\x00" * 100)
+        track_b.write_bytes(b"\x00" * 100)
 
-    @pytest.mark.asyncio
-    async def test_ambience_loops(self):
-        """Ambience plays in a continuous loop."""
-        from sidequest.voice.mixer import AudioMixer
+        mixer.play(channel="music", path=track_a)
+        mixer.crossfade(channel="music", path=track_b, duration_ms=1500)
 
-        mixer = AudioMixer()
-        audio = _make_audio(duration_ms=1000)
-        await mixer.load_ambience(audio)
-        assert mixer.ambience_looping is True
+        assert mixer.crossfade_duration_ms == 1500
 
-    @pytest.mark.asyncio
-    async def test_stop_ambience(self):
-        """Ambience can be stopped."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_crossfade_on_empty_channel_just_plays(self, mixer, tmp_path):
+        """Crossfade with no prior track just starts the new track."""
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
 
-        mixer = AudioMixer()
-        audio = _make_audio(duration_ms=1000)
-        await mixer.load_ambience(audio)
-        await mixer.stop_ambience()
-        assert mixer.ambience_looping is False
+        mixer.crossfade(channel="music", path=track, duration_ms=1000)
+        assert mixer.is_playing("music")
 
+    def test_crossfade_invalid_channel_raises(self, mixer, tmp_path):
+        """Crossfade on a nonexistent channel raises KeyError."""
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
+        with pytest.raises(KeyError):
+            mixer.crossfade(channel="nonexistent", path=track)
 
-class TestAmbienceCrossfade:
-    """AC2: Crossfade between ambient tracks on scene change."""
+    def test_crossfade_ambience_channel(self, mixer, tmp_path):
+        """Crossfade works on the ambience channel too."""
+        forest = tmp_path / "forest.ogg"
+        cave = tmp_path / "cave.ogg"
+        forest.write_bytes(b"\x00" * 100)
+        cave.write_bytes(b"\x00" * 100)
 
-    @pytest.mark.asyncio
-    async def test_crossfade_to_new_ambience(self):
-        """Switching ambience crossfades between old and new track."""
-        from sidequest.voice.mixer import AudioMixer
+        mixer.play(channel="ambience", path=forest, loop=True)
+        mixer.crossfade(channel="ambience", path=cave, duration_ms=2000)
 
-        mixer = AudioMixer()
-        track_a = _make_audio(duration_ms=5000)
-        track_b = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(track_a)
-        await mixer.crossfade_ambience(track_b, duration_ms=2000)
-        assert mixer.has_ambience
-
-    @pytest.mark.asyncio
-    async def test_crossfade_duration(self):
-        """Crossfade respects the specified duration."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        track_a = _make_audio(duration_ms=5000)
-        track_b = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(track_a)
-        await mixer.crossfade_ambience(track_b, duration_ms=1000)
-        assert mixer.crossfade_duration_ms == 1000
-
-    @pytest.mark.asyncio
-    async def test_crossfade_default_duration(self):
-        """Default crossfade duration is 2000ms."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        track_a = _make_audio(duration_ms=5000)
-        track_b = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(track_a)
-        await mixer.crossfade_ambience(track_b)
-        assert mixer.crossfade_duration_ms == 2000
-
-    @pytest.mark.asyncio
-    async def test_crossfade_with_no_prior_ambience(self):
-        """Crossfade with no existing ambience just fades in the new track."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        track = _make_audio(duration_ms=5000)
-        await mixer.crossfade_ambience(track, duration_ms=1000)
-        assert mixer.has_ambience
+        assert mixer.current_track("ambience") == cave
 
 
 # ---------------------------------------------------------------------------
-# AC3: Ducking
+# AC3: Ducking — lower music when sfx/narration plays
 # ---------------------------------------------------------------------------
 
 
 class TestDuckingConfig:
-    """AC3: Ducking configuration — set duck level and attack/release times."""
+    """AC3: Ducking configuration."""
 
-    def test_default_duck_level(self):
-        """Default duck level is 0.3 (reduce ambience to 30% when voice plays)."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        assert mixer.duck_level == pytest.approx(0.3)
-
-    def test_set_duck_level(self):
-        """Duck level can be configured."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer(duck_level=0.2)
-        assert mixer.duck_level == pytest.approx(0.2)
-
-    def test_default_duck_attack_ms(self):
-        """Default duck attack time is 200ms."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        assert mixer.duck_attack_ms == 200
-
-    def test_default_duck_release_ms(self):
-        """Default duck release time is 500ms."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        assert mixer.duck_release_ms == 500
-
-    def test_custom_duck_timing(self):
-        """Duck attack and release can be customized."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer(duck_attack_ms=100, duck_release_ms=300)
-        assert mixer.duck_attack_ms == 100
-        assert mixer.duck_release_ms == 300
-
-    def test_ducking_enabled_by_default(self):
-        """Ducking is enabled by default."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
+    def test_ducking_enabled_by_default(self, mixer):
         assert mixer.ducking_enabled is True
 
-    def test_disable_ducking(self):
-        """Ducking can be disabled."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_ducking_can_be_disabled(self, mock_pygame):
+        from sidequest.audio.mixer import AudioMixer
 
-        mixer = AudioMixer(ducking_enabled=False)
-        assert mixer.ducking_enabled is False
+        m = AudioMixer(ducking_enabled=False)
+        assert m.ducking_enabled is False
+
+    def test_default_duck_level(self, mixer):
+        """Music ducks to 30% by default."""
+        assert mixer.duck_level == pytest.approx(0.3)
+
+    def test_custom_duck_level(self, mock_pygame):
+        from sidequest.audio.mixer import AudioMixer
+
+        m = AudioMixer(duck_level=0.2)
+        assert m.duck_level == pytest.approx(0.2)
+
+    def test_default_duck_attack_ms(self, mixer):
+        """Duck attack (ramp-down) defaults to 200ms."""
+        assert mixer.duck_attack_ms == 200
+
+    def test_default_duck_release_ms(self, mixer):
+        """Duck release (ramp-up) defaults to 500ms."""
+        assert mixer.duck_release_ms == 500
+
+    def test_custom_duck_timing(self, mock_pygame):
+        from sidequest.audio.mixer import AudioMixer
+
+        m = AudioMixer(duck_attack_ms=100, duck_release_ms=300)
+        assert m.duck_attack_ms == 100
+        assert m.duck_release_ms == 300
 
 
 class TestDuckingBehavior:
-    """AC3: Ducking triggers when voice plays over ambience."""
+    """AC3: Ducking triggers when sfx plays over music."""
 
-    @pytest.mark.asyncio
-    async def test_duck_on_voice_start(self):
-        """Ambience volume ducks when voice starts playing."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_music_ducks_on_sfx_play(self, mixer, tmp_path):
+        """Music volume lowers when an SFX starts."""
+        music_file = tmp_path / "music.ogg"
+        sfx_file = tmp_path / "sword.ogg"
+        music_file.write_bytes(b"\x00" * 100)
+        sfx_file.write_bytes(b"\x00" * 100)
 
-        mixer = AudioMixer()
-        ambience = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(ambience)
+        mixer.play(channel="music", path=music_file, loop=True)
+        mixer.play(channel="sfx", path=sfx_file)
 
-        voice = _make_audio(duration_ms=1000)
-        mixer.play_on_channel("voice", voice)
+        assert mixer.get_effective_volume("music") < 1.0
 
-        # Ambience channel should be ducked
-        assert mixer.get_channel_effective_volume("ambience") < 1.0
+    def test_music_ducks_to_configured_level(self, mock_pygame, tmp_path):
+        """Music ducks to exactly the configured duck_level."""
+        from sidequest.audio.mixer import AudioMixer
 
-    @pytest.mark.asyncio
-    async def test_unduck_on_voice_end(self):
-        """Ambience volume restores after voice finishes."""
-        from sidequest.voice.mixer import AudioMixer
+        m = AudioMixer(duck_level=0.25)
+        music_file = tmp_path / "music.ogg"
+        sfx_file = tmp_path / "hit.ogg"
+        music_file.write_bytes(b"\x00" * 100)
+        sfx_file.write_bytes(b"\x00" * 100)
 
-        mixer = AudioMixer()
-        ambience = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(ambience)
+        m.play(channel="music", path=music_file, loop=True)
+        m.play(channel="sfx", path=sfx_file)
 
-        voice = _make_audio(duration_ms=100)
-        mixer.play_on_channel("voice", voice)
+        assert m.get_effective_volume("music") == pytest.approx(0.25)
 
-        # Simulate voice finishing
-        mixer.notify_channel_idle("voice")
+    def test_music_restores_after_sfx_ends(self, mixer, tmp_path):
+        """Music volume restores after SFX finishes."""
+        music_file = tmp_path / "music.ogg"
+        sfx_file = tmp_path / "hit.ogg"
+        music_file.write_bytes(b"\x00" * 100)
+        sfx_file.write_bytes(b"\x00" * 100)
 
-        assert mixer.get_channel_effective_volume("ambience") == pytest.approx(1.0)
+        mixer.play(channel="music", path=music_file, loop=True)
+        mixer.play(channel="sfx", path=sfx_file)
 
-    @pytest.mark.asyncio
-    async def test_no_duck_when_disabled(self):
-        """Ambience volume unchanged when ducking is disabled."""
-        from sidequest.voice.mixer import AudioMixer
+        # Simulate sfx finishing
+        mixer.notify_channel_done("sfx")
 
-        mixer = AudioMixer(ducking_enabled=False)
-        ambience = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(ambience)
+        assert mixer.get_effective_volume("music") == pytest.approx(1.0)
 
-        voice = _make_audio(duration_ms=1000)
-        mixer.play_on_channel("voice", voice)
+    def test_ambience_also_ducks(self, mixer, tmp_path):
+        """Ambience channel also ducks when sfx plays."""
+        ambience_file = tmp_path / "forest.ogg"
+        sfx_file = tmp_path / "explosion.ogg"
+        ambience_file.write_bytes(b"\x00" * 100)
+        sfx_file.write_bytes(b"\x00" * 100)
 
-        assert mixer.get_channel_effective_volume("ambience") == pytest.approx(1.0)
+        mixer.play(channel="ambience", path=ambience_file, loop=True)
+        mixer.play(channel="sfx", path=sfx_file)
 
-    @pytest.mark.asyncio
-    async def test_duck_level_applied(self):
-        """Ambience ducks to the configured duck_level."""
-        from sidequest.voice.mixer import AudioMixer
+        assert mixer.get_effective_volume("ambience") < 1.0
 
-        mixer = AudioMixer(duck_level=0.2)
-        ambience = _make_audio(duration_ms=5000)
-        await mixer.load_ambience(ambience)
+    def test_no_duck_when_disabled(self, mock_pygame, tmp_path):
+        """No ducking when ducking_enabled=False."""
+        from sidequest.audio.mixer import AudioMixer
 
-        voice = _make_audio(duration_ms=1000)
-        mixer.play_on_channel("voice", voice)
+        m = AudioMixer(ducking_enabled=False)
+        music_file = tmp_path / "music.ogg"
+        sfx_file = tmp_path / "hit.ogg"
+        music_file.write_bytes(b"\x00" * 100)
+        sfx_file.write_bytes(b"\x00" * 100)
 
-        effective = mixer.get_channel_effective_volume("ambience")
-        assert effective == pytest.approx(0.2)
+        m.play(channel="music", path=music_file, loop=True)
+        m.play(channel="sfx", path=sfx_file)
+
+        assert m.get_effective_volume("music") == pytest.approx(1.0)
+
+    def test_sfx_does_not_duck_itself(self, mixer, tmp_path):
+        """SFX channel is not affected by its own ducking trigger."""
+        sfx_file = tmp_path / "hit.ogg"
+        sfx_file.write_bytes(b"\x00" * 100)
+
+        mixer.play(channel="sfx", path=sfx_file)
+
+        assert mixer.get_effective_volume("sfx") == pytest.approx(1.0)
 
 
 # ---------------------------------------------------------------------------
-# AC4: Volume Management
+# AC4: Per-channel volume control
 # ---------------------------------------------------------------------------
 
 
 class TestChannelVolume:
     """AC4: Per-channel volume control."""
 
-    def test_default_channel_volume(self):
-        """New channels default to volume 1.0."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_default_volume_is_one(self, mixer):
+        assert mixer.get_volume("music") == pytest.approx(1.0)
+        assert mixer.get_volume("sfx") == pytest.approx(1.0)
+        assert mixer.get_volume("ambience") == pytest.approx(1.0)
 
-        mixer = AudioMixer()
-        assert mixer.get_channel_volume("voice") == 1.0
+    def test_set_volume(self, mixer):
+        mixer.set_volume("music", 0.7)
+        assert mixer.get_volume("music") == pytest.approx(0.7)
 
-    def test_set_channel_volume(self):
-        """Channel volume can be set."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_volume_clamped_high(self, mixer):
+        mixer.set_volume("music", 1.5)
+        assert mixer.get_volume("music") == pytest.approx(1.0)
 
-        mixer = AudioMixer()
-        mixer.set_channel_volume("voice", 0.7)
-        assert mixer.get_channel_volume("voice") == pytest.approx(0.7)
+    def test_volume_clamped_low(self, mixer):
+        mixer.set_volume("music", -0.5)
+        assert mixer.get_volume("music") == pytest.approx(0.0)
 
-    def test_channel_volume_clamped(self):
-        """Channel volume is clamped to [0.0, 1.0]."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        mixer.set_channel_volume("voice", 2.0)
-        assert mixer.get_channel_volume("voice") == 1.0
-        mixer.set_channel_volume("voice", -1.0)
-        assert mixer.get_channel_volume("voice") == 0.0
-
-    def test_set_nonexistent_channel_raises(self):
-        """Setting volume on a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
+    def test_set_volume_invalid_channel(self, mixer):
         with pytest.raises(KeyError):
-            mixer.set_channel_volume("nonexistent", 0.5)
+            mixer.set_volume("nonexistent", 0.5)
 
-    def test_get_nonexistent_channel_raises(self):
-        """Getting volume of a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
+    def test_get_volume_invalid_channel(self, mixer):
         with pytest.raises(KeyError):
-            mixer.get_channel_volume("nonexistent")
+            mixer.get_volume("nonexistent")
+
+    def test_volume_applies_to_pygame_channel(self, mixer, mock_pygame):
+        """Setting volume actually calls set_volume on the pygame channel."""
+        mixer.set_volume("music", 0.6)
+        # The underlying pygame channel should have had set_volume called
+        _, channels = mock_pygame
+        # At least one pygame channel should have set_volume called
+        assert any(ch.set_volume.called for ch in channels.values())
 
 
-class TestFadeInOut:
-    """AC4: Fade in/out on channels."""
+class TestMasterVolume:
+    """AC4: Master volume scales all channels."""
 
-    @pytest.mark.asyncio
-    async def test_fade_in(self):
-        """Fade in gradually increases channel volume from 0 to target."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_default_master_volume(self, mixer):
+        assert mixer.master_volume == pytest.approx(1.0)
 
-        mixer = AudioMixer()
-        mixer.set_channel_volume("voice", 0.0)
-        await mixer.fade_channel("voice", target=1.0, duration_ms=500)
-        assert mixer.get_channel_volume("voice") == pytest.approx(1.0)
+    def test_set_master_volume(self, mixer):
+        mixer.master_volume = 0.5
+        assert mixer.master_volume == pytest.approx(0.5)
 
-    @pytest.mark.asyncio
-    async def test_fade_out(self):
-        """Fade out gradually decreases channel volume to 0."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_master_volume_clamped(self, mixer):
+        mixer.master_volume = 2.0
+        assert mixer.master_volume == pytest.approx(1.0)
+        mixer.master_volume = -1.0
+        assert mixer.master_volume == pytest.approx(0.0)
 
-        mixer = AudioMixer()
-        mixer.set_channel_volume("ambience", 1.0)
-        await mixer.fade_channel("ambience", target=0.0, duration_ms=500)
-        assert mixer.get_channel_volume("ambience") == pytest.approx(0.0)
-
-    @pytest.mark.asyncio
-    async def test_fade_to_partial(self):
-        """Fade can target an intermediate volume level."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        await mixer.fade_channel("voice", target=0.5, duration_ms=300)
-        assert mixer.get_channel_volume("voice") == pytest.approx(0.5)
-
-    @pytest.mark.asyncio
-    async def test_fade_nonexistent_channel_raises(self):
-        """Fading a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        with pytest.raises(KeyError):
-            await mixer.fade_channel("nonexistent", target=1.0, duration_ms=500)
+    def test_master_affects_effective_volume(self, mixer):
+        """Effective volume = channel_volume * master_volume."""
+        mixer.set_volume("music", 0.8)
+        mixer.master_volume = 0.5
+        assert mixer.get_effective_volume("music") == pytest.approx(0.4)
 
 
 class TestMuteUnmute:
     """AC4: Mute/unmute channels."""
 
-    def test_mute_channel(self):
-        """Muting a channel sets effective volume to 0."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_not_muted_by_default(self, mixer):
+        assert mixer.is_muted("music") is False
 
-        mixer = AudioMixer()
-        mixer.set_channel_volume("voice", 0.8)
-        mixer.mute_channel("voice")
-        assert mixer.is_channel_muted("voice") is True
-        assert mixer.get_channel_effective_volume("voice") == 0.0
+    def test_mute_channel(self, mixer):
+        mixer.mute("music")
+        assert mixer.is_muted("music") is True
+        assert mixer.get_effective_volume("music") == pytest.approx(0.0)
 
-    def test_unmute_restores_volume(self):
-        """Unmuting restores the previous volume level."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_unmute_restores_volume(self, mixer):
+        mixer.set_volume("music", 0.8)
+        mixer.mute("music")
+        mixer.unmute("music")
+        assert mixer.is_muted("music") is False
+        assert mixer.get_volume("music") == pytest.approx(0.8)
 
-        mixer = AudioMixer()
-        mixer.set_channel_volume("voice", 0.8)
-        mixer.mute_channel("voice")
-        mixer.unmute_channel("voice")
-        assert mixer.is_channel_muted("voice") is False
-        assert mixer.get_channel_volume("voice") == pytest.approx(0.8)
-
-    def test_mute_nonexistent_channel_raises(self):
-        """Muting a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
+    def test_mute_invalid_channel(self, mixer):
         with pytest.raises(KeyError):
-            mixer.mute_channel("nonexistent")
+            mixer.mute("nonexistent")
 
-    def test_unmute_nonexistent_channel_raises(self):
-        """Unmuting a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
+    def test_unmute_invalid_channel(self, mixer):
         with pytest.raises(KeyError):
-            mixer.unmute_channel("nonexistent")
-
-    def test_channels_not_muted_by_default(self):
-        """Channels are not muted by default."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        assert mixer.is_channel_muted("voice") is False
-        assert mixer.is_channel_muted("ambience") is False
+            mixer.unmute("nonexistent")
 
 
 # ---------------------------------------------------------------------------
-# Integration: Mix output
+# Playback control
 # ---------------------------------------------------------------------------
 
 
-class TestMixOutput:
-    """Integration: Mix all channels into a single audio output."""
+class TestPlaybackControl:
+    """Basic playback operations."""
 
-    @pytest.mark.asyncio
-    async def test_mix_produces_audio(self):
-        """Mixing active channels produces an AudioSegment."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_play_on_channel(self, mixer, tmp_path):
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=track)
+        assert mixer.is_playing("music")
 
-        mixer = AudioMixer()
-        voice = _make_audio(duration_ms=1000)
-        mixer.play_on_channel("voice", voice)
-        result = mixer.mix(duration_ms=1000)
-        assert isinstance(result, np.ndarray)
-        assert len(result) > 0
+    def test_play_with_loop(self, mixer, tmp_path):
+        """Can play a track in a loop (e.g., background music)."""
+        track = tmp_path / "loop.ogg"
+        track.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=track, loop=True)
+        assert mixer.is_playing("music")
 
-    @pytest.mark.asyncio
-    async def test_mix_empty_produces_silence(self):
-        """Mixing with no active audio produces silence."""
-        from sidequest.voice.mixer import AudioMixer
+    def test_stop_channel(self, mixer, tmp_path):
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=track)
+        mixer.stop("music")
+        assert not mixer.is_playing("music")
 
-        mixer = AudioMixer()
-        result = mixer.mix(duration_ms=100)
-        assert isinstance(result, np.ndarray)
-        np.testing.assert_array_equal(result, np.zeros_like(result))
+    def test_stop_all(self, mixer, tmp_path):
+        """stop_all halts all channels."""
+        music = tmp_path / "music.ogg"
+        sfx = tmp_path / "hit.ogg"
+        music.write_bytes(b"\x00" * 100)
+        sfx.write_bytes(b"\x00" * 100)
 
-    @pytest.mark.asyncio
-    async def test_mix_applies_master_volume(self):
-        """Mixed output respects master volume."""
-        from sidequest.voice.mixer import AudioMixer
+        mixer.play(channel="music", path=music, loop=True)
+        mixer.play(channel="sfx", path=sfx)
+        mixer.stop_all()
 
-        mixer = AudioMixer()
-        voice = _make_audio(duration_ms=1000)
-        mixer.play_on_channel("voice", voice)
+        assert not mixer.is_playing("music")
+        assert not mixer.is_playing("sfx")
 
-        mixer.master_volume = 1.0
-        full = mixer.mix(duration_ms=100)
-
-        mixer.master_volume = 0.5
-        half = mixer.mix(duration_ms=100)
-
-        # Half volume should have lower amplitude
-        assert np.max(np.abs(half)) <= np.max(np.abs(full)) + 1e-6
-
-    def test_play_on_nonexistent_channel_raises(self):
-        """Playing on a nonexistent channel raises KeyError."""
-        from sidequest.voice.mixer import AudioMixer
-
-        mixer = AudioMixer()
-        voice = _make_audio(duration_ms=1000)
+    def test_play_invalid_channel_raises(self, mixer, tmp_path):
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
         with pytest.raises(KeyError):
-            mixer.play_on_channel("nonexistent", voice)
+            mixer.play(channel="nonexistent", path=track)
+
+    def test_stop_invalid_channel_raises(self, mixer):
+        with pytest.raises(KeyError):
+            mixer.stop("nonexistent")
+
+
+# ---------------------------------------------------------------------------
+# Shutdown / cleanup
+# ---------------------------------------------------------------------------
+
+
+class TestShutdown:
+    """Mixer cleanup."""
+
+    def test_shutdown_stops_all(self, mixer, mock_pygame):
+        """shutdown() stops all channels and quits pygame.mixer."""
+        pygame_mixer, _ = mock_pygame
+        mixer.shutdown()
+        pygame_mixer.quit.assert_called_once()
+
+    def test_shutdown_idempotent(self, mixer, mock_pygame):
+        """Calling shutdown() twice doesn't raise."""
+        mixer.shutdown()
+        mixer.shutdown()  # Should not raise

@@ -19,6 +19,7 @@ import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+
 import pytest
 
 from sidequest.game.character import Character
@@ -109,6 +110,7 @@ class TestOrchestratorEmitsStageCues:
         narrator_response = "You enter the ancient temple. Fog rolls in from the doorway."
         mock_agent = MagicMock()
         mock_agent.send.return_value = narrator_response
+        mock_agent.session_id = "test-session-id"
         mock_agent_cls.return_value = mock_agent
 
         state = make_game_state()
@@ -122,7 +124,7 @@ class TestOrchestratorEmitsStageCues:
         orch.render_queue = MagicMock()
         orch.render_queue.submit = MagicMock()
 
-        orch.handle_player_input("I walk into the temple")
+        asyncio.run(orch.handle_player_input("I walk into the temple"))
 
         # Should have called submit at least once with a StageCue
         orch.render_queue.submit.assert_called()
@@ -135,6 +137,7 @@ class TestOrchestratorEmitsStageCues:
         narrator_response = '"Hello there," says the innkeeper.'
         mock_agent = MagicMock()
         mock_agent.send.return_value = narrator_response
+        mock_agent.session_id = "test-session-id"
         mock_agent_cls.return_value = mock_agent
 
         state = make_game_state()
@@ -146,7 +149,7 @@ class TestOrchestratorEmitsStageCues:
         orch.render_queue = MagicMock()
         orch.render_queue.submit = MagicMock()
 
-        orch.handle_player_input("I talk to the innkeeper")
+        asyncio.run(orch.handle_player_input("I talk to the innkeeper"))
 
         # SceneInterpreter returns [] for dialogue-only → no submit calls
         orch.render_queue.submit.assert_not_called()
@@ -160,6 +163,7 @@ class TestOrchestratorEmitsStageCues:
         )
         mock_agent = MagicMock()
         mock_agent.send.return_value = narrator_response
+        mock_agent.session_id = "test-session-id"
         mock_agent_cls.return_value = mock_agent
 
         state = make_game_state()
@@ -172,7 +176,7 @@ class TestOrchestratorEmitsStageCues:
         orch.render_queue = MagicMock()
         orch.render_queue.submit = MagicMock(side_effect=lambda cue: submitted_cues.append(cue))
 
-        orch.handle_player_input("I approach the hall")
+        asyncio.run(orch.handle_player_input("I approach the hall"))
 
         assert len(submitted_cues) >= 1, "Should emit at least one StageCue for a complex scene"
 
@@ -454,6 +458,7 @@ class TestPipelineGracefulFailure:
         """Orchestrator should work fine when no renderer is configured."""
         mock_agent = MagicMock()
         mock_agent.send.return_value = "You enter the dark cave. Shadows flicker."
+        mock_agent.session_id = "test-session-id"
         mock_agent_cls.return_value = mock_agent
 
         state = make_game_state()
@@ -462,7 +467,7 @@ class TestPipelineGracefulFailure:
             orch.sessions[name] = mock_agent
 
         # Should not raise even with no render_queue
-        response = orch.handle_player_input("I enter the cave")
+        response = asyncio.run(orch.handle_player_input("I enter the cave"))
         assert isinstance(response, str)
 
     @patch("sidequest.orchestrator.ClaudeAgent")
@@ -470,6 +475,7 @@ class TestPipelineGracefulFailure:
         """If SceneInterpreter throws, the orchestrator should still return a response."""
         mock_agent = MagicMock()
         mock_agent.send.return_value = "The dragon roars."
+        mock_agent.session_id = "test-session-id"
         mock_agent_cls.return_value = mock_agent
 
         state = make_game_state()
@@ -483,7 +489,7 @@ class TestPipelineGracefulFailure:
         orch.scene_interpreter.interpret = MagicMock(side_effect=RuntimeError("Parse error"))
 
         # Should not raise — response still returned
-        response = orch.handle_player_input("Attack!")
+        response = asyncio.run(orch.handle_player_input("Attack!"))
         assert response == "The dragon roars."
 
     @pytest.mark.asyncio

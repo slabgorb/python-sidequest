@@ -11,6 +11,7 @@ Acceptance criteria:
 
 from __future__ import annotations
 
+import asyncio
 import json
 from unittest.mock import MagicMock, patch
 
@@ -139,7 +140,7 @@ class TestOrchestratorUsesIntentRouter:
             # Mock the agent session send to avoid real CLI calls
             orch.sessions["npc"].send = MagicMock(return_value="The barkeep smiles.")
             orch.sessions["world_state"].send = MagicMock(return_value="{}")
-            _result = orch.handle_player_input("I talk to the barkeep")
+            _result = asyncio.run(orch.handle_player_input("I talk to the barkeep"))
             orch.sessions["npc"].send.assert_called_once()
 
     def test_no_keyword_matching_remains(self, game_state):
@@ -254,7 +255,7 @@ class TestFallbackToNarrator:
         with patch.object(orch.intent_router, "classify", return_value=fallback_route):
             orch.sessions["narrator"].send = MagicMock(return_value="You stand confused.")
             orch.sessions["world_state"].send = MagicMock(return_value="{}")
-            _result = orch.handle_player_input("zzzzz")
+            _result = asyncio.run(orch.handle_player_input("zzzzz"))
             orch.sessions["narrator"].send.assert_called_once()
 
 
