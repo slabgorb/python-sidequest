@@ -30,15 +30,17 @@ stories:
     assignee: keithavery
     review_verdict: approved
   - id: 7-3
+    jira: MSSCI-73
     title: World state structured output — json-schema for reliable JSON patches
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
-    jira: MSSCI-73
+    completed: '2026-03-16'
     assignee: keithavery
     branch: feat/7-3-world-state-structured-output
+    review_verdict: approved
   - id: 7-4
     title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
     points: 3
