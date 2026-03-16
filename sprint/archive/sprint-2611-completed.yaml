@@ -419,3 +419,8 @@ completed_stories:
     title: 'TUI integration: AudioStatus widget in game layout'
     points: 2
     completed: '2026-03-16'
+  - id: 8-14
+    epic: ''
+    title: 'TUI integration: image panel renders on scene transitions'
+    points: 3
+    completed: '2026-03-16'
