@@ -235,3 +235,8 @@ completed_stories:
     title: Piper TTS integration — SynthesisEngine protocol and PiperEngine
     points: 3
     completed: '2026-03-16'
+  - id: 7-1
+    epic: ''
+    title: SOUL.md prompt injection — bake player agency rules into all agent system prompts
+    points: 2
+    completed: '2026-03-16'
