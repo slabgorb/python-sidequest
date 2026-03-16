@@ -11,3 +11,6 @@ repos:
     test_command: python -m pytest
     build_command: python -m build
     lint_command: ruff check .
+    base_branch: develop
+    pr_target: develop
+    branching: gitflow
