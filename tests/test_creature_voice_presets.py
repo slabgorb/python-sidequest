@@ -12,7 +12,6 @@ Acceptance criteria covered:
   - Backwards compatibility: packs without creature_voice_presets load cleanly
 """
 
-from pathlib import Path
 
 import pytest
 import yaml

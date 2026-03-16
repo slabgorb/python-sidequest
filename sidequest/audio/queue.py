@@ -29,6 +29,7 @@ class AudioQueue:
         self._worker_task: asyncio.Task[None] | None = None
         self._stopping = False
         self._seq = 0
+        self.current_mood = None
 
     @property
     def is_running(self) -> bool:
@@ -94,6 +95,9 @@ class AudioQueue:
             return
 
         channel = cue.lane.value
+
+        if cue.lane == AudioLane.MUSIC:
+            self.current_mood = cue.mood
 
         try:
             if cue.lane == AudioLane.MUSIC and self._mixer.is_playing("music"):

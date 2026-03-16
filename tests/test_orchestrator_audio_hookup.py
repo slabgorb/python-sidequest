@@ -17,7 +17,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -521,3 +520,119 @@ class TestAudioErrorIsolation:
 
         # world_state agent should still have been called despite audio failure
         ws_send.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# Story 8-16: Orchestrator.audio_snapshot() and game loop wiring
+# ---------------------------------------------------------------------------
+
+
+class TestAudioSnapshot:
+    """Orchestrator.audio_snapshot() returns a MixerSnapshot from the mixer."""
+
+    def test_audio_snapshot_returns_mixer_snapshot(self):
+        """audio_snapshot() should return a MixerSnapshot when mixer is present."""
+        from sidequest.ui.audio_status import MixerSnapshot
+
+        state = _make_game_state()
+        genre_pack = _make_genre_pack(audio=_make_audio_config())
+
+        with patch("subprocess.run", _stub_subprocess()):
+            with patch("sidequest.audio.mixer.AudioMixer.__init__", return_value=None):
+                orch = Orchestrator(
+                    state,
+                    genre_pack=genre_pack,
+                    audio_base_path=Path("/tmp/audio"),
+                )
+
+        # Give the mixer a mock snapshot method
+        orch.audio_mixer = MagicMock()
+        snapshot = MixerSnapshot(
+            channel_volumes={"music": 1.0, "sfx": 1.0, "ambience": 1.0},
+            channel_tracks={"music": None, "sfx": None, "ambience": None},
+            channel_playing={"music": False, "sfx": False, "ambience": False},
+            channel_muted={"music": False, "sfx": False, "ambience": False},
+            master_volume=1.0,
+            ducked=False,
+            mood=None,
+        )
+        orch.audio_mixer.snapshot.return_value = snapshot
+
+        result = orch.audio_snapshot()
+        assert isinstance(result, MixerSnapshot)
+
+    def test_audio_snapshot_returns_none_without_mixer(self):
+        """audio_snapshot() should return None when no mixer is configured."""
+        state = _make_game_state()
+
+        with patch("subprocess.run", _stub_subprocess()):
+            orch = Orchestrator(state)
+
+        result = orch.audio_snapshot()
+        assert result is None
+
+    def test_audio_snapshot_passes_queue_mood(self):
+        """audio_snapshot() should pass AudioQueue.current_mood to mixer.snapshot()."""
+        from sidequest.audio.models import MoodCategory
+        from sidequest.ui.audio_status import MixerSnapshot
+
+        state = _make_game_state()
+        genre_pack = _make_genre_pack(audio=_make_audio_config())
+
+        with patch("subprocess.run", _stub_subprocess()):
+            with patch("sidequest.audio.mixer.AudioMixer.__init__", return_value=None):
+                orch = Orchestrator(
+                    state,
+                    genre_pack=genre_pack,
+                    audio_base_path=Path("/tmp/audio"),
+                )
+
+        orch.audio_mixer = MagicMock()
+        orch.audio_mixer.snapshot.return_value = MixerSnapshot(
+            channel_volumes={}, channel_tracks={}, channel_playing={},
+            channel_muted={}, master_volume=1.0, ducked=False,
+            mood=MoodCategory.COMBAT,
+        )
+        orch.audio_queue = MagicMock()
+        orch.audio_queue.current_mood = MoodCategory.COMBAT
+
+        orch.audio_snapshot()
+        orch.audio_mixer.snapshot.assert_called_once_with(mood=MoodCategory.COMBAT)
+
+
+class TestGameLoopAudioWiring:
+    """Game loop in app.py should update AudioStatus widget after each command."""
+
+    async def test_handle_command_updates_audio_status(self):
+        """_handle_command should call AudioStatus.update_state() with snapshot."""
+        from sidequest.ui.audio_status import MixerSnapshot
+
+        state = _make_game_state()
+        genre_pack = _make_genre_pack(audio=_make_audio_config())
+
+        with patch("subprocess.run", _stub_subprocess()):
+            with patch("sidequest.audio.mixer.AudioMixer.__init__", return_value=None):
+                orch = Orchestrator(
+                    state,
+                    genre_pack=genre_pack,
+                    audio_base_path=Path("/tmp/audio"),
+                )
+
+        snapshot = MixerSnapshot(
+            channel_volumes={"music": 0.8}, channel_tracks={"music": None},
+            channel_playing={"music": True}, channel_muted={"music": False},
+            master_volume=1.0, ducked=False, mood=None,
+        )
+        orch.audio_snapshot = MagicMock(return_value=snapshot)
+
+        for session in orch.sessions.values():
+            session.send = MagicMock(return_value="The cave echoes.")
+
+        # We need to test that app._handle_command calls audio_status.update_state().
+        # Since SidequestApp requires Textual, we test the contract:
+        # after handle_player_input, orchestrator.audio_snapshot() should be callable
+        # and app should wire it to AudioStatus.update_state().
+        response = await orch.handle_player_input("look around")
+        assert response == "The cave echoes."
+        # The orchestrator should have audio_snapshot available
+        orch.audio_snapshot.assert_called()

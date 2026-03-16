@@ -208,6 +208,9 @@ class SidequestApp(App):
             )
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
+        if self.orchestrator is not None:
+            snapshot = self.orchestrator.audio_snapshot()
+            self.query_one("#audio-status", AudioStatus).update_state(snapshot)
 
     def on_session_loaded(self, event: SessionLoaded) -> None:
         """Handle SessionLoaded message from SessionPickerScreen."""
