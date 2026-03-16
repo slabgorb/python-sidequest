@@ -3,12 +3,36 @@
 from __future__ import annotations
 
 import uuid
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, field_validator
 
 if TYPE_CHECKING:
     from sidequest.genre.models import NpcArchetype
+
+
+_ATTITUDE_VALUES = {"friendly", "neutral", "hostile"}
+
+
+class Attitude(str, Enum):
+    """NPC attitude toward the player party."""
+
+    FRIENDLY = "friendly"
+    NEUTRAL = "neutral"
+    HOSTILE = "hostile"
+
+
+def derive_attitude(disposition: int) -> str:
+    """Map a numeric disposition score to an attitude string.
+
+    Thresholds: > 10 → friendly, < -10 → hostile, else neutral.
+    """
+    if disposition > 10:
+        return Attitude.FRIENDLY.value
+    if disposition < -10:
+        return Attitude.HOSTILE.value
+    return Attitude.NEUTRAL.value
 
 
 class NPC(BaseModel):
@@ -27,6 +51,7 @@ class NPC(BaseModel):
 
     # Mechanical
     disposition: int = 0
+    attitude: str = "neutral"
     level: int = 1
     hp: int = 10
     max_hp: int = 10
@@ -49,6 +74,13 @@ class NPC(BaseModel):
         if not stripped:
             raise ValueError("role must not be empty")
         return stripped
+
+    @field_validator("attitude")
+    @classmethod
+    def attitude_must_be_valid(cls, v: str) -> str:
+        if v not in _ATTITUDE_VALUES:
+            raise ValueError(f"attitude must be one of {_ATTITUDE_VALUES}, got '{v}'")
+        return v
 
     def model_post_init(self, __context: object) -> None:
         if not self.id:
@@ -88,6 +120,9 @@ class NPCRegistry(BaseModel):
 
     def find_by_role(self, role: str) -> list[NPC]:
         return [npc for npc in self.npcs if npc.role.lower() == role.lower()]
+
+    def get_npcs_by_attitude(self, attitude: str) -> list[NPC]:
+        return [npc for npc in self.npcs if npc.attitude == attitude]
 
     # Archetype management
 
