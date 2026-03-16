@@ -88,7 +88,7 @@ class TestSessionPickerScreenRendering:
         _create_save(tmp_path, "save_1", "The Tavern", ["Elara"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -104,7 +104,7 @@ class TestSessionPickerScreenRendering:
         _create_save(tmp_path, "save_2", "The Dungeon", ["Gorm", "Pip"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -117,7 +117,7 @@ class TestSessionPickerScreenRendering:
         from sidequest.ui.session_picker import SessionPickerScreen
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -130,7 +130,7 @@ class TestSessionPickerScreenRendering:
         from sidequest.ui.session_picker import SessionPickerScreen
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -154,7 +154,7 @@ class TestSessionMetadataDisplay:
         _create_save(tmp_path, "save_1", "The Rusty Anchor", ["Elara"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -169,7 +169,7 @@ class TestSessionMetadataDisplay:
         _create_save(tmp_path, "save_1", "The Tavern", ["Elara", "Gorm"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -185,7 +185,7 @@ class TestSessionMetadataDisplay:
         _create_save(tmp_path, "save_1", "The Tavern", ["Elara"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -209,7 +209,7 @@ class TestLoadSession:
         _create_save(tmp_path, "save_1", "The Tavern", ["Elara"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -225,7 +225,7 @@ class TestLoadSession:
         current_state = GameState(location="Starting Area")
         app = SidequestApp(game_state=current_state)
 
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=current_state)
             app.push_screen(screen)
             await pilot.pause()
@@ -248,7 +248,7 @@ class TestLoadSession:
         _create_save(tmp_path, "save_1", "The Tavern", ["Elara"])
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -275,7 +275,7 @@ class TestNewGame:
         from sidequest.ui.session_picker import SessionPickerScreen
 
         app = SidequestApp()
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path)
             app.push_screen(screen)
             await pilot.pause()
@@ -288,11 +288,11 @@ class TestNewGame:
 
         state = GameState(location="The Dungeon", characters=[Character(name="Gorm", char_class="Fighter")])
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()
-            await pilot.click("#new-game-button")
+            screen.query_one("#new-game-button").press()
             await pilot.pause()
 
             # Screen should dismiss and a NewSessionRequested message should fire
@@ -308,11 +308,11 @@ class TestNewGame:
             quest_log={"rescue": "active"},
         )
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()
-            await pilot.click("#new-game-button")
+            screen.query_one("#new-game-button").press()
             await pilot.pause()
 
             # After new game, the screen should signal a fresh state
@@ -335,7 +335,7 @@ class TestSaveSession:
 
         state = GameState()
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()
@@ -351,7 +351,7 @@ class TestSaveSession:
             characters=[Character(name="Elara", char_class="Cleric")],
         )
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()
@@ -371,7 +371,7 @@ class TestSaveSession:
             characters=[Character(name="Gorm", char_class="Fighter")],
         )
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()
@@ -395,7 +395,7 @@ class TestSaveSession:
             characters=[Character(name="Gorm", char_class="Fighter")],
         )
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()
@@ -429,7 +429,7 @@ class TestSessionListRefresh:
             characters=[Character(name="Pip", char_class="Rogue")],
         )
         app = SidequestApp(game_state=state)
-        async with app.run_test() as pilot:
+        async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
             app.push_screen(screen)
             await pilot.pause()

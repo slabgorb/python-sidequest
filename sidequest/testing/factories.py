@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from sidequest.game.character import Character
 from sidequest.game.state import CombatState, GameState
@@ -54,8 +54,8 @@ def make_mock_orchestrator(
 ) -> MagicMock:
     """Create a mock orchestrator with canned response."""
     orch = MagicMock()
-    orch.handle_player_input = MagicMock(return_value=response)
-    orch.start = MagicMock()
+    orch.handle_player_input = AsyncMock(return_value=response)
+    orch.start = AsyncMock()
     orch.stop = MagicMock()
     orch.state = game_state
     return orch
