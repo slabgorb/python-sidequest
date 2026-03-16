@@ -1,0 +1,142 @@
+"""AudioInterpreter — extract AudioCues from narrative text.
+
+Story 5-2: Keyword-based extraction of mood/music and SFX cues,
+constrained by the genre pack's AudioConfig.
+"""
+
+from __future__ import annotations
+
+import re
+
+from sidequest.audio.models import AudioCue, AudioLane, MoodCategory
+from sidequest.genre.models import AudioConfig
+
+# Mood keywords: mood_value -> (keywords, base_intensity)
+_MOOD_KEYWORDS: dict[MoodCategory, tuple[list[str], float]] = {
+    MoodCategory.COMBAT: (
+        [
+            "battle", "fight", "attack", "sword", "axe", "charge",
+            "slash", "strike", "combat", "war", "clash", "swords",
+            "fray", "swarm", "dragon", "flame", "roar",
+        ],
+        0.8,
+    ),
+    MoodCategory.TAVERN: (
+        [
+            "tavern", "inn", "bar", "ale", "drink", "hearth",
+            "laughter", "roasting", "mead",
+        ],
+        0.4,
+    ),
+    MoodCategory.EXPLORATION: (
+        [
+            "trail", "wander", "journey", "forest", "path", "explore",
+            "travel", "oaks", "birdsong", "stream", "mossy",
+        ],
+        0.3,
+    ),
+    MoodCategory.TENSION: (
+        [
+            "shadow", "shadows", "dark", "darkness", "growl", "flicker",
+            "creep", "danger", "ominous", "dread", "lurk",
+        ],
+        0.6,
+    ),
+    MoodCategory.MYSTERY: (
+        ["mysterious", "mystery", "strange", "whisper", "enigma", "riddle"],
+        0.4,
+    ),
+    MoodCategory.SORROW: (
+        ["sorrow", "grief", "mourn", "weep", "loss", "lament", "tears"],
+        0.4,
+    ),
+    MoodCategory.TRIUMPH: (
+        ["victory", "triumph", "glory", "conquer", "celebrate", "won"],
+        0.7,
+    ),
+    MoodCategory.RITUAL: (
+        ["ritual", "chant", "ceremony", "altar", "invoke", "summon"],
+        0.5,
+    ),
+}
+
+# SFX keyword patterns: sfx_id -> keywords to search for
+_SFX_KEYWORDS: dict[str, list[str]] = {
+    "sword_clash": ["sword", "swords", "clash", "blade"],
+    "door_creak": ["door creak", "door open", "creaks open"],
+    "thunder": ["thunder"],
+    "footsteps": ["footstep", "footsteps"],
+    "fire_crackle": ["fire crackle", "fire crack", "crackle"],
+    "arrow_loose": ["arrow", "bow"],
+    "coin_drop": ["coin", "coins"],
+}
+
+# Intensity boosters — words that push intensity higher
+_INTENSITY_BOOSTERS = [
+    "dragon", "flame", "roar", "unleash", "torrent", "sear",
+    "crumble", "explode", "fury", "rage", "devastat",
+]
+
+
+class AudioInterpreter:
+    """Extracts AudioCues from narrative text using genre-pack AudioConfig."""
+
+    def interpret(self, narrative: str, audio_config: AudioConfig) -> list[AudioCue]:
+        """Extract audio cues from narrative text.
+
+        Args:
+            narrative: The narrative text to analyse.
+            audio_config: Genre pack audio configuration constraining output.
+
+        Returns:
+            List of AudioCue objects suitable for AudioMixer consumption.
+        """
+        if not narrative or not narrative.strip():
+            return []
+
+        text = narrative.lower()
+        cues: list[AudioCue] = []
+
+        # --- Music / mood cue (at most one) ---
+        available_moods = set(audio_config.mood_tracks.keys())
+        best_mood: MoodCategory | None = None
+        best_score = 0
+        best_intensity = 0.5
+
+        for mood, (keywords, base_intensity) in _MOOD_KEYWORDS.items():
+            if mood.value not in available_moods:
+                continue
+            score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", text))
+            if score > best_score:
+                best_score = score
+                best_mood = mood
+                best_intensity = base_intensity
+
+        if best_mood is not None and best_score > 0:
+            intensity = best_intensity
+            # Boost intensity for dramatic words
+            boost = sum(1 for b in _INTENSITY_BOOSTERS if re.search(rf"\b{re.escape(b)}\b", text))
+            intensity = min(1.0, intensity + boost * 0.1)
+            cues.append(
+                AudioCue(
+                    lane=AudioLane.MUSIC,
+                    mood=best_mood,
+                    intensity=intensity,
+                )
+            )
+
+        # --- SFX cues ---
+        available_sfx = set(audio_config.sfx_library.keys())
+        for sfx_id, keywords in _SFX_KEYWORDS.items():
+            if sfx_id not in available_sfx:
+                continue
+            if any(kw in text for kw in keywords):
+                cues.append(
+                    AudioCue(
+                        lane=AudioLane.SFX,
+                        sfx_id=sfx_id,
+                        intensity=0.7,
+                    )
+                )
+
+        return cues
