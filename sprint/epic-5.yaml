@@ -67,11 +67,12 @@ stories:
     title: MusicDirector Claude agent
     points: 3
     priority: p2
-    status: in_progress
+    status: done
     started: '2026-03-16'
     repos: pennyfarthing
     workflow: tdd
     depends_on: 5-6
+    completed: '2026-03-16'
     branch: feat/5-7-music-director-claude-agent
   - id: 5-8
     title: Creature voice presets in genre packs
