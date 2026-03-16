@@ -17,3 +17,6 @@ sidequest = "sidequest.main:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.ruff]
+exclude = [".pennyfarthing"]
