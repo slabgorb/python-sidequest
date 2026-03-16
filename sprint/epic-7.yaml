@@ -54,13 +54,18 @@ stories:
     branch: feat/7-4-combat-state-roundtrip
     review_verdict: approved
   - id: 7-5
+    jira: MSSCI-16487
     title: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
     depends_on: 7-3
+    completed: '2026-03-16'
+    review_verdict: approved
   - id: 7-6
     title: Intent router — replace keyword matching with LLM-based routing
     points: 3

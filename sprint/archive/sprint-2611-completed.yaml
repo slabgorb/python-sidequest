@@ -265,3 +265,8 @@ completed_stories:
     title: Combat state roundtrip — combat agent updates GameState.combat, UI refreshes
     points: 3
     completed: '2026-03-16'
+  - id: 7-5
+    epic: ''
+    title: NPC registry wiring — agent instantiates from genre archetypes, tracks attitudes
+    points: 3
+    completed: '2026-03-16'
