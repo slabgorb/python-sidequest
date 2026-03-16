@@ -162,11 +162,11 @@ class TestFixtureFactories:
         assert hasattr(orch, "handle_player_input")
         assert callable(orch.handle_player_input)
 
-    def test_make_mock_orchestrator_custom_response(self):
+    async def test_make_mock_orchestrator_custom_response(self):
         from sidequest.testing import make_mock_orchestrator
 
         orch = make_mock_orchestrator(response="A dragon appears!")
-        result = orch.handle_player_input("look")
+        result = await orch.handle_player_input("look")
         assert result == "A dragon appears!"
 
     def test_make_mock_orchestrator_with_state(self):
@@ -607,7 +607,7 @@ class TestHarnessEndToEnd:
         orch = make_mock_orchestrator()
         call_count = 0
 
-        def flaky_handler(text):
+        async def flaky_handler(text):
             nonlocal call_count
             call_count += 1
             if call_count == 1:

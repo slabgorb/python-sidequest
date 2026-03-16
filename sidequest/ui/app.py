@@ -22,7 +22,7 @@ from sidequest.ui.responsive import get_visible_panels
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
-    from sidequest.genre.models import GenreTheme
+    from sidequest.genre.models import GenrePack, GenreTheme
     from sidequest.orchestrator import Orchestrator
 
 
@@ -66,6 +66,7 @@ class SidequestApp(App):
         game_state: GameState | None = None,
         orchestrator: Orchestrator | None = None,
         theme: GenreTheme | None = None,
+        genre_pack: GenrePack | None = None,
         **kwargs,
     ) -> None:
         # Pre-set _genre_theme so descriptor works during super().__init__()
@@ -74,6 +75,8 @@ class SidequestApp(App):
         super().__init__(**kwargs)
         self.game_state = game_state
         self.orchestrator = orchestrator
+        self.genre_pack = genre_pack
+        self._agents_ready = orchestrator is not None
         if theme is not None:
             self.theme = theme
             from sidequest.ui.theme import generate_theme_css
@@ -108,6 +111,12 @@ class SidequestApp(App):
     def on_mount(self) -> None:
         """Set initial visibility based on terminal size and combat state."""
         self._apply_responsive_layout()
+        if self.game_state is None and self.genre_pack is not None:
+            from sidequest.ui.character_creation import CharacterCreationScreen
+            self.push_screen(
+                CharacterCreationScreen(self.genre_pack),
+                callback=self._on_character_created,
+            )
 
     def on_resize(self, event) -> None:
         """Re-apply responsive layout when terminal size changes."""
@@ -167,13 +176,23 @@ class SidequestApp(App):
             self._toggle_character_sheet()
             return
 
-        if self.orchestrator is None:
+        if self.orchestrator is None or not self._agents_ready:
             return
         self.append_narrative(command, speaker="you")
+        self.append_narrative("[dim italic]The DM considers...[/dim italic]")
+        self.run_worker(self._handle_command(command), exclusive=True)
+
+    async def _handle_command(self, command: str) -> None:
+        """Run orchestrator call in a worker so the TUI stays responsive."""
+        import logging
+        log = logging.getLogger("sidequest")
         try:
-            response = self.orchestrator.handle_player_input(command)
+            log.info("Sending command to orchestrator: %s", command)
+            response = await self.orchestrator.handle_player_input(command)
+            log.info("Got response (%d chars): %s", len(response), response[:100])
             self.append_narrative(response, speaker="dm")
         except Exception:
+            log.exception("Error handling command")
             self.append_narrative(
                 "[italic]Something went wrong. Try again.[/italic]",
                 speaker="system",
@@ -209,6 +228,49 @@ class SidequestApp(App):
             return
 
         self.push_screen(CharacterSheetScreen(characters=characters, index=0))
+
+    def _on_character_created(self, character: object) -> None:
+        """Handle completed character creation — build state and start orchestrator."""
+        from sidequest.game.character import Character
+        from sidequest.orchestrator import Orchestrator
+
+        if not isinstance(character, Character):
+            return  # user cancelled
+
+        self.game_state = GameState(characters=[character])
+        self.orchestrator = Orchestrator(
+            state=self.game_state, genre_pack=self.genre_pack,
+        )
+        # Update child widgets with new game state
+        self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
+        self.query_one("#quest-log", QuestLogPanel).game_state = self.game_state
+        self.query_one("#party-status", PartyStatusPanel).refresh_party()
+        self.query_one("#quest-log", QuestLogPanel).refresh_quests()
+
+        self.append_narrative(
+            "[bold]Summoning the DM council...[/bold]", speaker="system",
+        )
+        self.run_worker(self._prime_orchestrator())
+
+    async def _prime_orchestrator(self) -> None:
+        """Prime all agent sessions in the background."""
+        import logging
+        log = logging.getLogger("sidequest")
+        try:
+            log.info("Priming orchestrator agents...")
+            await self.orchestrator.start()
+            self._agents_ready = True
+            log.info("Orchestrator agents ready")
+            self.append_narrative(
+                "[bold green]The DM council is ready. What do you do?[/bold green]",
+                speaker="system",
+            )
+        except Exception as exc:
+            log.exception("Failed to prime orchestrator")
+            self.append_narrative(
+                f"[bold red]Failed to start agents: {exc}[/bold red]",
+                speaker="system",
+            )
 
     def clear_narrative(self) -> None:
         """Clear all content from the narrative panel."""

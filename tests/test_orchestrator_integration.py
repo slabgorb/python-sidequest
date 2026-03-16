@@ -11,7 +11,7 @@ Acceptance criteria:
   AC5: Integration tests verify the full loop: input → orchestrator → agents → display
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -43,8 +43,8 @@ def make_game_state() -> GameState:
 def make_mock_orchestrator(response: str = "You see a dark cave.") -> MagicMock:
     """Create a mock Orchestrator with an async-compatible handle_player_input."""
     orchestrator = MagicMock()
-    orchestrator.handle_player_input = MagicMock(return_value=response)
-    orchestrator.start = MagicMock()
+    orchestrator.handle_player_input = AsyncMock(return_value=response)
+    orchestrator.start = AsyncMock()
     orchestrator.stop = MagicMock()
     orchestrator.state = make_game_state()
     return orchestrator
@@ -231,7 +231,7 @@ class TestResponseInNarrativePanel:
         """Multiple commands should each produce narrative output."""
         call_count = 0
 
-        def mock_handle(text):
+        async def mock_handle(text):
             nonlocal call_count
             call_count += 1
             return f"Response {call_count}"
@@ -282,7 +282,7 @@ class TestGameStateReactiveUpdate:
         """After orchestrator updates state, party panel should reflect changes."""
         state = make_game_state()
 
-        def mock_handle(text):
+        async def mock_handle(text):
             # Simulate combat damage
             state.apply_patch({"hp_changes": {"Thrain": -3}})
             return "The goblin strikes Thrain!"
@@ -311,7 +311,7 @@ class TestGameStateReactiveUpdate:
         """Location changes should be reflected in game state after orchestrator processes input."""
         state = make_game_state()
 
-        def mock_handle(text):
+        async def mock_handle(text):
             state.apply_patch({"location": "Inside the dark cave"})
             return "You step into the cave."
 
@@ -407,7 +407,7 @@ class TestFullIntegrationLoop:
         """Multiple sequential commands should all flow through the full loop."""
         responses = iter(["Path winds north.", "You see a river.", "A bridge appears."])
 
-        def mock_handle(text):
+        async def mock_handle(text):
             return next(responses)
 
         orchestrator = make_mock_orchestrator()
@@ -473,7 +473,7 @@ class TestOrchestratorErrorHandling:
     async def test_orchestrator_exception_does_not_crash_app(self):
         """If orchestrator.handle_player_input raises, the app should stay alive."""
         orchestrator = make_mock_orchestrator()
-        orchestrator.handle_player_input = MagicMock(
+        orchestrator.handle_player_input = AsyncMock(
             side_effect=RuntimeError("Agent session crashed")
         )
         app = SidequestApp(game_state=make_game_state(), orchestrator=orchestrator)
@@ -493,7 +493,7 @@ class TestOrchestratorErrorHandling:
     async def test_orchestrator_error_shows_message_in_narrative(self):
         """Orchestrator errors should show a user-friendly message in narrative."""
         orchestrator = make_mock_orchestrator()
-        orchestrator.handle_player_input = MagicMock(
+        orchestrator.handle_player_input = AsyncMock(
             side_effect=RuntimeError("Connection lost")
         )
         app = SidequestApp(game_state=make_game_state(), orchestrator=orchestrator)

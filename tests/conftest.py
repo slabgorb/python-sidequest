@@ -9,7 +9,7 @@ These fixtures depend on sidequest.testing which does not yet exist (RED state).
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -54,8 +54,8 @@ def combat_game_state(game_state: GameState) -> GameState:
 def mock_orchestrator(game_state: GameState) -> MagicMock:
     """Mock orchestrator that returns canned responses."""
     orchestrator = MagicMock()
-    orchestrator.handle_player_input = MagicMock(return_value="You see a dark cave.")
-    orchestrator.start = MagicMock()
+    orchestrator.handle_player_input = AsyncMock(return_value="You see a dark cave.")
+    orchestrator.start = AsyncMock()
     orchestrator.stop = MagicMock()
     orchestrator.state = game_state
     return orchestrator

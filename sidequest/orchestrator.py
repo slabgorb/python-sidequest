@@ -1,8 +1,8 @@
-"""Orchestrator — spawns and coordinates interactive Claude Code sessions.
+"""Orchestrator — spawns and coordinates Claude Code sessions via `claude -p`.
 
-Each agent is a live `claude` CLI process (Claude Max subscription) running
-in interactive mode.  No `-p` flag, no API keys — just your Max sub doing
-the heavy lifting across multiple specialist sessions.
+Each agent is invoked as a `claude -p` subprocess with persistent sessions.
+First call uses `--session-id` + `--system-prompt` to prime the agent;
+subsequent calls use `--resume` to continue with full conversation history.
 
 Architecture
 ------------
@@ -26,18 +26,19 @@ Architecture
 
 from __future__ import annotations
 
+import asyncio
 import json
-import tempfile
-from pathlib import Path
+import logging
+from asyncio.subprocess import PIPE
 from typing import Any, TYPE_CHECKING
+from uuid import uuid4
 
-import pexpect
+log = logging.getLogger("sidequest.orchestrator")
 
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose
-from sidequest.comms.channel import Channel
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
@@ -47,50 +48,63 @@ if TYPE_CHECKING:
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
 
-# Prompt marker that Claude Code prints when ready for input
-READY_MARKER = ">"
+
+class ClaudeSessionError(Exception):
+    """Raised when a claude -p subprocess fails."""
 
 
 class ClaudeSession:
-    """A single interactive `claude` CLI session."""
+    """A Claude CLI session using `claude -p` with persistent session IDs."""
 
-    def __init__(self, name: str, system_prompt: str, workdir: Path) -> None:
+    def __init__(self, name: str, system_prompt: str, session_id: str | None = None) -> None:
         self.name = name
         self.system_prompt = system_prompt
-        self.workdir = workdir
-        self.process: pexpect.spawn | None = None
+        self.session_id = session_id or str(uuid4())
+        self._primed = session_id is not None  # loaded from save = already primed
 
-    def start(self) -> None:
-        """Spawn an interactive claude process with a system prompt file."""
-        prompt_file = self.workdir / f"{self.name}_prompt.md"
-        prompt_file.write_text(self.system_prompt)
+    async def send(self, message: str) -> str:
+        """Send a message via `claude -p` and return the response text."""
+        args = ["claude", "-p", "--output-format", "json"]
 
-        # Launch claude in interactive mode, reading system prompt from
-        # a CLAUDE.md-style file in the working directory.
-        self.process = pexpect.spawn(
-            "claude",
-            args=["--system-prompt", str(prompt_file)],
-            cwd=str(self.workdir),
-            encoding="utf-8",
-            timeout=RESPONSE_TIMEOUT,
-        )
-        # Wait for the initial ready prompt
-        self.process.expect(READY_MARKER)
+        if self._primed:
+            args += ["--resume", self.session_id]
+        else:
+            args += ["--session-id", self.session_id,
+                     "--system-prompt", self.system_prompt]
 
-    def send(self, message: str) -> str:
-        """Send a message and return Claude's response."""
-        if self.process is None:
-            raise RuntimeError(f"Session '{self.name}' not started")
+        args.append(message)
 
-        self.process.sendline(message)
-        self.process.expect(READY_MARKER)
-        # Everything between our send and the next prompt marker is the response
-        return self.process.before.strip()
+        log.debug("[%s] sending: %s", self.name, args[1:-1])
 
-    def stop(self) -> None:
-        if self.process and self.process.isalive():
-            self.process.sendline("/exit")
-            self.process.close(force=True)
+        proc = await asyncio.create_subprocess_exec(
+            *args, stdout=PIPE, stderr=PIPE)
+
+        try:
+            stdout, stderr = await asyncio.wait_for(
+                proc.communicate(), timeout=RESPONSE_TIMEOUT)
+        except asyncio.TimeoutError:
+            proc.kill()
+            raise ClaudeSessionError(
+                f"Session '{self.name}' timed out after {RESPONSE_TIMEOUT}s")
+
+        stderr_text = stderr.decode().strip()
+        if proc.returncode != 0:
+            log.error("[%s] failed (rc=%d): %s", self.name, proc.returncode, stderr_text)
+            raise ClaudeSessionError(
+                f"Session '{self.name}' failed (rc={proc.returncode}): "
+                f"{stderr_text}")
+
+        stdout_text = stdout.decode()
+        log.debug("[%s] raw response: %s", self.name, stdout_text[:200])
+
+        try:
+            result = json.loads(stdout_text)
+        except json.JSONDecodeError as exc:
+            raise ClaudeSessionError(
+                f"Session '{self.name}' returned invalid JSON: {exc}")
+
+        self._primed = True
+        return result["result"]
 
 
 class Orchestrator:
@@ -105,11 +119,6 @@ class Orchestrator:
         self.state = state
         self.genre_pack = genre_pack
         self.renderer = renderer
-        self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
-        self.channel = Channel(self.workdir / "channel")
-
-        # Write initial game state so agents can read it
-        self._sync_state()
 
         # Compose prompts — genre extensions augment base prompts
         narrator_prompt = NARRATOR_SYSTEM_PROMPT
@@ -125,13 +134,24 @@ class Orchestrator:
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
 
+        # Restore session IDs from saved state, or create fresh ones
+        saved = state.agent_sessions
+
         self.sessions: dict[str, ClaudeSession] = {
-            "narrator": ClaudeSession("narrator", narrator_prompt, self.workdir),
-            "combat": ClaudeSession("combat", combat_prompt, self.workdir),
-            "npc": ClaudeSession("npc", npc_prompt, self.workdir),
+            "narrator": ClaudeSession(
+                "narrator", narrator_prompt, saved.get("narrator")),
+            "combat": ClaudeSession(
+                "combat", combat_prompt, saved.get("combat")),
+            "npc": ClaudeSession(
+                "npc", npc_prompt, saved.get("npc")),
             "world_state": ClaudeSession(
-                "world_state", ws_prompt, self.workdir
-            ),
+                "world_state", ws_prompt, saved.get("world_state")),
+        }
+
+        # Persist session IDs back to state for save/load
+        state.agent_sessions = {
+            name: session.session_id
+            for name, session in self.sessions.items()
         }
 
     @property
@@ -139,23 +159,21 @@ class Orchestrator:
         """Return the genre theme if a genre pack is loaded."""
         return self._theme
 
-    def _sync_state(self) -> None:
-        """Write current game state to disk so all agents can reference it."""
-        state_file = self.workdir / "game_state.json"
-        state_file.write_text(self.state.to_json())
-
-    def start(self) -> None:
-        """Boot all agent sessions."""
-        for session in self.sessions.values():
-            session.start()
+    async def start(self) -> None:
+        """Prime all agent sessions with initial game state context."""
+        context = f"[INITIAL GAME STATE]\n{self.state.to_json()}"
+        # Prime agents concurrently
+        await asyncio.gather(*(
+            session.send(f"Acknowledge you are the {name} agent. {context}")
+            for name, session in self.sessions.items()
+        ))
 
     def stop(self) -> None:
-        """Tear down all agent sessions."""
-        for session in self.sessions.values():
-            session.stop()
+        """No-op — sessions are stateless subprocesses."""
+        pass
 
     def _route(self, player_input: str) -> str:
-        """Decide which agent(s) should handle the input.
+        """Decide which agent should handle the input.
 
         Simple keyword routing for now — will evolve into an LLM-based
         router that reads intent.
@@ -169,7 +187,7 @@ class Orchestrator:
         # Default to narrator for exploration, movement, investigation, etc.
         return "narrator"
 
-    def handle_player_input(self, player_input: str) -> str:
+    async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the DM response."""
         agent_name = self._route(player_input)
         session = self.sessions[agent_name]
@@ -179,16 +197,15 @@ class Orchestrator:
             f"[GAME STATE]\n{self.state.to_json()}\n\n"
             f"[PLAYER ACTION]\n{player_input}"
         )
-        response = session.send(context)
+        response = await session.send(context)
 
         # After each action, ask the world_state agent to update state
-        state_update = self.sessions["world_state"].send(
+        state_update = await self.sessions["world_state"].send(
             f"Given this player action and DM response, output ONLY a JSON "
             f"patch to the game state. Action: {player_input} | "
             f"Response: {response}"
         )
         self._apply_state_update(state_update)
-        self._sync_state()
 
         return response
 
