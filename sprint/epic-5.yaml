@@ -48,10 +48,13 @@ stories:
     title: AudioQueue — async background audio processing
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    started: '2026-03-16'
+    repos: sidequest
     workflow: tdd
     depends_on: 5-4
+    completed: '2026-03-16'
+    branch: feat/5-5-audio-queue-async-background
   - id: 5-6
     title: Orchestrator audio pipeline hookup
     points: 2

@@ -348,3 +348,8 @@ completed_stories:
     title: LibraryBackend — curated audio playback from genre packs
     points: 2
     completed: '2026-03-16'
+  - id: 5-5
+    epic: ''
+    title: AudioQueue — async background audio processing
+    points: 2
+    completed: '2026-03-16'
