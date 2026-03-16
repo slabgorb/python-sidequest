@@ -146,6 +146,14 @@ stories:
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-12
+  - id: 8-16
+    title: 'TUI integration: AudioStatus widget in game layout'
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 8-12
   - id: 8-15
     title: 'TUI playtest: full end-to-end coherence'
     points: 3
@@ -156,3 +164,4 @@ stories:
     depends_on:
       - 8-13
       - 8-14
+      - 8-16
