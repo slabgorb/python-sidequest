@@ -17,7 +17,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -606,7 +605,7 @@ class TestGameLoopAudioWiring:
 
     async def test_handle_command_updates_audio_status(self):
         """_handle_command should call AudioStatus.update_state() with snapshot."""
-        from sidequest.ui.audio_status import AudioStatus, MixerSnapshot
+        from sidequest.ui.audio_status import MixerSnapshot
 
         state = _make_game_state()
         genre_pack = _make_genre_pack(audio=_make_audio_config())
