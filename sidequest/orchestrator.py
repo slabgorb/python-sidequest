@@ -375,6 +375,10 @@ class Orchestrator:
             except Exception:
                 pass  # Render failures must not block narration
 
+        # Apply combat-specific state updates when combat agent responds
+        if agent_name == "combat":
+            self._apply_combat_update(response)
+
         # After each action, ask world_state to update state
         state_update = self.sessions["world_state"].send(
             f"Given this player action and DM response, output ONLY a JSON "
