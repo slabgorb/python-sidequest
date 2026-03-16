@@ -123,6 +123,15 @@ class SidequestApp(App):
                 callback=self._on_character_created,
             )
 
+    def on_unmount(self) -> None:
+        """Clean up orchestrator on app exit."""
+        if self.orchestrator is not None:
+            self.orchestrator.stop()
+        # Persist final game state
+        if self.game_state is not None:
+            self.saves_dir.mkdir(parents=True, exist_ok=True)
+            self.game_state.save(self.saves_dir / "state.json")
+
     def on_resize(self, event) -> None:
         """Re-apply responsive layout when terminal size changes."""
         self._apply_responsive_layout()
@@ -189,15 +198,24 @@ class SidequestApp(App):
             return
         self.append_narrative(command, speaker="you")
         self.append_narrative("[dim italic]The DM considers...[/dim italic]")
+        self.query_one("#input-widget", CommandInput).disabled = True
         self.run_worker(self._handle_command(command), exclusive=True)
 
     async def _handle_command(self, command: str) -> None:
-        """Run orchestrator call in a worker so the TUI stays responsive."""
+        """Run orchestrator call in a worker so the TUI stays responsive.
+
+        The orchestrator's handle_player_input internally calls subprocess.run
+        which blocks. We offload it via asyncio.to_thread so the Textual event
+        loop stays responsive, then perform UI updates back on the main thread.
+        """
+        import asyncio
         import logging
         log = logging.getLogger("sidequest")
         try:
             log.info("Sending command to orchestrator: %s", command)
-            response = await self.orchestrator.handle_player_input(command)
+            response = await asyncio.to_thread(
+                lambda: asyncio.run(self.orchestrator.handle_player_input(command)),
+            )
             log.info("Got response (%d chars): %s", len(response), response[:100])
             self.append_narrative(response, speaker="dm")
         except Exception:
@@ -211,6 +229,7 @@ class SidequestApp(App):
         if self.orchestrator is not None:
             snapshot = self.orchestrator.audio_snapshot()
             self.query_one("#audio-status", AudioStatus).update_state(snapshot)
+        self.query_one("#input-widget", CommandInput).disabled = False
         if self.saves_dir and self.game_state:
             self.saves_dir.mkdir(parents=True, exist_ok=True)
             self.game_state.save(self.saves_dir / "autosave.json")
@@ -261,8 +280,12 @@ class SidequestApp(App):
             return  # user cancelled
 
         self.game_state = GameState(characters=[character])
+        self.game_state.on_message = self.post_message
+        self.saves_dir.mkdir(parents=True, exist_ok=True)
+        self.game_state.save(self.saves_dir / "state.json")
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
+            save_dir=self.saves_dir,
         )
         # Update child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
@@ -276,7 +299,8 @@ class SidequestApp(App):
         self.run_worker(self._prime_orchestrator())
 
     async def _prime_orchestrator(self) -> None:
-        """Prime all agent sessions in the background."""
+        """Prime all agent sessions and generate opening narration."""
+        import asyncio
         import logging
         log = logging.getLogger("sidequest")
         try:
@@ -284,8 +308,21 @@ class SidequestApp(App):
             await self.orchestrator.start()
             self._agents_ready = True
             log.info("Orchestrator agents ready")
+
+            # Generate opening narration (mirrors main.py game loop start)
             self.append_narrative(
-                "[bold green]The DM council is ready. What do you do?[/bold green]",
+                "[dim italic]The DM council deliberates...[/dim italic]",
+            )
+            prompt = (
+                "The adventure begins. Narrate the opening scene — set the atmosphere, "
+                "describe where the characters find themselves, and give them a reason to act."
+            )
+            opening = await asyncio.to_thread(
+                lambda: asyncio.run(self.orchestrator.handle_player_input(prompt)),
+            )
+            self.append_narrative(str(opening).strip(), speaker="dm")
+            self.append_narrative(
+                "[bold green]What do you do?[/bold green]",
                 speaker="system",
             )
         except Exception as exc:
