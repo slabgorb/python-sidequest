@@ -83,12 +83,13 @@ stories:
     title: Narrative character evolution — agents update relationships, emotional state, goals
     points: 3
     priority: p2
-    status: in_progress
+    status: done
+    started: '2026-03-16'
     repos: sidequest
     workflow: tdd
     depends_on: 7-5
+    completed: '2026-03-16'
     assignee: keithavery
-    started: '2026-03-16'
   - id: 7-8
     title: Reactive UI updates — state mutations trigger panel refreshes via Textual messages
     points: 3

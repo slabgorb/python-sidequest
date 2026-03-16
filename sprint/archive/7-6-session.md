@@ -81,8 +81,8 @@ Intent router wiring is fully functional and ready for handoff.
 | 7 | reviewer-security | Yes | findings | 5 | confirmed 1 (unvalidated agent override → crash), dismissed 3 (prompt injection is inherent to LLM games, _call_llm placeholder is fine), deferred 1 (logging for silent failures) |
 | 8 | reviewer-simplifier | Yes | findings | 6 | confirmed 1 (duplicated threshold default), dismissed 3 (agents list, _fallback_route function, and private import are acceptable design), deferred 2 (repeated null checks, module constant) |
 
-**All received:** Yes
-**Total findings:** 12 confirmed, 18 dismissed, 9 deferred
+All received: Yes
+Total findings: 12 confirmed, 18 dismissed, 9 deferred
 
 ## Design Deviations
 
@@ -106,6 +106,8 @@ Intent router wiring is fully functional and ready for handoff.
 | [LOW] [DOC] | Module docstring says "Story E1-6" — stale reference, should be "Story 7-6" | `intent_router.py:3` | Non-blocking: update docstring |
 | [LOW] [SIMPLE] | Default threshold 0.4 duplicated in `IntentRoutingConfig` and `orchestrator._route()` | `orchestrator.py:261`, `genre/models.py:170` | Non-blocking: extract constant |
 | [LOW] [TEST] | Three tautological config tests (agent_overrides, confidence_threshold, disabled_intents) just test Pydantic assignment | `tests/test_intent_router_wiring.py:279,288,295` | Non-blocking: these have no detection power but are harmless |
+| [LOW] [SEC] | Player input interpolated directly into LLM prompt — inherent to LLM game design, not a vulnerability in routing layer | `intent_router.py:110` | Accepted: prompt injection mitigation is a game-design concern, not a routing concern |
+| [LOW] [SILENT] | `_route()` bare `except Exception` swallows all classify errors without logging — fallback is correct but errors are invisible | `orchestrator.py:257` | Non-blocking: add logging when LLM backend is wired up |
 
 **Data flow traced:** Player input → `handle_player_input()` → `_route()` → `IntentRouter.classify()` → `_parse_response()` → `IntentRoute` → `route.primary_agent` → `sessions[agent_name].send()`. Safe: all fallback paths resolve to "narrator" which is always in sessions dict.
 
