@@ -403,3 +403,8 @@ completed_stories:
     title: ModelMemoryManager — 80GB shared ML budget
     points: 2
     completed: '2026-03-16'
+  - id: 5-12
+    epic: ''
+    title: AudioStatus widget enhancement — mood + track display
+    points: 2
+    completed: '2026-03-16'
