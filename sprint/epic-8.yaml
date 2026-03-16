@@ -98,32 +98,38 @@ stories:
     title: 'Playtest review: full end-to-end coherence'
     points: 3
     priority: p0
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on:
       - 8-7
       - 8-8
       - 8-9
+    completed: '2026-03-16'
     branch: feat/8-10-playtest-e2e-coherence
+    review_verdict: approved
   - id: 8-11
     title: 'TUI integration: character creation as Textual screen'
     points: 5
     priority: p1
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-10
+    completed: '2026-03-16'
     branch: feat/8-11-tui-character-creation
+    review_verdict: approved
   - id: 8-12
     title: 'TUI integration: game loop in SidequestApp'
     points: 5
     priority: p1
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-11
+    completed: '2026-03-16'
     branch: feat/8-12-tui-game-loop
+    review_verdict: approved
   - id: 8-13
     title: 'TUI integration: combat flow with action bar and turn order'
     points: 5
