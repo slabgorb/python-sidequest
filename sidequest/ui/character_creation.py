@@ -14,7 +14,6 @@ from textual.containers import Vertical, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Button, Input, Static
 
-from sidequest.game.character import Character
 from sidequest.game.character_builder import CharacterBuilder
 from sidequest.genre.models import GenrePack
 

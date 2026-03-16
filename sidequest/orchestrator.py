@@ -37,7 +37,6 @@ import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
-from uuid import uuid4
 
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
