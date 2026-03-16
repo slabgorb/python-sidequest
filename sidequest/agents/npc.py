@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from sidequest.game.npc import NPC
+from sidequest.game.state import GameState
+from sidequest.genre.models import GenrePack, NpcArchetype
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
-    from sidequest.game.state import GameState
 
 NPC_SYSTEM_PROMPT = """\
 You are the NPC agent in a collaborative AI Dungeon Master system called SideQuest.
@@ -69,6 +72,25 @@ def compose_prompt(base: str, genre_extension: str) -> str:
     if not genre_extension or not genre_extension.strip():
         return base
     return f"{base}\n\n[GENRE CONTEXT]\n{genre_extension}"
+
+
+def instantiate_npc_from_archetype(archetype: NpcArchetype, **overrides: Any) -> NPC:
+    """Create an NPC instance from a genre pack archetype."""
+    return archetype.instantiate(**overrides)
+
+
+def instantiate_npcs_from_genre_pack(pack: GenrePack) -> list[NPC]:
+    """Create one NPC per archetype in the genre pack."""
+    return [instantiate_npc_from_archetype(a) for a in pack.archetypes]
+
+
+def update_npc_attitude(state: GameState, npc_id: str, attitude: str) -> None:
+    """Update an NPC's attitude in the game state registry."""
+    valid = {"friendly", "neutral", "hostile"}
+    if attitude not in valid:
+        raise ValueError(f"attitude must be one of {valid}, got '{attitude}'")
+    npc = state.npc_registry.get(npc_id)  # raises KeyError if not found
+    npc.attitude = attitude
 
 
 def format_npc_context(npc: Character, *, game_state: GameState | None = None) -> str:
