@@ -104,12 +104,16 @@ stories:
     assignee: keithavery
     branch: feat/7-8-reactive-ui
   - id: 7-9
+    jira: MSSCI-7-9
     title: Lore injection — pass genre lore and factions into agent context
     points: 2
     priority: p2
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    assignee: keithavery
+    branch: feat/7-9-lore-injection
+    started: '2026-03-16'
   - id: 7-10
     title: Renderer pipeline hookup — orchestrator emits StageCues to RenderQueue to ImagePanel
     points: 3
