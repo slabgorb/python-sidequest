@@ -16,6 +16,8 @@ class Character(BaseModel):
     relationships: list[Relationship] = []
     narrative_state: NarrativeState = NarrativeState()
 
+    player_name: str = ""
+
     # Mechanical stats
     char_class: str = "Fighter"
     race: str = "Human"
