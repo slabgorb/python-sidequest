@@ -196,7 +196,7 @@ class SidequestApp(App):
 
         if self.orchestrator is None or not self._agents_ready:
             return
-        self.append_narrative(f"[bold]> {command}[/bold]", speaker="you")
+        self.append_narrative(command, speaker="you")
         cmd_input = self.query_one("#input-widget", CommandInput)
         cmd_input.set_processing()
         self.run_worker(self._handle_command(command), exclusive=True)
@@ -250,11 +250,16 @@ class SidequestApp(App):
         """
         from rich.markdown import Markdown as RichMarkdown
 
+        from rich.rule import Rule
+
         narrative = self.query_one("#narrative", RichLog)
         if speaker == "dm":
-            # Prepend the DM label to the markdown so they appear on same line
+            narrative.write(Rule(style="yellow"))
             labeled_text = f"**DM:** {text}"
             narrative.write(RichMarkdown(labeled_text))
+        elif speaker == "you":
+            narrative.write(Rule(style="dim"))
+            narrative.write(f"[bold green]> {text}[/bold green]")
         elif speaker:
             narrative.write(f"[bold]{speaker}:[/bold] {text}")
         else:
