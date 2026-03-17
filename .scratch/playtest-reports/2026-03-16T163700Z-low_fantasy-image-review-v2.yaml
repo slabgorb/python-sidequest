@@ -1,0 +1,241 @@
+metadata:
+  timestamp: "2026-03-16T16:37:00Z"
+  genre: "low_fantasy"
+  duration_seconds: 420
+  ux_review: true
+  playbook: "image-generation-review"
+  story: "8-9"
+  focus: "Image generation integration — full game loop assessment"
+  note: "v2 — after branch sync fixed await crash"
+
+steps:
+  - name: "app_launch"
+    status: pass
+    action: "sidequest --genre low_fantasy"
+    expected: "Welcome panel and character name prompt"
+    actual: "SideQuest d20 panel displayed, name prompt appeared within 2s"
+    timing:
+      first_response_ms: 2000
+      total_ms: 3000
+    visual_content: "Rich Panel (bright_magenta border). No images."
+    notes: "Clean launch."
+
+  - name: "character_creation"
+    status: pass
+    action: "Thrain Ironforge → 2 (Stone Halls) → 1 (Blade) → 2 (Mentor) → 3 (Something Lost)"
+    expected: "Narrative scenes with choices, then character summary"
+    actual: "4 scenes with atmospheric narration, Rich Table character summary"
+    timing:
+      first_response_ms: 500
+      total_ms: 15000
+    visual_content: |
+      Rich Panels (cyan border) with scene titles. Rich Table for character stats.
+      No images, no portraits, no scene art, no ASCII art.
+    scene_interpreter_triggers:
+      - "PORTRAIT: 'old woman with knowing eyes...by candlelight' → _PORTRAIT_INDICATORS"
+      - "SCENE_ILLUSTRATION: 'fire...rain...smoke' → _ATMOSPHERE_PATTERNS"
+      - "LANDSCAPE: 'road glistens like a silver thread' → would match if location verb present"
+    notes: "Narration is vivid and visually rich. Completely wasted from an image generation perspective."
+
+  - name: "game_loop_start"
+    status: pass
+    action: "n (no more characters)"
+    expected: "Opening narration from DM"
+    actual: "Full atmospheric opening — crossroads scene, village of Ashfen, dead crow on post"
+    timing:
+      first_response_ms: 25000
+      total_ms: 30000
+    visual_content: |
+      Rich Panel (DM label). Plain text narration only.
+      No images, scene titles, mood indicators, or visual scene context.
+    scene_interpreter_triggers:
+      - "LANDSCAPE: 'stand at a crossroads' → _LOCATION_PATTERNS"
+      - "SCENE_ILLUSTRATION: 'darkness...coming dark...shadow' → _ATMOSPHERE_PATTERNS"
+      - "PORTRAIT: 'cluster of thatched rooftops half-swallowed by woodsmoke'"
+    notes: |
+      CONFIRMED: await crash is fixed. Game loop starts cleanly.
+      Opening narration is EXCEPTIONAL quality — multiple paragraphs of atmospheric prose.
+      The DM panel shows narrative in a Rich Panel labeled "DM" with no other visual treatment.
+      No scene title, no mood indicator, no location tag, no image prompt text.
+
+  - name: "look_around"
+    status: pass
+    action: "I look around carefully, taking in every detail of my surroundings"
+    expected: "Detailed scene description"
+    actual: "Structured observation with bold headers (The road, The smell, The light, The crow)"
+    timing:
+      first_response_ms: 30000
+      total_ms: 35000
+    visual_content: |
+      Rich Panel with DM label. Markdown bold headers within narration.
+      No images, no visual scene illustration, no scene header panel.
+    scene_interpreter_triggers:
+      - "SCENE_ILLUSTRATION: 'dark...candles...tallow' → _ATMOSPHERE_PATTERNS"
+      - "PORTRAIT: 'DON'T SLEEP HEAVY' carved warning — could be TEXT_OVERLAY"
+    notes: |
+      The narrator naturally structures its output with bold headers and visual metaphors.
+      This is begging for visual treatment. The carved warning text ("DON'T SLEEP HEAVY")
+      is exactly the kind of content that TEXT_OVERLAY tier was designed for.
+
+  - name: "enter_village"
+    status: pass
+    action: "I head toward the village of Ashfen, keeping one hand near my weapon"
+    expected: "Location change narrative"
+    actual: "Approach to inn, argument overheard, innkeeper confrontation, hooded figure"
+    timing:
+      first_response_ms: 35000
+      total_ms: 40000
+    visual_content: |
+      Rich Panel with DM label. No images.
+      No location change indicator, no scene transition, no mood shift visual.
+    scene_interpreter_triggers:
+      - "LANDSCAPE: 'village resolves out of the dusk' → _LOCATION_PATTERNS"
+      - "PORTRAIT: 'woman stands in the frame, backlit, wiping her hands on an apron' → _PORTRAIT_INDICATORS"
+      - "PORTRAIT: 'hooded figure who has not moved...watching you' → _PORTRAIT_INDICATORS"
+      - "SCENE_ILLUSTRATION: 'dark...coming fast...candlelit, pale' → _ATMOSPHERE_PATTERNS"
+    notes: |
+      MULTIPLE character introductions in one response. The SceneInterpreter would generate
+      at least 2 cues (LANDSCAPE + PORTRAIT), capped at _MAX_CUES=2. Rich character descriptions
+      that are completely invisible to the visual pipeline.
+
+  - name: "combat_trigger"
+    status: pass
+    action: "I attack the hooded figure"
+    expected: "Combat initiation"
+    actual: "Full combat round with initiative, attack rolls, damage, HP tracking, status table"
+    timing:
+      first_response_ms: 40000
+      total_ms: 50000
+    visual_content: |
+      Rich Panel with DM label. Emoji headers (sword, dice, chart).
+      Markdown tables for enemy status and round status.
+      No tactical sketch, no combat illustration, no visual scene.
+    scene_interpreter_triggers:
+      - "TACTICAL_SKETCH: 'attack...swings...draws...weapon/knife' → _COMBAT_PATTERNS"
+      - "PORTRAIT: 'young face — barely more than twenty summers — jaw set hard' → _PORTRAIT_INDICATORS"
+    notes: |
+      Combat loop is working well with dice mechanics and status tracking.
+      The narrator uses emoji for section headers (sword, dice, chart) — this is the ONLY
+      visual content beyond plain text. No tactical sketch or combat scene illustration.
+
+  - name: "quit"
+    status: pass
+    action: "quit"
+    expected: "Clean exit"
+    actual: "'Ending session... Thanks for playing!'"
+    timing:
+      first_response_ms: 100
+      total_ms: 200
+    notes: "Clean shutdown."
+
+scores:
+  responsiveness:
+    value: 5
+    rationale: |
+      Character creation is instant. Game loop LLM responses take 25-50 seconds each,
+      which is expected for Claude subprocess invocations but feels slow. The Rich
+      spinner helps but there's no progress indication of what's happening.
+  coherence:
+    value: 9
+    rationale: |
+      Narrative is exceptional. The DM maintains consistent tone, remembers details
+      across turns (the crow, the smell, the boots). Character introductions are vivid
+      and specific. Combat mechanics are correctly integrated with narrative.
+  engagement:
+    value: 9
+    rationale: |
+      Outstanding prose quality. The crossroads scene, the dead crow, the whispered argument,
+      the hooded figure — every response creates genuine tension and curiosity. The player
+      has meaningful choices with real consequences.
+  polish:
+    value: 3
+    rationale: |
+      Rich Panels and Tables are clean. Emoji section headers in combat add minimal visual
+      structure. But there is ZERO image/visual content. No scene illustrations, no portraits,
+      no tactical sketches, no location headers, no mood indicators. The narrative text is
+      doing all the visual heavy-lifting through prose alone. The renderer pipeline exists
+      in code but is completely disconnected.
+  weighted_total: 65.0
+
+timing_summary:
+  total_duration_ms: 420000
+  avg_first_response_ms: 19086
+  max_first_response_ms: 40000
+  steps_completed: 7
+  steps_total: 7
+
+image_generation_assessment:
+  renderer_fires_in_cli: false
+  confirmed_by: "Full game loop playtest — no visual content appeared at any point"
+  code_evidence:
+    - "main.py:162 — Orchestrator() created without renderer argument"
+    - "orchestrator.py:291-296 — render_queue set to None when renderer is None"
+    - "orchestrator.py:370-376 — render pipeline guarded by `if self.render_queue is not None:`"
+    - "SceneInterpreter is instantiated (line 290) but .interpret() is NEVER called"
+  narrator_produces_visual_text: true
+  visual_richness: "exceptional"
+  visual_text_catalog:
+    opening_scene:
+      - "last light bleeds out of the sky like a wound that won't close"
+      - "bruised silhouette of distant hills"
+      - "thatched rooftops half-swallowed by woodsmoke"
+      - "dead crow hung from a weathered post by a length of rope"
+    look_around:
+      - "mud-rutted tracks, deep ruts from laden carts"
+      - "sweet-rot undertone beneath woodsmoke"
+      - "three windows glowing, amber light"
+      - "DON'T SLEEP HEAVY scratched into the post"
+    village_entry:
+      - "village resolves out of the dusk in stages — fence, well, barn, inn"
+      - "woman stands in frame, backlit, wiping hands on apron"
+      - "hooded figure watching with patience of someone who expected this"
+    combat:
+      - "axe bites into figure's side, tearing through cloak"
+      - "blood darkens grey wool of their cloak"
+      - "young face — barely twenty summers — jaw set hard, eyes terrified"
+
+  scene_interpreter_coverage:
+    location_patterns: "WOULD fire on village entry, crossroads arrival"
+    combat_patterns: "WOULD fire on attack, weapon draw, initiative"
+    portrait_patterns: "WOULD fire on innkeeper, hooded figure, old woman"
+    atmosphere_patterns: "WOULD fire on darkness, candlelight, dusk, smoke"
+    magic_patterns: "Not tested — no magic in these scenes"
+
+  classification: "feature_gap"
+  classification_rationale: |
+    The renderer pipeline was designed for the Textual TUI (ImagePanel widget).
+    CLI mode was never wired up. This is NOT a bug — it's a missing feature.
+    The SceneInterpreter + RenderQueue + models are all implemented and tested.
+    The gap is only in the CLI presentation layer.
+
+  minimum_viable_cli_experience:
+    tier_1_easy:
+      description: "Surface SceneInterpreter cues as formatted text"
+      effort: "small"
+      approach: |
+        After each DM response, run SceneInterpreter.interpret() and print
+        StageCue metadata as a Rich Panel (e.g., "[Scene: Crossroads at dusk | Mood: ominous]").
+        This gives players location/mood context without any image generation.
+      visual_example: |
+        ╭─── Scene: Village of Ashfen ──── Mood: ominous ── Dusk ───╮
+        │ A cluster of thatched rooftops half-swallowed by woodsmoke │
+        ╰───────────────────────────────────────────────────────────╯
+    tier_2_medium:
+      description: "Tier-specific Rich Panel styling"
+      effort: "medium"
+      approach: |
+        Different border_style per RenderTier: gold for LANDSCAPE, red for
+        TACTICAL_SKETCH, cyan for PORTRAIT, dim for SCENE_ILLUSTRATION.
+        Print before the DM response panel.
+    tier_3_hard:
+      description: "ASCII art or kitty/sixel terminal image protocol"
+      effort: "large"
+      approach: "Not recommended for this story. Requires terminal capability detection."
+
+  null_renderer_note: |
+    A NullRenderer exists at sidequest/renderer/null.py but is not used in CLI mode.
+    It could be used to trigger the SceneInterpreter pipeline without actual image generation,
+    but a simpler approach is to just call SceneInterpreter.interpret() directly in the
+    game loop and print the cue metadata.
+
+errors: []

@@ -56,7 +56,7 @@ def mock_orchestrator(game_state: GameState) -> MagicMock:
     orchestrator = MagicMock()
     orchestrator.handle_player_input = AsyncMock(return_value="You see a dark cave.")
     orchestrator.start = AsyncMock()
-    orchestrator.stop = MagicMock()
+    orchestrator.stop = AsyncMock()
     orchestrator.state = game_state
     return orchestrator
 

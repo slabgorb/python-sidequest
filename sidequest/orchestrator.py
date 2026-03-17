@@ -37,17 +37,24 @@ import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
-from uuid import uuid4
 
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
+from sidequest.agents.music_director import MusicDirector
+from sidequest.audio.interpreter import AudioInterpreter
+from sidequest.audio.library_backend import LibraryBackend
+from sidequest.audio.mixer import AudioMixer
+from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
+from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.renderer.queue import RenderQueue
+
+from collections.abc import Awaitable, Callable
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
@@ -197,6 +204,8 @@ class Orchestrator:
         *,
         mode: ExecutionMode = ExecutionMode.HEADLESS,
         lore_config: dict[str, bool] | None = None,
+        audio_base_path: Path | None = None,
+        on_render_complete: Callable[[Any], Awaitable[None]] | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
@@ -204,6 +213,7 @@ class Orchestrator:
         self.save_dir = save_dir
         self.mode = mode
         self.lore_config = lore_config
+        self.audio_base_path = audio_base_path
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
 
@@ -288,12 +298,65 @@ class Orchestrator:
 
         # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
         self.scene_interpreter = SceneInterpreter(genre_pack)
+        self._on_render_complete = on_render_complete
         if renderer is not None:
-            async def _on_render_complete(result: Any) -> None:
-                pass  # ImagePanel wired at UI layer
-            self.render_queue: RenderQueue | None = RenderQueue(renderer, _on_render_complete)
+            async def _default_render_cb(result: Any) -> None:
+                if self._on_render_complete is not None:
+                    await self._on_render_complete(result)
+            self.render_queue: RenderQueue | None = RenderQueue(renderer, _default_render_cb)
         else:
             self.render_queue = None
+
+        # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
+        self._init_audio_pipeline(genre_pack, audio_base_path)
+
+    def _init_audio_pipeline(
+        self,
+        genre_pack: GenrePack | None,
+        audio_base_path: Path | None,
+    ) -> None:
+        """Set up audio pipeline components, or None if not configured."""
+        audio_config = genre_pack.audio if genre_pack else None
+        has_audio = (
+            audio_config is not None
+            and audio_base_path is not None
+            and (audio_config.mood_tracks or audio_config.sfx_library)
+        )
+
+        if has_audio:
+            assert audio_config is not None
+            assert audio_base_path is not None
+            mixer_settings = audio_config.mixer
+            try:
+                self.audio_mixer: AudioMixer | None = AudioMixer(
+                    duck_level=10 ** (mixer_settings.duck_amount_db / 20),
+                )
+            except Exception:
+                self.audio_mixer = None
+            if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
+                self.audio_mixer.set_volume("music", mixer_settings.music_volume)
+                self.audio_mixer.set_volume("sfx", mixer_settings.sfx_volume)
+                self.audio_mixer.crossfade_duration_ms = mixer_settings.crossfade_default_ms
+            self.audio_backend: LibraryBackend | None = LibraryBackend(audio_config, audio_base_path)
+            self.audio_interpreter: AudioInterpreter | None = AudioInterpreter()
+            self.music_director: MusicDirector | None = MusicDirector(audio_config)
+            self.audio_queue: AudioQueue | None = AudioQueue(
+                backend=self.audio_backend, mixer=self.audio_mixer,
+            )
+            self.effects_library: EffectsPresetLibrary | None = EffectsPresetLibrary()
+            if audio_config.creature_voice_presets:
+                preset_data = {
+                    name: {"effects": preset.effects}
+                    for name, preset in audio_config.creature_voice_presets.items()
+                }
+                self.effects_library.load_from_dict(preset_data)
+        else:
+            self.audio_mixer = None
+            self.audio_backend = None
+            self.audio_interpreter = None
+            self.music_director = None
+            self.audio_queue = None
+            self.effects_library = None
 
     def _lore_enabled(self, agent_name: str) -> bool:
         """Check if lore injection is enabled for the given agent."""
@@ -306,20 +369,37 @@ class Orchestrator:
         """Return the genre theme if a genre pack is loaded."""
         return self._theme
 
+    def audio_snapshot(self):
+        """Return a MixerSnapshot composing mixer state + queue mood."""
+        if self.audio_mixer is None:
+            return None
+        mood = self.audio_queue.current_mood if self.audio_queue else None
+        return self.audio_mixer.snapshot(mood=mood)
+
     def _sync_state(self) -> None:
         """Write current game state to disk so all agents can reference it."""
         state_file = self.workdir / "game_state.json"
         state_file.write_text(self.state.to_json())
 
 
-    def start(self) -> None:
-        """Boot all agent sessions."""
+    async def start(self) -> None:
+        """Boot all agent sessions and start audio queue."""
         for session in self.sessions.values():
             session.start()
+        if self.audio_queue is not None:
+            await self.audio_queue.start()
 
-    def stop(self) -> None:
-        """No-op — sessions are stateless subprocesses."""
-        pass
+    async def stop(self) -> None:
+        """Stop audio queue, shut down mixer, and release renderer resources."""
+        if self.audio_queue is not None:
+            await self.audio_queue.stop()
+        if self.audio_mixer is not None:
+            self.audio_mixer.shutdown()
+        if self.renderer is not None:
+            try:
+                await self.renderer.shutdown()
+            except Exception:
+                pass
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
@@ -371,9 +451,30 @@ class Orchestrator:
             try:
                 cues = self.scene_interpreter.interpret(response, self.state)
                 for cue in cues:
-                    self.render_queue.submit(cue)
+                    await self.render_queue.submit(cue)
             except Exception:
                 pass  # Render failures must not block narration
+
+        # Audio pipeline: MusicDirector (Claude-powered) with AudioInterpreter fallback
+        if self.audio_queue is not None:
+            audio_cues = []
+            if self.music_director is not None:
+                try:
+                    audio_cues = self.music_director.interpret(response, self.state)
+                except Exception:
+                    pass  # Fall through to AudioInterpreter
+            if not audio_cues and self.audio_interpreter is not None:
+                try:
+                    audio_cues = self.audio_interpreter.interpret(
+                        response, self.genre_pack.audio,
+                    )
+                except Exception:
+                    pass  # Audio failures must not block narration
+            for cue in audio_cues:
+                try:
+                    await self.audio_queue.enqueue(cue)
+                except Exception:
+                    pass
 
         # Apply combat-specific state updates when combat agent responds
         if agent_name == "combat":
@@ -388,6 +489,9 @@ class Orchestrator:
         self._apply_state_update(state_update)
         self._sync_state()
         self._auto_save()
+
+        # Refresh audio snapshot for UI consumption
+        self.audio_snapshot()
 
         return response
 

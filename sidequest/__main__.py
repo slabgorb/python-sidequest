@@ -33,7 +33,11 @@ def main() -> None:
         print(f"Genre pack '{args.genre}' not found.")
         sys.exit(1)
 
-    app = SidequestApp(genre_pack=genre_pack, theme=genre_pack.theme)
+    genre_pack_dir = loader.base_dir / args.genre
+    app = SidequestApp(
+        genre_pack=genre_pack, theme=genre_pack.theme,
+        genre_pack_dir=genre_pack_dir,
+    )
     app.run()
 
 

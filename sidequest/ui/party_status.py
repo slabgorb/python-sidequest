@@ -40,6 +40,14 @@ class PartyStatusPanel(Widget):
         super().__init__(id=id)
         self._game_state = game_state or GameState(characters=[])
 
+    @property
+    def game_state(self) -> GameState:
+        return self._game_state
+
+    @game_state.setter
+    def game_state(self, value: GameState) -> None:
+        self._game_state = value
+
     def compose(self) -> ComposeResult:
         yield from self._build_entries()
 

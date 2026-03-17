@@ -12,7 +12,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -482,3 +481,118 @@ class TestShutdown:
         """Calling shutdown() twice doesn't raise."""
         mixer.shutdown()
         mixer.shutdown()  # Should not raise
+
+
+# ---------------------------------------------------------------------------
+# Story 8-16: snapshot() → MixerSnapshot
+# ---------------------------------------------------------------------------
+
+
+class TestSnapshot:
+    """AudioMixer.snapshot() returns a MixerSnapshot with current state."""
+
+    def test_snapshot_returns_mixer_snapshot(self, mixer):
+        """snapshot() should return a MixerSnapshot dataclass instance."""
+        from sidequest.ui.audio_status import MixerSnapshot
+
+        snap = mixer.snapshot()
+        assert isinstance(snap, MixerSnapshot)
+
+    def test_snapshot_channel_volumes_default(self, mixer):
+        """Default snapshot has all channel volumes at 1.0."""
+        snap = mixer.snapshot()
+        assert snap.channel_volumes == {"music": 1.0, "sfx": 1.0, "ambience": 1.0}
+
+    def test_snapshot_channel_volumes_after_set(self, mixer):
+        """snapshot reflects volume changes."""
+        mixer.set_volume("music", 0.5)
+        mixer.set_volume("sfx", 0.8)
+        snap = mixer.snapshot()
+        assert snap.channel_volumes["music"] == pytest.approx(0.5)
+        assert snap.channel_volumes["sfx"] == pytest.approx(0.8)
+        assert snap.channel_volumes["ambience"] == pytest.approx(1.0)
+
+    def test_snapshot_channel_tracks_default(self, mixer):
+        """Default snapshot has no tracks playing."""
+        snap = mixer.snapshot()
+        assert snap.channel_tracks == {"music": None, "sfx": None, "ambience": None}
+
+    def test_snapshot_channel_tracks_after_play(self, mixer, tmp_path):
+        """snapshot reflects currently playing tracks."""
+        track = tmp_path / "battle.ogg"
+        track.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=track)
+        snap = mixer.snapshot()
+        assert snap.channel_tracks["music"] == track
+        assert snap.channel_tracks["sfx"] is None
+
+    def test_snapshot_channel_playing_default(self, mixer):
+        """Default snapshot has no channels playing."""
+        snap = mixer.snapshot()
+        assert snap.channel_playing == {"music": False, "sfx": False, "ambience": False}
+
+    def test_snapshot_channel_playing_after_play(self, mixer, tmp_path):
+        """snapshot reflects playing state."""
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=track)
+        snap = mixer.snapshot()
+        assert snap.channel_playing["music"] is True
+        assert snap.channel_playing["sfx"] is False
+
+    def test_snapshot_channel_muted_default(self, mixer):
+        """Default snapshot has no channels muted."""
+        snap = mixer.snapshot()
+        assert snap.channel_muted == {"music": False, "sfx": False, "ambience": False}
+
+    def test_snapshot_channel_muted_after_mute(self, mixer):
+        """snapshot reflects mute state."""
+        mixer.mute("ambience")
+        snap = mixer.snapshot()
+        assert snap.channel_muted["ambience"] is True
+        assert snap.channel_muted["music"] is False
+
+    def test_snapshot_master_volume_default(self, mixer):
+        """Default master volume is 1.0."""
+        snap = mixer.snapshot()
+        assert snap.master_volume == pytest.approx(1.0)
+
+    def test_snapshot_master_volume_after_set(self, mixer):
+        """snapshot reflects master volume changes."""
+        mixer.master_volume = 0.6
+        snap = mixer.snapshot()
+        assert snap.master_volume == pytest.approx(0.6)
+
+    def test_snapshot_ducked_default(self, mixer):
+        """Default ducked state is False."""
+        snap = mixer.snapshot()
+        assert snap.ducked is False
+
+    def test_snapshot_ducked_after_sfx(self, mixer, tmp_path):
+        """snapshot reflects ducked state after SFX plays."""
+        sfx = tmp_path / "hit.ogg"
+        sfx.write_bytes(b"\x00" * 100)
+        mixer.play(channel="sfx", path=sfx)
+        snap = mixer.snapshot()
+        assert snap.ducked is True
+
+    def test_snapshot_mood_default(self, mixer):
+        """Default snapshot mood is None."""
+        snap = mixer.snapshot()
+        assert snap.mood is None
+
+    def test_snapshot_mood_passthrough(self, mixer):
+        """snapshot() accepts and passes through a mood parameter."""
+        from sidequest.audio.models import MoodCategory
+
+        snap = mixer.snapshot(mood=MoodCategory.COMBAT)
+        assert snap.mood == MoodCategory.COMBAT
+
+    def test_snapshot_is_frozen_copy(self, mixer, tmp_path):
+        """Snapshot is a point-in-time copy, not a live reference."""
+        snap_before = mixer.snapshot()
+        track = tmp_path / "track.ogg"
+        track.write_bytes(b"\x00" * 100)
+        mixer.play(channel="music", path=track)
+        # Original snapshot should still show no playing
+        assert snap_before.channel_playing["music"] is False

@@ -88,26 +88,44 @@ class SidequestTestHarness:
 
     # -- Panel verification -------------------------------------------------
 
+    @staticmethod
+    def _extract_widget_text(widget) -> str:
+        """Extract display text from a narrative widget."""
+        from textual.widgets import Markdown
+
+        if isinstance(widget, Markdown):
+            return widget.source
+        rendered = widget.render()
+        if hasattr(rendered, 'plain'):
+            return rendered.plain
+        return ""
+
     def get_narrative_text(self) -> str:
         """Return all narrative panel content as a single string."""
-        from textual.widgets import RichLog
+        from textual.containers import VerticalScroll
 
-        narrative = self.app.query_one("#narrative", RichLog)
-        lines = []
-        for line in narrative.lines:
-            text = line.text if hasattr(line, "text") else str(line)
-            lines.append(text)
-        return "\n".join(lines) if lines else ""
+        narrative = self.app.query_one("#narrative", VerticalScroll)
+        texts = []
+
+        for child in narrative.children:
+            text = self._extract_widget_text(child)
+            if text:
+                texts.append(text)
+
+        return "\n".join(texts) if texts else ""
 
     def get_narrative_lines(self) -> list[str]:
         """Return narrative entries as a list of strings."""
-        from textual.widgets import RichLog
+        from textual.containers import VerticalScroll
 
-        narrative = self.app.query_one("#narrative", RichLog)
+        narrative = self.app.query_one("#narrative", VerticalScroll)
         lines = []
-        for line in narrative.lines:
-            text = line.text if hasattr(line, "text") else str(line)
-            lines.append(text)
+
+        for child in narrative.children:
+            text = self._extract_widget_text(child)
+            if text and text.strip():
+                lines.append(text)
+
         return lines
 
     def get_party_names(self) -> list[str]:

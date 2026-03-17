@@ -1,0 +1,114 @@
+"""AudioQueue — async background audio processing.
+
+Story 5-5: Async bridge between AudioInterpreter and AudioMixer/LibraryBackend.
+Receives AudioCues, resolves via LibraryBackend, schedules playback through AudioMixer.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from typing import Any
+
+from sidequest.audio.models import AudioCue, AudioLane
+
+logger = logging.getLogger(__name__)
+
+_DRAIN_TIMEOUT_S = 2.0
+
+
+class AudioQueue:
+    """Async background queue that resolves AudioCues and routes to AudioMixer."""
+
+    def __init__(self, *, backend: Any, mixer: Any) -> None:
+        self._backend = backend
+        self._mixer = mixer
+        self._queue: asyncio.PriorityQueue[tuple[int, int, AudioCue]] = (
+            asyncio.PriorityQueue()
+        )
+        self._worker_task: asyncio.Task[None] | None = None
+        self._stopping = False
+        self._seq = 0
+        self.current_mood = None
+
+    @property
+    def is_running(self) -> bool:
+        return self._worker_task is not None and not self._worker_task.done()
+
+    @property
+    def pending_count(self) -> int:
+        return self._queue.qsize()
+
+    async def start(self) -> None:
+        if self.is_running:
+            return
+        self._stopping = False
+        self._queue = asyncio.PriorityQueue()
+        self._seq = 0
+        self._worker_task = asyncio.create_task(self._worker())
+
+    async def stop(self) -> None:
+        if not self.is_running:
+            return
+        self._stopping = True
+        # Sentinel to unblock the worker
+        self._queue.put_nowait((999_999, 999_999, None))  # type: ignore[arg-type]
+        try:
+            await asyncio.wait_for(self._worker_task, timeout=_DRAIN_TIMEOUT_S)  # type: ignore[arg-type]
+        except asyncio.TimeoutError:
+            self._worker_task.cancel()  # type: ignore[union-attr]
+        self._worker_task = None
+
+    async def enqueue(self, cue: AudioCue) -> None:
+        self._seq += 1
+        # Negate priority so higher priority values are processed first
+        self._queue.put_nowait((-cue.priority, self._seq, cue))
+
+    async def _worker(self) -> None:
+        while True:
+            try:
+                _, _, cue = await self._queue.get()
+            except asyncio.CancelledError:
+                return
+
+            if cue is None:
+                # Sentinel: drain remaining items then exit
+                while not self._queue.empty():
+                    try:
+                        _, _, remaining = self._queue.get_nowait()
+                        if remaining is not None:
+                            self._process_cue(remaining)
+                    except asyncio.QueueEmpty:
+                        break
+                return
+
+            self._process_cue(cue)
+
+    def _process_cue(self, cue: AudioCue) -> None:
+        try:
+            path = self._backend.resolve(cue)
+        except Exception:
+            logger.debug("Failed to resolve cue %s", cue, exc_info=True)
+            return
+
+        if path is None:
+            return
+
+        channel = cue.lane.value
+
+        if cue.lane == AudioLane.MUSIC:
+            self.current_mood = cue.mood
+
+        try:
+            if cue.lane == AudioLane.MUSIC and self._mixer.is_playing("music"):
+                self._mixer.crossfade(
+                    channel=channel, path=path, duration_ms=cue.crossfade_ms,
+                )
+            else:
+                loop = cue.lane == AudioLane.MUSIC
+                self._mixer.play(channel=channel, path=path, loop=loop)
+        except Exception:
+            logger.debug("Mixer error for cue %s", cue, exc_info=True)
+
+        if cue.lane == AudioLane.SFX:
+            self._mixer.notify_channel_done("sfx")

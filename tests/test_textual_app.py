@@ -153,15 +153,15 @@ class TestPanelStructure:
 
 
 class TestNarrativePanel:
-    """Narrative panel should be a RichLog or similar scrollable output."""
+    """Narrative panel should be a VerticalScroll with typed message widgets."""
 
     async def test_narrative_panel_is_richlog(self):
-        """Narrative panel should use RichLog for scrollable narrative output."""
-        from textual.widgets import RichLog
+        """Narrative panel should use VerticalScroll for scrollable narrative output."""
+        from textual.containers import VerticalScroll
 
         async with SidequestApp().run_test() as pilot:
             widget = pilot.app.query_one("#narrative")
-            assert isinstance(widget, RichLog)
+            assert isinstance(widget, VerticalScroll)
 
 
 # ---------------------------------------------------------------------------

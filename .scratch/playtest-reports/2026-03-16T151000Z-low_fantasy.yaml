@@ -1,0 +1,228 @@
+metadata:
+  timestamp: "2026-03-16T15:10:00Z"
+  genre: "low_fantasy"
+  duration_seconds: 278
+  ux_review: true
+  playbook: "default"
+  focus: "game-loop"
+
+steps:
+  - name: "enter_character_name"
+    status: pass
+    action: 'Thrain Ironforge'
+    expected: "Character creation scene appears"
+    actual: "Scene 1 'Where Do You Come From?' appeared with 4 options"
+    timing:
+      started_at: "2026-03-16T15:10:03Z"
+      first_response_ms: 7000
+      total_ms: 10000
+    notes: "Name accepted, LLM generated atmospheric scene with 4 choices. ~7s response time."
+
+  - name: "scene_choice_1_origin"
+    status: pass
+    action: '1'
+    expected: "Next character creation scene"
+    actual: "Scene 2 'What Forged You?' appeared with 4 options"
+    timing:
+      started_at: "2026-03-16T15:10:13Z"
+      first_response_ms: 12000
+      total_ms: 15000
+    notes: "Smooth transition. Old woman narrative continued coherently."
+
+  - name: "scene_choice_2_class"
+    status: pass
+    action: '1'
+    expected: "Next scene"
+    actual: "Scene 3 'Who Walks With You?' appeared with 3 options"
+    timing:
+      started_at: "2026-03-16T15:10:28Z"
+      first_response_ms: 12000
+      total_ms: 15000
+    notes: "Narrative flows well. Rain detail carried forward."
+
+  - name: "scene_choice_3_companion"
+    status: pass
+    action: '1'
+    expected: "Next scene or summary"
+    actual: "Scene 4 'Where Does the Road Lead?' appeared with 3 options"
+    timing:
+      started_at: "2026-03-16T15:10:43Z"
+      first_response_ms: 12000
+      total_ms: 15000
+    notes: "Four scenes total for character creation. Narrative coherent throughout."
+
+  - name: "scene_choice_4_motivation"
+    status: pass
+    action: '1'
+    expected: "Character summary"
+    actual: "'The Story So Far' summary + character stat table appeared"
+    timing:
+      started_at: "2026-03-16T15:10:58Z"
+      first_response_ms: 12000
+      total_ms: 15000
+    notes: "Character correctly identified as Human Fighter. Summary narrative wraps up the waystation scene."
+
+  - name: "accept_character"
+    status: pass
+    action: 'y'
+    expected: "Proceed to game or ask about more characters"
+    actual: "Asked 'Create another player character? [y/n]:'"
+    timing:
+      started_at: "2026-03-16T15:11:13Z"
+      first_response_ms: 500
+      total_ms: 1000
+    notes: "Instant response — no LLM call needed."
+
+  - name: "decline_another_character"
+    status: pass
+    action: 'n'
+    expected: "Opening narration / game loop"
+    actual: "'Summoning the DM council...' then full opening narration appeared"
+    timing:
+      started_at: "2026-03-16T15:11:14Z"
+      first_response_ms: 20000
+      total_ms: 25000
+    notes: "Opening narration was excellent — atmospheric, genre-appropriate, ended with 'What do you do?' prompt. Spinner text appeared."
+
+  - name: "game_action_look_around"
+    status: fail
+    action: 'look around'
+    expected: "Narrator describes the environment in more detail"
+    actual: "App crashed with AgentError traceback"
+    timing:
+      started_at: "2026-03-16T15:11:39Z"
+      first_response_ms: 5000
+      total_ms: 5000
+    screen_capture: |
+      > What do you do?: look around
+
+      Ending session...
+      Thanks for playing!
+      Traceback (most recent call last):
+        File "/Users/keithavery/.local/bin/sidequest", line 6, in <module>
+          sys.exit(main())
+        File "/Users/keithavery/Projects/sq-2/sidequest/main.py", line 195, in main
+          asyncio.run(_async_main())
+        ...
+        File "/Users/keithavery/Projects/sq-2/sidequest/orchestrator.py", line 128, in _send_headless
+          raise AgentError(
+              f"Agent '{self.name}' failed (exit {result.returncode}): {result.stderr}"
+          )
+      sidequest.orchestrator.AgentError: Agent 'narrator' failed (exit 1): Error: --session-id can only be used with --continue or --resume if --fork-session is also specified.
+    notes: |
+      CRITICAL BUG: The orchestrator builds a CLI command with both --session-id (line 102-103) and --resume (line 113) flags. The Claude CLI rejects this combination unless --fork-session is also specified.
+      Root cause: orchestrator.py _send_headless() always includes --session-id in the base command (line 102-103), and on the second call (_send_count > 0) appends --resume (line 113). The CLI has changed to require --fork-session when both flags are present.
+      Fix options:
+        1. Remove --session-id from the command when --resume is used (--resume already implies the session)
+        2. Add --fork-session to the command
+        3. Use --continue instead of --resume (continues most recent session without needing session-id)
+
+  - name: "game_action_go_north"
+    status: skip
+    action: 'go north'
+    expected: "Location change narrative"
+    actual: "Skipped — app crashed on previous step"
+    notes: "Could not test — app terminated."
+
+  - name: "game_action_talk_to_npc"
+    status: skip
+    action: 'talk to someone'
+    expected: "NPC interaction"
+    actual: "Skipped — app crashed"
+    notes: "Could not test — app terminated."
+
+  - name: "game_action_check_status"
+    status: skip
+    action: '/status'
+    expected: "Character/party status display"
+    actual: "Skipped — app crashed"
+    notes: "Could not test — app terminated."
+
+  - name: "quit"
+    status: skip
+    action: '/quit'
+    expected: "Clean exit"
+    actual: "App already terminated via crash"
+    notes: "N/A — app was already dead."
+
+scores:
+  responsiveness:
+    value: 4
+    rationale: "Character creation responses were 7-12s each (acceptable for LLM). Opening narration took ~20s (long but tolerable with spinner). However, the game loop crashed immediately on the first action, making the actual gameplay completely unresponsive."
+  coherence:
+    value: 7
+    rationale: "Character creation narrative was impressively coherent — the old woman at the waystation maintained consistent personality across all 4 scenes, and details like the rain carried forward. The opening narration seamlessly transitioned from character creation to the game world. Cannot score game loop coherence due to crash."
+  engagement:
+    value: 6
+    rationale: "Character creation was genuinely engaging — the waystation framing device was atmospheric and the choices felt meaningful. Opening narration was compelling (crossroads, mysterious village, alarm bell, something in the fields). But with zero game loop interaction possible, engagement caps out at character creation quality only."
+  polish:
+    value: 3
+    rationale: "Character creation UI is polished — Rich panels with proper borders, formatted stat table, clean prompts. But the game loop crashes with a raw Python traceback visible to the player. The 'Ending session...' and 'Thanks for playing!' messages print BEFORE the traceback, which is confusing. The spinner text 'Summoning the DM council...' appeared for the opening narration (good), but the crash on the very first action is a critical polish failure."
+  weighted_total: 50.0
+
+timing_summary:
+  total_duration_ms: 278000
+  avg_first_response_ms: 10071
+  max_first_response_ms: 20000
+  steps_completed: 8
+  steps_total: 12
+
+ux_findings:
+  screens:
+    - step: "app_launch"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Clean banner with app title and tagline in a bordered panel. Name prompt is clear and positioned below."
+      priority_fix: "None"
+
+    - step: "character_creation_scene"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Scene narrative in bordered panel with descriptive title. Options numbered and clearly formatted below with em-dash descriptions. 'Your choice:' prompt is unambiguous."
+      priority_fix: "Options outside the panel border break the visual containment — consider including them inside the panel."
+
+    - step: "character_summary"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Character name as header, stats in a clean Rich table with borders. 'Accept this character?' prompt is clear. Narrative summary in bordered panel above."
+      priority_fix: "Minor — 'Create another player character?' prompt could explain multi-character party concept."
+
+    - step: "opening_narration"
+      layout: "Good"
+      density: "Bad"
+      readability: "Good"
+      decoration: "Bad"
+      flow: "Good"
+      finding: "Opening narration is rich and atmospheric but displays as a wall of unformatted text — no panel border, no visual framing. Contrast with the beautifully bordered character creation panels. The 'DM:' prefix is the only decoration. The 'What do you do?:' prompt at the bottom is clear."
+      priority_fix: "Game loop narration should use the same Rich panel treatment as character creation scenes. The long narration text needs visual framing to match the rest of the UI."
+
+    - step: "crash_screen"
+      layout: "Ugly"
+      density: "Ugly"
+      readability: "Ugly"
+      decoration: "Ugly"
+      flow: "Ugly"
+      finding: "Raw Python traceback displayed to the player. 'Ending session...' and 'Thanks for playing!' appear before the crash traceback, creating a confusing sequence. The error message references internal CLI flags that mean nothing to a player."
+      priority_fix: "CRITICAL: Catch AgentError in the game loop and display a user-friendly error message instead of a traceback. The game should attempt recovery or at least exit gracefully."
+
+  ux_score: 6
+  summary: "Character creation UX is excellent — polished, atmospheric, well-structured with Rich panels. The transition to game loop reveals two key issues: (1) narration text loses all visual framing (no panels), and (2) the first game action crashes with a raw traceback. The crash is the blocking issue; the narration styling gap is a polish item."
+
+errors:
+  - type: "crash"
+    step: "game_action_look_around"
+    error: "AgentError: Agent 'narrator' failed (exit 1): Error: --session-id can only be used with --continue or --resume if --fork-session is also specified."
+    file: "sidequest/orchestrator.py"
+    line: 128
+    root_cause: "_send_headless() includes --session-id in base command AND --resume on subsequent calls. Claude CLI rejects this combination without --fork-session."
+    severity: "blocking"
+    suggested_fix: "Remove --session-id from cmd when _send_count > 0 (--resume already specifies the session), OR add --fork-session flag"

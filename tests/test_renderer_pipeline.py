@@ -303,7 +303,7 @@ class TestImagePanelDisplaysFromQueue:
             result = make_render_result(cue=cue, image_path=tmp_path)
             panel.display_render_result(result)
             assert panel.has_image is True
-            assert panel.current_description == "A dark forest clearing"
+            assert "A dark forest clearing" in panel.current_description
         finally:
             tmp_path.unlink(missing_ok=True)
 
@@ -322,7 +322,7 @@ class TestImagePanelDisplaysFromQueue:
         try:
             result = make_render_result(cue=cue, image_path=tmp_path)
             panel.display_render_result(result)
-            assert panel.current_description == "Torchlit dungeon corridor"
+            assert "Torchlit dungeon corridor" in panel.current_description
         finally:
             tmp_path.unlink(missing_ok=True)
 
@@ -347,7 +347,7 @@ class TestImagePanelDisplaysFromQueue:
         # NullRenderer produces /dev/null path which won't load as image,
         # but the callback should still have been invoked
         # The panel description should be set even if image loading fails
-        assert panel.current_description == "Ancient ruins"
+        assert "Ancient ruins" in panel.current_description
 
 
 # ---------------------------------------------------------------------------

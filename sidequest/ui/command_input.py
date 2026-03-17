@@ -104,8 +104,25 @@ class CommandInput(Widget):
     def compose(self) -> ComposeResult:
         yield _HistoryInput(placeholder="What do you do?")
 
+    _DEFAULT_PLACEHOLDER = "What do you do?"
+    _PROCESSING_PLACEHOLDER = "The DM council deliberates..."
+
     def on_mount(self) -> None:
         inner = list(self.query(Input))[0]
+        inner.focus()
+
+    def set_processing(self) -> None:
+        """Lock the input while the DM is thinking."""
+        inner = list(self.query(Input))[0]
+        inner.value = ""
+        inner.placeholder = self._PROCESSING_PLACEHOLDER
+        inner.disabled = True
+
+    def set_ready(self) -> None:
+        """Restore the input for the next command."""
+        inner = list(self.query(Input))[0]
+        inner.disabled = False
+        inner.placeholder = self._DEFAULT_PLACEHOLDER
         inner.focus()
 
     def submit_command(self, command: str) -> None:

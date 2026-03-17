@@ -1,0 +1,49 @@
+id: "11"
+type: epic
+title: "Perception & Asymmetric Information"
+description: "Status-driven perception rewrites — characters with active statuses (blinded, charmed, etc.) receive rewritten narration reflecting their altered perception. Cost scales with drama. PRD FRs: 16-17, 29. ADR: PerceptionRewriter."
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 11-1
+    title: "Add statuses field to Character model"
+    points: 1
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 11-2
+    title: "PerceptionRewriter — rewrite narration for characters with active statuses"
+    points: 3
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 11-1
+  - id: 11-3
+    title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
+    points: 2
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on:
+      - 11-2
+      - 10-3
+  - id: 11-4
+    title: "World state agent can add/remove statuses via JSON patch"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 11-1
+  - id: 11-5
+    title: "Perception rewrite prompt tuning and fallback on failure"
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 11-3

@@ -41,10 +41,7 @@ class GameLoop:
 
     async def handle_turn(self, player_input: str) -> str:
         """Process one player turn. Returns text response immediately."""
-        loop = asyncio.get_running_loop()
-        response = await loop.run_in_executor(
-            None, self._orchestrator.handle_player_input, player_input  # type: ignore[attr-defined]
-        )
+        response = await self._orchestrator.handle_player_input(player_input)  # type: ignore[attr-defined]
         return response
 
     async def _on_render_complete(self, result: RenderResult) -> None:

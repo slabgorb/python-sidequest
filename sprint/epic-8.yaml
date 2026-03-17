@@ -87,60 +87,169 @@ stories:
     title: 'Playtest review: image generation integration'
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-6
+    completed: '2026-03-16'
+    branch: feat/8-9-playtest-image-generation
+    review_verdict: approved
   - id: 8-10
     title: 'Playtest review: full end-to-end coherence'
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on:
-      - 8-7
-      - 8-8
-      - 8-9
+    completed: '2026-03-16'
+    branch: feat/8-10-playtest-e2e-coherence
+    review_verdict: approved
   - id: 8-11
     title: 'TUI integration: character creation as Textual screen'
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-10
+    completed: '2026-03-16'
+    branch: feat/8-11-tui-character-creation
+    review_verdict: approved
   - id: 8-12
     title: 'TUI integration: game loop in SidequestApp'
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-11
+    completed: '2026-03-16'
+    branch: feat/8-12-tui-game-loop
+    review_verdict: approved
   - id: 8-13
     title: 'TUI integration: combat flow with action bar and turn order'
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-12
+    completed: '2026-03-16'
+    branch: feat/8-13-tui-combat-flow
+    review_verdict: approved
   - id: 8-14
     title: 'TUI integration: image panel renders on scene transitions'
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
     depends_on: 8-12
+    completed: '2026-03-16'
+    branch: feat/8-14-tui-image-panel
+    review_verdict: approved
   - id: 8-15
     title: 'TUI playtest: full end-to-end coherence'
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on:
-      - 8-13
-      - 8-14
+    completed: '2026-03-16'
+    branch: feat/8-15-tui-e2e-coherence
+    review_verdict: approved
+  - id: 8-17
+    title: 'Playtest review: audio pipeline end-to-end'
+    points: 3
+    priority: p0
+    status: done
+    repos: sidequest
+    workflow: playtest-review
+    completed: '2026-03-16'
+    branch: feat/8-17-playtest-audio-pipeline
+    review_verdict: approved
+  - id: 8-18
+    title: 'TUI polish: combat transitions, HP colors, quest styling, image UX'
+    description: |
+      Bundle of P3 polish items from epic 8 playtests: - Combat enter/exit narrative transitions ("Combat begins!", "Victory!") - Turn order show player HP alongside enemies - Remove silent exception swallowing in action bar - HP bar color coding (green >50%, yellow 25-50%, red <25%) - Quest log visual distinction (bold active, dim completed, red failed) - Genre-aware image placeholder text - Image panel visible at MEDIUM tier (>=80 cols) - Loading indicator during image render - Narrative styling differentiation (DM vs system messages) - Audio status managed by responsive layout (hide at narrow) - Smooth CSS transitions on panel show/hide
+    points: 3
+    priority: p2
+    status: done
+    repos: sidequest
+    workflow: playtest-review
+    completed: '2026-03-17'
+    branch: feat/8-18-tui-polish-bundle
+    review_verdict: approved
+  - id: 8-19
+    title: 'SDXL/Flux renderer integration — real image generation in TUI'
+    description: |
+      Replace NullRenderer with SubprocessRenderer backed by SDXL or Flux worker. Wire into both CLI and TUI entry points. Images should render on scene transitions and display in ImagePanel via imgcat (iTerm2) or text fallback. Requires GPU availability detection and graceful fallback to NullRenderer.
+    points: 5
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-17'
+    branch: feat/8-19-sdxl-flux-renderer
+  - id: 8-20
+    title: 'Session picker New Game flow — wire on_new_session_requested'
+    description: |
+      SessionPickerScreen "New Game" button currently dismisses the screen but does nothing (on_new_session_requested is a no-op pass). Wire it to trigger the character creation flow so players can start new games from the session picker without restarting the app.
+    points: 2
+    priority: p2
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-17'
+    branch: feat/8-20-session-picker-new-game
+  - id: 8-21
+    title: 'Fix headless harness tests — adapt to narrative widget migration'
+    description: |
+      11 pre-existing test failures in test_headless_harness.py caused by narrative panel migration from RichLog to VerticalScroll with typed message widgets (NarratorMessage, PlayerMessage, SystemMessage). The harness get_narrative_text/lines methods need to extract text from mounted widgets instead of reading RichLog content. Also fix the flaky error resilience test.
+    points: 2
+    priority: p2
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-17'
+    branch: feat/8-21-fix-headless-harness
+  - id: 8-22
+    title: Refactor nested asyncio.run pattern in TUI game loop
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 8-23
+    title: Standardize save file format across entry points
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 8-24
+    title: Audio pipeline pygame fallback and status messaging
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 8-25
+    title: Replace GenreTheme descriptor with dedicated attribute
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 8-26
+    title: Fix DEFAULT_CSS height on party-status and quest-log widgets
+    points: 1
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore

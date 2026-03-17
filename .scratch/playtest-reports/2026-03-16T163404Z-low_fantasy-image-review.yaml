@@ -1,0 +1,205 @@
+metadata:
+  timestamp: "2026-03-16T16:25:00Z"
+  genre: "low_fantasy"
+  duration_seconds: 540
+  ux_review: true
+  playbook: "image-generation-review"
+  story: "8-9"
+  focus: "Image generation integration assessment"
+
+steps:
+  - name: "app_launch"
+    status: pass
+    action: "sidequest --genre low_fantasy"
+    expected: "Welcome panel and character name prompt"
+    actual: "SideQuest d20 panel displayed, name prompt appeared within 2s"
+    timing:
+      started_at: "2026-03-16T16:25:00Z"
+      first_response_ms: 2000
+      total_ms: 3000
+    notes: "Clean launch. Rich Panel with border_style bright_magenta. No visual content beyond styled text."
+
+  - name: "character_name"
+    status: pass
+    action: "Thrain Ironforge"
+    expected: "Race/class selection scene"
+    actual: "Scene 'Where Do You Come From?' with atmospheric narration and 4 origin choices"
+    timing:
+      started_at: "2026-03-16T16:25:05Z"
+      first_response_ms: 500
+      total_ms: 1000
+    notes: |
+      Rich Panel with cyan border and scene title. Vivid narrative text describing a waystation,
+      firelight, old woman with knowing eyes. This text WOULD trigger SceneInterpreter rules
+      (portrait indicators: 'woman...eyes...candlelight', atmosphere: 'fire...rain...smoke').
+      NO visual content rendered — just styled text in a box.
+
+  - name: "origin_selection"
+    status: pass
+    action: "2 (The Stone Halls)"
+    expected: "Next creation scene"
+    actual: "Scene 'What Forged You?' with bone tokens narrative and 4 class choices"
+    timing:
+      started_at: "2026-03-16T16:26:00Z"
+      first_response_ms: 500
+      total_ms: 1000
+    notes: |
+      Same Rich Panel format. Narrative describes leather case, carved bone tokens, worn table.
+      Would trigger portrait indicators. No visual content.
+
+  - name: "class_selection"
+    status: pass
+    action: "1 (The Blade)"
+    expected: "Next creation scene"
+    actual: "Scene 'Who Walks With You?' with companion selection"
+    timing:
+      started_at: "2026-03-16T16:26:30Z"
+      first_response_ms: 500
+      total_ms: 1000
+    notes: "Rich Panel. Narrative about rain easing, silver hair, firelight. No visual content."
+
+  - name: "companion_selection"
+    status: pass
+    action: "1 (Sworn Companion)"
+    expected: "Next creation scene"
+    actual: "Scene 'Where Does the Road Lead?' with motivation selection"
+    timing:
+      started_at: "2026-03-16T16:27:00Z"
+      first_response_ms: 500
+      total_ms: 1000
+    notes: |
+      Rich Panel. Vivid description: 'cold stars', 'road glistens like a silver thread leading
+      into darkness'. Atmosphere keywords would trigger SceneInterpreter. No visual content.
+
+  - name: "motivation_selection"
+    status: pass
+    action: "3 (Something Lost)"
+    expected: "Character summary and confirmation"
+    actual: "Summary panel 'The Story So Far' + Rich Table with stats"
+    timing:
+      started_at: "2026-03-16T16:27:30Z"
+      first_response_ms: 500
+      total_ms: 1000
+    notes: |
+      Two Rich elements: Panel with closing narration + Table with character stats.
+      Dwarf Fighter, Level 1, HP 10/10. No visual content — no portrait, no scene art.
+
+  - name: "accept_character"
+    status: pass
+    action: "y"
+    expected: "Continue to game loop or create another"
+    actual: "Prompted 'Create another player character?'"
+    timing:
+      started_at: "2026-03-16T16:28:00Z"
+      first_response_ms: 200
+      total_ms: 500
+    notes: "Clean confirmation flow."
+
+  - name: "skip_additional_characters"
+    status: pass
+    action: "n"
+    expected: "Game loop initialization"
+    actual: "'Summoning the DM council...' message displayed"
+    timing:
+      started_at: "2026-03-16T16:28:10Z"
+      first_response_ms: 200
+      total_ms: 500
+    notes: "Rich status spinner shown briefly."
+
+  - name: "game_loop_start"
+    status: fail
+    action: "n (no more characters)"
+    expected: "Opening narration from DM agent"
+    actual: "TypeError: 'NoneType' object can't be awaited"
+    timing:
+      started_at: "2026-03-16T16:28:15Z"
+      first_response_ms: 500
+      total_ms: 500
+    notes: |
+      CRASH: main.py:165 calls `await orchestrator.start()` but Orchestrator.start() is a
+      regular sync method (def start), not async. Returns None, which can't be awaited.
+      This is a BLOCKING BUG that prevents reaching the game loop entirely.
+      Game loop actions (look around, go north, combat) could not be tested.
+    screen_capture: |
+      Traceback (most recent call last):
+        File "/Users/keithavery/.local/bin/sidequest", line 6, in <module>
+          sys.exit(main())
+        File "/Users/keithavery/Projects/sq-2/sidequest/main.py", line 195, in main
+          asyncio.run(_async_main())
+        File ".../asyncio/runners.py", line 204, in run
+          return runner.run(main)
+        File ".../asyncio/runners.py", line 127, in run
+          return self._loop.run_until_complete(task)
+        File ".../asyncio/base_events.py", line 719, in run_until_complete
+          return future.result()
+        File "/Users/keithavery/Projects/sq-2/sidequest/main.py", line 165, in _async_main
+          await orchestrator.start()
+      TypeError: 'NoneType' object can't be awaited
+
+scores:
+  responsiveness:
+    value: 7
+    rationale: "Character creation scenes responded instantly (<1s). Game loop unreachable due to crash."
+  coherence:
+    value: 8
+    rationale: "Character creation narrative was well-structured, genre-appropriate, and internally consistent. Could not test game loop coherence."
+  engagement:
+    value: 7
+    rationale: "Scene narrations were atmospheric and immersive (waystation, bone tokens, silver road). Limited to creation flow only."
+  polish:
+    value: 3
+    rationale: "Rich Panels and Tables are clean but there is ZERO visual/image content. The game crashes before the game loop. No scene art, no portraits, no ASCII art, no image descriptions."
+  weighted_total: 62.5
+
+timing_summary:
+  total_duration_ms: 540000
+  avg_first_response_ms: 612
+  max_first_response_ms: 2000
+  steps_completed: 8
+  steps_total: 9
+
+image_generation_assessment:
+  renderer_fires_in_cli: false
+  reason: |
+    main.py:162 creates Orchestrator(state=state, genre_pack=genre_pack) without a renderer argument.
+    orchestrator.py:296 sets self.render_queue = None when renderer is None.
+    orchestrator.py:370 guards render pipeline with `if self.render_queue is not None:`.
+    SceneInterpreter is instantiated but .interpret() is NEVER called in CLI mode.
+  narrator_produces_visual_text: true
+  visual_text_examples:
+    - "Rain drums against the shuttered windows, smell of damp wool and pine smoke"
+    - "Old woman with knowing eyes studies your face by candlelight"
+    - "Carved bone tokens, each etched with a different symbol"
+    - "Road glistens like a silver thread leading into darkness"
+    - "Cold stars, clouds breaking apart"
+  scene_interpreter_would_fire: true
+  expected_cue_types:
+    - "PORTRAIT: 'woman...eyes...candlelight' matches _PORTRAIT_INDICATORS"
+    - "SCENE_ILLUSTRATION: 'fog/mist/darkness/shadow' matches _ATMOSPHERE_PATTERNS"
+    - "LANDSCAPE: 'enters/arrives/step into' matches _LOCATION_PATTERNS"
+  classification: "feature_gap"
+  classification_rationale: |
+    This is a FEATURE GAP, not a bug fix. The renderer pipeline was designed for the Textual TUI
+    (ImagePanel widget). CLI mode was never wired up — it's not broken, it was never built.
+    The crash (await on sync method) IS a bug that blocks testing, but the image gap is by design.
+  minimum_viable_cli_experience:
+    - "Scene title panels (already present via Rich Panels)"
+    - "Print StageCue descriptions as formatted text blocks below narration"
+    - "Use Rich Panel with special border_style for 'scene illustration' moments"
+    - "ASCII art generation is possible but high effort — better to surface cue metadata as text"
+    - "Print image prompt text that SceneInterpreter generates (subject + mood + location)"
+
+blocking_bugs:
+  - id: "await-sync-start"
+    severity: "blocking"
+    file: "sidequest/main.py"
+    line: 165
+    description: |
+      `await orchestrator.start()` but Orchestrator.start() is sync (returns None).
+      Fix: either make start() async, or remove the await.
+    impact: "Game loop is completely unreachable. No gameplay testing possible."
+
+errors:
+  - step: "game_loop_start"
+    error: "TypeError: 'NoneType' object can't be awaited"
+    traceback: "main.py:165 → await orchestrator.start() → sync method returns None"
