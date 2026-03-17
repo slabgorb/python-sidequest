@@ -128,10 +128,10 @@ class SidequestApp(App):
                 callback=self._on_character_created,
             )
 
-    def on_unmount(self) -> None:
+    async def on_unmount(self) -> None:
         """Clean up orchestrator on app exit."""
         if self.orchestrator is not None:
-            self.orchestrator.stop()
+            await self.orchestrator.stop()
         # Persist final game state
         if self.game_state is not None:
             self.saves_dir.mkdir(parents=True, exist_ok=True)
@@ -351,9 +351,11 @@ class SidequestApp(App):
             audio_base_path=audio_base,
             on_render_complete=_post_render_result,
         )
-        # Update child widgets with new game state
+        # Update ALL child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
         self.query_one("#quest-log", QuestLogPanel).game_state = self.game_state
+        self.query_one("#turn-order", TurnOrderDisplay)._game_state = self.game_state
+        self.query_one("#action-bar", ActionBar)._game_state = self.game_state
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 

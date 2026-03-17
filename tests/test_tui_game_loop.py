@@ -50,7 +50,7 @@ def make_mock_orchestrator(response: str = "You see a dark cave.") -> MagicMock:
     orch = MagicMock()
     orch.handle_player_input = AsyncMock(return_value=response)
     orch.start = AsyncMock()
-    orch.stop = MagicMock()
+    orch.stop = AsyncMock()
     orch.scene_interpreter = MagicMock()
     orch.audio_snapshot = MagicMock(return_value=None)
     return orch
