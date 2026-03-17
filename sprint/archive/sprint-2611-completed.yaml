@@ -474,3 +474,8 @@ completed_stories:
     title: 'TUI polish: combat transitions, HP colors, quest styling, image UX'
     points: 3
     completed: '2026-03-16'
+  - id: 8-19
+    epic: ''
+    title: 'SDXL/Flux renderer integration — real image generation in TUI'
+    points: 5
+    completed: '2026-03-17'
