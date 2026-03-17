@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import os
 from pathlib import Path
 
 from rich.console import Console
@@ -9,6 +10,7 @@ from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
 
+from sidequest.discord import SidequestBot
 from sidequest.game.character import Character
 from sidequest.game.character_builder import CharacterBuilder
 from sidequest.game.state import GameState
@@ -52,7 +54,32 @@ def parse_args() -> argparse.Namespace:
         default="low_fantasy",
         help="Genre pack to load (default: low_fantasy)",
     )
+    parser.add_argument(
+        "--discord",
+        action="store_true",
+        default=False,
+        help="Launch in Discord bot mode",
+    )
     return parser.parse_args()
+
+
+def get_discord_token() -> str | None:
+    """Read and validate DISCORD_TOKEN from environment."""
+    token = os.environ.get("DISCORD_TOKEN")
+    if not token:
+        return None
+    token = token.strip()
+    return token if token else None
+
+
+def run_discord() -> None:
+    """Launch the Discord bot with token from environment."""
+    token = get_discord_token()
+    if not token:
+        print("Error: DISCORD_TOKEN environment variable is required but not set or empty.")
+        raise SystemExit(1)
+    bot = SidequestBot()
+    bot.run(token)
 
 
 def welcome() -> None:
@@ -168,6 +195,10 @@ def character_creation_flow(genre_pack: GenrePack) -> list[Character]:
 async def _async_main() -> None:
     """Async entry point — supports concurrent media rendering alongside game loop."""
     args = parse_args()
+
+    if args.discord:
+        run_discord()
+        return
 
     welcome()
 
