@@ -20,11 +20,12 @@ stories:
     title: "Discord CLI entry point — sidequest --discord with token from env"
     points: 2
     priority: p0
-    status: in_progress
+    status: done
     assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-1
+    completed: '2026-03-17'
     jira_key: MSSCI-9-2
     branch: feat/9-2-discord-cli-entry-point
   - id: 9-3

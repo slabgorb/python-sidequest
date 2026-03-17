@@ -494,3 +494,8 @@ completed_stories:
     title: "Add nextcord dependency and sidequest/discord/ package skeleton"
     points: 1
     completed: '2026-03-17'
+  - id: 9-2
+    epic: ''
+    title: "Discord CLI entry point — sidequest --discord with token from env"
+    points: 2
+    completed: '2026-03-17'
