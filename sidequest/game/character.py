@@ -16,6 +16,7 @@ class Character(BaseModel):
     personality: str = ""
     relationships: list[Relationship] = []
     narrative_state: NarrativeState = NarrativeState()
+    statuses: list[str] = []
 
     player_name: str = ""
 
