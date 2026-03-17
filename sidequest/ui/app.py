@@ -345,14 +345,14 @@ class SidequestApp(App):
                 self.post_message(RenderResultReady(result))
 
         audio_base = self._genre_pack_dir
-        from sidequest.media.renderer_factory import create_renderer
-        import asyncio
-        renderer = asyncio.get_event_loop().run_until_complete(create_renderer())
+        # Renderer created async in _prime_orchestrator; use NullRenderer as placeholder
+        from sidequest.renderer.null import NullRenderer
+        placeholder = NullRenderer()
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
             audio_base_path=audio_base,
-            renderer=renderer,
+            renderer=placeholder,
             on_render_complete=_post_render_result,
         )
         # Update ALL child widgets with new game state
@@ -374,6 +374,11 @@ class SidequestApp(App):
         import logging
         log = logging.getLogger("sidequest")
         try:
+            # Replace placeholder NullRenderer with real renderer (async-safe)
+            from sidequest.media.renderer_factory import create_renderer
+            renderer = await create_renderer()
+            self.orchestrator.renderer = renderer
+
             log.info("Priming orchestrator agents...")
             await self.orchestrator.start()
             self._agents_ready = True

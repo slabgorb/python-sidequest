@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from sidequest.media.gpu_detect import detect_gpu
 from sidequest.media.renderer import SubprocessRenderer
@@ -26,7 +27,7 @@ async def create_renderer() -> Renderer:
         worker = MediaWorker(
             name="sdxl",
             command=["python", "-m", "sidequest.media.workers.sdxl_worker"],
-            workdir=__import__("pathlib").Path.cwd(),
+            workdir=Path.cwd(),
         )
         await worker.start()
 
@@ -36,5 +37,5 @@ async def create_renderer() -> Renderer:
             supported_tiers=SDXL_SUPPORTED_TIERS,
         )
     except Exception as exc:
-        logger.warning("Failed to start renderer worker: %s — falling back to NullRenderer", exc)
+        logger.warning("Failed to create renderer worker: %s — falling back to NullRenderer", exc)
         return NullRenderer()

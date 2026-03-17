@@ -390,11 +390,16 @@ class Orchestrator:
             await self.audio_queue.start()
 
     async def stop(self) -> None:
-        """Stop audio queue and shut down mixer."""
+        """Stop audio queue, shut down mixer, and release renderer resources."""
         if self.audio_queue is not None:
             await self.audio_queue.stop()
         if self.audio_mixer is not None:
             self.audio_mixer.shutdown()
+        if self.renderer is not None:
+            try:
+                await self.renderer.shutdown()
+            except Exception:
+                pass
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""

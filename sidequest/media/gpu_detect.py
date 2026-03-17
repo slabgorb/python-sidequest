@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from typing import Literal
 
 logger = logging.getLogger(__name__)
+
+GpuBackend = Literal["cuda", "mps", "none"]
 
 
 @dataclass
@@ -13,7 +16,7 @@ class GpuInfo:
     """GPU detection result."""
 
     available: bool
-    backend: str
+    backend: GpuBackend
     device_name: str
 
 
