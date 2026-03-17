@@ -7,68 +7,62 @@ the turn resolves and can be reset for the next cycle.
 
 from __future__ import annotations
 
+from enum import Enum
 
-class TurnManager:
-    """State machine tracking player action submissions for a single turn.
+from pydantic import BaseModel, field_validator
 
-    States:
-        pending — waiting for one or more players to submit
-        all_submitted — every player has submitted (barrier reached)
-    """
 
-    def __init__(self, player_ids: list[str]) -> None:
-        if not player_ids:
+class TurnPhase(str, Enum):
+    """Phases of a turn cycle."""
+
+    PENDING = "pending"
+    ALL_SUBMITTED = "all_submitted"
+
+
+class InvalidTurnAction(Exception):
+    """Raised when a turn action is invalid."""
+
+
+class TurnManager(BaseModel):
+    """State machine tracking player action submissions for a single turn."""
+
+    player_ids: list[str]
+    actions: dict[str, str] = {}
+    phase: TurnPhase = TurnPhase.PENDING
+
+    @field_validator("player_ids")
+    @classmethod
+    def _validate_player_ids(cls, v: list[str]) -> list[str]:
+        if not v:
             raise ValueError("At least one player is required")
-        if len(player_ids) != len(set(player_ids)):
+        if len(v) != len(set(v)):
             raise ValueError("Duplicate player IDs are not allowed")
-
-        self._player_ids: list[str] = list(player_ids)
-        self._submissions: dict[str, str] = {}
-        self._pending: set[str] = set(player_ids)
+        return v
 
     @property
-    def state(self) -> str:
-        if not self._pending and self._submissions:
-            return "all_submitted"
-        return "pending"
+    def all_submitted(self) -> bool:
+        """True when every player has submitted an action."""
+        return self.phase == TurnPhase.ALL_SUBMITTED
 
-    @property
-    def player_ids(self) -> list[str]:
-        return list(self._player_ids)
-
-    @property
-    def submissions(self) -> dict[str, str]:
-        return dict(self._submissions)
-
-    @property
-    def pending_players(self) -> list[str]:
-        return list(self._pending)
-
-    def submit(self, player_id: str, action: str) -> None:
-        """Record a player's action for the current turn."""
+    def submit(self, player_id: str, action: str) -> bool:
+        """Record a player's action. Returns True when barrier is reached."""
         if not action:
-            raise ValueError("Action cannot be empty")
-        if player_id not in self._player_ids:
-            raise ValueError(f"Unknown player: {player_id}")
-        if self.state == "all_submitted":
-            raise ValueError("Cannot submit after barrier reached; call reset() first")
-        if player_id not in self._pending:
-            raise ValueError(f"Player {player_id} has already submitted")
+            raise InvalidTurnAction("Action cannot be empty")
+        if player_id not in self.player_ids:
+            raise InvalidTurnAction(f"Unknown player: {player_id}")
+        if self.phase == TurnPhase.ALL_SUBMITTED:
+            raise InvalidTurnAction("Cannot submit after barrier; call reset() first")
+        if player_id in self.actions:
+            raise InvalidTurnAction(f"Player {player_id} has already submitted")
 
-        self._submissions[player_id] = action
-        self._pending.discard(player_id)
+        self.actions[player_id] = action
 
-    def check_all_submitted(self) -> bool:
-        """Return True when all players have submitted their actions."""
-        return self.state == "all_submitted"
+        if len(self.actions) == len(self.player_ids):
+            self.phase = TurnPhase.ALL_SUBMITTED
+            return True
+        return False
 
     def reset(self) -> None:
-        """Clear all submissions and return to pending state."""
-        self._submissions.clear()
-        self._pending = set(self._player_ids)
-
-    def get_actions(self) -> dict[str, str]:
-        """Return a copy of all submitted actions. Raises if barrier not reached."""
-        if not self.check_all_submitted():
-            raise ValueError("Not all players have submitted")
-        return dict(self._submissions)
+        """Clear all actions and return to PENDING phase."""
+        self.actions.clear()
+        self.phase = TurnPhase.PENDING
