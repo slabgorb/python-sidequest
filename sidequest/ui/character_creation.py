@@ -81,6 +81,10 @@ class CharacterCreationScreen(Screen):
     #accept-btn {
         margin: 1 0 0 0;
     }
+
+    #prev-btn {
+        margin: 1 0 0 0;
+    }
     """
 
     def __init__(self, genre_pack: GenrePack, **kwargs) -> None:

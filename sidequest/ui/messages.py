@@ -8,6 +8,7 @@ from textual.message import Message
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
+    from sidequest.renderer.models import RenderResult
 
 
 class CharacterStatsChanged(Message):
@@ -32,3 +33,11 @@ class CombatStateChanged(Message):
     def __init__(self, game_state: GameState) -> None:
         super().__init__()
         self.game_state = game_state
+
+
+class RenderResultReady(Message):
+    """Posted when the render pipeline completes an image."""
+
+    def __init__(self, result: RenderResult) -> None:
+        super().__init__()
+        self.result = result

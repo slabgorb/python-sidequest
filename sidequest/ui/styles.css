@@ -59,7 +59,7 @@ Screen {
 
 #image-panel {
     height: auto;
-    max-height: 10;
+    max-height: 20;
     border: solid $accent;
 }
 

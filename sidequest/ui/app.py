@@ -17,6 +17,7 @@ from sidequest.ui.action_bar import ActionBar
 from sidequest.ui.audio_status import AudioStatus
 from sidequest.ui.command_input import CommandInput
 from sidequest.ui.image_panel import ImagePanel
+from sidequest.ui.messages import RenderResultReady
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
@@ -165,6 +166,11 @@ class SidequestApp(App):
             in_combat and "turn-order" in visible
         )
 
+    def on_render_result_ready(self, event: RenderResultReady) -> None:
+        """Handle RenderResultReady — display rendered image in the image panel."""
+        panel = self.query_one("#image-panel", ImagePanel)
+        panel.display_render_result(event.result)
+
     def on_combat_state_changed(self, event: object) -> None:
         """Handle CombatStateChanged message — refresh combat UI."""
         self.update_combat_ui()
@@ -212,6 +218,9 @@ class SidequestApp(App):
         The orchestrator's handle_player_input internally calls subprocess.run
         which blocks. We offload it via asyncio.to_thread so the Textual event
         loop stays responsive, then perform UI updates back on the main thread.
+
+        Scene image rendering bypasses the async render queue (which belongs to
+        a different event loop) and runs directly in the TUI's own loop.
         """
         import asyncio
         import logging
@@ -223,6 +232,8 @@ class SidequestApp(App):
             )
             log.info("Got response (%d chars): %s", len(response), response[:100])
             self.append_narrative(response, speaker="dm")
+            # Interpret scene cues and render images directly in TUI event loop
+            await self._render_scene_images(response)
         except Exception:
             log.exception("Error handling command")
             self.append_narrative(
@@ -239,6 +250,32 @@ class SidequestApp(App):
         if self.saves_dir and self.game_state:
             self.saves_dir.mkdir(parents=True, exist_ok=True)
             self.game_state.save(self.saves_dir / "autosave.json")
+
+    async def _render_scene_images(self, narrative: str) -> None:
+        """Extract StageCues from narrative and render them, bypassing the queue.
+
+        Runs in the TUI's event loop so RenderResultReady messages are posted
+        directly without cross-loop issues.
+        """
+        if self.orchestrator is None or self.game_state is None:
+            return
+        renderer = self.orchestrator.renderer
+        if renderer is None:
+            return
+        try:
+            cues = self.orchestrator.scene_interpreter.interpret(
+                narrative, self.game_state,
+            )
+        except Exception:
+            return
+        panel = self.query_one("#image-panel", ImagePanel)
+        for cue in cues:
+            panel.loading = True
+            try:
+                result = await renderer.render(cue)
+                self.post_message(RenderResultReady(result))
+            except Exception:
+                panel.loading = False
 
     def on_session_loaded(self, event: SessionLoaded) -> None:
         """Handle SessionLoaded message from SessionPickerScreen."""
@@ -302,11 +339,17 @@ class SidequestApp(App):
         self.game_state.on_message = self.post_message
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
+        async def _post_render_result(result: object) -> None:
+            from sidequest.renderer.models import RenderResult
+            if isinstance(result, RenderResult):
+                self.post_message(RenderResultReady(result))
+
         audio_base = self._genre_pack_dir
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
             audio_base_path=audio_base,
+            on_render_complete=_post_render_result,
         )
         # Update child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state

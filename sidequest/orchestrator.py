@@ -52,6 +52,8 @@ from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.renderer.queue import RenderQueue
 
+from collections.abc import Awaitable, Callable
+
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
     from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
@@ -201,6 +203,7 @@ class Orchestrator:
         mode: ExecutionMode = ExecutionMode.HEADLESS,
         lore_config: dict[str, bool] | None = None,
         audio_base_path: Path | None = None,
+        on_render_complete: Callable[[Any], Awaitable[None]] | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
@@ -293,10 +296,12 @@ class Orchestrator:
 
         # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
         self.scene_interpreter = SceneInterpreter(genre_pack)
+        self._on_render_complete = on_render_complete
         if renderer is not None:
-            async def _on_render_complete(result: Any) -> None:
-                pass  # ImagePanel wired at UI layer
-            self.render_queue: RenderQueue | None = RenderQueue(renderer, _on_render_complete)
+            async def _default_render_cb(result: Any) -> None:
+                if self._on_render_complete is not None:
+                    await self._on_render_complete(result)
+            self.render_queue: RenderQueue | None = RenderQueue(renderer, _default_render_cb)
         else:
             self.render_queue = None
 

@@ -502,6 +502,15 @@ class TestOrchestratorLifecycle:
         tmux_calls = [c for c in calls if "tmux" in c]
         assert len(tmux_calls) >= 4
 
+    def test_start_is_awaitable(self):
+        """start() must be async so main.py can await it (F1 fix)."""
+        from sidequest.orchestrator import Orchestrator
+
+        state = GameState()
+        orch = Orchestrator(state)
+        import inspect
+        assert inspect.iscoroutinefunction(orch.start)
+
     @pytest.mark.asyncio
     async def test_stop_does_not_raise(self):
         """stop() completes without error (no-op for stateless subprocesses)."""

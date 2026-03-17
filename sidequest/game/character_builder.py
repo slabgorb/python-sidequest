@@ -43,6 +43,7 @@ class CharacterBuilder:
         self.current_scene_index: int = 0
         self.choices_made: list[dict[str, Any]] = []
         self.freeform_inputs: list[str] = []
+        self._scene_input_types: list[str] = []  # "choice" or "freeform" per scene
         self.personality_fragments: list[str] = []
         self.backstory_fragments: list[str] = []
         self.name: str = ""
@@ -128,6 +129,7 @@ class CharacterBuilder:
         self.state = BuilderState.IN_PROGRESS
 
         # Pop the last accumulated entry — could be a choice or freeform
+        # We track which type was used per scene via _scene_input_types
         if self._scene_input_types and self._scene_input_types[-1] == "freeform":
             if self.freeform_inputs:
                 self.freeform_inputs.pop()
@@ -282,6 +284,7 @@ class CharacterBuilder:
             "current_scene_index": self.current_scene_index,
             "choices_made": self.choices_made,
             "freeform_inputs": self.freeform_inputs,
+            "scene_input_types": self._scene_input_types,
             "personality_fragments": self.personality_fragments,
             "backstory_fragments": self.backstory_fragments,
             "name": self.name,
@@ -300,6 +303,7 @@ class CharacterBuilder:
         builder.current_scene_index = data["current_scene_index"]
         builder.choices_made = data.get("choices_made", [])
         builder.freeform_inputs = data.get("freeform_inputs", [])
+        builder._scene_input_types = data.get("scene_input_types", [])
         builder.personality_fragments = data.get("personality_fragments", [])
         builder.backstory_fragments = data.get("backstory_fragments", [])
         builder.name = data.get("name", "")
