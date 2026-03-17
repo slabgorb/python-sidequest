@@ -23,13 +23,14 @@ stories:
     title: Character and NPC inventory migration
     points: 5
     priority: p1
-    status: in_progress
+    status: in_review
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-17'
     repos: sidequest
     workflow: tdd
     type: refactor
     branch: feat/17-2-character-npc-inventory-migration
+    review_verdict: approved
   - id: 17-3
     title: Genre pack inventory configuration
     points: 3

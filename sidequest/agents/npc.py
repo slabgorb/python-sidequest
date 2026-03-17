@@ -93,7 +93,7 @@ def update_npc_attitude(state: GameState, npc_id: str, attitude: str) -> None:
     npc.attitude = attitude
 
 
-def format_npc_context(npc: Character, *, game_state: GameState | None = None) -> str:
+def format_npc_context(npc: NPC | Character, *, game_state: GameState | None = None) -> str:
     """Format an NPC's narrative and mechanical data for dialogue context."""
     race = getattr(npc, "race", "")
     role = getattr(npc, "char_class", None) or getattr(npc, "role", "")

@@ -17,8 +17,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import pytest
-
 from sidequest.game.character import Character
 from sidequest.game.item import Inventory, Item, ItemCategory
 from sidequest.game.npc import NPC
