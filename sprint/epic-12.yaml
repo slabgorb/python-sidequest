@@ -26,14 +26,14 @@ stories:
     priority: p1
     status: backlog
     repos: sidequest
-    workflow: tdd - 12-1
+    workflow: tdd
   - id: 12-4
     title: "Character portrait generation and posting on character creation"
     points: 2
     priority: p1
     status: backlog
     repos: sidequest
-    workflow: tdd - 12-1
+    workflow: tdd
   - id: 12-5
     title: "NPC portrait and thumbnail embedding in narration DMs"
     points: 2

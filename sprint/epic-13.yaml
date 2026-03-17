@@ -47,7 +47,7 @@ stories:
     priority: p1
     status: backlog
     repos: sidequest
-    workflow: tdd - 13-3 - 13-5
+    workflow: tdd
   - id: 13-7
     title: "Voice digest mode — condensed TTS if full narration too long"
     points: 3

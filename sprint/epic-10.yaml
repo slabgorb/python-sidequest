@@ -28,14 +28,14 @@ stories:
     priority: p0
     status: backlog
     repos: sidequest
-    workflow: tdd - 10-1 - 10-2
+    workflow: tdd
   - id: 10-4
     title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
     points: 3
     priority: p0
     status: backlog
     repos: sidequest
-    workflow: tdd - 10-3
+    workflow: tdd
   - id: 10-5
     title: "Auto-save after each turn resolution"
     points: 1

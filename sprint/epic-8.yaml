@@ -68,7 +68,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-6
     completed: '2026-03-16'
     branch: feat/8-7-playtest-exploration-game-loop
     review_verdict: approved
@@ -79,7 +78,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-6
     completed: '2026-03-16'
     branch: feat/8-8-playtest-combat-loop
     review_verdict: approved
@@ -90,7 +88,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-6
     completed: '2026-03-16'
     branch: feat/8-9-playtest-image-generation
     review_verdict: approved
@@ -111,7 +108,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-10
     completed: '2026-03-16'
     branch: feat/8-11-tui-character-creation
     review_verdict: approved
@@ -122,7 +118,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-11
     completed: '2026-03-16'
     branch: feat/8-12-tui-game-loop
     review_verdict: approved
@@ -133,7 +128,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-12
     completed: '2026-03-16'
     branch: feat/8-13-tui-combat-flow
     review_verdict: approved
@@ -144,7 +138,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on: 8-12
     completed: '2026-03-16'
     branch: feat/8-14-tui-image-panel
     review_verdict: approved
@@ -217,19 +210,22 @@ stories:
     title: Refactor nested asyncio.run pattern in TUI game loop
     points: 3
     priority: p2
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-17'
     type: refactor
     branch: feat/8-22-refactor-nested-asyncio
   - id: 8-23
     title: Standardize save file format across entry points
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
+    started: '2026-03-17'
     repos: sidequest
     workflow: tdd
     type: bug
+    branch: feat/8-23-standardize-save-format
   - id: 8-24
     title: Audio pipeline pygame fallback and status messaging
     points: 2
@@ -254,3 +250,19 @@ stories:
     repos: sidequest
     workflow: trivial
     type: chore
+  - id: 8-27
+    title: Surface degraded-mode feedback when media deps missing
+    points: 2
+    priority: p1
+    status: backlog
+    repos: .
+    workflow: tdd
+    type: chore
+  - id: 8-28
+    title: Replace silent except-pass patterns with user-visible error feedback
+    points: 3
+    priority: p1
+    status: backlog
+    repos: .
+    workflow: tdd
+    type: bug

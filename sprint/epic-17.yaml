@@ -1,0 +1,80 @@
+id: '17'
+type: epic
+title: Inventory System
+description: Persistent, genre-configurable inventory with structured items, currency, progression, shopping-as-dialogue, and narrative weight. 31 points across 10 stories.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 17-1
+    title: Item model and Inventory container
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-2
+    title: Character and NPC inventory migration
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 17-3
+    title: Genre pack inventory configuration
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-4
+    title: Per-character inventory targeting
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 17-5
+    title: Item catalog and NPC archetype integration
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-6
+    title: Starting equipment from character creation
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-7
+    title: Orchestrator item context and narrative weight
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-8
+    title: Merchant shopping flow
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-9
+    title: Inventory philosophy enforcement
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 17-10
+    title: Ad-hoc item promotion
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
