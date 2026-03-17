@@ -32,6 +32,10 @@ class SubprocessRenderer(Renderer):
         return tier in self._supported_tiers
 
     async def warm_up(self) -> None:
+        from sidequest.media.protocol import WorkerStatus
+
+        if self._worker.status == WorkerStatus.READY:
+            return
         await self._worker.start()
 
     async def shutdown(self) -> None:
