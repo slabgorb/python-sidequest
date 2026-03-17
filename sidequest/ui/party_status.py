@@ -26,7 +26,6 @@ class PartyStatusPanel(Widget):
 
     DEFAULT_CSS = """
     PartyStatusPanel {
-        height: 100%;
         width: 100%;
     }
     """
