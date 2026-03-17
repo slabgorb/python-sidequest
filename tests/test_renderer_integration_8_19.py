@@ -441,7 +441,6 @@ class TestNonBlockingErrorHandling:
         renderer = AsyncMock()
         renderer.render = AsyncMock(side_effect=WorkerError("GPU melted"))
         results: list[RenderResult] = []
-        errors: list[Exception] = []
 
         async def on_complete(result: RenderResult) -> None:
             results.append(result)
