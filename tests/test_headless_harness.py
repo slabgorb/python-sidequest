@@ -15,6 +15,8 @@ This story creates reusable test infrastructure:
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import pytest
 
 from sidequest.game.character import Character
@@ -409,7 +411,7 @@ class TestHarnessPanelVerification:
 
         responses = iter(["First response.", "Second response."])
         orch = make_mock_orchestrator()
-        orch.handle_player_input = lambda t: next(responses)
+        orch.handle_player_input = AsyncMock(side_effect=lambda t: next(responses))
 
         async with SidequestTestHarness(
             game_state=game_state, orchestrator=orch
@@ -418,8 +420,8 @@ class TestHarnessPanelVerification:
             await harness.submit_command("cmd two")
             lines = harness.get_narrative_lines()
             # Find indices of key content — first response must precede second
-            first_idx = next(i for i, l in enumerate(lines) if "First response" in l)
-            second_idx = next(i for i, l in enumerate(lines) if "Second response" in l)
+            first_idx = next(i for i, line in enumerate(lines) if "First response" in line)
+            second_idx = next(i for i, line in enumerate(lines) if "Second response" in line)
             assert first_idx < second_idx
 
     async def test_assert_narrative_contains_fails_when_missing(self):
