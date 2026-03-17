@@ -345,10 +345,13 @@ class SidequestApp(App):
                 self.post_message(RenderResultReady(result))
 
         audio_base = self._genre_pack_dir
+        from sidequest.renderer.null import NullRenderer
+        renderer = NullRenderer()
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
             audio_base_path=audio_base,
+            renderer=renderer,
             on_render_complete=_post_render_result,
         )
         # Update ALL child widgets with new game state

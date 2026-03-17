@@ -41,7 +41,7 @@ class ImagePanel(Widget):
             return "Rendering scene image..."
         if self.has_image and self._image_data and not self.fallback_mode:
             return imgcat_encode(self._image_data)
-        if self.has_image and self.current_description:
+        if self.current_description:
             return self.current_description
         return self.placeholder_text
 
@@ -64,7 +64,18 @@ class ImagePanel(Widget):
 
     def display_render_result(self, result: RenderResult) -> None:
         """Display an image from a RenderResult."""
-        description = result.cue.subject
+        # Build a rich text description from the cue
+        parts = []
+        if result.cue.subject:
+            parts.append(result.cue.subject)
+        if result.cue.mood:
+            parts.append(f"Mood: {result.cue.mood}")
+        if result.cue.location:
+            parts.append(f"Location: {result.cue.location}")
+        description = " — ".join(parts) if parts else result.cue.subject
+
+        self.current_description = description
+        # Try to load the actual image; if it fails, description is still set
         self.display_image(result.image_path, description=description)
 
     def clear_image(self) -> None:

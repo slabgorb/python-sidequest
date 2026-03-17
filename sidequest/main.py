@@ -193,9 +193,12 @@ async def _async_main() -> None:
     state.save(save_dir / "state.json")
 
     audio_base_path = loader.base_dir / args.genre
+    from sidequest.renderer.null import NullRenderer
+    renderer = NullRenderer()
     orchestrator = Orchestrator(
         state=state, genre_pack=genre_pack, save_dir=save_dir,
         audio_base_path=audio_base_path,
+        renderer=renderer,
     )
     scene_interpreter = orchestrator.scene_interpreter
 
