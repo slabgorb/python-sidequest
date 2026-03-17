@@ -10,6 +10,34 @@ Screen {
     height: 1fr;
     min-height: 10;
     border: solid $primary;
+    overflow-y: auto;
+}
+
+/* -- Narrative message types -- */
+
+.narrator-message {
+    margin: 1 0;
+    padding: 0 1;
+    border-left: thick $warning;
+}
+
+.player-message {
+    margin: 1 0;
+    padding: 0 1;
+    color: $success;
+    text-style: bold;
+}
+
+.system-message {
+    margin: 0;
+    padding: 0 1;
+    text-style: italic;
+    color: $text-muted;
+}
+
+#thinking {
+    height: 1;
+    margin: 0 1;
 }
 
 #party-status {
@@ -31,7 +59,7 @@ Screen {
 
 #image-panel {
     height: auto;
-    max-height: 10;
+    max-height: 20;
     border: solid $accent;
 }
 

@@ -613,3 +613,85 @@ class TestPriority:
 
         # Both should have been processed
         assert mock_mixer.play.call_count == 2
+
+
+# ---------------------------------------------------------------------------
+# Story 8-16: current_mood tracking
+# ---------------------------------------------------------------------------
+
+
+class TestCurrentMood:
+    """AudioQueue.current_mood tracks the mood of the last processed music cue."""
+
+    @pytest.mark.asyncio
+    async def test_current_mood_initially_none(self, queue):
+        """current_mood should be None before any cues are processed."""
+        assert queue.current_mood is None
+
+    @pytest.mark.asyncio
+    async def test_current_mood_set_after_music_cue(
+        self, queue, mock_library_backend, mock_mixer
+    ):
+        """current_mood should be set when a music cue is processed."""
+        mock_library_backend.resolve.return_value = Path("/fake/combat.ogg")
+
+        cue = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.COMBAT)
+        await queue.start()
+        await queue.enqueue(cue)
+        await asyncio.sleep(0.05)
+        await queue.stop()
+
+        assert queue.current_mood == MoodCategory.COMBAT
+
+    @pytest.mark.asyncio
+    async def test_current_mood_updates_on_new_music_cue(
+        self, queue, mock_library_backend, mock_mixer
+    ):
+        """current_mood updates when a new music cue with a different mood is processed."""
+        mock_library_backend.resolve.return_value = Path("/fake/track.ogg")
+
+        cue1 = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.EXPLORATION)
+        cue2 = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.COMBAT)
+
+        await queue.start()
+        await queue.enqueue(cue1)
+        await asyncio.sleep(0.05)
+        await queue.enqueue(cue2)
+        await asyncio.sleep(0.05)
+        await queue.stop()
+
+        assert queue.current_mood == MoodCategory.COMBAT
+
+    @pytest.mark.asyncio
+    async def test_sfx_cue_does_not_change_mood(
+        self, queue, mock_library_backend, mock_mixer
+    ):
+        """SFX cues should not change current_mood."""
+        mock_library_backend.resolve.return_value = Path("/fake/track.ogg")
+
+        music_cue = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.TAVERN)
+        sfx_cue = AudioCue(lane=AudioLane.SFX, sfx_id="sword_clash")
+
+        await queue.start()
+        await queue.enqueue(music_cue)
+        await asyncio.sleep(0.05)
+        await queue.enqueue(sfx_cue)
+        await asyncio.sleep(0.05)
+        await queue.stop()
+
+        assert queue.current_mood == MoodCategory.TAVERN
+
+    @pytest.mark.asyncio
+    async def test_current_mood_none_when_music_cue_has_no_mood(
+        self, queue, mock_library_backend, mock_mixer
+    ):
+        """A music cue with mood=None should set current_mood to None."""
+        mock_library_backend.resolve.return_value = Path("/fake/track.ogg")
+
+        cue = AudioCue(lane=AudioLane.MUSIC, mood=None)
+        await queue.start()
+        await queue.enqueue(cue)
+        await asyncio.sleep(0.05)
+        await queue.stop()
+
+        assert queue.current_mood is None

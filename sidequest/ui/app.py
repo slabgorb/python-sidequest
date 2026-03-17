@@ -6,19 +6,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.app import App, ComposeResult
+from textual.containers import VerticalScroll
 from textual.events import Resize
 from textual.geometry import Size
 from textual.theme import Theme
-from textual.widgets import RichLog, Static
+from textual.widgets import LoadingIndicator, Static
 
 from sidequest.game.state import GameState
 from sidequest.ui.action_bar import ActionBar
 from sidequest.ui.audio_status import AudioStatus
 from sidequest.ui.command_input import CommandInput
 from sidequest.ui.image_panel import ImagePanel
+from sidequest.ui.messages import RenderResultReady
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
+from sidequest.ui.narrative import NarratorMessage, PlayerMessage, SystemMessage
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
@@ -69,6 +72,7 @@ class SidequestApp(App):
         theme: GenreTheme | None = None,
         saves_dir: Path | None = None,
         genre_pack: GenrePack | None = None,
+        genre_pack_dir: Path | None = None,
         **kwargs,
     ) -> None:
         # Pre-set _genre_theme so descriptor works during super().__init__()
@@ -79,6 +83,7 @@ class SidequestApp(App):
         self.orchestrator = orchestrator
         self.saves_dir = saves_dir or Path.home() / ".sidequest" / "saves"
         self.genre_pack = genre_pack
+        self._genre_pack_dir = genre_pack_dir
         self._agents_ready = orchestrator is not None
         if theme is not None:
             self.theme = theme
@@ -101,7 +106,7 @@ class SidequestApp(App):
         return base
 
     def compose(self) -> ComposeResult:
-        yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
+        yield VerticalScroll(id="narrative")
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
         yield QuestLogPanel(game_state=self.game_state, id="quest-log")
         yield TurnOrderDisplay(game_state=self.game_state, id="turn-order")
@@ -122,6 +127,15 @@ class SidequestApp(App):
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
             )
+
+    async def on_unmount(self) -> None:
+        """Clean up orchestrator on app exit."""
+        if self.orchestrator is not None:
+            await self.orchestrator.stop()
+        # Persist final game state
+        if self.game_state is not None:
+            self.saves_dir.mkdir(parents=True, exist_ok=True)
+            self.game_state.save(self.saves_dir / "state.json")
 
     def on_resize(self, event) -> None:
         """Re-apply responsive layout when terminal size changes."""
@@ -151,6 +165,11 @@ class SidequestApp(App):
         self.query_one("#turn-order", TurnOrderDisplay).display = (
             in_combat and "turn-order" in visible
         )
+
+    def on_render_result_ready(self, event: RenderResultReady) -> None:
+        """Handle RenderResultReady — display rendered image in the image panel."""
+        panel = self.query_one("#image-panel", ImagePanel)
+        panel.display_render_result(event.result)
 
     def on_combat_state_changed(self, event: object) -> None:
         """Handle CombatStateChanged message — refresh combat UI."""
@@ -188,26 +207,75 @@ class SidequestApp(App):
         if self.orchestrator is None or not self._agents_ready:
             return
         self.append_narrative(command, speaker="you")
-        self.append_narrative("[dim italic]The DM considers...[/dim italic]")
+        cmd_input = self.query_one("#input-widget", CommandInput)
+        cmd_input.set_processing()
+        self._show_thinking()
         self.run_worker(self._handle_command(command), exclusive=True)
 
     async def _handle_command(self, command: str) -> None:
-        """Run orchestrator call in a worker so the TUI stays responsive."""
+        """Run orchestrator call in a worker so the TUI stays responsive.
+
+        The orchestrator's handle_player_input internally calls subprocess.run
+        which blocks. We offload it via asyncio.to_thread so the Textual event
+        loop stays responsive, then perform UI updates back on the main thread.
+
+        Scene image rendering bypasses the async render queue (which belongs to
+        a different event loop) and runs directly in the TUI's own loop.
+        """
+        import asyncio
         import logging
         log = logging.getLogger("sidequest")
         try:
             log.info("Sending command to orchestrator: %s", command)
-            response = await self.orchestrator.handle_player_input(command)
+            response = await asyncio.to_thread(
+                lambda: asyncio.run(self.orchestrator.handle_player_input(command)),
+            )
             log.info("Got response (%d chars): %s", len(response), response[:100])
             self.append_narrative(response, speaker="dm")
+            # Interpret scene cues and render images directly in TUI event loop
+            await self._render_scene_images(response)
         except Exception:
             log.exception("Error handling command")
             self.append_narrative(
                 "[italic]Something went wrong. Try again.[/italic]",
                 speaker="system",
             )
+        self._hide_thinking()
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
+        if self.orchestrator is not None:
+            snapshot = self.orchestrator.audio_snapshot()
+            self.query_one("#audio-status", AudioStatus).update_state(snapshot)
+        self.query_one("#input-widget", CommandInput).set_ready()
+        if self.saves_dir and self.game_state:
+            self.saves_dir.mkdir(parents=True, exist_ok=True)
+            self.game_state.save(self.saves_dir / "autosave.json")
+
+    async def _render_scene_images(self, narrative: str) -> None:
+        """Extract StageCues from narrative and render them, bypassing the queue.
+
+        Runs in the TUI's event loop so RenderResultReady messages are posted
+        directly without cross-loop issues.
+        """
+        if self.orchestrator is None or self.game_state is None:
+            return
+        renderer = self.orchestrator.renderer
+        if renderer is None:
+            return
+        try:
+            cues = self.orchestrator.scene_interpreter.interpret(
+                narrative, self.game_state,
+            )
+        except Exception:
+            return
+        panel = self.query_one("#image-panel", ImagePanel)
+        for cue in cues:
+            panel.loading = True
+            try:
+                result = await renderer.render(cue)
+                self.post_message(RenderResultReady(result))
+            except Exception:
+                panel.loading = False
 
     def on_session_loaded(self, event: SessionLoaded) -> None:
         """Handle SessionLoaded message from SessionPickerScreen."""
@@ -218,17 +286,30 @@ class SidequestApp(App):
         pass  # Character creation flow will be triggered by caller
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
-        """Append a message to the narrative panel.
-
-        Args:
-            text: The message content (supports Rich markup).
-            speaker: Optional speaker label (e.g. "narrator", "dm", "system").
-        """
-        narrative = self.query_one("#narrative", RichLog)
-        if speaker:
-            narrative.write(f"[bold]{speaker}:[/bold] {text}")
+        """Append a typed message widget to the narrative panel."""
+        narrative = self.query_one("#narrative", VerticalScroll)
+        if speaker == "dm":
+            narrative.mount(NarratorMessage(f"**Narrator:** {text}"))
+        elif speaker == "you":
+            narrative.mount(PlayerMessage(text))
+        elif speaker:
+            narrative.mount(SystemMessage(f"{speaker}: {text}"))
         else:
-            narrative.write(text)
+            narrative.mount(SystemMessage(text))
+        narrative.scroll_end(animate=False)
+
+    def _show_thinking(self) -> None:
+        """Mount a native loading indicator while the narrator deliberates."""
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.mount(LoadingIndicator(id="thinking"))
+        narrative.scroll_end(animate=False)
+
+    def _hide_thinking(self) -> None:
+        """Remove the loading indicator."""
+        try:
+            self.query_one("#thinking").remove()
+        except Exception:
+            pass
 
     def _toggle_character_sheet(self) -> None:
         """Toggle the character sheet overlay on/off."""
@@ -255,12 +336,29 @@ class SidequestApp(App):
             return  # user cancelled
 
         self.game_state = GameState(characters=[character])
+        self.game_state.on_message = self.post_message
+        self.saves_dir.mkdir(parents=True, exist_ok=True)
+        self.game_state.save(self.saves_dir / "state.json")
+        async def _post_render_result(result: object) -> None:
+            from sidequest.renderer.models import RenderResult
+            if isinstance(result, RenderResult):
+                self.post_message(RenderResultReady(result))
+
+        audio_base = self._genre_pack_dir
+        from sidequest.renderer.null import NullRenderer
+        renderer = NullRenderer()
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
+            save_dir=self.saves_dir,
+            audio_base_path=audio_base,
+            renderer=renderer,
+            on_render_complete=_post_render_result,
         )
-        # Update child widgets with new game state
+        # Update ALL child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
         self.query_one("#quest-log", QuestLogPanel).game_state = self.game_state
+        self.query_one("#turn-order", TurnOrderDisplay)._game_state = self.game_state
+        self.query_one("#action-bar", ActionBar)._game_state = self.game_state
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
@@ -270,7 +368,8 @@ class SidequestApp(App):
         self.run_worker(self._prime_orchestrator())
 
     async def _prime_orchestrator(self) -> None:
-        """Prime all agent sessions in the background."""
+        """Prime all agent sessions and generate opening narration."""
+        import asyncio
         import logging
         log = logging.getLogger("sidequest")
         try:
@@ -278,8 +377,20 @@ class SidequestApp(App):
             await self.orchestrator.start()
             self._agents_ready = True
             log.info("Orchestrator agents ready")
+
+            # Generate opening narration (mirrors main.py game loop start)
+            self._show_thinking()
+            prompt = (
+                "The adventure begins. Narrate the opening scene — set the atmosphere, "
+                "describe where the characters find themselves, and give them a reason to act."
+            )
+            opening = await asyncio.to_thread(
+                lambda: asyncio.run(self.orchestrator.handle_player_input(prompt)),
+            )
+            self._hide_thinking()
+            self.append_narrative(str(opening).strip(), speaker="dm")
             self.append_narrative(
-                "[bold green]The DM council is ready. What do you do?[/bold green]",
+                "[bold green]What do you do?[/bold green]",
                 speaker="system",
             )
         except Exception as exc:
@@ -291,5 +402,5 @@ class SidequestApp(App):
 
     def clear_narrative(self) -> None:
         """Clear all content from the narrative panel."""
-        narrative = self.query_one("#narrative", RichLog)
-        narrative.clear()
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.remove_children()

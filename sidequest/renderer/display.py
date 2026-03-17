@@ -6,51 +6,14 @@ in the terminal. Falls back to a text description for non-iTerm2 terminals.
 
 from __future__ import annotations
 
-import base64
-import os
 from pathlib import Path
 
 from rich.console import Console
 
 from sidequest.renderer.models import RenderResult
-
-# PNG magic bytes: \x89PNG\r\n\x1a\n
-_PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
-# JPEG magic bytes: \xff\xd8\xff
-_JPEG_MAGIC = b"\xff\xd8\xff"
-
-
-def _is_iterm2() -> bool:
-    """Check if the current terminal is iTerm2."""
-    term_program = os.environ.get("TERM_PROGRAM", "")
-    lc_terminal = os.environ.get("LC_TERMINAL", "")
-    return term_program == "iTerm.app" or lc_terminal == "iTerm2"
-
-
-def _validate_image(data: bytes) -> bool:
-    """Validate image data by checking PNG/JPEG magic bytes."""
-    if not data:
-        return False
-    return data[:8] == _PNG_MAGIC or data[:3] == _JPEG_MAGIC
-
-
-def _imgcat_encode(
-    data: bytes,
-    width: int | None = None,
-    height: int | None = None,
-) -> str:
-    """Encode image data as an iTerm2 imgcat escape sequence.
-
-    Returns the full OSC 1337 escape string ready to write to stdout.
-    """
-    b64 = base64.b64encode(data).decode("ascii")
-    width_param = f"width={width}" if width is not None else "width=auto"
-    height_param = f"height={height}" if height is not None else "height=auto"
-    return (
-        f"\033]1337;File="
-        f"inline=1;size={len(data)};{width_param};{height_param}"
-        f":{b64}\a"
-    )
+from sidequest.ui.imgcat import imgcat_encode as _imgcat_encode
+from sidequest.ui.imgcat import is_iterm2 as _is_iterm2
+from sidequest.ui.imgcat import validate_image as _validate_image
 
 
 class ImageDisplay:

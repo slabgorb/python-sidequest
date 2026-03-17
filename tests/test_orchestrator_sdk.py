@@ -483,8 +483,9 @@ class TestOrchestratorLifecycle:
         for session in orch.sessions.values():
             assert session.mode == ExecutionMode.HEADLESS
 
+    @pytest.mark.asyncio
     @patch("subprocess.run")
-    def test_start_starts_all_agents(self, mock_run):
+    async def test_start_starts_all_agents(self, mock_run):
         """start() initializes all agent sessions."""
         from sidequest.orchestrator import ExecutionMode, Orchestrator
 
@@ -494,7 +495,7 @@ class TestOrchestratorLifecycle:
 
         state = GameState()
         orch = Orchestrator(state, mode=ExecutionMode.TMUX)
-        asyncio.run(orch.start())
+        await orch.start()
 
         # Should have created tmux sessions for all 4 agents
         calls = [" ".join(c[0][0]) for c in mock_run.call_args_list]
@@ -510,14 +511,15 @@ class TestOrchestratorLifecycle:
         import inspect
         assert inspect.iscoroutinefunction(orch.start)
 
-    def test_stop_does_not_raise(self):
+    @pytest.mark.asyncio
+    async def test_stop_does_not_raise(self):
         """stop() completes without error (no-op for stateless subprocesses)."""
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
         orch = Orchestrator(state)
         # stop() is a no-op for headless mode — should not raise
-        orch.stop()
+        await orch.stop()
 
 
 # ---------------------------------------------------------------------------

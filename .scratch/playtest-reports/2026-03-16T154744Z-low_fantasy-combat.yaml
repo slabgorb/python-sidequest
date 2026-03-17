@@ -1,0 +1,213 @@
+metadata:
+  timestamp: "2026-03-16T15:47:44Z"
+  genre: "low_fantasy"
+  duration_seconds: 176
+  ux_review: false
+  playbook: "combat-focused"
+  focus: "combat loop"
+
+steps:
+  - name: "app_startup"
+    status: pass
+    action: "sidequest --genre low_fantasy"
+    expected: "Character creation prompt"
+    actual: "Welcome banner + 'What is your character's name?' prompt"
+    timing:
+      started_at: "2026-03-16T15:47:44Z"
+      first_response_ms: 3000
+      total_ms: 3000
+    notes: "Clean startup with Rich-formatted banner"
+
+  - name: "enter_character_name"
+    status: pass
+    action: "Kael Stormborn"
+    expected: "Next character creation step"
+    actual: "Scene 1 — 'Where Do You Come From?' with 4 choices"
+    timing:
+      started_at: "2026-03-16T15:47:47Z"
+      first_response_ms: 8000
+      total_ms: 8000
+    notes: "LLM-generated narrative scene with numbered options. Beautiful Rich panel formatting."
+
+  - name: "scene_choice_1_origin"
+    status: pass
+    action: "1"
+    expected: "Next scene"
+    actual: "Scene 2 — 'What Forged You?' with 4 choices"
+    timing:
+      started_at: "2026-03-16T15:47:55Z"
+      first_response_ms: 12000
+      total_ms: 12000
+    notes: "Selected 'The Hearthlands'. Chose 'The Blade' for combat-oriented character."
+
+  - name: "scene_choice_2_forging"
+    status: pass
+    action: "1"
+    expected: "Next scene"
+    actual: "Scene 3 — 'Who Walks With You?' with 3 choices"
+    timing:
+      started_at: "2026-03-16T15:48:07Z"
+      first_response_ms: 12000
+      total_ms: 12000
+    notes: "Selected 'The Blade' — forged in conflict. Good choice for combat testing."
+
+  - name: "scene_choice_3_companion"
+    status: pass
+    action: "1"
+    expected: "Next scene or summary"
+    actual: "Scene 4 — 'Where Does the Road Lead?' with 3 choices"
+    timing:
+      started_at: "2026-03-16T15:48:19Z"
+      first_response_ms: 12000
+      total_ms: 12000
+    notes: "Selected 'A Sworn Companion'."
+
+  - name: "scene_choice_4_motivation"
+    status: pass
+    action: "1"
+    expected: "Character summary"
+    actual: "Character summary panel — Kael Stormborn, Human Fighter, HP 10/10"
+    timing:
+      started_at: "2026-03-16T15:48:31Z"
+      first_response_ms: 12000
+      total_ms: 12000
+    notes: "Character correctly derived as Human Fighter from scene choices. HP assigned at 10."
+
+  - name: "accept_character"
+    status: pass
+    action: "y"
+    expected: "Proceed to game or extra character prompt"
+    actual: "'Create another player character? [y/n]:' prompt"
+    timing:
+      started_at: "2026-03-16T15:48:43Z"
+      first_response_ms: 2000
+      total_ms: 2000
+    notes: "Clean confirmation flow."
+
+  - name: "decline_extra_character"
+    status: fail
+    action: "n"
+    expected: "Game loop starts — opening narration"
+    actual: "TypeError: 'NoneType' object can't be awaited — CRASH"
+    timing:
+      started_at: "2026-03-16T15:48:45Z"
+      first_response_ms: 3000
+      total_ms: 3000
+    screen_capture: |
+      Summoning the DM council...
+
+      Traceback (most recent call last):
+        File "/Users/keithavery/.local/bin/sidequest", line 6, in <module>
+          sys.exit(main())
+        File "/Users/keithavery/Projects/sq-2/sidequest/main.py", line 195, in main
+          asyncio.run(_async_main())
+        File "asyncio/runners.py", line 204, in run
+          return runner.run(main)
+        File "asyncio/runners.py", line 127, in run
+          return self._loop.run_until_complete(task)
+        File "asyncio/base_events.py", line 719, in run_until_complete
+          return future.result()
+        File "/Users/keithavery/Projects/sq-2/sidequest/main.py", line 165, in _async_main
+          await orchestrator.start()
+      TypeError: 'NoneType' object can't be awaited
+    notes: >
+      BLOCKER: Orchestrator.start() is a synchronous method returning None,
+      but main.py:165 awaits it. The game crashes before the game loop starts.
+      Combat is completely unreachable.
+
+  - name: "combat_trigger_1"
+    status: skip
+    action: "I attack the nearest creature"
+    expected: "Combat encounter or narrative combat"
+    actual: "N/A — game crashed before game loop"
+    notes: "Could not test — game never reached the game loop."
+
+  - name: "combat_trigger_2"
+    status: skip
+    action: "I draw my sword and fight"
+    expected: "Combat response"
+    actual: "N/A"
+    notes: "Skipped due to crash."
+
+  - name: "combat_trigger_3"
+    status: skip
+    action: "I look for trouble"
+    expected: "Combat encounter"
+    actual: "N/A"
+    notes: "Skipped due to crash."
+
+  - name: "combat_trigger_4"
+    status: skip
+    action: "I challenge someone to a duel"
+    expected: "Combat response"
+    actual: "N/A"
+    notes: "Skipped due to crash."
+
+scores:
+  responsiveness:
+    value: 5
+    rationale: >
+      Character creation screens responded in 8-12s (LLM-dependent), which is acceptable.
+      App startup was quick (~3s). However, the game crashes on transition to the game loop,
+      making responsiveness of the actual game untestable. Score reflects char creation only.
+  coherence:
+    value: 3
+    rationale: >
+      Character creation narrative was coherent and internally consistent — scenes built on
+      each other logically. However, the game crashes before any game narrative occurs, and
+      combat coherence is entirely untestable. The crash itself is incoherent from a player
+      perspective ("Summoning the DM council..." followed by a Python traceback).
+  engagement:
+    value: 2
+    rationale: >
+      Character creation was genuinely engaging — the scene-based approach with the old woman
+      at the waystation is compelling. But the game crashes before any gameplay occurs. A
+      player who invested ~2 minutes in a well-crafted character creation only to see a
+      traceback would be deeply frustrated. Combat engagement: 0/10 (unreachable).
+  polish:
+    value: 3
+    rationale: >
+      Character creation UI is polished — Rich panels with box-drawing, clean table for
+      character summary, well-formatted numbered choices. But the raw Python traceback
+      dumped to terminal on crash is the opposite of polish. No error handling or graceful
+      degradation.
+  weighted_total: 32.5
+
+timing_summary:
+  total_duration_ms: 176000
+  avg_first_response_ms: 7750
+  max_first_response_ms: 12000
+  steps_completed: 8
+  steps_total: 12
+
+errors:
+  - step: "decline_extra_character"
+    type: "TypeError"
+    message: "'NoneType' object can't be awaited"
+    location: "sidequest/main.py:165"
+    root_cause: >
+      Orchestrator.start() is a synchronous method (def start, not async def start)
+      that returns None. main.py:165 does 'await orchestrator.start()' which fails
+      because you cannot await None.
+    severity: "blocker"
+    classification: "bug — not a missing feature"
+
+combat_assessment:
+  can_player_engage_combat: false
+  reason: "Game crashes before the game loop starts. Combat is entirely unreachable."
+  combat_handling: "unknown — never reached"
+  mechanical_combat_present: "unknown — never reached"
+  hp_damage_reflected: "HP shown in character sheet (10/10) but never tested in combat"
+  player_experience: "Frustrating — invested in character creation, then crash"
+
+  diagnosis: >
+    The lack of combat is a BUG, not a gap. The immediate blocker is the async/sync
+    mismatch in main.py:165 (await on a sync method). Even if this were fixed, the
+    IntentRouter._call_llm() raises NotImplementedError, so all input would route to
+    the narrator — meaning combat would be narrative-only with no mechanical system.
+
+    There are TWO layers of issues:
+    1. BLOCKER BUG: main.py:165 awaits a sync method — game crashes before game loop
+    2. KNOWN GAP: IntentRouter dead code means combat agent is unreachable via routing
+
+    Fix priority: (1) must be fixed first, then (2) can be evaluated in a follow-up playtest.

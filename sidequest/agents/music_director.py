@@ -1,0 +1,110 @@
+"""MusicDirector — Claude-powered audio decision agent.
+
+Uses Claude to analyze narrative context and produce intelligent audio
+decisions (mood music + SFX), constrained to available AudioConfig entries.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+
+from sidequest.audio.models import AudioCue, AudioLane, MoodCategory
+from sidequest.game.state import GameState
+from sidequest.genre.models import AudioConfig
+
+logger = logging.getLogger(__name__)
+
+# Valid mood strings that map to MoodCategory
+_VALID_MOODS = {m.value for m in MoodCategory}
+
+
+class MusicDirector:
+    """Claude-powered agent that interprets narrative into audio cues."""
+
+    def __init__(self, audio_config: AudioConfig) -> None:
+        self.audio_config = audio_config
+        self.mood_history: list[MoodCategory] = []
+
+    def interpret(self, narrative: str, game_state: GameState) -> list[AudioCue]:
+        """Analyze narrative text and return audio cues for the mixer."""
+        if not narrative or not narrative.strip():
+            return []
+
+        try:
+            raw = self._call_claude(narrative, game_state)
+        except Exception:
+            logger.exception("Claude API error in MusicDirector")
+            return []
+
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            logger.warning("MusicDirector received malformed JSON from Claude")
+            return []
+
+        return self._parse_response(data)
+
+    def _parse_response(self, data: dict) -> list[AudioCue]:
+        """Convert Claude's structured response into validated AudioCues."""
+        if not isinstance(data, dict):
+            return []
+
+        cues: list[AudioCue] = []
+
+        # Parse mood / music cue
+        mood_str = data.get("mood")
+        if mood_str and mood_str in _VALID_MOODS and mood_str in self.audio_config.mood_tracks:
+            intensity = max(0.0, min(1.0, float(data.get("intensity", 0.5))))
+            crossfade_ms = max(0, int(data.get("crossfade_ms", 3000)))
+            mood = MoodCategory(mood_str)
+            cues.append(
+                AudioCue(
+                    lane=AudioLane.MUSIC,
+                    mood=mood,
+                    intensity=intensity,
+                    crossfade_ms=crossfade_ms,
+                )
+            )
+            self.mood_history.append(mood)
+            if len(self.mood_history) > 10:
+                self.mood_history = self.mood_history[-10:]
+
+        # Parse SFX cues
+        for sfx_entry in data.get("sfx", []):
+            sfx_id = sfx_entry.get("sfx_id") if isinstance(sfx_entry, dict) else None
+            if sfx_id and sfx_id in self.audio_config.sfx_library:
+                cues.append(
+                    AudioCue(
+                        lane=AudioLane.SFX,
+                        sfx_id=sfx_id,
+                    )
+                )
+
+        return cues
+
+    def _call_claude(self, narrative: str, game_state: GameState) -> str:
+        """Call Claude API with narrative context. Returns raw JSON string."""
+        import anthropic
+
+        history_str = ", ".join(m.value for m in self.mood_history) if self.mood_history else "none"
+
+        prompt = (
+            f"Analyze this narrative and return a JSON object with audio decisions.\n\n"
+            f"Narrative: {narrative}\n\n"
+            f"Location: {game_state.location}\n"
+            f"Time: {game_state.time_of_day}\n"
+            f"Recent mood history: {history_str}\n\n"
+            f"Available moods: {list(self.audio_config.mood_tracks.keys())}\n"
+            f"Available SFX: {list(self.audio_config.sfx_library.keys())}\n\n"
+            f"Return ONLY valid JSON: {{\"mood\": str|null, \"intensity\": float, "
+            f"\"crossfade_ms\": int, \"sfx\": [{{\"sfx_id\": str}}]}}"
+        )
+
+        client = anthropic.Anthropic()
+        message = client.messages.create(
+            model="claude-haiku-4-5-20251001",
+            max_tokens=256,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        return message.content[0].text

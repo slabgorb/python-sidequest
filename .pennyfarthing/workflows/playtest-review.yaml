@@ -29,6 +29,15 @@ workflow:
       agent: ux-designer
       input: [session_file, story_context]
       output: [playtest_report, ux_findings, scored_report]
+      visibility: foreground  # Playtest output MUST be visible to the user
+      notes: >
+        The UX Designer playtest pane MUST be attached and visible to the
+        user in their tmux session. When spawning the peloton, ensure the
+        playtest tmux pane is selected/focused so the user can watch the
+        playtest output live. Use `tmux select-pane -t <pane_id>` after
+        spawning to bring the playtest pane into view. The user wants to
+        see the game being played — a hidden background pane defeats the
+        purpose of a playtest review.
       gate:
         file: gates/design-review
         type: design_review

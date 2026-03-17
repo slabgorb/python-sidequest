@@ -12,6 +12,7 @@ completed_epics:
   - '6'
   - '7'
   - '4'
+  - '5'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -358,8 +359,118 @@ completed_stories:
     title: 'Playtest review: image generation integration'
     points: 2
     completed: '2026-03-16'
+  - id: 5-6
+    epic: ''
+    title: Orchestrator audio pipeline hookup
+    points: 2
+    completed: '2026-03-16'
+  - id: 8-10
+    epic: ''
+    title: 'Playtest review: full end-to-end coherence'
+    points: 3
+    completed: '2026-03-16'
+  - id: 5-8
+    epic: ''
+    title: Creature voice presets in genre packs
+    points: 2
+    completed: '2026-03-16'
+  - id: 5-11
+    epic: ''
+    title: Low fantasy audio asset pack — curate CC tracks + SFX
+    points: 2
+    completed: '2026-03-16'
   - id: 8-11
     epic: ''
     title: 'TUI integration: character creation as Textual screen'
     points: 5
+    completed: '2026-03-16'
+  - id: 5-7
+    epic: ''
+    title: MusicDirector Claude agent
+    points: 3
+    completed: '2026-03-16'
+  - id: 5-9
+    epic: ''
+    title: MusicGen AI generation backend + worker
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-12
+    epic: ''
+    title: 'TUI integration: game loop in SidequestApp'
+    points: 5
+    completed: '2026-03-16'
+  - id: 5-10
+    epic: ''
+    title: ModelMemoryManager — 80GB shared ML budget
+    points: 2
+    completed: '2026-03-16'
+  - id: 5-12
+    epic: ''
+    title: AudioStatus widget enhancement — mood + track display
+    points: 2
+    completed: '2026-03-16'
+  - id: 8-13
+    epic: ''
+    title: 'TUI integration: combat flow with action bar and turn order'
+    points: 5
+    completed: '2026-03-16'
+  - id: 8-16
+    epic: ''
+    title: 'TUI integration: AudioStatus widget in game layout'
+    points: 2
+    completed: '2026-03-16'
+  - id: 8-14
+    epic: ''
+    title: 'TUI integration: image panel renders on scene transitions'
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-15
+    epic: ''
+    title: 'TUI playtest: full end-to-end coherence'
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-17
+    epic: ''
+    title: 'Playtest review: audio pipeline end-to-end'
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-1
+    epic: '8'
+    title: Validate tmux send/read behavior
+    points: 1
+    completed: '2026-03-16'
+  - id: 8-2
+    epic: '8'
+    title: Fix pf-ux-tandem to use pf tmux read
+    points: 1
+    completed: '2026-03-16'
+  - id: 8-3
+    epic: '8'
+    title: Playtest skill — ReAct loop and interactive playbook
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-4
+    epic: '8'
+    title: UX Designer observation mode
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-5
+    epic: '8'
+    title: Playtest metrics and scoring rubric
+    points: 2
+    completed: '2026-03-16'
+  - id: 8-7
+    epic: '8'
+    title: 'Playtest review: exploration game loop'
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-8
+    epic: '8'
+    title: 'Playtest review: combat loop'
+    points: 3
+    completed: '2026-03-16'
+  - id: 8-18
+    epic: '8'
+    title: 'TUI polish: combat transitions, HP colors, quest styling, image UX'
+    points: 3
     completed: '2026-03-16'

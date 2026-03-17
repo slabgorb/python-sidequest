@@ -184,6 +184,7 @@ class CharacterCreationScreen(Screen):
             return
 
         self.query_one("#scene-title", Static).update(f"[bold]{scene.title}[/bold]")
+
         total_scenes = len(self._builder.scenes)
         scene_num = self._builder.current_scene_index + 1
         self.query_one("#scene-progress", Static).update(

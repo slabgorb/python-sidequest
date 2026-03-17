@@ -50,6 +50,7 @@ class CharacterBuilder:
         self.race: str = ""
         self.char_class: str = ""
         self.stats: dict[str, int] = {}
+        self._scene_input_types: list[str] = []
 
     @property
     def current_scene(self) -> CharCreationScene | None:

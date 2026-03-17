@@ -232,6 +232,7 @@ class TestMainGenrePackWiring:
             mock_orch = MagicMock()
             mock_orch.start = AsyncMock()
             mock_orch.handle_player_input = AsyncMock()
+            mock_orch.stop = AsyncMock()
             mock_orch_cls.return_value = mock_orch
 
             main()
@@ -619,6 +620,7 @@ class TestCharacterAddedToGameState:
             mock_orch = MagicMock()
             mock_orch.start = AsyncMock()
             mock_orch.handle_player_input = AsyncMock()
+            mock_orch.stop = AsyncMock()
             mock_orch_cls.return_value = mock_orch
 
             main()

@@ -341,6 +341,9 @@ class TestHarnessPanelVerification:
             game_state=game_state, orchestrator=mock_orchestrator
         ) as harness:
             await harness.submit_command("look around")
+            # Wait for worker to process and UI to update
+            await harness.pilot.pause()
+            await harness.pilot.pause()
             harness.assert_narrative_contains("dark cave")
 
     async def test_assert_narrative_contains_fails_when_missing(self):
