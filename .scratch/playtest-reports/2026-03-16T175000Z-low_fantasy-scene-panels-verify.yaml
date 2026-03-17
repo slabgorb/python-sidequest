@@ -1,0 +1,139 @@
+metadata:
+  timestamp: "2026-03-16T17:50:00Z"
+  genre: "low_fantasy"
+  duration_seconds: 300
+  ux_review: true
+  playbook: "scene-panel-verify"
+  story: "8-9"
+  focus: "Verify SceneInterpreter StageCues as Rich panels in CLI game loop"
+  note: "Verify phase — after Dev wired display_scene_cues()"
+
+steps:
+  - name: "app_launch"
+    status: pass
+    action: "sidequest --genre low_fantasy"
+    expected: "Welcome panel and character name prompt"
+    actual: "SideQuest d20 panel displayed, name prompt appeared within 2s"
+    timing:
+      first_response_ms: 2000
+
+  - name: "character_creation"
+    status: pass
+    action: "Kael → 1 (Hearthlands) → 1 (Blade) → 1 (Companion) → 1 (Debt Unpaid) → y → n"
+    expected: "Narrative scenes with choices, then character summary"
+    actual: "4 scenes with atmospheric narration, Rich Table character summary (Human Fighter, 10/10 HP)"
+    timing:
+      total_ms: 25000
+
+  - name: "opening_narration_scene_panel"
+    status: fail
+    action: "Automatic — after DM opening narration"
+    expected: "Scene panel(s) appear below the DM panel (🏔 or 🎨)"
+    actual: "NO scene panels appeared. Opening narration used 'shadows' (plural) which the atmosphere regex doesn't match."
+    notes: |
+      Root cause: _ATMOSPHERE_PATTERNS uses \bshadow\b which only matches exact 'shadow',
+      not 'shadows', 'shadowy', etc. Similarly 'flickering', 'gloomy', 'foggy', 'misty'
+      all fail. The regex needs word-stem matching (e.g. \bshadow\w*\b).
+
+  - name: "game_loop_action_1_scene_panels"
+    status: pass
+    action: "Approach the shadows under the willow trees cautiously"
+    expected: "Scene panels appear after DM response"
+    actual: |
+      TWO panels appeared:
+      - 👤 Scene (portrait) — triggered by character description of wounded miller
+      - 🎨 Scene (scene_illustration, mood: ominous) — triggered by 'torchlight' and 'flicker'
+    notes: "Portrait and atmosphere rules both fired correctly."
+
+  - name: "combat_scene_panels"
+    status: pass
+    action: "Draw sword and charge toward the mill to rescue the boy"
+    expected: "⚔ tactical scene panel"
+    actual: |
+      TWO panels appeared:
+      - ⚔ Scene (tactical_sketch) — triggered by combat keywords
+      - 👤 Scene (portrait) — triggered by character descriptions
+    notes: "Combat routing correctly produced tactical icon. Good."
+
+  - name: "combat_round_2_panels"
+    status: pass
+    action: "Feint toward Corvin, pivot and slash at Brek's knife hand"
+    expected: "Scene panels for continued combat"
+    actual: |
+      TWO panels appeared:
+      - ⚔ Scene (tactical_sketch)
+      - 🎨 Scene (scene_illustration, mood: ominous)
+    notes: "Consistent panel generation across combat rounds."
+
+  - name: "escape_action_panels"
+    status: pass
+    action: "Grab the boy, kick door open, sprint toward village"
+    expected: "🏔 landscape panel for location change"
+    actual: |
+      TWO panels appeared:
+      - 👤 Scene (portrait) — character action description
+      - 🎨 Scene (scene_illustration, mood: ominous)
+      No 🏔 landscape panel — the DM didn't use location-change verbs like 'enters' or 'arrives'.
+    notes: "Landscape rule is very verb-specific. DM phrasing ('sprint', 'hit the door') doesn't match."
+
+verification_checklist:
+  scene_panels_after_dm_response: "PARTIAL — 3 of 4 DM responses got panels. Opening narration missed."
+  different_icons_per_scene_type: "YES — 👤 portrait, 🎨 illustration, ⚔ tactical all appeared"
+  opening_narration_panel: "FAIL — regex too strict for LLM-generated prose"
+  combat_panels: "PASS — ⚔ tactical icon appeared consistently"
+
+ux_issues:
+  - severity: medium
+    issue: "Opening narration produces NO scene panels"
+    detail: |
+      The SceneInterpreter regex patterns are too strict for LLM-generated prose.
+      Only exact word forms match: 'shadow' yes, 'shadows' no, 'flicker' yes,
+      'flickering' no. This means ~30-50% of narratives will miss panel generation.
+    recommendation: "Use word-stem patterns: shadow\\w*, flicker\\w*, gloom\\w*, etc."
+
+  - severity: low
+    issue: "Location never updates in scene panels"
+    detail: |
+      All panels show 'Location: The crossroads outside a small village' even after
+      moving to the mill and then to the village. GameState.location is not being
+      updated by the world_state agent, or the initial value persists.
+    recommendation: "Verify world_state agent updates state.location on movement."
+
+  - severity: low
+    issue: "Scene panel subject text is truncated mid-sentence"
+    detail: |
+      Panel content shows truncated narrative like 'The mill road is little more than
+      two ruts pressed into the earth, curving down toward the water. The willows hang
+      low — their —'. The em-dash cutoff looks broken.
+    recommendation: "Truncate at sentence boundaries, not character count."
+
+  - severity: cosmetic
+    issue: "Mood is always 'ominous' across all scenes"
+    detail: |
+      _detect_mood returns 'ominous' for any text containing 'shadow', 'dark', 'gloom'.
+      Since most low-fantasy prose uses these words, mood variety is low.
+    recommendation: "Not blocking. Could weight by keyword density or add more mood categories."
+
+  - severity: cosmetic
+    issue: "Panel title is generic '⚔ Scene' rather than descriptive"
+    detail: |
+      All panels show '{icon} Scene' regardless of content. A title like
+      '⚔ Combat: Mill Interior' or '👤 Wounded Miller' would add more value.
+    recommendation: "Use tier name + extracted subject as panel title."
+
+scoring:
+  previous_baseline: 65
+  category_scores:
+    narrative_quality: 92
+    character_creation: 90
+    combat_flow: 85
+    visual_polish: 70
+    scene_context_panels: 60
+    responsiveness: 80
+  overall: 72
+  notes: |
+    +7 points from baseline (65 → 72). Scene panels add meaningful visual structure
+    when they fire. The ⚔/👤/🎨 icon differentiation works well and gives players
+    a quick visual cue about scene type. However, the regex sensitivity means panels
+    don't appear reliably — the opening narration miss is the most visible gap.
+    Polish improved but not as much as it could with tighter pattern matching.

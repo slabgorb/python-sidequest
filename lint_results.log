@@ -1,0 +1,49 @@
+F401 [*] `unittest.mock.AsyncMock` imported but unused
+  --> tests/test_audio_queue.py:24:27
+   |
+22 | import asyncio
+23 | from pathlib import Path
+24 | from unittest.mock import AsyncMock, MagicMock, call, patch
+   |                           ^^^^^^^^^
+25 |
+26 | import pytest
+   |
+help: Remove unused import
+
+F401 [*] `unittest.mock.call` imported but unused
+  --> tests/test_audio_queue.py:24:49
+   |
+22 | import asyncio
+23 | from pathlib import Path
+24 | from unittest.mock import AsyncMock, MagicMock, call, patch
+   |                                                 ^^^^
+25 |
+26 | import pytest
+   |
+help: Remove unused import
+
+F401 [*] `unittest.mock.patch` imported but unused
+  --> tests/test_audio_queue.py:24:55
+   |
+22 | import asyncio
+23 | from pathlib import Path
+24 | from unittest.mock import AsyncMock, MagicMock, call, patch
+   |                                                       ^^^^^
+25 |
+26 | import pytest
+   |
+help: Remove unused import
+
+F401 [*] `unittest.mock.patch` imported but unused
+  --> tests/test_tui_game_loop.py:15:49
+   |
+14 | from pathlib import Path
+15 | from unittest.mock import AsyncMock, MagicMock, patch
+   |                                                 ^^^^^
+16 |
+17 | import pytest
+   |
+help: Remove unused import: `unittest.mock.patch`
+
+Found 4 errors.
+[*] 4 fixable with the `--fix` option.

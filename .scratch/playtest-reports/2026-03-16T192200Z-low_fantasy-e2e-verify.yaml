@@ -1,0 +1,108 @@
+---
+playtest: e2e-coherence-verify
+genre: low_fantasy
+timestamp: "2026-03-16T19:22:00Z"
+story: "8-10"
+tester: ux-designer
+mode: ux-review
+verifies: "2026-03-16T190800Z-low_fantasy-e2e.yaml"
+---
+
+# Verification Playtest Report
+
+## Fix Verification
+
+### F1: Game crashes on character-creation-to-gameplay transition
+- status: FIXED
+- verification: >
+    orchestrator.start() is now async. Game proceeds past "Summoning the DM council..."
+    into opening narration and full game loop. Tested through 3 turns of gameplay.
+
+### F3: console.clear() erases creation scene context
+- status: FIXED
+- verification: >
+    console.rule() separators visible between scenes. Previous scene text preserved
+    in terminal scroll buffer. Players can scroll up to re-read.
+
+### F5: No save after character creation
+- status: FIXED
+- verification: >
+    ~/.sidequest/saves/state.json created with correct character data immediately
+    after character creation, before game loop entry.
+
+## Full Playtest Walkthrough
+
+### Character Creation (4 scenes)
+- status: PASS
+- Same quality as initial playtest. Rule separators improve readability.
+
+### Opening Narration
+- status: PASS
+- timing: ~15s for first agent response
+- quality: Excellent atmospheric writing. Setting established with village, crossroads,
+  threat hook. Character's dwarf background acknowledged.
+
+### Exploration — Approach Village
+- status: PASS
+- timing: ~30s
+- quality: Rich detail. Tax collectors with a hostage boy. NPC dialogue distinctive.
+  Scene cues rendered (portrait + scene_illustration tiers).
+
+### Combat — Shield Bash Initiative
+- status: PASS
+- timing: ~40s
+- quality: Full turn-based combat with dice rolls, HP tracking, status table.
+  d20 rolls, AC checks, damage calculations all present. Round tracking works.
+  HP updated from 10/10 to 7/10 after enemy counterattack.
+
+### Quit
+- status: PASS
+- output: "Ending session... Thanks for playing!" — clean shutdown.
+
+## Scores (Post-Fix)
+
+responsiveness:
+  score: 6
+  rationale: >
+    Character creation: 5-8s per scene. Opening narration: ~15s. Gameplay turns:
+    30-45s per action. The agent subprocess model adds latency (two Claude calls
+    per turn: narrator + world_state). Acceptable for the current architecture.
+
+coherence:
+  score: 9
+  rationale: >
+    Character creation → opening → exploration → combat all maintain narrative
+    consistency. The dwarf fighter identity carries through. NPCs are distinctive.
+    Combat integrates smoothly with narrative.
+
+engagement:
+  score: 9
+  rationale: >
+    The tax collector scenario is compelling. Moral stakes (boy hostage, villagers
+    watching), tactical positioning (flanking), and player agency (multiple
+    resolution paths offered). Combat feels consequential.
+
+polish:
+  score: 7
+  rationale: >
+    Rich panels and tables render well. Scene cues show appropriate tiers. Rule
+    separators improve creation flow. Scene cue text is truncated in some panels
+    (subject text gets cut mid-sentence). Location not updating from default
+    "The crossroads outside a small village" after entering village.
+
+overall:
+  weighted_score: 79
+  max_possible: 100
+  formula: "(R*0.2 + C*0.3 + E*0.2 + P*0.3) * 10 = (1.2+2.7+1.8+2.1)*10"
+
+## Remaining Issues (non-blocking, deferred)
+
+- Scene cue panel text truncation (subject cut off mid-sentence)
+- Location field not updating after movement (world_state agent not patching)
+- F2 (slash commands) and F4 (character rejection UX) still deferred
+- Agent response latency 30-45s per turn (architectural, not a bug)
+
+## Test Suite
+- total: 2664
+- passed: 2664
+- regressions: none

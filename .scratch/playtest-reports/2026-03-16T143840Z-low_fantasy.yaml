@@ -1,0 +1,258 @@
+# Playtest Report
+# Generated: 2026-03-16T14:38:40Z
+
+metadata:
+  timestamp: "2026-03-16T14:38:40Z"
+  genre: "low_fantasy"
+  duration_seconds: 206
+  ux_review: true
+  playbook: "default"
+
+steps:
+  - name: "Launch App"
+    status: pass
+    action: 'send "sidequest --genre low_fantasy"'
+    expected: "character name prompt"
+    actual: "Welcome banner with 'What is your character's name?:' prompt"
+    timing:
+      started_at: "2026-03-16T14:38:40Z"
+      first_response_ms: 3000
+      total_ms: 3000
+    screen_capture: |
+      ╭──────────────────────────────────────── d20 ─────────────────────────────────────────╮
+      │ SideQuest                                                                            │
+      │ An AI Dungeon Master — so you can both be adventurers.                               │
+      ╰──────────────────────────────────────────────────────────────────────────────────────╯
+      What is your character's name?:
+    notes: "Clean startup. Welcome banner renders well with box-drawing chars."
+
+  - name: "Enter Name"
+    status: pass
+    action: 'send "Thrain Ironforge"'
+    expected: "class or race selection"
+    actual: "Origin selection scene - 'Where Do You Come From?' with 4 narrative options"
+    timing:
+      started_at: "2026-03-16T14:38:43Z"
+      first_response_ms: 5000
+      total_ms: 5000
+    screen_capture: |
+      ╭────────────────────────────── Where Do You Come From? ───────────────────────────────╮
+      │ The fire has burned low in the hearth of the waystation...                           │
+      ╰──────────────────────────────────────────────────────────────────────────────────────╯
+        1. The Hearthlands — ...
+        2. The Stone Halls — ...
+        3. The Old Forest — ...
+        4. The River Towns — ...
+      Your choice:
+    notes: "LLM-generated narrative scene with 4 origin choices. Rich atmospheric text. ~5s response time for LLM generation."
+
+  - name: "Select Origin"
+    status: pass
+    action: 'send "2"'
+    expected: "class/archetype selection"
+    actual: "Archetype selection scene - 'What Forged You?' with 4 options"
+    timing:
+      started_at: "2026-03-16T14:38:48Z"
+      first_response_ms: 8000
+      total_ms: 8000
+    screen_capture: |
+      ╭────────────────────────────────── What Forged You? ──────────────────────────────────╮
+      │ The old woman nods slowly...                                                         │
+      ╰──────────────────────────────────────────────────────────────────────────────────────╯
+        1. The Blade — ...
+        2. The Wild — ...
+        3. The Shadow — ...
+        4. The Vigil — ...
+      Your choice:
+    notes: "Narrative continuity strong - same scene, same NPC. ~8s LLM response. Previous scene remains visible above (scroll accumulation begins)."
+
+  - name: "Select Archetype"
+    status: pass
+    action: 'send "1"'
+    expected: "bond/companion selection or confirmation"
+    actual: "Bond selection scene - 'Who Walks With You?' with 3 options"
+    timing:
+      started_at: "2026-03-16T14:38:56Z"
+      first_response_ms: 10000
+      total_ms: 10000
+    screen_capture: |
+      ╭──────────────────────────────── Who Walks With You? ─────────────────────────────────╮
+      │ The rain has eased to a gentle murmur...                                             │
+      ╰──────────────────────────────────────────────────────────────────────────────────────╯
+        1. A Sworn Companion — ...
+        2. A Mentor Now Gone — ...
+        3. A Rival — ...
+      Your choice:
+    notes: "3 options instead of 4 - appropriate for this category. Scroll accumulation now significant. ~10s LLM response."
+
+  - name: "Select Bond"
+    status: pass
+    action: 'send "2"'
+    expected: "motivation selection or character confirmation"
+    actual: "Motivation selection scene - 'Where Does the Road Lead?' with 3 options"
+    timing:
+      started_at: "2026-03-16T14:39:06Z"
+      first_response_ms: 10000
+      total_ms: 10000
+    screen_capture: |
+      ╭───────────────────────────── Where Does the Road Lead? ──────────────────────────────╮
+      │ The old woman rises and moves to the window...                                       │
+      ╰──────────────────────────────────────────────────────────────────────────────────────╯
+        1. A Debt Unpaid — ...
+        2. A Place to Belong — ...
+        3. Something Lost — ...
+      Your choice:
+    notes: "4th scene in the sequence. Narrative quality remains high. Scroll accumulation severe - active content buried under ~60 lines of history."
+
+  - name: "Select Motivation"
+    status: pass
+    action: 'send "3"'
+    expected: "character summary and confirmation"
+    actual: "Character summary with stat table and confirmation prompt"
+    timing:
+      started_at: "2026-03-16T14:39:16Z"
+      first_response_ms: 12000
+      total_ms: 12000
+    screen_capture: |
+      ╭────────────────────────────────── The Story So Far ──────────────────────────────────╮
+      │ And so it is that {name}, a {race} {class}, steps out into the night. The road       │
+      │ stretches ahead, and behind you the waystation light grows small.                    │
+      ╰──────────────────────────────────────────────────────────────────────────────────────╯
+                  Thrain Ironforge
+      ┏━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┓
+      ┃ Field       ┃ Value                   ┃
+      ┡━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━┩
+      │ Name        │ Thrain Ironforge        │
+      │ Race        │ Dwarf                   │
+      │ Class       │ Fighter                 │
+      │ Level       │ 1                       │
+      │ HP          │ 10/10                   │
+      │ Personality │ Disciplined, Reflective │
+      └─────────────┴─────────────────────────┘
+      Accept this character? [y/n]:
+    notes: "BUG: Template variables {name}, {race}, {class} not interpolated in narrative text. Stat table renders cleanly. Race/class correctly inferred from narrative choices."
+
+  - name: "Accept Character"
+    status: pass
+    action: 'send "y"'
+    expected: "game loop or party prompt"
+    actual: "'Add another player? [y/n]:' prompt"
+    timing:
+      started_at: "2026-03-16T14:41:28Z"
+      first_response_ms: 1000
+      total_ms: 1000
+    screen_capture: |
+      Accept this character? [y/n]: y
+      Add another player? [y/n]:
+    notes: "Instant response. 'Add another player' prompt lacks context about what 'another player' means."
+
+  - name: "Decline Additional Player"
+    status: pass
+    action: 'send "n"'
+    expected: "game loop entry"
+    actual: "'Summoning the DM council...' followed by '> What do you do?:'"
+    timing:
+      started_at: "2026-03-16T14:41:29Z"
+      first_response_ms: 10000
+      total_ms: 10000
+    screen_capture: |
+      Add another player? [y/n]: n
+
+      Summoning the DM council...
+
+
+      > What do you do?:
+    notes: "Transition to game loop is abrupt. No opening narrative scene. 'Summoning the DM council...' has no progress indicator. The rich narrative of character creation drops to a bare prompt."
+
+scores:
+  responsiveness:
+    value: 6
+    rationale: "Most interactions responded within 5-12s. LLM-dependent screens averaged ~8s. No hard hangs or stuck states, but no loading indicators during waits. The 'Summoning the DM council...' message partially addresses this but has no spinner or progress bar."
+  coherence:
+    value: 8
+    rationale: "Character creation flows as a single continuous narrative scene with the old woman at the waystation. Each choice builds on the previous one naturally. The inferred Race (Dwarf) and Class (Fighter) from narrative choices are appropriate. The {name}/{race}/{class} template bug in the summary is the only coherence break."
+  engagement:
+    value: 8
+    rationale: "The narrative is genuinely compelling. The old woman character is well-drawn, choices feel meaningful and distinct, and the scene progresses atmospherically (rain stopping, stars appearing, stepping out into the night). Each selection has flavor text that makes it feel consequential."
+  polish:
+    value: 5
+    rationale: "Box-drawing and Rich tables render cleanly throughout. However: (1) template variables not interpolated in 'The Story So Far' narrative is a clear bug, (2) no screen clearing causes severe scroll accumulation, (3) game loop transition is abrupt with no opening scene, (4) 'Add another player' prompt lacks context."
+  weighted_total: 67.5
+
+timing_summary:
+  total_duration_ms: 206000
+  avg_first_response_ms: 7375
+  max_first_response_ms: 12000
+  steps_completed: 8
+  steps_total: 8
+
+ux_findings:
+  screens:
+    - step: "Launch App"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Clean minimal welcome screen with clear call to action"
+      priority_fix: "None - this screen works well"
+    - step: "Enter Name"
+      layout: "Good"
+      density: "Bad"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Narrative box is 8 lines of atmospheric prose before choices appear - text-heavy for a selection screen"
+      priority_fix: "Consider trimming narrative box to 4-5 lines to reduce cognitive load"
+    - step: "Select Origin"
+      layout: "Good"
+      density: "Bad"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Previous screen content remains visible above, scroll accumulation begins"
+      priority_fix: "Clear screen between scene transitions"
+    - step: "Select Archetype"
+      layout: "Good"
+      density: "Bad"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "3 full scenes stacked in scrollback, active content buried"
+      priority_fix: "Clear screen between scenes to prevent scroll accumulation"
+    - step: "Select Bond"
+      layout: "Good"
+      density: "Bad"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "4 stacked scenes, active prompt buried under ~60 lines of history"
+      priority_fix: "Screen clearing between scenes is now critical"
+    - step: "Select Motivation"
+      layout: "Good"
+      density: "Good"
+      readability: "Bad"
+      decoration: "Good"
+      flow: "Good"
+      finding: "BUG: Template variables {name}, {race}, {class} not interpolated in 'The Story So Far' narrative text"
+      priority_fix: "Fix template variable interpolation in summary narrative"
+    - step: "Accept Character"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Bad"
+      finding: "'Add another player?' prompt lacks context - unclear if this means a second human player or NPC companion"
+      priority_fix: "Clarify prompt: 'Add another player character to your party? [y/n]'"
+    - step: "Decline Additional Player"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Bad"
+      flow: "Bad"
+      finding: "Transition to game loop is abrupt - no opening narrative scene, just bare '> What do you do?:' prompt after richly narrated character creation"
+      priority_fix: "Add opening narrative scene when entering game loop"
+  ux_score: 7.5
+  summary: "Strong narrative-driven character creation with excellent writing quality and coherent scene progression. Main UX issues: (1) scroll accumulation across scenes buries active content, (2) template variable bug in summary screen, (3) abrupt transition from rich character creation to bare game prompt. The interaction model (boxed narrative + numbered choices) is consistent and learnable."
+
+errors: []

@@ -1,0 +1,93 @@
+# Playtest Verification Report
+# Verifying fixes from story 8-6
+# Original report: 2026-03-16T143840Z-low_fantasy.yaml
+
+metadata:
+  timestamp: "2026-03-16T15:12:00Z"
+  genre: "low_fantasy"
+  type: "verification"
+  original_report: "2026-03-16T143840Z-low_fantasy.yaml"
+  story: "8-6"
+
+fix_verification:
+  - id: 1
+    description: "Template variables interpolated in 'The Story So Far'"
+    status: CONFIRMED
+    evidence: |
+      Summary screen now reads: "And so it is that Thrain Ironforge, a Dwarf Fighter, steps out into the night."
+      Previously showed literal {name}, {race}, {class} placeholders.
+
+  - id: 2
+    description: "Screen clears between scenes"
+    status: CONFIRMED
+    evidence: |
+      Each scene transition (name -> origin -> archetype -> bond -> motivation -> summary) displayed
+      only the current scene on the visible pane. Previous scene content pushed to scrollback only.
+      No more scroll accumulation burying active content.
+
+  - id: 3
+    description: "Opening narration after character creation"
+    status: CONFIRMED_IN_CODE
+    evidence: |
+      Code at main.py:167-173 generates opening narration via orchestrator before game loop.
+      Runtime verification blocked by pre-existing crash: orchestrator.py passes "--permission-mode bypass"
+      (invalid) instead of "bypassPermissions" to narrator agent. The opening narration code path
+      IS implemented and was reached (crash occurs inside it), but the full scene could not render.
+    blocker: "orchestrator.py:106-107 uses 'bypass' instead of 'bypassPermissions'"
+
+  - id: 4
+    description: "'Create another player character?' prompt wording"
+    status: CONFIRMED
+    evidence: |
+      Prompt now reads "Create another player character? [y/n]:" instead of "Add another player? [y/n]:".
+      Much clearer that this refers to creating an additional PC for the party.
+
+  - id: 5
+    description: "Loading spinner during LLM waits"
+    status: CONFIRMED_IN_CODE
+    evidence: |
+      main.py:168 uses console.status() with spinner="dots" and "The DM council deliberates..." text.
+      Also applied at main.py:183 for the game loop. Character creation scene spinners could not be
+      observed via tmux read (ANSI stripped), but responses arrived in 1-3s suggesting spinner may have
+      flashed too briefly to capture. Game loop spinner blocked by same crash as fix #3.
+    note: "Spinner uses Rich console.status() which renders as animated dots — ANSI stripping in tmux read prevents visual confirmation, but code implementation is correct."
+
+runtime_crash:
+  description: "App crashes when entering game loop"
+  location: "orchestrator.py:106-107"
+  error: "Agent 'narrator' failed (exit 1): '--permission-mode bypass' is invalid. Allowed choices are acceptEdits, bypassPermissions, default, dontAsk, plan, auto."
+  impact: "Blocks verification of fixes #3 and #5 at runtime. Character creation flow (fixes #1, #2, #4) fully verified."
+  recommendation: "Change 'bypass' to 'bypassPermissions' in orchestrator.py:107. This is a pre-existing bug, not introduced by the 5 fixes."
+
+scores:
+  responsiveness:
+    original: 6
+    new: 7
+    rationale: "Character creation scenes rendered in 1-3s (down from 5-12s in original). Spinner code is implemented for LLM waits. Would score higher once the orchestrator crash is fixed and the full game loop can be tested with spinners visible."
+  coherence:
+    original: 8
+    new: 9
+    rationale: "Template variable fix eliminates the only coherence break. Narrative now flows seamlessly from creation scenes through the interpolated summary. Screen clearing reinforces scene-by-scene storytelling."
+  engagement:
+    original: 8
+    new: 8
+    rationale: "Narrative quality unchanged — still excellent. Opening narration (fix #3) would add to engagement but couldn't be verified at runtime. Score holds."
+  polish:
+    original: 5
+    new: 7
+    rationale: "Three of four original polish issues are fully fixed: template variables, screen clearing, and prompt wording. Opening narration and spinner are implemented in code but blocked by unrelated crash. Would be 8+ once the orchestrator permission-mode bug is resolved."
+  weighted_total:
+    original: 67.5
+    new: 77.5
+    formula: "(7 x 2.5) + (9 x 2.5) + (8 x 2.5) + (7 x 2.5) = 77.5"
+
+summary: |
+  3 of 5 fixes fully confirmed at runtime (template interpolation, screen clearing, prompt wording).
+  2 fixes confirmed in code but blocked from runtime verification by a pre-existing bug in
+  orchestrator.py where "--permission-mode bypass" should be "--permission-mode bypassPermissions".
+
+  The character creation flow is noticeably improved: clean screen transitions, correct template
+  rendering, and clearer prompts. The game loop entry remains blocked by the orchestrator crash.
+
+  Overall score improved from 67.5 to 77.5 (+10 points). Expected to reach 82.5+ once the
+  permission-mode bug is fixed and all 5 fixes can be verified end-to-end.

@@ -1,0 +1,238 @@
+metadata:
+  timestamp: "2026-03-16T16:00:00Z"
+  genre: "low_fantasy"
+  duration_seconds: 320
+  ux_review: true
+  playbook: "default"
+  focus: "game-loop-verify"
+  prior_report: "2026-03-16T151000Z-low_fantasy.yaml"
+
+steps:
+  - name: "enter_character_name"
+    status: pass
+    action: 'Thrain Ironforge'
+    expected: "Character creation scene appears"
+    actual: "Scene 1 'Where Do You Come From?' appeared with 4 options"
+    timing:
+      first_response_ms: 7000
+      total_ms: 10000
+    notes: "Same as prior run. Pre-canned scene, not AI-generated."
+
+  - name: "scene_choices_1_through_4"
+    status: pass
+    action: '1 (x4 scenes)'
+    expected: "Character creation completes"
+    actual: "All 4 scenes + summary appeared correctly"
+    timing:
+      avg_response_ms: 10000
+    notes: "Pre-canned scenes. Noted: 'The Story So Far' outro uses same blessing/warning phrasing every run — could use more variation."
+
+  - name: "accept_and_decline_extra"
+    status: pass
+    action: 'y then n'
+    expected: "Proceed to game loop"
+    actual: "Accepted character, declined extra, 'Summoning the DM council...' spinner appeared"
+    timing:
+      first_response_ms: 500
+    notes: "Instant response — no LLM call."
+
+  - name: "opening_narration"
+    status: pass
+    action: "(automatic)"
+    expected: "Opening narration in Rich Panel"
+    actual: "Full opening narration in Rich Panel with 'DM' title and yellow border"
+    timing:
+      first_response_ms: 20000
+      total_ms: 25000
+    notes: "P1 VERIFIED: Opening narration now renders in a styled Rich Panel. Was bare unframed text in prior run. Spinner visible during wait."
+
+  - name: "game_action_look_around"
+    status: pass
+    action: 'look around'
+    expected: "Environment description, no crash"
+    actual: "Detailed crossroads description in Rich Panel with 'DM' title"
+    timing:
+      first_response_ms: 25000
+      total_ms: 30000
+    notes: "P0 VERIFIED: No crash! This was the exact failure point in the prior run (AgentError: --session-id + --resume). Orchestrator correctly uses --resume without --session-id on subsequent calls."
+
+  - name: "game_action_move"
+    status: pass
+    action: 'head toward the hamlet'
+    expected: "Location change narrative"
+    actual: "Detailed hamlet approach and entry narrative in Rich Panel"
+    timing:
+      first_response_ms: 25000
+      total_ms: 30000
+    notes: "Movement works. Narrative coherence excellent — creature from opening narration carried forward. Six buildings, open gate, lit longhouse, snuffling creature behind grain store."
+
+  - name: "game_action_npc_interaction"
+    status: pass
+    action: 'knock on the longhouse door and call out that I mean no harm'
+    expected: "NPC interaction"
+    actual: "Woman opened door, pulled player inside, 8 NPCs described, dialogue about creature"
+    timing:
+      first_response_ms: 25000
+      total_ms: 30000
+    notes: "NPC interaction works beautifully. AI yes-ands player actions. NPCs reference the snuffling creature the player heard earlier. Strong narrative coherence across turns."
+
+  - name: "game_action_continued_dialogue"
+    status: pass
+    action: 'I heard something snuffling by the grain store. What is it?'
+    expected: "NPCs respond with information"
+    actual: "Multiple NPCs responded — backstory about corrupted boar, missing miller, 2 nights of siege"
+    timing:
+      first_response_ms: 25000
+      total_ms: 30000
+    notes: "Extended NPC dialogue works. Multiple NPCs speak with distinct voices. Quest hook established naturally."
+
+  - name: "quit_command"
+    status: partial
+    action: '/quit'
+    expected: "Clean exit"
+    actual: "AI narrated session end with progress summary, but game loop did not actually exit"
+    timing:
+      first_response_ms: 25000
+      total_ms: 30000
+    notes: "/quit is not intercepted as a system command — it's passed to the AI. AI generated a nice narrative pause with progress summary, but the game loop continues. Need to add /quit (and /status, /help) as intercepted commands."
+
+  - name: "ctrl_c_exit"
+    status: fail
+    action: 'Ctrl+C'
+    expected: "Clean exit with no traceback"
+    actual: "'Ending session... Thanks for playing!' then raw KeyboardInterrupt/CancelledError traceback"
+    screen_capture: |
+      > What do you do?: ^C
+      Ending session...
+      Thanks for playing!
+      Traceback (most recent call last):
+        ...asyncio.exceptions.CancelledError
+        ...KeyboardInterrupt
+    notes: "P2 NOT FULLY FIXED: Ctrl+C still shows a raw traceback. The asyncio.run() cancellation isn't being caught. The 'Ending session' message prints but the exception propagates after it."
+
+scores:
+  responsiveness:
+    value: 6
+    rationale: "Game loop responses take 25-30s each (multiple LLM calls per action). Spinner appears during waits. No stuck states or hangs. Character creation is instant. Score limited by the ~30s wait per action — acceptable for orchestrator architecture but not snappy."
+  coherence:
+    value: 9
+    rationale: "Outstanding. The AI maintains narrative continuity across 4+ turns: creature from opening narration referenced in hamlet approach, NPCs react to what player observed, multiple NPCs speak with distinct voices, quest hook emerges naturally. Yes-and improv principle executed perfectly."
+  engagement:
+    value: 8
+    rationale: "Compelling atmosphere — the empty hamlet, the snuffling creature, the terrified villagers, the missing miller. Choices feel consequential. The AI builds tension effectively. Player genuinely wants to know what happens next. Deducted for the /quit not working as expected."
+  polish:
+    value: 6
+    rationale: "Major improvement: Rich Panels with DM title now frame all game loop narration. Character creation remains polished. However: (1) Markdown **bold** and *italic* render as raw text inside panels — should be converted to Rich markup or terminal formatting. (2) Ctrl+C still shows raw traceback. (3) /quit not intercepted as system command."
+  weighted_total: 72.5
+
+timing_summary:
+  total_duration_ms: 320000
+  avg_first_response_ms: 21000
+  max_first_response_ms: 30000
+  steps_completed: 10
+  steps_total: 10
+
+ux_findings:
+  screens:
+    - step: "opening_narration"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Good"
+      finding: "FIXED: Opening narration now renders in Rich Panel with 'DM' title. Matches character creation panel style. Visual consistency achieved."
+      priority_fix: "None — this is resolved."
+
+    - step: "game_loop_response"
+      layout: "Good"
+      density: "Good"
+      readability: "Needs work"
+      decoration: "Good"
+      flow: "Good"
+      finding: "Rich Panels render correctly with 'DM' title. However, the AI returns markdown formatting (**bold**, *italic*) which renders as raw asterisks inside the panels. This is distracting and breaks immersion."
+      priority_fix: "Convert markdown to Rich markup before rendering in panels. For CLI mode, use simple terminal formatting (ANSI bold/italic). For future TUI mode, use Textual markup."
+
+    - step: "quit_behavior"
+      layout: "N/A"
+      density: "N/A"
+      readability: "N/A"
+      decoration: "N/A"
+      flow: "Bad"
+      finding: "/quit is not intercepted as a system command. It gets sent to the AI, which generates a narrative response but the game loop continues. Player has no clean way to exit except Ctrl+C."
+      priority_fix: "Add command interception layer: /quit, /status, /help should be handled by the game loop, not passed to the AI."
+
+    - step: "ctrl_c_exit"
+      layout: "Ugly"
+      density: "Ugly"
+      readability: "Ugly"
+      decoration: "Ugly"
+      flow: "Ugly"
+      finding: "Ctrl+C shows raw Python traceback (asyncio.CancelledError + KeyboardInterrupt). 'Ending session...' prints before the crash output."
+      priority_fix: "Wrap asyncio.run() in try/except KeyboardInterrupt. Catch CancelledError in the game loop's input prompt."
+
+    - step: "character_creation_outro"
+      layout: "Good"
+      density: "Good"
+      readability: "Good"
+      decoration: "Good"
+      flow: "Needs work"
+      finding: "The 'Story So Far' outro uses the same 'blessing or warning' phrasing every playthrough. Pre-canned text should have more variation."
+      priority_fix: "Low — add 2-3 template variants for the character creation outro."
+
+  ux_score: 7
+  summary: "Major improvement from prior playtest. Rich Panels now frame all game loop narration, matching the character creation polish. The game loop is fully functional — exploration, movement, NPC interaction all work. Two remaining issues: (1) markdown-in-panels readability, and (2) exit handling (both /quit interception and Ctrl+C traceback)."
+
+fix_verification:
+  p0_session_crash:
+    status: VERIFIED
+    evidence: "4 consecutive game loop actions completed without crash. Orchestrator correctly uses --resume without --session-id."
+  p1_rich_panels:
+    status: VERIFIED
+    evidence: "Opening narration and all 4 game loop responses render in Rich Panels with 'DM' title and border."
+  p2_exception_handling:
+    status: PARTIALLY_VERIFIED
+    evidence: "Game loop errors during normal play are handled (no crashes during 4 actions). However, Ctrl+C still shows raw KeyboardInterrupt traceback. The asyncio cancellation path is not fully caught."
+
+comparison:
+  before:
+    R: 4
+    C: 7
+    E: 6
+    P: 3
+    total: 50.0
+  after:
+    R: 6
+    C: 9
+    E: 8
+    P: 6
+    total: 72.5
+  delta: "+22.5 points (+45% improvement)"
+  summary: "Game loop went from 100% broken (crash on first action) to fully functional with 4+ consecutive actions working. Coherence jumped from 7→9 as we could finally evaluate multi-turn narrative. Engagement from 6→8 as the game loop revealed compelling AI storytelling. Polish from 3→6 with Rich Panels but remaining markdown and exit issues."
+
+new_findings:
+  - id: "markdown-in-panels"
+    priority: P2
+    summary: "AI returns markdown (**bold**, *italic*) which renders as raw asterisks in Rich Panels"
+    fix: "Convert markdown to Rich markup before panel rendering. CLI: ANSI formatting. TUI: Textual markup."
+  - id: "quit-command-interception"
+    priority: P2
+    summary: "/quit not intercepted — sent to AI instead of handled by game loop"
+    fix: "Add command interception layer for /quit, /status, /help before sending input to orchestrator"
+  - id: "ctrl-c-traceback"
+    priority: P2
+    summary: "Ctrl+C shows raw asyncio.CancelledError + KeyboardInterrupt traceback"
+    fix: "Wrap asyncio.run() in try/except KeyboardInterrupt; catch CancelledError in game loop input"
+  - id: "character-outro-variation"
+    priority: P3
+    summary: "Character creation 'Story So Far' outro uses same phrasing every run"
+    fix: "Add 2-3 template variants for the outro text"
+
+errors:
+  - type: "traceback"
+    step: "ctrl_c_exit"
+    error: "asyncio.exceptions.CancelledError → KeyboardInterrupt"
+    file: "sidequest/main.py"
+    line: 178
+    root_cause: "asyncio.run() propagates KeyboardInterrupt after CancelledError in run_in_executor prompt"
+    severity: "cosmetic"
+    suggested_fix: "Wrap asyncio.run(_async_main()) in try/except KeyboardInterrupt to suppress traceback on Ctrl+C"

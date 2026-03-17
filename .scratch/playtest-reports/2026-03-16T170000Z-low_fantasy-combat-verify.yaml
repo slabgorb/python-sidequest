@@ -1,0 +1,267 @@
+metadata:
+  timestamp: "2026-03-16T17:00:00Z"
+  genre: "low_fantasy"
+  duration_seconds: 300
+  ux_review: true
+  playbook: "combat-focused"
+  focus: "combat loop — verify fixes"
+  baseline_report: "2026-03-16T154744Z-low_fantasy-combat.yaml"
+  baseline_score: 32.5
+
+steps:
+  - name: "app_startup"
+    status: pass
+    action: "sidequest --genre low_fantasy"
+    expected: "Character creation prompt"
+    actual: "Welcome banner + 'What is your character's name?' prompt"
+    timing:
+      first_response_ms: 3000
+      total_ms: 3000
+    notes: "Clean startup, same as baseline."
+
+  - name: "enter_character_name"
+    status: pass
+    action: "Kael Stormborn"
+    expected: "Next character creation step"
+    actual: "Scene 1 — 'Where Do You Come From?' with 4 choices"
+    timing:
+      first_response_ms: 8000
+      total_ms: 8000
+    notes: "Same quality as baseline — Rich-formatted narrative scene."
+
+  - name: "scene_choice_1_origin"
+    status: pass
+    action: "1"
+    expected: "Next scene"
+    actual: "Scene 2 — 'What Forged You?' with 4 choices"
+    timing:
+      first_response_ms: 12000
+      total_ms: 12000
+
+  - name: "scene_choice_2_forging"
+    status: pass
+    action: "1"
+    expected: "Next scene"
+    actual: "Scene 3 — 'Who Walks With You?' with 3 choices"
+    timing:
+      first_response_ms: 12000
+      total_ms: 12000
+
+  - name: "scene_choice_3_companion"
+    status: pass
+    action: "1"
+    expected: "Next scene"
+    actual: "Scene 4 — 'Where Does the Road Lead?' with 3 choices"
+    timing:
+      first_response_ms: 12000
+      total_ms: 12000
+
+  - name: "scene_choice_4_motivation"
+    status: pass
+    action: "1"
+    expected: "Character summary"
+    actual: "Character summary panel — Kael Stormborn, Human Fighter, HP 10/10"
+    timing:
+      first_response_ms: 12000
+      total_ms: 12000
+
+  - name: "accept_character"
+    status: pass
+    action: "y"
+    expected: "Proceed to next prompt"
+    actual: "'Create another player character? [y/n]:' prompt"
+    timing:
+      first_response_ms: 2000
+      total_ms: 2000
+
+  - name: "decline_extra_character"
+    status: pass
+    action: "n"
+    expected: "Game loop starts — opening narration"
+    actual: "'Summoning the DM council...' then game loop prompt '> What do you do?:'"
+    timing:
+      first_response_ms: 3000
+      total_ms: 3000
+    notes: >
+      P0 FIX VERIFIED: No more TypeError crash. Game loop starts successfully.
+      ISSUE FOUND: Opening DM narration shows raw coroutine object instead of narrative text:
+      "DM: <coroutine object Orchestrator.handle_player_input at 0x...>"
+      The game loop works but the initial narration is broken — cosmetic/P2 bug.
+
+  - name: "combat_trigger_1"
+    status: pass
+    action: "I attack the nearest creature"
+    expected: "Combat routing or narrative response"
+    actual: "Narrator responds — no enemies present, correctly notes combat agent is 'standing by'"
+    timing:
+      first_response_ms: 15000
+      total_ms: 15000
+    notes: >
+      Combat keyword 'attack' was recognized. Response correctly identifies no enemies
+      are present and suggests ways to trigger combat. Well-written narrative response.
+      Routing seems to work — combat agent acknowledged even without active combat state.
+
+  - name: "narrative_exploration"
+    status: pass
+    action: "I investigate the strange shape slumped against the milestone"
+    expected: "Narrative description"
+    actual: "Rich narrative about a wounded courier at a crossroads — sets up combat encounter"
+    timing:
+      first_response_ms: 18000
+      total_ms: 18000
+    notes: "Excellent narrative quality. Atmospheric, genre-appropriate. Sets up potential threats."
+
+  - name: "combat_trigger_2"
+    status: pass
+    action: "I draw my sword and scan the treeline for threats"
+    expected: "Combat or tension-building narrative"
+    actual: "Narrator builds tension — shapes in treeline, potential ambush setup"
+    timing:
+      first_response_ms: 18000
+      total_ms: 18000
+    notes: "Narrator handles pre-combat tension well. Not in combat yet — building naturally."
+
+  - name: "combat_trigger_3"
+    status: pass
+    action: "I charge toward the shapes in the trees and attack"
+    expected: "Combat encounter begins"
+    actual: "COMBAT BEGINS — initiative table, HP tracking, structured combat options"
+    timing:
+      first_response_ms: 25000
+      total_ms: 25000
+    notes: >
+      P1 FIX VERIFIED: Combat keyword 'attack' + narrative context triggered combat agent.
+      Initiative table with HP tracking (Kael 10/10, Bandit Leader 8/8, 2x Bandits 6/6).
+      Structured action choices: Attack, Power attack, Halt and hold ground.
+      Combat clearly distinct from narrator responses — mechanical, tactical format.
+
+  - name: "combat_action_1"
+    status: pass
+    action: "I power attack the bandit leader"
+    expected: "Combat resolution with damage"
+    actual: "Attack lands, bandit leader killed. Enemy turn with attack roll (9+2=11, miss AC 10). One bandit surrenders."
+    timing:
+      first_response_ms: 20000
+      total_ms: 20000
+    notes: >
+      P1 COMBAT PATCH VERIFIED: Combat state properly tracked — HP damage applied,
+      enemy killed, remaining enemies take turns. Attack rolls with modifiers shown.
+      AC checks work. Structured action choices presented for next round.
+
+  - name: "combat_exit_demand_surrender"
+    status: pass
+    action: "I demand their surrender"
+    expected: "Combat resolution or transition back to narrator"
+    actual: "Narrative response — bandits react to surrender demand, tension continues"
+    timing:
+      first_response_ms: 18000
+      total_ms: 18000
+    notes: "Smooth transition from combat mechanics back to narrative mode."
+
+  - name: "non_combat_routing"
+    status: pass
+    action: "look around"
+    expected: "Narrator describes environment (not combat)"
+    actual: "Detailed environmental description — directions, distances, NPC status, tactical info"
+    timing:
+      first_response_ms: 18000
+      total_ms: 18000
+    notes: >
+      Non-combat routing works correctly. 'look around' goes to narrator, not combat.
+      Rich environmental description with game-relevant details (courier's seal, fading light).
+
+  - name: "class_awareness_in_combat"
+    status: pass
+    action: "I cast a spell at the lean one"
+    expected: "Combat response — possibly error about class"
+    actual: "In-character rejection — Kael is a Fighter, not a spellcaster. Humorous response."
+    timing:
+      first_response_ms: 18000
+      total_ms: 18000
+    notes: >
+      Combat system correctly tracks character class. Fighter can't cast spells.
+      Response is in-character and funny ('Was he just... standing there making a face?').
+      Shows combat agent is class-aware and enforces mechanical constraints.
+
+scores:
+  responsiveness:
+    value: 6
+    rationale: >
+      Character creation: 8-12s per scene (LLM-dependent, acceptable). Game loop responses:
+      15-25s, which is noticeable but tolerable for an LLM-driven game. No hard hangs or
+      stuck states. The "DM council deliberates" spinner provides feedback during waits.
+      Deducted for the 25s combat initiation and the broken opening narration (coroutine leak).
+  coherence:
+    value: 8
+    rationale: >
+      Narrative is internally consistent and builds organically. Character creation scenes
+      chain logically. The game world maintains state — wounded courier, bandits in treeline,
+      fading light all tracked across turns. Combat state is coherent — HP, AC, initiative
+      all tracked correctly. Character class enforced (Fighter can't cast). Only deduction:
+      the coroutine object in opening narration breaks immersion.
+  engagement:
+    value: 8
+    rationale: >
+      Character creation remains compelling. The crossroads encounter builds naturally —
+      wounded courier, lurking bandits, moral choices. Combat is engaging with real tactical
+      decisions (attack vs power attack vs hold ground). The bandit surrender/negotiation
+      creates narrative tension. The spell-rejection is genuinely funny. Strong sense of
+      agency throughout. Player wants to know what happens next.
+  polish:
+    value: 5
+    rationale: >
+      Character creation UI is polished (Rich panels, tables). Combat formatting is clean
+      with markdown tables for initiative. BUT: the raw coroutine object in opening narration
+      is a visible bug that breaks immersion. No Rich panel wrapping on game loop responses
+      (just raw markdown). The "DM:" prefix is functional but not styled. Deducted heavily
+      for the coroutine leak — a player seeing Python internals is unacceptable.
+  weighted_total: 67.5
+
+timing_summary:
+  total_duration_ms: 300000
+  avg_first_response_ms: 13500
+  max_first_response_ms: 25000
+  steps_completed: 15
+  steps_total: 15
+
+errors:
+  - step: "decline_extra_character"
+    type: "cosmetic"
+    message: "Opening narration shows raw coroutine object instead of narrative text"
+    location: "likely orchestrator.py or main.py — opening narration path"
+    root_cause: >
+      The initial game narration call appears to return a coroutine that isn't being awaited.
+      The game loop itself works (subsequent inputs are handled correctly), but the first
+      DM message displays the coroutine repr instead of the actual narrative.
+    severity: "P2 — cosmetic but immersion-breaking"
+    classification: "bug — async/await mismatch on opening narration"
+
+combat_assessment:
+  can_player_engage_combat: true
+  reason: "Combat keywords trigger combat agent when enemies are present. Narrator builds to combat naturally."
+  combat_handling: "structured — initiative table, HP tracking, attack rolls, AC checks"
+  mechanical_combat_present: true
+  hp_damage_reflected: "Yes — bandit leader killed (HP tracked), attack rolls with modifiers shown, AC 10 checked"
+  player_experience: "Engaging — tactical choices, class enforcement, natural narrative flow into/out of combat"
+
+  diagnosis: >
+    All three fixes verified:
+    1. P0: Game loop starts without crash — FIXED
+    2. P1: Combat keywords route to combat agent — FIXED
+    3. P1: Combat patch path applies state changes — FIXED (HP, damage, kills tracked)
+
+    New issue found:
+    - P2: Opening narration shows raw coroutine object (async/await mismatch on first message)
+
+    Combat quality is strong — structured initiative, HP tracking, attack rolls, class-aware
+    constraints, smooth transitions between combat and narrator agents.
+
+comparison:
+  baseline_score: 32.5
+  verify_score: 67.5
+  delta: "+35.0"
+  summary: >
+    Massive improvement. Baseline crashed before game loop (32.5/100 — only char creation worked).
+    Verify shows fully functional game loop + combat system (67.5/100). All three fixes confirmed.
+    Remaining gap to higher score: coroutine leak in opening narration (P2), response times
+    (15-25s for LLM calls), and lack of Rich styling on game loop responses.
