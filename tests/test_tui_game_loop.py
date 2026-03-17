@@ -129,19 +129,19 @@ class TestNarrativeOutput:
         app = SidequestApp()
         async with app.run_test():
             app.append_narrative("Hello adventurer!", speaker="dm")
-            from textual.widgets import RichLog
-            narrative = app.query_one("#narrative", RichLog)
+            from textual.containers import VerticalScroll
+            narrative = app.query_one("#narrative", VerticalScroll)
             # RichLog stores lines internally — verify it has content
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
 
     async def test_append_narrative_with_speaker_label(self):
         """Speaker label is included in narrative output."""
         app = SidequestApp()
         async with app.run_test():
             app.append_narrative("Test message", speaker="system")
-            from textual.widgets import RichLog
-            narrative = app.query_one("#narrative", RichLog)
-            assert len(narrative.lines) > 0
+            from textual.containers import VerticalScroll
+            narrative = app.query_one("#narrative", VerticalScroll)
+            assert len(narrative.children) > 0
 
 
 # ---------------------------------------------------------------------------

@@ -181,7 +181,7 @@ class TestResponseInNarrativePanel:
 
             narrative = pilot.app.query_one("#narrative")
             # At least one line should contain the response text
-            assert len(narrative.lines) > 0, "Narrative panel should have content after command"
+            assert len(narrative.children) > 0, "Narrative panel should have content after command"
 
     async def test_response_has_dm_speaker_label(self):
         """DM response should be labeled with a speaker (e.g. 'dm' or 'narrator')."""
@@ -198,9 +198,9 @@ class TestResponseInNarrativePanel:
             await pilot.pause()
 
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
             # At least one line should have a speaker label
-            rendered = str(narrative.lines[-1])
+            rendered = str(narrative.children[-1])
             has_label = any(
                 label in rendered.lower()
                 for label in ("dm", "narrator", "dungeon master")
@@ -222,9 +222,18 @@ class TestResponseInNarrativePanel:
             await pilot.pause()
 
             narrative = pilot.app.query_one("#narrative")
-            all_text = " ".join(str(line) for line in narrative.lines)
+            # Extract text from each message widget
+            texts = []
+            for child in narrative.children:
+                if hasattr(child, 'render'):
+                    rendered = child.render()
+                    if rendered and hasattr(rendered, 'plain'):
+                        texts.append(rendered.plain)
+                    elif isinstance(rendered, str):
+                        texts.append(rendered)
+            all_text = " ".join(texts)
             assert "open the chest" in all_text.lower(), (
-                "Player input should be echoed in the narrative panel"
+                f"Player input should be echoed in the narrative panel. Got: {all_text}"
             )
 
     async def test_multiple_commands_accumulate(self):
@@ -253,8 +262,8 @@ class TestResponseInNarrativePanel:
 
             narrative = pilot.app.query_one("#narrative")
             # Should have at least 3 response lines (possibly more with echo)
-            assert len(narrative.lines) >= 3, (
-                f"Expected at least 3 narrative lines, got {len(narrative.lines)}"
+            assert len(narrative.children) >= 3, (
+                f"Expected at least 3 narrative lines, got {len(narrative.children)}"
             )
 
 
@@ -361,7 +370,7 @@ class TestFullIntegrationLoop:
 
             # Response is in narrative
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
 
     async def test_full_loop_combat(self):
         """Full loop: player attacks, combat agent responds, narrative updates."""
@@ -381,7 +390,7 @@ class TestFullIntegrationLoop:
 
             orchestrator.handle_player_input.assert_called_once_with("attack the goblin")
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
 
     async def test_full_loop_npc_interaction(self):
         """Full loop: player talks to NPC, npc agent responds, narrative updates."""
@@ -401,7 +410,7 @@ class TestFullIntegrationLoop:
 
             orchestrator.handle_player_input.assert_called_once_with("talk to the merchant")
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
 
     async def test_sequential_commands_all_processed(self):
         """Multiple sequential commands should all flow through the full loop."""
@@ -428,7 +437,7 @@ class TestFullIntegrationLoop:
                 await pilot.pause()
 
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) >= 3
+            assert len(narrative.children) >= 3
 
     async def test_input_cleared_after_submission(self):
         """Input widget should be cleared after each command submission."""
@@ -509,4 +518,4 @@ class TestOrchestratorErrorHandling:
 
             narrative = pilot.app.query_one("#narrative")
             # Should have at least one line with an error indication
-            assert len(narrative.lines) > 0, "Error should produce a narrative message"
+            assert len(narrative.children) > 0, "Error should produce a narrative message"

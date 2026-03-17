@@ -90,24 +90,52 @@ class SidequestTestHarness:
 
     def get_narrative_text(self) -> str:
         """Return all narrative panel content as a single string."""
-        from textual.widgets import RichLog
+        from textual.containers import VerticalScroll
+        from rich.text import Text
 
-        narrative = self.app.query_one("#narrative", RichLog)
-        lines = []
-        for line in narrative.lines:
-            text = line.text if hasattr(line, "text") else str(line)
-            lines.append(text)
-        return "\n".join(lines) if lines else ""
+        narrative = self.app.query_one("#narrative", VerticalScroll)
+        texts = []
+        
+        # Iterate through all child widgets in the VerticalScroll
+        for child in narrative.children:
+            # Get the rendered text from each widget
+            if hasattr(child, 'render'):
+                # For Markdown and Static widgets
+                rendered = child.render()
+                if rendered and hasattr(rendered, 'plain'):
+                    texts.append(rendered.plain)
+                elif isinstance(rendered, Text):
+                    texts.append(rendered.plain)
+            elif hasattr(child, 'text'):
+                texts.append(child.text)
+        
+        return "\n".join(texts) if texts else ""
 
     def get_narrative_lines(self) -> list[str]:
         """Return narrative entries as a list of strings."""
-        from textual.widgets import RichLog
+        from textual.containers import VerticalScroll
+        from rich.text import Text
 
-        narrative = self.app.query_one("#narrative", RichLog)
+        narrative = self.app.query_one("#narrative", VerticalScroll)
         lines = []
-        for line in narrative.lines:
-            text = line.text if hasattr(line, "text") else str(line)
-            lines.append(text)
+        
+        # Each child widget is a message
+        for child in narrative.children:
+            if hasattr(child, 'render'):
+                rendered = child.render()
+                if rendered and hasattr(rendered, 'plain'):
+                    text_content = rendered.plain
+                    if text_content.strip():
+                        lines.append(text_content)
+                elif isinstance(rendered, Text):
+                    text_content = rendered.plain
+                    if text_content.strip():
+                        lines.append(text_content)
+            elif hasattr(child, 'text'):
+                text_content = child.text
+                if text_content.strip():
+                    lines.append(text_content)
+        
         return lines
 
     def get_party_names(self) -> list[str]:

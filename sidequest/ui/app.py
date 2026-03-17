@@ -6,10 +6,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.app import App, ComposeResult
+from textual.containers import VerticalScroll
 from textual.events import Resize
 from textual.geometry import Size
 from textual.theme import Theme
-from textual.widgets import RichLog, Static
+from textual.widgets import LoadingIndicator, Static
 
 from sidequest.game.state import GameState
 from sidequest.ui.action_bar import ActionBar
@@ -19,6 +20,7 @@ from sidequest.ui.image_panel import ImagePanel
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
+from sidequest.ui.narrative import NarratorMessage, PlayerMessage, SystemMessage
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
@@ -101,7 +103,7 @@ class SidequestApp(App):
         return base
 
     def compose(self) -> ComposeResult:
-        yield RichLog(id="narrative", markup=True, wrap=True, auto_scroll=True)
+        yield VerticalScroll(id="narrative")
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
         yield QuestLogPanel(game_state=self.game_state, id="quest-log")
         yield TurnOrderDisplay(game_state=self.game_state, id="turn-order")
@@ -199,6 +201,7 @@ class SidequestApp(App):
         self.append_narrative(command, speaker="you")
         cmd_input = self.query_one("#input-widget", CommandInput)
         cmd_input.set_processing()
+        self._show_thinking()
         self.run_worker(self._handle_command(command), exclusive=True)
 
     async def _handle_command(self, command: str) -> None:
@@ -224,6 +227,7 @@ class SidequestApp(App):
                 "[italic]Something went wrong. Try again.[/italic]",
                 speaker="system",
             )
+        self._hide_thinking()
         self.query_one("#party-status", PartyStatusPanel).refresh_party()
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
         if self.orchestrator is not None:
@@ -243,27 +247,30 @@ class SidequestApp(App):
         pass  # Character creation flow will be triggered by caller
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
-        """Append a message to the narrative panel.
-
-        DM responses are rendered as markdown. System/player messages use
-        Rich markup for inline formatting.
-        """
-        from rich.markdown import Markdown as RichMarkdown
-
-        from rich.rule import Rule
-
-        narrative = self.query_one("#narrative", RichLog)
+        """Append a typed message widget to the narrative panel."""
+        narrative = self.query_one("#narrative", VerticalScroll)
         if speaker == "dm":
-            narrative.write(Rule(style="yellow"))
-            labeled_text = f"**Narrator:** {text}"
-            narrative.write(RichMarkdown(labeled_text))
+            narrative.mount(NarratorMessage(f"**Narrator:** {text}"))
         elif speaker == "you":
-            narrative.write(Rule(style="dim"))
-            narrative.write(f"[bold green]> {text}[/bold green]")
+            narrative.mount(PlayerMessage(text))
         elif speaker:
-            narrative.write(f"[bold]{speaker}:[/bold] {text}")
+            narrative.mount(SystemMessage(f"{speaker}: {text}"))
         else:
-            narrative.write(text)
+            narrative.mount(SystemMessage(text))
+        narrative.scroll_end(animate=False)
+
+    def _show_thinking(self) -> None:
+        """Mount a native loading indicator while the narrator deliberates."""
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.mount(LoadingIndicator(id="thinking"))
+        narrative.scroll_end(animate=False)
+
+    def _hide_thinking(self) -> None:
+        """Remove the loading indicator."""
+        try:
+            self.query_one("#thinking").remove()
+        except Exception:
+            pass
 
     def _toggle_character_sheet(self) -> None:
         """Toggle the character sheet overlay on/off."""
@@ -320,9 +327,7 @@ class SidequestApp(App):
             log.info("Orchestrator agents ready")
 
             # Generate opening narration (mirrors main.py game loop start)
-            self.append_narrative(
-                "[dim italic]The DM council deliberates...[/dim italic]",
-            )
+            self._show_thinking()
             prompt = (
                 "The adventure begins. Narrate the opening scene — set the atmosphere, "
                 "describe where the characters find themselves, and give them a reason to act."
@@ -330,6 +335,7 @@ class SidequestApp(App):
             opening = await asyncio.to_thread(
                 lambda: asyncio.run(self.orchestrator.handle_player_input(prompt)),
             )
+            self._hide_thinking()
             self.append_narrative(str(opening).strip(), speaker="dm")
             self.append_narrative(
                 "[bold green]What do you do?[/bold green]",
@@ -344,5 +350,5 @@ class SidequestApp(App):
 
     def clear_narrative(self) -> None:
         """Clear all content from the narrative panel."""
-        narrative = self.query_one("#narrative", RichLog)
-        narrative.clear()
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.remove_children()

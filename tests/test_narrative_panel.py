@@ -1,47 +1,47 @@
-"""Tests for Narrative Panel — RichLog with Auto-Scroll and Markup.
+"""Tests for Narrative Panel — VerticalScroll with Typed Message Widgets.
 
 Story 4-2: Narrative Panel — RichLog with Auto-Scroll and Markup
-TDD RED — all tests should fail until implementation exists.
+TDD RED → GREEN — Updated for VerticalScroll + typed message widgets architecture.
 
 Acceptance criteria:
-  AC1: RichLog widget initialized with markup=True in narrative panel
+  AC1: Narrative panel is a VerticalScroll container for typed message widgets
   AC2: Auto-scroll behavior: new messages scroll to bottom automatically
-  AC3: Rich text formatting support (bold, italic, color, emphasis)
-  AC4: Narrator can append messages in real-time without blocking
-  AC5: Message timestamps or speaker labels supported
+  AC3: Rich text formatting support via Markdown and Static widgets
+  AC4: Messages can append in real-time without blocking
+  AC5: Message speakers supported: NarratorMessage, PlayerMessage, SystemMessage
   AC6: Tests cover: auto-scroll on append, rich markup rendering, async message handling
 """
 
 import pytest
 
 from sidequest.ui.app import SidequestApp
+from sidequest.ui.narrative import NarratorMessage, PlayerMessage, SystemMessage
+from textual.containers import VerticalScroll
 
 pytestmark = pytest.mark.asyncio
 
 
 # ---------------------------------------------------------------------------
-# AC1: RichLog initialized with markup enabled
+# AC1: Narrative panel is a VerticalScroll container
 # ---------------------------------------------------------------------------
 
 
-class TestRichLogMarkupEnabled:
-    """Narrative panel RichLog must have markup=True for rich formatting."""
+class TestNarrativePanelContainer:
+    """Narrative panel must be a VerticalScroll for typed message widgets."""
 
-    async def test_narrative_richlog_has_markup_enabled(self):
-        """RichLog should be created with markup=True."""
+    async def test_narrative_is_vertical_scroll(self):
+        """Narrative panel should be a VerticalScroll."""
         async with SidequestApp().run_test() as pilot:
             narrative = pilot.app.query_one("#narrative")
-            assert narrative.markup is True, (
-                "RichLog must have markup=True for rich text rendering"
+            assert isinstance(narrative, VerticalScroll), (
+                "Narrative panel must be VerticalScroll for typed message widgets"
             )
 
-    async def test_narrative_richlog_has_wrap_enabled(self):
-        """RichLog should wrap long lines for readability."""
+    async def test_narrative_panel_has_id(self):
+        """Narrative panel should have id 'narrative'."""
         async with SidequestApp().run_test() as pilot:
-            narrative = pilot.app.query_one("#narrative")
-            assert narrative.wrap is True, (
-                "RichLog should wrap text for narrative readability"
-            )
+            narrative = pilot.app.query_one("#narrative", VerticalScroll)
+            assert narrative.id == "narrative"
 
 
 # ---------------------------------------------------------------------------
@@ -52,73 +52,65 @@ class TestRichLogMarkupEnabled:
 class TestAutoScroll:
     """New messages must auto-scroll the narrative panel to the bottom."""
 
-    async def test_auto_scroll_is_enabled(self):
-        """RichLog auto_scroll should be True."""
-        async with SidequestApp().run_test() as pilot:
-            narrative = pilot.app.query_one("#narrative")
-            assert narrative.auto_scroll is True
-
-    async def test_auto_scroll_after_write(self):
-        """After writing content, the panel should scroll to the end."""
-        async with SidequestApp().run_test(size=(80, 10)) as pilot:
-            narrative = pilot.app.query_one("#narrative")
-            # Write enough lines to overflow the visible area
-            for i in range(30):
-                narrative.write(f"Line {i}")
-            await pilot.pause()
-            # Should be scrolled to bottom (vertical scroll end)
-            assert narrative.is_vertical_scroll_end
-
     async def test_auto_scroll_after_append_message(self):
-        """Using the app's append_narrative method should also auto-scroll."""
+        """Using the app's append_narrative method should auto-scroll."""
         async with SidequestApp().run_test(size=(80, 10)) as pilot:
             app = pilot.app
             for i in range(30):
                 app.append_narrative(f"Narrative line {i}")
             await pilot.pause()
-            narrative = app.query_one("#narrative")
+            narrative = app.query_one("#narrative", VerticalScroll)
+            assert narrative.is_vertical_scroll_end
+
+    async def test_scroll_end_called_after_mount(self):
+        """scroll_end should be called to move to bottom after each append."""
+        async with SidequestApp().run_test(size=(80, 10)) as pilot:
+            app = pilot.app
+            # Append many messages
+            for i in range(20):
+                app.append_narrative(f"Message {i}")
+            await pilot.pause()
+            narrative = app.query_one("#narrative", VerticalScroll)
+            # If scroll_end was called, we should be at the end
             assert narrative.is_vertical_scroll_end
 
 
 # ---------------------------------------------------------------------------
-# AC3: Rich text formatting support
+# AC3: Rich text formatting support via message widgets
 # ---------------------------------------------------------------------------
 
 
 class TestRichTextFormatting:
-    """Narrative panel must support Rich markup syntax."""
+    """Narrative panel must support Rich markup through message widgets."""
 
-    async def test_write_bold_markup(self):
-        """RichLog should accept bold markup without error."""
+    async def test_narrator_message_supports_markdown(self):
+        """NarratorMessage should render markdown (uses Markdown widget)."""
         async with SidequestApp().run_test() as pilot:
-            narrative = pilot.app.query_one("#narrative")
-            # Should not raise — markup=True means [bold] is parsed
-            narrative.write("[bold]The dragon roars![/bold]")
+            pilot.app.append_narrative("[bold]The dragon roars![/bold]", speaker="dm")
             await pilot.pause()
+            narrative = pilot.app.query_one("#narrative")
+            # Should have at least one child widget
+            assert len(narrative.children) > 0
+            # First child should be NarratorMessage
+            assert isinstance(narrative.children[0], NarratorMessage)
 
-    async def test_write_italic_markup(self):
-        """RichLog should accept italic markup without error."""
+    async def test_system_message_supports_static(self):
+        """SystemMessage uses Static for markup rendering."""
         async with SidequestApp().run_test() as pilot:
-            narrative = pilot.app.query_one("#narrative")
-            narrative.write("[italic]A whisper echoes through the cavern.[/italic]")
+            pilot.app.append_narrative("[italic]A whisper echoes.[/italic]", speaker="system")
             await pilot.pause()
+            narrative = pilot.app.query_one("#narrative")
+            assert len(narrative.children) > 0
+            assert isinstance(narrative.children[0], SystemMessage)
 
-    async def test_write_color_markup(self):
-        """RichLog should accept color markup without error."""
+    async def test_player_message_formatted(self):
+        """PlayerMessage should render with > prefix."""
         async with SidequestApp().run_test() as pilot:
-            narrative = pilot.app.query_one("#narrative")
-            narrative.write("[red]Blood stains the stone floor.[/red]")
+            pilot.app.append_narrative("Attack the goblin!", speaker="you")
             await pilot.pause()
-
-    async def test_write_combined_markup(self):
-        """RichLog should accept combined/nested markup."""
-        async with SidequestApp().run_test() as pilot:
             narrative = pilot.app.query_one("#narrative")
-            narrative.write(
-                "[bold][red]Critical hit![/red][/bold] "
-                "[italic]The goblin staggers backward.[/italic]"
-            )
-            await pilot.pause()
+            assert len(narrative.children) > 0
+            assert isinstance(narrative.children[0], PlayerMessage)
 
     async def test_append_narrative_supports_markup(self):
         """App's append_narrative method should preserve rich markup."""
@@ -126,6 +118,8 @@ class TestRichTextFormatting:
             # Should not raise when using markup through the app method
             pilot.app.append_narrative("[bold]The narrator speaks.[/bold]")
             await pilot.pause()
+            narrative = pilot.app.query_one("#narrative")
+            assert len(narrative.children) > 0
 
 
 # ---------------------------------------------------------------------------
@@ -144,14 +138,14 @@ class TestRealTimeAppend:
         )
         assert callable(app.append_narrative)
 
-    async def test_append_narrative_writes_to_richlog(self):
-        """append_narrative should write content to the #narrative RichLog."""
+    async def test_append_narrative_mounts_widget(self):
+        """append_narrative should mount a widget to the VerticalScroll."""
         async with SidequestApp().run_test() as pilot:
             pilot.app.append_narrative("Hello, adventurer.")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            # RichLog should have at least one line after appending
-            assert len(narrative.lines) > 0
+            # Should have at least one child widget
+            assert len(narrative.children) > 0
 
     async def test_multiple_appends_accumulate(self):
         """Multiple append_narrative calls should accumulate messages."""
@@ -161,7 +155,7 @@ class TestRealTimeAppend:
             pilot.app.append_narrative("Third message.")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) >= 3
+            assert len(narrative.children) >= 3
 
     async def test_append_narrative_is_non_blocking(self):
         """append_narrative should return immediately (non-blocking)."""
@@ -173,79 +167,78 @@ class TestRealTimeAppend:
             await pilot.pause()
 
     async def test_post_narrative_message_from_worker(self):
-        """App should support posting narrative messages via Textual message/action."""
+        """App should support posting narrative messages via method."""
         async with SidequestApp().run_test() as pilot:
-            # call_from_thread or post_message pattern for external callers
             assert hasattr(pilot.app, "append_narrative"), (
                 "append_narrative needed for external narrator integration"
             )
             pilot.app.append_narrative("Worker message")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
 
 
 # ---------------------------------------------------------------------------
-# AC5: Message timestamps or speaker labels
+# AC5: Message speaker types
 # ---------------------------------------------------------------------------
 
 
 class TestSpeakerLabels:
-    """Messages should support speaker labels (narrator, DM, system, etc.)."""
+    """Messages should support different speaker types."""
 
-    async def test_append_with_speaker_label(self):
-        """append_narrative should accept an optional speaker parameter."""
+    async def test_append_with_dm_speaker(self):
+        """append_narrative with speaker='dm' should mount NarratorMessage."""
         async with SidequestApp().run_test() as pilot:
             pilot.app.append_narrative(
-                "You enter the tavern.", speaker="narrator"
+                "You enter the tavern.", speaker="dm"
             )
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
+            assert isinstance(narrative.children[0], NarratorMessage)
 
-    async def test_speaker_label_appears_in_output(self):
-        """Speaker label should be visible in the rendered output."""
+    async def test_append_with_player_speaker(self):
+        """append_narrative with speaker='you' should mount PlayerMessage."""
         async with SidequestApp().run_test() as pilot:
             pilot.app.append_narrative(
-                "Roll for initiative!", speaker="dm"
+                "I attack!", speaker="you"
             )
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            # The rendered text should contain the speaker label
-            rendered = str(narrative.lines[0])
-            assert "dm" in rendered.lower(), (
-                f"Speaker label 'dm' not found in rendered output: {rendered}"
-            )
+            assert len(narrative.children) > 0
+            assert isinstance(narrative.children[0], PlayerMessage)
 
-    async def test_narrator_speaker_label(self):
-        """Narrator speaker should be formatted distinctly."""
-        async with SidequestApp().run_test() as pilot:
-            pilot.app.append_narrative(
-                "The forest grows dark.", speaker="narrator"
-            )
-            await pilot.pause()
-            narrative = pilot.app.query_one("#narrative")
-            rendered = str(narrative.lines[0])
-            assert "narrator" in rendered.lower()
-
-    async def test_system_speaker_label(self):
-        """System messages should be supported."""
+    async def test_append_with_system_speaker(self):
+        """append_narrative with speaker='system' should mount SystemMessage."""
         async with SidequestApp().run_test() as pilot:
             pilot.app.append_narrative(
                 "Game saved.", speaker="system"
             )
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            rendered = str(narrative.lines[0])
-            assert "system" in rendered.lower()
+            assert len(narrative.children) > 0
+            assert isinstance(narrative.children[0], SystemMessage)
+
+    async def test_append_with_custom_speaker(self):
+        """append_narrative with other speaker names should mount SystemMessage."""
+        async with SidequestApp().run_test() as pilot:
+            pilot.app.append_narrative(
+                "Hello adventurer!", speaker="innkeeper"
+            )
+            await pilot.pause()
+            narrative = pilot.app.query_one("#narrative")
+            assert len(narrative.children) > 0
+            # Custom speakers map to SystemMessage
+            assert isinstance(narrative.children[0], SystemMessage)
 
     async def test_no_speaker_omits_label(self):
-        """When no speaker is given, no label prefix should appear."""
+        """When no speaker is given, SystemMessage without prefix."""
         async with SidequestApp().run_test() as pilot:
             pilot.app.append_narrative("Plain message.")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
-            assert len(narrative.lines) > 0
+            assert len(narrative.children) > 0
+            assert isinstance(narrative.children[0], SystemMessage)
 
 
 # ---------------------------------------------------------------------------
@@ -264,24 +257,29 @@ class TestNarrativePanelIntegration:
             for i in range(30):
                 app.append_narrative(
                     f"[italic]The story continues... part {i}[/italic]",
-                    speaker="narrator",
+                    speaker="dm",
                 )
             await pilot.pause()
-            narrative = app.query_one("#narrative")
+            narrative = app.query_one("#narrative", VerticalScroll)
             assert narrative.is_vertical_scroll_end
-            assert len(narrative.lines) >= 30
+            assert len(narrative.children) >= 30
 
     async def test_mixed_speakers_render_correctly(self):
-        """Multiple speakers should each render with their labels."""
+        """Multiple speakers should each render with their widget types."""
         async with SidequestApp().run_test() as pilot:
             app = pilot.app
-            app.append_narrative("Welcome, brave adventurer.", speaker="narrator")
-            app.append_narrative("Hail, traveler! What brings you here?", speaker="npc")
-            app.append_narrative("Combat begins!", speaker="dm")
-            app.append_narrative("Auto-save complete.", speaker="system")
+            app.append_narrative("Welcome, brave adventurer.", speaker="dm")
+            app.append_narrative("Hail, traveler!", speaker="npc")
+            app.append_narrative("Combat begins!", speaker="system")
+            app.append_narrative("I attack!", speaker="you")
             await pilot.pause()
             narrative = app.query_one("#narrative")
-            assert len(narrative.lines) >= 4
+            assert len(narrative.children) >= 4
+            # Check types
+            assert isinstance(narrative.children[0], NarratorMessage)  # dm
+            assert isinstance(narrative.children[1], SystemMessage)     # npc
+            assert isinstance(narrative.children[2], SystemMessage)     # system
+            assert isinstance(narrative.children[3], PlayerMessage)     # you
 
     async def test_clear_narrative(self):
         """App should support clearing the narrative panel."""
@@ -292,12 +290,35 @@ class TestNarrativePanelIntegration:
             app.clear_narrative()
             await pilot.pause()
             narrative = app.query_one("#narrative")
-            assert len(narrative.lines) == 0
+            assert len(narrative.children) == 0
 
-    async def test_narrative_panel_is_richlog_type(self):
-        """Narrative panel must still be a RichLog (not replaced with something else)."""
-        from textual.widgets import RichLog
+    async def test_narrative_panel_is_vertical_scroll_type(self):
+        """Narrative panel must be a VerticalScroll."""
+        from textual.containers import VerticalScroll
 
         async with SidequestApp().run_test() as pilot:
             narrative = pilot.app.query_one("#narrative")
-            assert isinstance(narrative, RichLog)
+            assert isinstance(narrative, VerticalScroll)
+
+    async def test_message_widgets_properly_rendered(self):
+        """Message widgets should be properly mounted and rendered."""
+        async with SidequestApp().run_test() as pilot:
+            app = pilot.app
+            app.append_narrative("System alert", speaker="system")
+            app.append_narrative("DM says something", speaker="dm")
+            app.append_narrative("I cast fireball", speaker="you")
+            await pilot.pause()
+
+            narrative = app.query_one("#narrative")
+            # All three widgets should be mounted
+            assert len(narrative.children) == 3
+
+    async def test_rapid_appends_maintain_order(self):
+        """Rapidly appending messages should maintain order."""
+        async with SidequestApp().run_test() as pilot:
+            app = pilot.app
+            for i in range(10):
+                app.append_narrative(f"Message {i}")
+            await pilot.pause()
+            narrative = app.query_one("#narrative")
+            assert len(narrative.children) == 10
