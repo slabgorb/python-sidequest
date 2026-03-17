@@ -20,16 +20,18 @@ stories:
     completed: '2026-03-17'
     review_verdict: approved
   - id: 17-2
-    jira: MSSCI-16553
     title: Character and NPC inventory migration
     points: 5
     priority: p1
-    status: backlog
+    status: in_review
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-17'
     repos: sidequest
     workflow: tdd
     type: refactor
+    branch: feat/17-2-character-npc-inventory-migration
+    review_verdict: approved
   - id: 17-3
-    jira: MSSCI-16554
     title: Genre pack inventory configuration
     points: 3
     priority: p1
@@ -37,7 +39,6 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 17-4
-    jira: MSSCI-16555
     title: Per-character inventory targeting
     points: 2
     priority: p1
@@ -46,7 +47,6 @@ stories:
     workflow: tdd
     type: bug
   - id: 17-5
-    jira: MSSCI-16556
     title: Item catalog and NPC archetype integration
     points: 3
     priority: p1
@@ -54,7 +54,6 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 17-6
-    jira: MSSCI-16557
     title: Starting equipment from character creation
     points: 3
     priority: p1
@@ -62,7 +61,6 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 17-7
-    jira: MSSCI-16558
     title: Orchestrator item context and narrative weight
     points: 2
     priority: p1
@@ -70,7 +68,6 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 17-8
-    jira: MSSCI-16559
     title: Merchant shopping flow
     points: 5
     priority: p1
@@ -78,7 +75,6 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 17-9
-    jira: MSSCI-16560
     title: Inventory philosophy enforcement
     points: 2
     priority: p2
@@ -86,7 +82,6 @@ stories:
     repos: sidequest
     workflow: tdd
   - id: 17-10
-    jira: MSSCI-16561
     title: Ad-hoc item promotion
     points: 3
     priority: p1

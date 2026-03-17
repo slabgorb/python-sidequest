@@ -591,7 +591,7 @@ class TestNPCRegistryFullPersistence:
         assert restored.attitude == "friendly"
         assert restored.disposition == 25
         assert restored.stats["strength"] == 16
-        assert restored.inventory == ["test item"]
+        assert list(restored.inventory) == ["test item"]
         assert restored.dialogue_quirks == ["speaks in tests"]
 
     def test_empty_registry_persists(self, tmp_path):

@@ -80,7 +80,7 @@ class TestUnifiedFields:
         assert char.description == "A weathered herbalist"
         assert len(char.relationships) == 1
         assert char.narrative_state.emotional_state == "Wary"
-        assert char.inventory == ["Herbalism kit", "Healing potion"]
+        assert set(char.inventory.unstructured) == {"Herbalism kit", "Healing potion"}
 
     def test_narrative_defaults(self):
         """Narrative fields default to empty when not provided."""
@@ -98,7 +98,7 @@ class TestUnifiedFields:
         assert char.race == "Human"
         assert char.level == 1
         assert char.ac == 10
-        assert char.inventory == []
+        assert len(char.inventory) == 0
 
 
 # ---------------------------------------------------------------------------
