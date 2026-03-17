@@ -217,24 +217,19 @@ stories:
     title: Refactor nested asyncio.run pattern in TUI game loop
     points: 3
     priority: p2
-    status: done
+    status: in-progress
     repos: sidequest
     workflow: tdd
     type: refactor
     branch: feat/8-22-refactor-nested-asyncio
-    completed: '2026-03-17'
-    review_verdict: approved
   - id: 8-23
     title: Standardize save file format across entry points
     points: 3
     priority: p1
-    status: done
+    status: backlog
     repos: sidequest
     workflow: tdd
     type: bug
-    branch: feat/8-23-standardize-save-format
-    completed: '2026-03-17'
-    review_verdict: approved
   - id: 8-24
     title: Audio pipeline pygame fallback and status messaging
     points: 2
@@ -255,7 +250,7 @@ stories:
     title: Fix DEFAULT_CSS height on party-status and quest-log widgets
     points: 1
     priority: p3
-    status: done
+    status: backlog
     repos: sidequest
     workflow: trivial
     type: chore

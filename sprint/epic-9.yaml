@@ -42,12 +42,11 @@ stories:
     title: "Slash commands — /start (load save), /save (persist state), /map"
     points: 3
     priority: p1
-    status: done
+    status: in_progress
     assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-3
-    completed: '2026-03-17'
     branch: feat/9-4-slash-commands-start-save-map
   - id: 9-5
     title: "Character selection at session start via DM conversation"
