@@ -524,3 +524,8 @@ completed_stories:
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
     completed: '2026-03-17'
+  - id: 8-23
+    epic: ''
+    title: Standardize save file format across entry points
+    points: 3
+    completed: '2026-03-17'
