@@ -255,7 +255,8 @@ stories:
     title: Fix DEFAULT_CSS height on party-status and quest-log widgets
     points: 1
     priority: p3
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: trivial
     type: chore
+    branch: feat/8-26-fix-css-height-widgets
