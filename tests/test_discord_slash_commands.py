@@ -10,10 +10,9 @@ Acceptance criteria:
   All: proper error handling, user-friendly messages, logging
 """
 
-import json
 import logging
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -75,7 +74,7 @@ class TestStartCommand:
         """/start loads GameState from the specified save file."""
         from sidequest.discord.commands import start_command
 
-        save_path = _create_save_file(tmp_path, "mysave")
+        _create_save_file(tmp_path, "mysave")
         interaction = _mock_interaction()
 
         await start_command(interaction, saves_dir=tmp_path / "saves", save_name="mysave")
@@ -389,9 +388,9 @@ class TestMapCommand:
         await map_command(interaction, state=state)
 
         if interaction.response.send_message.called:
-            msg = str(interaction.response.send_message.call_args)
+            _ = str(interaction.response.send_message.call_args)
         else:
-            msg = str(interaction.followup.send.call_args)
+            _ = str(interaction.followup.send.call_args)
 
         assert interaction.response.send_message.called or interaction.followup.send.called, (
             "/map should send a response"

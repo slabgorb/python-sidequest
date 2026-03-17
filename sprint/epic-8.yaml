@@ -217,22 +217,19 @@ stories:
     title: Refactor nested asyncio.run pattern in TUI game loop
     points: 3
     priority: p2
-    status: done
+    status: in_progress
     repos: sidequest
     workflow: tdd
     type: refactor
-    completed: '2026-03-17'
     branch: feat/8-22-refactor-nested-asyncio
   - id: 8-23
     title: Standardize save file format across entry points
     points: 3
     priority: p1
-    status: in_progress
+    status: backlog
     repos: sidequest
     workflow: tdd
     type: bug
-    branch: feat/8-23-standardize-save-format
-    started: '2026-03-17'
   - id: 8-24
     title: Audio pipeline pygame fallback and status messaging
     points: 2
@@ -257,19 +254,3 @@ stories:
     repos: sidequest
     workflow: trivial
     type: chore
-  - id: 8-27
-    title: Surface degraded-mode feedback when media deps missing
-    points: 2
-    priority: p1
-    status: backlog
-    repos: .
-    workflow: tdd
-    type: chore
-  - id: 8-28
-    title: Replace silent except-pass patterns with user-visible error feedback
-    points: 3
-    priority: p1
-    status: backlog
-    repos: .
-    workflow: tdd
-    type: bug

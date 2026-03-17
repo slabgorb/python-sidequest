@@ -509,28 +509,8 @@ completed_stories:
     title: "SidequestBot — on_ready, join message with reactions, player tracking"
     points: 3
     completed: '2026-03-17'
-  - id: 9-4
+  - id: 9-7
     epic: ''
-    title: "Slash commands — /start (load save), /save (persist state), /map"
-    points: 3
-    completed: '2026-03-17'
-  - id: 9-5
-    epic: ''
-    title: "Character selection at session start via DM conversation"
-    points: 2
-    completed: '2026-03-17'
-  - id: 9-6
-    epic: ''
-    title: "Character creation via DM — drive CharacterBuilder state machine"
-    points: 3
-    completed: '2026-03-17'
-  - id: 8-23
-    epic: ''
-    title: Standardize save file format across entry points
-    points: 3
-    completed: '2026-03-17'
-  - id: 10-1
-    epic: ''
-    title: "TurnManager — barrier-sync state machine (submit, all_submitted, reset, pending)"
+    title: "Session recovery — restart bot, reload auto-save, rejoin players"
     points: 2
     completed: '2026-03-17'

@@ -20,17 +20,13 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 11-1
   - id: 11-3
     title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
     points: 2
     priority: p0
     status: backlog
     repos: sidequest
-    workflow: tdd
-    depends_on:
-      - 11-2
-    # also depends on: 10-3 (cross-epic)
+    workflow: tdd - 11-2
   - id: 11-4
     title: "World state agent can add/remove statuses via JSON patch"
     points: 2
@@ -38,7 +34,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 11-1
   - id: 11-5
     title: "Perception rewrite prompt tuning and fallback on failure"
     points: 2
@@ -46,4 +41,3 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 11-3

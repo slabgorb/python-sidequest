@@ -42,43 +42,37 @@ stories:
     title: "Slash commands — /start (load save), /save (persist state), /map"
     points: 3
     priority: p1
-    status: done
+    status: in_progress
     assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-3
-    completed: '2026-03-17'
     branch: feat/9-4-slash-commands-start-save-map
   - id: 9-5
     title: "Character selection at session start via DM conversation"
     points: 2
     priority: p1
-    status: done
-    assigned_to: peloton
+    status: backlog
     repos: sidequest
     workflow: tdd
     depends_on: 9-3
-    completed: '2026-03-17'
-    jira_key: MSSCI-9-5
-    branch: feat/9-5-character-selection-dm-conversation
   - id: 9-6
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
     priority: p1
-    status: done
-    assigned_to: peloton
+    status: backlog
     repos: sidequest
     workflow: tdd
     depends_on: 9-5
-    completed: '2026-03-17'
   - id: 9-7
     title: "Session recovery — restart bot, reload auto-save, rejoin players"
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 9-4
+    completed: '2026-03-17'
   - id: 9-8
     title: "python-dotenv support and .env.example for DISCORD_TOKEN"
     points: 1
