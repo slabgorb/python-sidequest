@@ -529,3 +529,8 @@ completed_stories:
     title: Character and NPC inventory migration
     points: 5
     completed: '2026-03-17'
+  - id: 11-1
+    epic: ''
+    title: "Add statuses field to Character model"
+    points: 1
+    completed: '2026-03-17'
