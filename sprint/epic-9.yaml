@@ -52,18 +52,20 @@ stories:
     title: "Character selection at session start via DM conversation"
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 9-3
+    completed: '2026-03-17'
   - id: 9-6
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 9-5
+    completed: '2026-03-17'
   - id: 9-7
     title: "Session recovery — restart bot, reload auto-save, rejoin players"
     points: 2
@@ -77,8 +79,12 @@ stories:
     title: "python-dotenv support and .env.example for DISCORD_TOKEN"
     points: 1
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: peloton
     repos: sidequest
     workflow: trivial
     depends_on: 9-2
+    completed: '2026-03-17'
+    branch: feat/9-8-python-dotenv-discord-token
+    review_verdict: approved
 jira_key: MSSCI-9

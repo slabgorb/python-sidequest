@@ -514,3 +514,8 @@ completed_stories:
     title: "Session recovery — restart bot, reload auto-save, rejoin players"
     points: 2
     completed: '2026-03-17'
+  - id: 9-8
+    epic: ''
+    title: "python-dotenv support and .env.example for DISCORD_TOKEN"
+    points: 1
+    completed: '2026-03-17'
