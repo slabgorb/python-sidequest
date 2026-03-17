@@ -126,11 +126,14 @@ class GameState(BaseModel):
 
         # Inventory changes applied to the first character (simplification)
         if self.characters:
+            inv = self.characters[0].inventory
             for item in patch.get("inventory_add", []):
-                self.characters[0].inventory.append(item)
+                inv.unstructured.append(item)
             for item in patch.get("inventory_remove", []):
-                if item in self.characters[0].inventory:
-                    self.characters[0].inventory.remove(item)
+                if item in inv.unstructured:
+                    inv.unstructured.remove(item)
+                else:
+                    inv.remove_item(item)
 
         # Character evolution updates (relationships, emotional state, goals)
         if "character_updates" in patch:

@@ -1,7 +1,8 @@
 """Unified player character — narrative identity + mechanical stats."""
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
+from sidequest.game.item import Inventory
 from sidequest.game.narrative_character import NarrativeState, Relationship
 
 
@@ -25,7 +26,14 @@ class Character(BaseModel):
     hp: int = 10
     max_hp: int = 10
     ac: int = 10
-    inventory: list[str] = []
+    inventory: Inventory = Field(default_factory=Inventory)
+
+    @field_validator("inventory", mode="before")
+    @classmethod
+    def _migrate_inventory(cls, v: object) -> object:
+        if isinstance(v, list):
+            return Inventory(unstructured=v)
+        return v
 
     @field_validator("name")
     @classmethod

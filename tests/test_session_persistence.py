@@ -176,7 +176,7 @@ class TestGameStateRoundTrip:
         char = restored.characters[0]
         assert char.name == "Elara"
         assert char.personality == "Cautious but kind"
-        assert char.inventory == ["Staff", "Healing herbs"]
+        assert set(char.inventory.unstructured) == {"Staff", "Healing herbs"}
         assert char.relationships[0].target == "Gorm"
         assert char.narrative_state.emotional_state == "Determined"
 

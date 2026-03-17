@@ -327,19 +327,16 @@ class TestNPCAgentInventoryContext:
 
 class TestCharacterBuilderInventory:
     def _make_builder(self):
-        """Minimal builder setup for low_fantasy pack."""
+        """Minimal builder setup — empty scene list so start() transitions to CONFIRMATION."""
         from sidequest.game.character_builder import CharacterBuilder
         from unittest.mock import MagicMock
         pack = MagicMock()
-        pack.char_creation = MagicMock()
-        pack.char_creation.stat_gen_method = "standard_array"
-        pack.char_creation.scenes = []
-        pack.char_creation.classes = ["Fighter"]
-        pack.char_creation.races = ["Human"]
+        pack.char_creation = []  # empty list: list(pack.char_creation) == []
         return CharacterBuilder(pack)
 
     def test_built_character_inventory_is_inventory_type(self):
         builder = self._make_builder()
+        builder.start()  # transitions to CONFIRMATION when scenes is empty
         builder.name = "Aldric"
         builder.char_class = "Fighter"
         builder.race = "Human"
@@ -351,6 +348,7 @@ class TestCharacterBuilderInventory:
 
     def test_built_character_inventory_starts_empty(self):
         builder = self._make_builder()
+        builder.start()
         builder.name = "Aldric"
         builder.char_class = "Fighter"
         builder.race = "Human"

@@ -112,3 +112,16 @@ class Inventory(BaseModel):
         item = Item(name=name, **kwargs)
         self.items.append(item)
         return item
+
+    def __len__(self) -> int:
+        return len(self.items) + len(self.unstructured)
+
+    def __contains__(self, item_name: str) -> bool:
+        return item_name in self.unstructured or any(
+            i.name == item_name for i in self.items
+        )
+
+    def __iter__(self):
+        for item in self.items:
+            yield item.name
+        yield from self.unstructured

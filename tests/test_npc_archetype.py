@@ -313,7 +313,7 @@ class TestArchetypeInstantiationCustomization:
         """Can override inventory during instantiation."""
         arch = _veteran_archetype()
         npc = arch.instantiate(inventory=["magic sword", "healing potion"])
-        assert npc.inventory == ["magic sword", "healing potion"]
+        assert set(npc.inventory.unstructured) == {"magic sword", "healing potion"}
 
     def test_override_disposition(self):
         """Can override disposition during instantiation."""

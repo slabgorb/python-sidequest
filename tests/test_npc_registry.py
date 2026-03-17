@@ -92,7 +92,7 @@ class TestNPCMechanicalFields:
 
     def test_npc_has_inventory(self):
         npc = NPC(name="Brokk", role="blacksmith", inventory=["Hammer", "Tongs"])
-        assert npc.inventory == ["Hammer", "Tongs"]
+        assert set(npc.inventory.unstructured) == {"Hammer", "Tongs"}
 
     def test_mechanical_defaults(self):
         """Mechanical fields default to sensible values."""
@@ -103,7 +103,7 @@ class TestNPCMechanicalFields:
         assert npc.max_hp == 10
         assert npc.ac == 10
         assert npc.stats == {}
-        assert npc.inventory == []
+        assert len(npc.inventory) == 0
 
 
 class TestNPCIdentity:
@@ -400,7 +400,7 @@ class TestNPCSerialization:
         npc = NPC(name="Brokk", role="blacksmith", inventory=["Hammer", "Tongs", "Ale"])
         raw = npc.model_dump_json()
         restored = NPC.model_validate_json(raw)
-        assert restored.inventory == ["Hammer", "Tongs", "Ale"]
+        assert set(restored.inventory.unstructured) == {"Hammer", "Tongs", "Ale"}
 
 
 class TestNPCRegistrySerialization:
@@ -525,7 +525,7 @@ class TestGameStateNPCIntegration:
         assert npc.name == "Brokk"
         assert npc.disposition == 25
         assert npc.stats["strength"] == 16
-        assert npc.inventory == ["Hammer"]
+        assert list(npc.inventory) == ["Hammer"]
 
 
 # ---------------------------------------------------------------------------
