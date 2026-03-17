@@ -489,3 +489,8 @@ completed_stories:
     title: 'Fix headless harness tests — adapt to narrative widget migration'
     points: 2
     completed: '2026-03-17'
+  - id: 9-1
+    epic: ''
+    title: "Add nextcord dependency and sidequest/discord/ package skeleton"
+    points: 1
+    completed: '2026-03-17'
