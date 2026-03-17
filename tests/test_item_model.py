@@ -23,7 +23,6 @@ Acceptance criteria:
 
 import json
 
-import pytest
 
 from sidequest.game.item import Item, ItemCategory, ItemRarity, Inventory
 
