@@ -23,11 +23,12 @@ stories:
     title: Character and NPC inventory migration
     points: 5
     priority: p1
-    status: in_review
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-17'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-17'
     type: refactor
     branch: feat/17-2-character-npc-inventory-migration
     review_verdict: approved

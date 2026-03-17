@@ -524,3 +524,8 @@ completed_stories:
     title: Item model and Inventory container
     points: 3
     completed: '2026-03-17'
+  - id: 17-2
+    epic: ''
+    title: Character and NPC inventory migration
+    points: 5
+    completed: '2026-03-17'
