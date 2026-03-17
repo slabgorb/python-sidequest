@@ -46,24 +46,35 @@ class NewSessionRequested(Message):
 def list_sessions(saves_dir: Path) -> list[dict]:
     """List saved sessions from *saves_dir*, sorted newest-first.
 
-    Each entry is the parsed ``metadata.json`` dict.  Directories without
-    a valid ``metadata.json`` are silently skipped.
+    Discovers sessions in two formats:
+    - Subdirectories with ``metadata.json`` (TUI session picker format)
+    - Flat ``state.json`` files in saves_dir (CLI format)
     """
     if not saves_dir.exists():
         return []
 
     sessions: list[dict] = []
     for entry in saves_dir.iterdir():
-        if not entry.is_dir():
-            continue
-        meta_file = entry / "metadata.json"
-        if not meta_file.exists():
-            continue
-        try:
-            meta = json.loads(meta_file.read_text())
-            sessions.append(meta)
-        except (json.JSONDecodeError, OSError):
-            continue
+        if entry.is_dir():
+            meta_file = entry / "metadata.json"
+            if not meta_file.exists():
+                continue
+            try:
+                meta = json.loads(meta_file.read_text())
+                sessions.append(meta)
+            except (json.JSONDecodeError, OSError):
+                continue
+        elif entry.name == "state.json" and entry.is_file():
+            try:
+                data = json.loads(entry.read_text())
+                sessions.append({
+                    "timestamp": data.get("saved_at", ""),
+                    "character_names": [c.get("name", "") for c in data.get("characters", [])],
+                    "location": data.get("location", ""),
+                    "save_name": "",
+                })
+            except (json.JSONDecodeError, OSError, TypeError, AttributeError):
+                continue
 
     sessions.sort(key=lambda s: s.get("timestamp", ""), reverse=True)
     return sessions
@@ -247,7 +258,10 @@ class SessionPickerScreen(Screen):
         if not _is_safe_path(self.saves_dir, save_name):
             return
 
-        state_file = self.saves_dir / save_name / "state.json"
+        if save_name:
+            state_file = self.saves_dir / save_name / "state.json"
+        else:
+            state_file = self.saves_dir / "state.json"
 
         if state_file.exists():
             loaded = GameState.load(state_file)
