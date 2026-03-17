@@ -1,0 +1,40 @@
+"""Renderer factory — creates SubprocessRenderer with GPU or falls back to NullRenderer."""
+
+from __future__ import annotations
+
+import logging
+
+from sidequest.media.gpu_detect import detect_gpu
+from sidequest.media.renderer import SubprocessRenderer
+from sidequest.media.sdxl_config import SDXL_SUPPORTED_TIERS
+from sidequest.media.worker import MediaWorker
+from sidequest.renderer.base import Renderer
+from sidequest.renderer.null import NullRenderer
+
+logger = logging.getLogger(__name__)
+
+
+async def create_renderer() -> Renderer:
+    """Create a renderer: SubprocessRenderer if GPU available, else NullRenderer."""
+    gpu = detect_gpu()
+
+    if not gpu.available:
+        logger.warning("No GPU detected (backend=%s) — falling back to NullRenderer", gpu.backend)
+        return NullRenderer()
+
+    try:
+        worker = MediaWorker(
+            name="sdxl",
+            command=["python", "-m", "sidequest.media.workers.sdxl_worker"],
+            workdir=__import__("pathlib").Path.cwd(),
+        )
+        await worker.start()
+
+        return SubprocessRenderer(
+            worker=worker,
+            renderer_name="sdxl",
+            supported_tiers=SDXL_SUPPORTED_TIERS,
+        )
+    except Exception as exc:
+        logger.warning("Failed to start renderer worker: %s — falling back to NullRenderer", exc)
+        return NullRenderer()

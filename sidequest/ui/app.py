@@ -345,8 +345,9 @@ class SidequestApp(App):
                 self.post_message(RenderResultReady(result))
 
         audio_base = self._genre_pack_dir
-        from sidequest.renderer.null import NullRenderer
-        renderer = NullRenderer()
+        from sidequest.media.renderer_factory import create_renderer
+        import asyncio
+        renderer = asyncio.get_event_loop().run_until_complete(create_renderer())
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
