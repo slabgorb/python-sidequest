@@ -346,6 +346,82 @@ class TestHarnessPanelVerification:
             await harness.pilot.pause()
             harness.assert_narrative_contains("dark cave")
 
+    async def test_get_narrative_text_includes_narrator_messages(self, game_state, mock_orchestrator):
+        """AC1: get_narrative_text() must extract text from NarratorMessage (Markdown) widgets."""
+        from sidequest.testing import SidequestTestHarness
+
+        async with SidequestTestHarness(
+            game_state=game_state, orchestrator=mock_orchestrator
+        ) as harness:
+            await harness.submit_command("look around")
+            text = harness.get_narrative_text()
+            # The mock returns "You see a dark cave." wrapped in NarratorMessage
+            assert "dark cave" in text
+
+    async def test_get_narrative_text_includes_player_messages(self, game_state, mock_orchestrator):
+        """AC1: get_narrative_text() must extract text from PlayerMessage (Static) widgets."""
+        from sidequest.testing import SidequestTestHarness
+
+        async with SidequestTestHarness(
+            game_state=game_state, orchestrator=mock_orchestrator
+        ) as harness:
+            await harness.submit_command("look around")
+            text = harness.get_narrative_text()
+            # PlayerMessage echoes the command with "> " prefix
+            assert "look around" in text
+
+    async def test_get_narrative_text_includes_system_messages(self, game_state):
+        """AC1: get_narrative_text() must extract text from SystemMessage widgets."""
+        from sidequest.testing import make_mock_orchestrator, SidequestTestHarness
+
+        orch = make_mock_orchestrator()
+
+        async def error_handler(text):
+            raise RuntimeError("boom")
+
+        orch.handle_player_input = error_handler
+
+        async with SidequestTestHarness(
+            game_state=game_state, orchestrator=orch
+        ) as harness:
+            await harness.submit_command("break things")
+            text = harness.get_narrative_text()
+            # App posts a SystemMessage on error: "Something went wrong"
+            assert "Something went wrong" in text or "went wrong" in text
+
+    async def test_get_narrative_lines_returns_individual_messages(self, game_state, mock_orchestrator):
+        """AC2: get_narrative_lines() returns one entry per mounted message widget."""
+        from sidequest.testing import SidequestTestHarness
+
+        async with SidequestTestHarness(
+            game_state=game_state, orchestrator=mock_orchestrator
+        ) as harness:
+            await harness.submit_command("look around")
+            lines = harness.get_narrative_lines()
+            # Should have at least: PlayerMessage("look around") + NarratorMessage("dark cave")
+            assert len(lines) >= 2
+            # Each line should be a non-empty string
+            assert all(isinstance(line, str) and len(line) > 0 for line in lines)
+
+    async def test_get_narrative_lines_preserves_message_order(self, game_state):
+        """AC2: get_narrative_lines() preserves chronological message order."""
+        from sidequest.testing import make_mock_orchestrator, SidequestTestHarness
+
+        responses = iter(["First response.", "Second response."])
+        orch = make_mock_orchestrator()
+        orch.handle_player_input = lambda t: next(responses)
+
+        async with SidequestTestHarness(
+            game_state=game_state, orchestrator=orch
+        ) as harness:
+            await harness.submit_command("cmd one")
+            await harness.submit_command("cmd two")
+            lines = harness.get_narrative_lines()
+            # Find indices of key content — first response must precede second
+            first_idx = next(i for i, l in enumerate(lines) if "First response" in l)
+            second_idx = next(i for i, l in enumerate(lines) if "Second response" in l)
+            assert first_idx < second_idx
+
     async def test_assert_narrative_contains_fails_when_missing(self):
         """assert_narrative_contains() should raise AssertionError when text is absent."""
         from sidequest.testing import SidequestTestHarness
