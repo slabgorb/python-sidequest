@@ -499,3 +499,8 @@ completed_stories:
     title: "Discord CLI entry point — sidequest --discord with token from env"
     points: 2
     completed: '2026-03-17'
+  - id: 8-22
+    epic: ''
+    title: Refactor nested asyncio.run pattern in TUI game loop
+    points: 3
+    completed: '2026-03-17'

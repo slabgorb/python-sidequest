@@ -217,10 +217,11 @@ stories:
     title: Refactor nested asyncio.run pattern in TUI game loop
     points: 3
     priority: p2
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
     type: refactor
+    branch: feat/8-22-refactor-nested-asyncio
   - id: 8-23
     title: Standardize save file format across entry points
     points: 3
