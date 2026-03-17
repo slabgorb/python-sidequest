@@ -519,3 +519,8 @@ completed_stories:
     title: "Slash commands — /start (load save), /save (persist state), /map"
     points: 3
     completed: '2026-03-17'
+  - id: 8-24
+    epic: ''
+    title: Audio pipeline pygame fallback and status messaging
+    points: 2
+    completed: '2026-03-17'
