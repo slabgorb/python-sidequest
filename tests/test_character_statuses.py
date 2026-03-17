@@ -9,7 +9,6 @@ AC4: Existing save files (missing statuses key) load without error using default
 import json
 
 import pytest
-from pydantic import ValidationError
 
 from sidequest.game.character import Character
 
