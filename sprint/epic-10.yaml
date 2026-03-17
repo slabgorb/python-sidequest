@@ -19,9 +19,11 @@ stories:
     title: "MessageComposer — format party actions into [PARTY ACTIONS] prompt block"
     points: 2
     priority: p0
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    assignee: peloton
+    branch: feat/10-2-message-composer-party-actions
   - id: 10-3
     title: "MultiplayerSession — coordinate TurnManager + Orchestrator + response delivery"
     points: 3
