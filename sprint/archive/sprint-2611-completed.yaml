@@ -13,7 +13,6 @@ completed_epics:
   - '7'
   - '4'
   - '5'
-  - '8'
 completed_stories:
   - id: 1-1
     epic: ''
