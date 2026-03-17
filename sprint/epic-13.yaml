@@ -13,7 +13,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-4
+    # depends on: 10-4 (cross-epic)
   - id: 13-2
     title: "Bot joins voice channel on /start and streams mixed audio"
     points: 3

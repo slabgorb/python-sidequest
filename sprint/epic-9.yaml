@@ -64,4 +64,12 @@ stories:
     repos: sidequest
     workflow: tdd
     depends_on: 9-4
+  - id: 9-8
+    title: "python-dotenv support and .env.example for DISCORD_TOKEN"
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    depends_on: 9-2
 jira_key: MSSCI-9

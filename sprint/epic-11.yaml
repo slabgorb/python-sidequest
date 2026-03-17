@@ -30,7 +30,7 @@ stories:
     workflow: tdd
     depends_on:
       - 11-2
-      - 10-3
+    # also depends on: 10-3 (cross-epic)
   - id: 11-4
     title: "World state agent can add/remove statuses via JSON patch"
     points: 2
