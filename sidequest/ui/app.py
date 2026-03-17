@@ -71,6 +71,7 @@ class SidequestApp(App):
         theme: GenreTheme | None = None,
         saves_dir: Path | None = None,
         genre_pack: GenrePack | None = None,
+        genre_pack_dir: Path | None = None,
         **kwargs,
     ) -> None:
         # Pre-set _genre_theme so descriptor works during super().__init__()
@@ -81,6 +82,7 @@ class SidequestApp(App):
         self.orchestrator = orchestrator
         self.saves_dir = saves_dir or Path.home() / ".sidequest" / "saves"
         self.genre_pack = genre_pack
+        self._genre_pack_dir = genre_pack_dir
         self._agents_ready = orchestrator is not None
         if theme is not None:
             self.theme = theme
@@ -300,9 +302,11 @@ class SidequestApp(App):
         self.game_state.on_message = self.post_message
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
+        audio_base = self._genre_pack_dir
         self.orchestrator = Orchestrator(
             state=self.game_state, genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
+            audio_base_path=audio_base,
         )
         # Update child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
