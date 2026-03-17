@@ -484,3 +484,8 @@ completed_stories:
     title: 'Session picker New Game flow — wire on_new_session_requested'
     points: 2
     completed: '2026-03-17'
+  - id: 8-21
+    epic: ''
+    title: 'Fix headless harness tests — adapt to narrative widget migration'
+    points: 2
+    completed: '2026-03-17'

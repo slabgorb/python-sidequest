@@ -196,9 +196,10 @@ stories:
       Requires GPU availability detection and graceful fallback to NullRenderer.
     points: 5
     priority: p1
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
+    branch: feat/8-19-sdxl-flux-renderer
   - id: 8-20
     title: 'Session picker New Game flow — wire on_new_session_requested'
     description: >
@@ -208,9 +209,10 @@ stories:
       picker without restarting the app.
     points: 2
     priority: p2
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
+    branch: feat/8-20-session-picker-new-game
   - id: 8-21
     title: 'Fix headless harness tests — adapt to narrative widget migration'
     description: >
@@ -221,6 +223,7 @@ stories:
       instead of reading RichLog content. Also fix the flaky error resilience test.
     points: 2
     priority: p2
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
+    branch: feat/8-21-fix-headless-harness
