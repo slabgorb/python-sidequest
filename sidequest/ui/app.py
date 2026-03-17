@@ -215,21 +215,14 @@ class SidequestApp(App):
     async def _handle_command(self, command: str) -> None:
         """Run orchestrator call in a worker so the TUI stays responsive.
 
-        The orchestrator's handle_player_input internally calls subprocess.run
-        which blocks. We offload it via asyncio.to_thread so the Textual event
-        loop stays responsive, then perform UI updates back on the main thread.
-
         Scene image rendering bypasses the async render queue (which belongs to
         a different event loop) and runs directly in the TUI's own loop.
         """
-        import asyncio
         import logging
         log = logging.getLogger("sidequest")
         try:
             log.info("Sending command to orchestrator: %s", command)
-            response = await asyncio.to_thread(
-                lambda: asyncio.run(self.orchestrator.handle_player_input(command)),
-            )
+            response = await self.orchestrator.handle_player_input(command)
             log.info("Got response (%d chars): %s", len(response), response[:100])
             self.append_narrative(response, speaker="dm")
             # Interpret scene cues and render images directly in TUI event loop
@@ -375,7 +368,6 @@ class SidequestApp(App):
 
     async def _prime_orchestrator(self) -> None:
         """Prime all agent sessions and generate opening narration."""
-        import asyncio
         import logging
         log = logging.getLogger("sidequest")
         try:
@@ -395,9 +387,7 @@ class SidequestApp(App):
                 "The adventure begins. Narrate the opening scene — set the atmosphere, "
                 "describe where the characters find themselves, and give them a reason to act."
             )
-            opening = await asyncio.to_thread(
-                lambda: asyncio.run(self.orchestrator.handle_player_input(prompt)),
-            )
+            opening = await self.orchestrator.handle_player_input(prompt)
             self._hide_thinking()
             self.append_narrative(str(opening).strip(), speaker="dm")
             self.append_narrative(

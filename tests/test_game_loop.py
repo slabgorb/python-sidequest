@@ -18,7 +18,7 @@ Acceptance criteria covered:
   AC5: GameLoop works end-to-end with NullRenderer
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -35,7 +35,7 @@ from sidequest.game.loop import GameLoop
 def make_mock_orchestrator(response: str = "You see a dark cave.") -> MagicMock:
     """Create a mock Orchestrator that returns a fixed response."""
     orchestrator = MagicMock()
-    orchestrator.handle_player_input = MagicMock(return_value=response)
+    orchestrator.handle_player_input = AsyncMock(return_value=response)
     orchestrator.stop = MagicMock()
     return orchestrator
 
@@ -163,7 +163,7 @@ class TestGameLoopHandleTurn:
         """Multiple turns can be processed sequentially."""
         turn_count = 0
 
-        def mock_handle(input_text: str) -> str:
+        async def mock_handle(input_text: str) -> str:
             nonlocal turn_count
             turn_count += 1
             return f"Response {turn_count}"
