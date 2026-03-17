@@ -283,7 +283,12 @@ class SidequestApp(App):
 
     def on_new_session_requested(self, event: NewSessionRequested) -> None:
         """Handle NewSessionRequested message from SessionPickerScreen."""
-        pass  # Character creation flow will be triggered by caller
+        from sidequest.ui.character_creation import CharacterCreationScreen
+        if self.genre_pack is not None:
+            self.push_screen(
+                CharacterCreationScreen(self.genre_pack),
+                callback=self._on_character_created,
+            )
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a typed message widget to the narrative panel."""
