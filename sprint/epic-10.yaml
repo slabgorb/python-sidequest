@@ -26,20 +26,14 @@ stories:
     priority: p0
     status: backlog
     repos: sidequest
-    workflow: tdd
-    depends_on:
-      - 10-1
-      - 10-2
+    workflow: tdd - 10-1 - 10-2
   - id: 10-4
     title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
     points: 3
     priority: p0
     status: backlog
     repos: sidequest
-    workflow: tdd
-    depends_on:
-      - 10-3
-    # also depends on: 9-3 (cross-epic)
+    workflow: tdd - 10-3
   - id: 10-5
     title: "Auto-save after each turn resolution"
     points: 1
@@ -47,7 +41,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-3
   - id: 10-6
     title: "Message splitting for Discord 2000-char limit"
     points: 1
@@ -55,7 +48,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-4
   - id: 10-7
     title: "Previously on... recap on session load"
     points: 2
@@ -63,4 +55,3 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-4

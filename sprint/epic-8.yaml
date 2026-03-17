@@ -3,7 +3,7 @@ type: epic
 title: Interactive Playtesting & UX Review
 description: End-to-end playtesting skill — agent launches sidequest, plays through it via ReAct loop, evaluates functional and visual quality
 priority: p1
-status: in-progress
+status: in_progress
 repos: sidequest
 stories:
   - id: 8-1
@@ -217,7 +217,7 @@ stories:
     title: Refactor nested asyncio.run pattern in TUI game loop
     points: 3
     priority: p2
-    status: in-progress
+    status: in_progress
     repos: sidequest
     workflow: tdd
     type: refactor
