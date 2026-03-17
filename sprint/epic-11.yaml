@@ -10,9 +10,11 @@ stories:
     title: "Add statuses field to Character model"
     points: 1
     priority: p0
-    status: backlog
+    status: in_review
     repos: sidequest
     workflow: tdd
+    branch: feat/11-1-add-statuses-to-character-model
+    review_verdict: approved
   - id: 11-2
     title: "PerceptionRewriter — rewrite narration for characters with active statuses"
     points: 3

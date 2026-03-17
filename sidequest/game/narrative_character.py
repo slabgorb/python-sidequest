@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, field_validator
 
+from sidequest.game.validators import validate_not_blank
+
 
 class Relationship(BaseModel):
     """A connection between two characters."""
@@ -38,7 +40,4 @@ class NarrativeCharacter(BaseModel):
     @field_validator("name")
     @classmethod
     def name_must_not_be_blank(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("name must not be empty")
-        return stripped
+        return validate_not_blank(v, "name")

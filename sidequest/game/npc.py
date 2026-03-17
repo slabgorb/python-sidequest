@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from sidequest.game.item import Inventory
 from sidequest.game.narrative_character import NarrativeState, Relationship
+from sidequest.game.validators import migrate_inventory, validate_not_blank
 
 if TYPE_CHECKING:
     from sidequest.genre.models import NpcArchetype
@@ -67,17 +68,12 @@ class NPC(BaseModel):
     @field_validator("inventory", mode="before")
     @classmethod
     def _migrate_inventory(cls, v: object) -> object:
-        if isinstance(v, list):
-            return Inventory(unstructured=v)
-        return v
+        return migrate_inventory(v)
 
     @field_validator("name")
     @classmethod
     def name_must_not_be_blank(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("name must not be empty")
-        return stripped
+        return validate_not_blank(v, "name")
 
     @field_validator("role")
     @classmethod

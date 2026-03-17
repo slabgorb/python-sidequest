@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from sidequest.game.item import Inventory
 from sidequest.game.narrative_character import NarrativeState, Relationship
+from sidequest.game.validators import migrate_inventory, validate_not_blank
 
 
 class Character(BaseModel):
@@ -16,6 +17,7 @@ class Character(BaseModel):
     personality: str = ""
     relationships: list[Relationship] = []
     narrative_state: NarrativeState = NarrativeState()
+    statuses: list[str] = []
 
     player_name: str = ""
 
@@ -31,17 +33,12 @@ class Character(BaseModel):
     @field_validator("inventory", mode="before")
     @classmethod
     def _migrate_inventory(cls, v: object) -> object:
-        if isinstance(v, list):
-            return Inventory(unstructured=v)
-        return v
+        return migrate_inventory(v)
 
     @field_validator("name")
     @classmethod
     def name_must_not_be_blank(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("name must not be empty")
-        return stripped
+        return validate_not_blank(v, "name")
 
     def model_post_init(self, __context: object) -> None:
         # Rough HP defaults by class if not set explicitly
