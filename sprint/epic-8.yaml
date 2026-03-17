@@ -101,10 +101,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on:
-      - 8-7
-      - 8-8
-      - 8-9
     completed: '2026-03-16'
     branch: feat/8-10-playtest-e2e-coherence
     review_verdict: approved
@@ -159,9 +155,6 @@ stories:
     status: done
     repos: sidequest
     workflow: playtest-review
-    depends_on:
-      - 8-13
-      - 8-14
     completed: '2026-03-16'
     branch: feat/8-15-tui-e2e-coherence
     review_verdict: approved
@@ -189,41 +182,74 @@ stories:
     review_verdict: approved
   - id: 8-19
     title: 'SDXL/Flux renderer integration — real image generation in TUI'
-    description: >
-      Replace NullRenderer with SubprocessRenderer backed by SDXL or Flux worker.
-      Wire into both CLI and TUI entry points. Images should render on scene
-      transitions and display in ImagePanel via imgcat (iTerm2) or text fallback.
-      Requires GPU availability detection and graceful fallback to NullRenderer.
+    description: |
+      Replace NullRenderer with SubprocessRenderer backed by SDXL or Flux worker. Wire into both CLI and TUI entry points. Images should render on scene transitions and display in ImagePanel via imgcat (iTerm2) or text fallback. Requires GPU availability detection and graceful fallback to NullRenderer.
     points: 5
     priority: p1
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-17'
     branch: feat/8-19-sdxl-flux-renderer
   - id: 8-20
     title: 'Session picker New Game flow — wire on_new_session_requested'
-    description: >
-      SessionPickerScreen "New Game" button currently dismisses the screen but
-      does nothing (on_new_session_requested is a no-op pass). Wire it to trigger
-      the character creation flow so players can start new games from the session
-      picker without restarting the app.
+    description: |
+      SessionPickerScreen "New Game" button currently dismisses the screen but does nothing (on_new_session_requested is a no-op pass). Wire it to trigger the character creation flow so players can start new games from the session picker without restarting the app.
     points: 2
     priority: p2
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-17'
     branch: feat/8-20-session-picker-new-game
   - id: 8-21
     title: 'Fix headless harness tests — adapt to narrative widget migration'
-    description: >
-      11 pre-existing test failures in test_headless_harness.py caused by
-      narrative panel migration from RichLog to VerticalScroll with typed message
-      widgets (NarratorMessage, PlayerMessage, SystemMessage). The harness
-      get_narrative_text/lines methods need to extract text from mounted widgets
-      instead of reading RichLog content. Also fix the flaky error resilience test.
+    description: |
+      11 pre-existing test failures in test_headless_harness.py caused by narrative panel migration from RichLog to VerticalScroll with typed message widgets (NarratorMessage, PlayerMessage, SystemMessage). The harness get_narrative_text/lines methods need to extract text from mounted widgets instead of reading RichLog content. Also fix the flaky error resilience test.
     points: 2
     priority: p2
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-17'
     branch: feat/8-21-fix-headless-harness
+  - id: 8-22
+    title: Refactor nested asyncio.run pattern in TUI game loop
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 8-23
+    title: Standardize save file format across entry points
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 8-24
+    title: Audio pipeline pygame fallback and status messaging
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 8-25
+    title: Replace GenreTheme descriptor with dedicated attribute
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 8-26
+    title: Fix DEFAULT_CSS height on party-status and quest-log widgets
+    points: 1
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore
