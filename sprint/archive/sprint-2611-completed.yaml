@@ -509,3 +509,8 @@ completed_stories:
     title: "SidequestBot — on_ready, join message with reactions, player tracking"
     points: 3
     completed: '2026-03-17'
+  - id: 9-4
+    epic: ''
+    title: "Slash commands — /start (load save), /save (persist state), /map"
+    points: 3
+    completed: '2026-03-17'
