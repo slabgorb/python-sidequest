@@ -3,7 +3,7 @@ type: epic
 title: Interactive Playtesting & UX Review
 description: End-to-end playtesting skill — agent launches sidequest, plays through it via ReAct loop, evaluates functional and visual quality
 priority: p1
-status: in-progress
+status: in_progress
 repos: sidequest
 stories:
   - id: 8-1
@@ -227,7 +227,7 @@ stories:
     title: Standardize save file format across entry points
     points: 3
     priority: p1
-    status: in-progress
+    status: in_progress
     repos: sidequest
     workflow: tdd
     type: bug
@@ -257,3 +257,19 @@ stories:
     repos: sidequest
     workflow: trivial
     type: chore
+  - id: 8-27
+    title: Surface degraded-mode feedback when media deps missing
+    points: 2
+    priority: p1
+    status: backlog
+    repos: .
+    workflow: tdd
+    type: chore
+  - id: 8-28
+    title: Replace silent except-pass patterns with user-visible error feedback
+    points: 3
+    priority: p1
+    status: backlog
+    repos: .
+    workflow: tdd
+    type: bug

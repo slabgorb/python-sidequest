@@ -10,7 +10,7 @@ stories:
     title: "TurnManager — barrier-sync state machine (submit, all_submitted, reset, pending)"
     points: 2
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
     assignee: keithavery
