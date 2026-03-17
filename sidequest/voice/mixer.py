@@ -13,6 +13,10 @@ import numpy as np
 from sidequest.voice.protocol import AudioSegment
 
 
+def _clamp_volume(value: float) -> float:
+    return max(0.0, min(1.0, value))
+
+
 @dataclass
 class _Channel:
     """Internal state for a single mixer channel."""
@@ -55,6 +59,17 @@ class AudioMixer:
         self._channels["ambience"] = _Channel()
 
     # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    def _verify_channel(self, name: str) -> _Channel:
+        """Look up a channel by name, raising KeyError if missing."""
+        try:
+            return self._channels[name]
+        except KeyError:
+            raise KeyError(name) from None
+
+    # ------------------------------------------------------------------
     # Master volume
     # ------------------------------------------------------------------
 
@@ -64,7 +79,7 @@ class AudioMixer:
 
     @master_volume.setter
     def master_volume(self, value: float) -> None:
-        self._master_volume = max(0.0, min(1.0, value))
+        self._master_volume = _clamp_volume(value)
 
     # ------------------------------------------------------------------
     # Channel management
@@ -82,8 +97,7 @@ class AudioMixer:
         self._explicit_channels.add(name)
 
     def remove_channel(self, name: str) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
+        self._verify_channel(name)
         del self._channels[name]
 
     # ------------------------------------------------------------------
@@ -91,19 +105,13 @@ class AudioMixer:
     # ------------------------------------------------------------------
 
     def get_channel_volume(self, name: str) -> float:
-        if name not in self._channels:
-            raise KeyError(name)
-        return self._channels[name].volume
+        return self._verify_channel(name).volume
 
     def set_channel_volume(self, name: str, volume: float) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
-        self._channels[name].volume = max(0.0, min(1.0, volume))
+        self._verify_channel(name).volume = _clamp_volume(volume)
 
     def get_channel_effective_volume(self, name: str) -> float:
-        if name not in self._channels:
-            raise KeyError(name)
-        ch = self._channels[name]
+        ch = self._verify_channel(name)
         if ch.muted:
             return 0.0
         vol = ch.volume
@@ -116,19 +124,13 @@ class AudioMixer:
     # ------------------------------------------------------------------
 
     def mute_channel(self, name: str) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
-        self._channels[name].muted = True
+        self._verify_channel(name).muted = True
 
     def unmute_channel(self, name: str) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
-        self._channels[name].muted = False
+        self._verify_channel(name).muted = False
 
     def is_channel_muted(self, name: str) -> bool:
-        if name not in self._channels:
-            raise KeyError(name)
-        return self._channels[name].muted
+        return self._verify_channel(name).muted
 
     # ------------------------------------------------------------------
     # Fade
@@ -137,29 +139,21 @@ class AudioMixer:
     async def fade_channel(
         self, name: str, *, target: float, duration_ms: int
     ) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
-        # In a real implementation this would interpolate over time.
-        # For correctness, jump to target (tests only check final state).
-        self._channels[name].volume = max(0.0, min(1.0, target))
+        self._verify_channel(name).volume = _clamp_volume(target)
 
     # ------------------------------------------------------------------
     # Playback
     # ------------------------------------------------------------------
 
     def play_on_channel(self, name: str, audio: AudioSegment) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
-        ch = self._channels[name]
+        ch = self._verify_channel(name)
         ch.audio = audio
         ch.playing = True
         if name == "voice" and self.ducking_enabled:
             self._ducking_active = True
 
     def notify_channel_idle(self, name: str) -> None:
-        if name not in self._channels:
-            raise KeyError(name)
-        ch = self._channels[name]
+        ch = self._verify_channel(name)
         ch.playing = False
         ch.audio = None
         if name == "voice":
@@ -186,14 +180,6 @@ class AudioMixer:
         self._ambience_looping = True
         self._channels["ambience"].audio = audio
         self._channels["ambience"].playing = True
-
-    async def load_ambience_from_path(self, path: str) -> None:
-        """Accept a file path for ambience loading.
-
-        In production this would read and decode the file. Currently a
-        no-op placeholder that satisfies the interface contract.
-        """
-        pass
 
     async def stop_ambience(self) -> None:
         self._ambience_looping = False

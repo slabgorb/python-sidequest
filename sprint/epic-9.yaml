@@ -32,18 +32,23 @@ stories:
     title: "SidequestBot — on_ready, join message with reactions, player tracking"
     points: 3
     priority: p0
-    status: backlog
+    status: done
+    assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-2
+    completed: '2026-03-17'
   - id: 9-4
     title: "Slash commands — /start (load save), /save (persist state), /map"
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-3
+    completed: '2026-03-17'
+    branch: feat/9-4-slash-commands-start-save-map
   - id: 9-5
     title: "Character selection at session start via DM conversation"
     points: 2

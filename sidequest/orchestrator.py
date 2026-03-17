@@ -46,7 +46,7 @@ from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_
 from sidequest.agents.music_director import MusicDirector
 from sidequest.audio.interpreter import AudioInterpreter
 from sidequest.audio.library_backend import LibraryBackend
-from sidequest.audio.mixer import AudioMixer
+from sidequest.audio.mixer import AudioMixer, create_mixer
 from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
 from sidequest.voice.presets import EffectsPresetLibrary
@@ -323,16 +323,18 @@ class Orchestrator:
             and (audio_config.mood_tracks or audio_config.sfx_library)
         )
 
+        self.audio_disabled_reason: str | None = None
+
         if has_audio:
             assert audio_config is not None
             assert audio_base_path is not None
             mixer_settings = audio_config.mixer
-            try:
-                self.audio_mixer: AudioMixer | None = AudioMixer(
-                    duck_level=10 ** (mixer_settings.duck_amount_db / 20),
-                )
-            except Exception:
-                self.audio_mixer = None
+            mixer, reason = create_mixer(
+                return_reason=True,
+                duck_level=10 ** (mixer_settings.duck_amount_db / 20),
+            )
+            self.audio_mixer: AudioMixer | None = mixer
+            self.audio_disabled_reason = reason
             if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
                 self.audio_mixer.set_volume("music", mixer_settings.music_volume)
                 self.audio_mixer.set_volume("sfx", mixer_settings.sfx_volume)
