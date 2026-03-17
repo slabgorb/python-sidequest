@@ -69,8 +69,14 @@ class MultiplayerSession:
         }
         prompt = self.composer.compose(named_actions)
 
-        # Send to orchestrator
-        narration = await self.orchestrator.handle_player_input(prompt)
+        try:
+            # Send to orchestrator
+            narration = await self.orchestrator.handle_player_input(prompt)
+        except Exception:
+            # Reset TurnManager so players can retry — without this,
+            # TurnManager stays in ALL_SUBMITTED and rejects all future actions
+            self.turn_manager.reset()
+            raise
 
         # Deliver same narration to all players (PerceptionRewriter is E11)
         player_narrations = {pid: narration for pid in self.players}

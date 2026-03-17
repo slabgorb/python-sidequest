@@ -257,8 +257,6 @@ class TestFormatsActionsViaMessageComposer:
         the prompt is a well-formed [PARTY ACTIONS] block with all character actions,
         not that actions appear in a specific order.
         """
-        from sidequest.game.message_composer import MessageComposer
-
         orch = make_mock_orchestrator()
         session = make_session(orchestrator=orch)
         await session.submit_action("player_1", "attack goblin")
