@@ -223,7 +223,7 @@ class TestGameStateStatusesPersistence:
         char = Character(name="Kael", statuses=["blinded", "charmed by Lady Ashworth"])
         state = GameState(characters=[char])
         raw = state.to_json()
-        restored = GameState.from_json(raw)
+        restored = GameState.model_validate_json(raw)
         assert restored.characters[0].statuses == ["blinded", "charmed by Lady Ashworth"]
 
     def test_gamestate_round_trip_empty_statuses(self):
@@ -232,5 +232,5 @@ class TestGameStateStatusesPersistence:
         char = Character(name="Kael")
         state = GameState(characters=[char])
         raw = state.to_json()
-        restored = GameState.from_json(raw)
+        restored = GameState.model_validate_json(raw)
         assert restored.characters[0].statuses == []
