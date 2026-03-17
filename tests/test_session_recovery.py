@@ -12,6 +12,7 @@ Acceptance criteria:
 """
 
 import json
+import time
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -24,13 +25,6 @@ from sidequest.game.state import GameState
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-
-def _make_bot(**kwargs):
-    """Create a SidequestBot instance for testing."""
-    from sidequest.discord.bot import SidequestBot
-
-    return SidequestBot(**kwargs)
 
 
 def _mock_channel(channel_id=99999, name="sidequest"):
@@ -123,7 +117,6 @@ class TestAutoSaveLoading:
     async def test_recover_session_picks_most_recent_autosave(self, tmp_path):
         """When multiple auto-saves exist, recover picks the most recent."""
         from sidequest.discord.session_recovery import recover_session
-        import time
 
         saves_dir = tmp_path / "saves"
         saves_dir.mkdir(parents=True)
