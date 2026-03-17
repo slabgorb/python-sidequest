@@ -479,3 +479,8 @@ completed_stories:
     title: 'SDXL/Flux renderer integration — real image generation in TUI'
     points: 5
     completed: '2026-03-17'
+  - id: 8-20
+    epic: ''
+    title: 'Session picker New Game flow — wire on_new_session_requested'
+    points: 2
+    completed: '2026-03-17'
