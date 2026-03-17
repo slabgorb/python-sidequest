@@ -5,14 +5,17 @@ description: "Core Discord bot infrastructure — nextcord bot, CLI entry point,
 priority: p1
 status: backlog
 repos: sidequest
+jira_key: MSSCI-9
 stories:
   - id: 9-1
     title: "Add nextcord dependency and sidequest/discord/ package skeleton"
     points: 1
     priority: p0
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    jira_key: MSSCI-9-1
+    assigned_to: peloton
   - id: 9-2
     title: "Discord CLI entry point — sidequest --discord with token from env"
     points: 2
