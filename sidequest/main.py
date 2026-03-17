@@ -71,6 +71,9 @@ def get_discord_token() -> str | None:
 
 def run_discord() -> None:
     """Launch the Discord bot with token from environment."""
+    from dotenv import load_dotenv
+
+    load_dotenv()
     token = get_discord_token()
     if not token:
         console.print("[red]Error: DISCORD_TOKEN environment variable is required but not set or empty.[/red]")

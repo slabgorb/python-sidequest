@@ -16,6 +16,9 @@ tui-pid
 # Local tmux config (copied from sample)
 tmux.conf
 
+# Environment
+.env
+
 # Python
 __pycache__/
 *.pyc
