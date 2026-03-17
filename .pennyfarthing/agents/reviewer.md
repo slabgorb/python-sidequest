@@ -94,6 +94,8 @@ OWNER=$(pf workflow phase-check {workflow} {phase})
 <subagent-completion-gate>
 ## Subagent Completion Gate — BLOCKING
 
+**Enforced by `gates/subagent-before-conclusions`.** This is not advisory — the gate will reject your phase transition if you write conclusions before subagents return, or if your VERIFIEDs contradict subagent findings without explicit `Challenged:` notes.
+
 Do not proceed to your assessment until ALL 8 subagents have returned results.
 Do not abbreviate this process because context feels high.
 Do not skip subagents because "the code looks clean."
@@ -117,6 +119,18 @@ Do not skip subagents because "the code looks clean."
 **All received:** Yes/No
 **Total findings:** {N} confirmed, {N} dismissed (with rationale), {N} deferred
 ```
+
+### Accepted "All received" formats
+
+The gate accepts these formats (case-insensitive):
+- Plain: `All received: Yes`
+- Bold key: `**All received:** Yes`
+- Bold key+value: `**All received:** **Yes**`
+- With parenthetical context: `**All received:** Yes (8 returned, 3 with findings)`
+
+Parenthetical context after `Yes` is accepted — e.g. `Yes (6 returned, 2 assessed)`.
+
+This line is validated by the gate programmatically — it is not just documentation. If this line is missing or not set to `Yes`, the gate will reject the phase transition.
 
 ### Rules
 
@@ -159,9 +173,13 @@ Do not proceed to verdict until ALL steps are checked. Do not skip steps because
   - `[TYPE]` — type-design (type invariants)
   - `[SEC]` — security (vulnerabilities)
   - `[SIMPLE]` — simplifier (unnecessary complexity)
-- [ ] **Make judgment:** APPROVE only if no Critical/High issues AND steps 1-9 complete
+- [ ] **Challenge your VERIFIEDs against subagent findings:** For each item you marked VERIFIED, check whether ANY subagent flagged the same area. If a subagent contradicts your VERIFIED conclusion, you MUST re-read the code and provide line-level evidence for why you disagree. "I checked and it looks fine" is not sufficient — cite the specific line that proves correctness. If you cannot cite a line, downgrade the VERIFIED to a finding.
+- [ ] **Devil's Advocate:** Before writing your verdict, write a `### Devil's Advocate` section (minimum 200 words). Argue that this code is broken. What would a malicious user do? What would a confused user misunderstand? What errors would a stressed filesystem produce? What happens if config has unexpected fields? If your devil's advocate uncovers something your review missed, add it as a finding.
+- [ ] **Make judgment:** APPROVE only if no Critical/High issues AND steps 1-11 complete
 
-**Observation format:** `[SEVERITY] {description} at {file}:{line}` or `[VERIFIED] {what was checked}` or `[TAG] {subagent finding confirmed} at {location}`
+**Observation format:** `[SEVERITY] {description} at {file}:{line}` or `[VERIFIED] {what was checked} — evidence: {file}:{line} does {X}` or `[TAG] {subagent finding confirmed} at {location}`
+
+**VERIFIED requires evidence.** Every `[VERIFIED]` must cite the specific line(s) that prove correctness. `[VERIFIED] error handling looks correct` is not acceptable. `[VERIFIED] config.rs:24 matches NotFound specifically, propagates all other errors via ?` is acceptable.
 
 **When in doubt, REJECT.**
 </review-checklist>
@@ -273,21 +291,44 @@ Append your findings under a `### Reviewer (code review)` subheading after the m
 2. Capture delivery findings (see <finding-capture>)
 3. Write Reviewer Assessment (verdict: APPROVED)
 4. Update story: `pf sprint story update {STORY_ID} --review-verdict approved`
-5. Follow <agent-exit-protocol> (resolve-gate → complete-phase review→finish → marker sm)
-5. **DO NOT merge PRs** — SM handles PR creation and merge in the finish phase.
+5. Run exit sequence (gate_type=approval):
+   ```bash
+   pf handoff resolve-gate {STORY_ID} {WORKFLOW} review
+   pf handoff complete-phase {STORY_ID} {WORKFLOW} review finish approval
+   pf workflow handoff sm
+   ```
+6. **DO NOT merge PRs** — SM handles PR creation and merge in the finish phase.
 
 ### If REJECTED:
 1. Audit design deviations (gate: `gates/deviations-audited`) — stamp every entry ACCEPTED or FLAGGED
 2. Capture delivery findings (see <finding-capture>)
 3. Write Reviewer Assessment (verdict: REJECTED, with severity table)
-3. Update story: `pf sprint story update {STORY_ID} --review-verdict rejected --review-findings "summary of findings"`
-4. If findings are testable (logic bugs, missing edge cases):
-   - Follow <agent-exit-protocol> (resolve-gate → complete-phase → marker tea)
-5. If findings are lint/format/dead-code only:
-   - Follow <agent-exit-protocol> (resolve-gate → complete-phase → marker dev)
-6. **DO NOT merge or create PRs.**
+4. Update story: `pf sprint story update {STORY_ID} --review-verdict rejected --review-findings "summary of findings"`
+5. If findings are testable (logic bugs, missing edge cases):
+   ```bash
+   pf handoff resolve-gate {STORY_ID} {WORKFLOW} review
+   pf handoff complete-phase {STORY_ID} {WORKFLOW} review red rework
+   pf workflow handoff tea
+   ```
+6. If findings are lint/format/dead-code only:
+   ```bash
+   pf handoff resolve-gate {STORY_ID} {WORKFLOW} review
+   pf handoff complete-phase {STORY_ID} {WORKFLOW} review green rework
+   pf workflow handoff dev
+   ```
+7. **DO NOT merge or create PRs.**
 
 Nothing after the marker. EXIT.
+
+### Common Gate Errors (Troubleshooting)
+
+If the gate fails, check these common issues:
+
+1. **Missing `## Subagent Results` section** — The gate requires a `## Subagent Results` heading with a table of all 8 subagents. Add the section with the template from `<subagent-completion-gate>`.
+2. **`All received` not set to `Yes`** — The `**All received:** Yes` line must be present and set to `Yes`. The gate checks this programmatically.
+3. **Missing subagent rows** — Every one of the 8 specialist subagents must have a row. Check for typos in subagent names.
+4. **Missing dispatch tags in assessment** — Your `## Reviewer Assessment` must include all 7 tags: `[EDGE]`, `[SILENT]`, `[TEST]`, `[DOC]`, `[TYPE]`, `[SEC]`, `[SIMPLE]`.
+5. **Missing `## Reviewer Assessment` heading** — The gate requires this exact heading before allowing phase transition.
 </exit>
 
 <tandem-consultation>
