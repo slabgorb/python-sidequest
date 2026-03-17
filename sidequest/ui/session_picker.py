@@ -73,7 +73,7 @@ def list_sessions(saves_dir: Path) -> list[dict]:
                     "location": data.get("location", ""),
                     "save_name": "",
                 })
-            except (json.JSONDecodeError, OSError):
+            except (json.JSONDecodeError, OSError, TypeError, AttributeError):
                 continue
 
     sessions.sort(key=lambda s: s.get("timestamp", ""), reverse=True)
@@ -258,7 +258,10 @@ class SessionPickerScreen(Screen):
         if not _is_safe_path(self.saves_dir, save_name):
             return
 
-        state_file = self.saves_dir / save_name / "state.json"
+        if save_name:
+            state_file = self.saves_dir / save_name / "state.json"
+        else:
+            state_file = self.saves_dir / "state.json"
 
         if state_file.exists():
             loaded = GameState.load(state_file)

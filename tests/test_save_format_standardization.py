@@ -21,7 +21,6 @@ Acceptance criteria:
 import json
 from pathlib import Path
 
-import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.state import GameState
@@ -45,6 +44,8 @@ def _sample_game_state() -> GameState:
         time_of_day="twilight",
         quest_log={"beast_hunt": "active"},
         notes=["The beast leaves claw marks on oak trees"],
+        genre="low_fantasy",
+        entry_point="cli",
     )
 
 
@@ -122,8 +123,8 @@ class TestCanonicalSaveStructure:
         save_path = tmp_path / "state.json"
         state.save(save_path)
         data = json.loads(save_path.read_text())
-        assert "genre" in data, (
-            "Save file must include a 'genre' field identifying the active genre pack"
+        assert data.get("genre"), (
+            "Save file must include a non-empty 'genre' field identifying the active genre pack"
         )
 
     def test_save_file_contains_entry_point(self, tmp_path: Path):
@@ -132,8 +133,8 @@ class TestCanonicalSaveStructure:
         save_path = tmp_path / "state.json"
         state.save(save_path)
         data = json.loads(save_path.read_text())
-        assert "entry_point" in data, (
-            "Save file must include an 'entry_point' field (cli or tui)"
+        assert data.get("entry_point"), (
+            "Save file must include a non-empty 'entry_point' field (cli or tui)"
         )
 
 
