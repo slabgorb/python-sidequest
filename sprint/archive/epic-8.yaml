@@ -187,3 +187,40 @@ stories:
     completed: '2026-03-17'
     branch: feat/8-18-tui-polish-bundle
     review_verdict: approved
+  - id: 8-19
+    title: 'SDXL/Flux renderer integration — real image generation in TUI'
+    description: >
+      Replace NullRenderer with SubprocessRenderer backed by SDXL or Flux worker.
+      Wire into both CLI and TUI entry points. Images should render on scene
+      transitions and display in ImagePanel via imgcat (iTerm2) or text fallback.
+      Requires GPU availability detection and graceful fallback to NullRenderer.
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 8-20
+    title: 'Session picker New Game flow — wire on_new_session_requested'
+    description: >
+      SessionPickerScreen "New Game" button currently dismisses the screen but
+      does nothing (on_new_session_requested is a no-op pass). Wire it to trigger
+      the character creation flow so players can start new games from the session
+      picker without restarting the app.
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 8-21
+    title: 'Fix headless harness tests — adapt to narrative widget migration'
+    description: >
+      11 pre-existing test failures in test_headless_harness.py caused by
+      narrative panel migration from RichLog to VerticalScroll with typed message
+      widgets (NarratorMessage, PlayerMessage, SystemMessage). The harness
+      get_narrative_text/lines methods need to extract text from mounted widgets
+      instead of reading RichLog content. Also fix the flaky error resilience test.
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
