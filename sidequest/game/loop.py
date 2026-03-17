@@ -64,7 +64,7 @@ class GameLoop:
                 if player_input.lower() in ("quit", "exit", "q"):
                     break
                 response = await self.handle_turn(player_input)
-                self._console.print(f"\n[bold yellow]DM:[/bold yellow] {response}")
+                self._console.print(f"\n[bold yellow]Narrator:[/bold yellow] {response}")
         except KeyboardInterrupt:
             pass
         finally:

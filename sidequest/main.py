@@ -230,16 +230,16 @@ async def _async_main() -> None:
     )
     scene_interpreter = orchestrator.scene_interpreter
 
-    console.print("\n[bold magenta]Summoning the DM council...[/bold magenta]\n")
+    console.print("\n[bold magenta]Summoning the Narrator council...[/bold magenta]\n")
     await orchestrator.start()
 
     # Generate opening narration before the game loop
-    with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
+    with console.status("[bold magenta]The Narrator council deliberates...[/bold magenta]", spinner="dots"):
         opening = await orchestrator.handle_player_input(
             "The adventure begins. Narrate the opening scene — set the atmosphere, "
             "describe where the characters find themselves, and give them a reason to act."
         )
-    console.print(Panel(str(opening).strip(), title="[bold yellow]DM[/bold yellow]", border_style="yellow"))
+    console.print(Panel(str(opening).strip(), title="[bold yellow]Narrator[/bold yellow]", border_style="yellow"))
     display_scene_cues(str(opening), scene_interpreter, orchestrator.state)
 
     # Main game loop — players type actions, orchestrator routes to agents
@@ -251,12 +251,12 @@ async def _async_main() -> None:
             if player_input.lower() in ("quit", "exit", "q"):
                 break
             try:
-                with console.status("[bold magenta]The DM council deliberates...[/bold magenta]", spinner="dots"):
+                with console.status("[bold magenta]The Narrator council deliberates...[/bold magenta]", spinner="dots"):
                     response = await orchestrator.handle_player_input(player_input)
-                console.print(Panel(str(response).strip(), title="[bold yellow]DM[/bold yellow]", border_style="yellow"))
+                console.print(Panel(str(response).strip(), title="[bold yellow]Narrator[/bold yellow]", border_style="yellow"))
                 display_scene_cues(str(response), scene_interpreter, orchestrator.state)
             except Exception as e:
-                console.print(f"\n[red]The DM council hit a snag: {e}[/red]")
+                console.print(f"\n[red]The Narrator council hit a snag: {e}[/red]")
                 console.print("[dim]Try again or type 'quit' to exit.[/dim]\n")
     except KeyboardInterrupt:
         pass

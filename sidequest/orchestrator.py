@@ -32,11 +32,14 @@ from __future__ import annotations
 
 import enum
 import json
+import logging
 import subprocess
 import tempfile
 import uuid
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
+
+log = logging.getLogger("sidequest")
 
 from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
@@ -150,6 +153,8 @@ class ClaudeAgent:
 
     def start(self) -> None:
         """Start the agent in tmux mode — creates a named tmux session."""
+        if self.mode != ExecutionMode.TMUX:
+            return
         subprocess.run(
             ["tmux", "new-session", "-d", "-s", f"sidequest-{self.name}"],
             capture_output=True,
@@ -193,7 +198,7 @@ class ClaudeAgent:
 
 
 class Orchestrator:
-    """Manages the council of Claude agents that collectively act as DM."""
+    """Manages the council of Claude agents that collectively act as Narrator."""
 
     def __init__(
         self,
@@ -405,7 +410,8 @@ class Orchestrator:
         """Classify player input via IntentRouter and apply genre config."""
         try:
             route = self.intent_router.classify(player_input, self.state)
-        except Exception:
+        except Exception as exc:
+            log.warning("Intent classification failed, falling back to narrator: %s", exc)
             return _fallback_route()
 
         # Determine confidence threshold
@@ -435,7 +441,7 @@ class Orchestrator:
         return route
 
     async def handle_player_input(self, player_input: str) -> str:
-        """Route player input to the right agent and return the DM response."""
+        """Route player input to the right agent and return the Narrator response."""
         route = self._route(player_input)
         agent_name = route.primary_agent
         session = self.sessions[agent_name]
@@ -452,8 +458,8 @@ class Orchestrator:
                 cues = self.scene_interpreter.interpret(response, self.state)
                 for cue in cues:
                     await self.render_queue.submit(cue)
-            except Exception:
-                pass  # Render failures must not block narration
+            except Exception as exc:
+                log.warning("Render queue submission failed: %s", exc)
 
         # Audio pipeline: MusicDirector (Claude-powered) with AudioInterpreter fallback
         if self.audio_queue is not None:
@@ -461,20 +467,20 @@ class Orchestrator:
             if self.music_director is not None:
                 try:
                     audio_cues = self.music_director.interpret(response, self.state)
-                except Exception:
-                    pass  # Fall through to AudioInterpreter
+                except Exception as exc:
+                    log.warning("MusicDirector interpretation failed: %s", exc)
             if not audio_cues and self.audio_interpreter is not None:
                 try:
                     audio_cues = self.audio_interpreter.interpret(
                         response, self.genre_pack.audio,
                     )
-                except Exception:
-                    pass  # Audio failures must not block narration
+                except Exception as exc:
+                    log.warning("AudioInterpreter failed: %s", exc)
             for cue in audio_cues:
                 try:
                     await self.audio_queue.enqueue(cue)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("Audio queue enqueue failed: %s", exc)
 
         # Apply combat-specific state updates when combat agent responds
         if agent_name == "combat":
@@ -482,7 +488,7 @@ class Orchestrator:
 
         # After each action, ask world_state to update state
         state_update = self.sessions["world_state"].send(
-            f"Given this player action and DM response, output ONLY a JSON "
+            f"Given this player action and Narrator response, output ONLY a JSON "
             f"patch to the game state. Action: {player_input} | "
             f"Response: {response}"
         )
@@ -510,13 +516,13 @@ class Orchestrator:
             self.state.apply_combat_patch(patch)
             if self.renderer and hasattr(self.renderer, "update_combat_ui"):
                 self.renderer.update_combat_ui()
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Failed to apply combat update: %s", exc)
 
     def _apply_state_update(self, raw_update: str) -> None:
         """Validate and apply a JSON state patch from the world_state agent."""
         try:
             validated = validate_patch(raw_update)
             self.state.apply_patch(validated.model_dump(exclude_none=True))
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Failed to apply state update: %s", exc)

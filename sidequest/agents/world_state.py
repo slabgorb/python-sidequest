@@ -84,7 +84,7 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
 
 Only include keys that actually changed. If nothing changed, output: {}
 
-You will receive a summary of the player action and DM response.
+You will receive a summary of the player action and Narrator response.
 Respond ONLY with the JSON object. No prose, no markdown fences, no explanation.
 """
 
