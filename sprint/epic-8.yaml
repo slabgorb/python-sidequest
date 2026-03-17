@@ -226,10 +226,11 @@ stories:
     title: Standardize save file format across entry points
     points: 3
     priority: p1
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
     type: bug
+    branch: feat/8-23-standardize-save-format
   - id: 8-24
     title: Audio pipeline pygame fallback and status messaging
     points: 2

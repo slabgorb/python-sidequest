@@ -504,3 +504,8 @@ completed_stories:
     title: Refactor nested asyncio.run pattern in TUI game loop
     points: 3
     completed: '2026-03-17'
+  - id: 8-23
+    epic: ''
+    title: Standardize save file format across entry points
+    points: 3
+    completed: '2026-03-17'
