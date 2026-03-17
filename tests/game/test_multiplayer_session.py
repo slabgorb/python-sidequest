@@ -35,7 +35,7 @@ from sidequest.game.multiplayer_session import (
     TurnResult,
     TurnStatus,
 )
-from sidequest.game.turn_manager import TurnManager, TurnPhase
+from sidequest.game.turn_manager import InvalidTurnAction, TurnManager, TurnPhase
 
 
 # ---------------------------------------------------------------------------
@@ -249,8 +249,14 @@ class TestFormatsActionsViaMessageComposer:
         assert "heal Aldric" in prompt
 
     @pytest.mark.asyncio
-    async def test_composed_prompt_format_matches_message_composer(self):
-        """The prompt passed to the orchestrator should exactly match MessageComposer output."""
+    async def test_composed_prompt_is_valid_message_composer_output(self):
+        """The prompt passed to the orchestrator should be a valid MessageComposer output.
+
+        Uses contains-based assertions rather than exact string equality to avoid
+        brittle dependency on dict iteration order. The important contract is that
+        the prompt is a well-formed [PARTY ACTIONS] block with all character actions,
+        not that actions appear in a specific order.
+        """
         from sidequest.game.message_composer import MessageComposer
 
         orch = make_mock_orchestrator()
@@ -259,15 +265,14 @@ class TestFormatsActionsViaMessageComposer:
         await session.submit_action("player_2", "pick lock")
         await session.submit_action("player_3", "heal Aldric")
         prompt = orch.handle_player_input.call_args[0][0]
-        # Manually compose what we expect
-        expected_actions = {
-            "Aldric": "attack goblin",
-            "Brynn": "pick lock",
-            "Cass": "heal Aldric",
-        }
-        composer = MessageComposer()
-        expected = composer.compose(expected_actions)
-        assert prompt == expected
+        # Verify structure: starts with header, contains all action lines
+        assert prompt.startswith("[PARTY ACTIONS]")
+        assert "Aldric: attack goblin" in prompt
+        assert "Brynn: pick lock" in prompt
+        assert "Cass: heal Aldric" in prompt
+        # Verify it could be produced by MessageComposer (line count matches)
+        prompt_lines = prompt.strip().split("\n")
+        assert len(prompt_lines) == 4  # header + 3 actions
 
 
 # ---------------------------------------------------------------------------
@@ -462,23 +467,23 @@ class TestEdgeCases:
     """Edge cases: unknown players, empty actions, orchestrator errors."""
 
     @pytest.mark.asyncio
-    async def test_unknown_player_raises_error(self):
+    async def test_unknown_player_raises_invalid_turn_action(self):
         session = make_session()
-        with pytest.raises(Exception):
+        with pytest.raises(InvalidTurnAction, match="Unknown player"):
             await session.submit_action("unknown_player", "do something")
 
     @pytest.mark.asyncio
-    async def test_empty_action_raises_error(self):
+    async def test_empty_action_raises_invalid_turn_action(self):
         session = make_session()
-        with pytest.raises(Exception):
+        with pytest.raises(InvalidTurnAction, match="cannot be empty"):
             await session.submit_action("player_1", "")
 
     @pytest.mark.asyncio
-    async def test_duplicate_submission_raises_error(self):
+    async def test_duplicate_submission_raises_invalid_turn_action(self):
         """TurnManager rejects duplicate submissions within a turn."""
         session = make_session()
         await session.submit_action("player_1", "attack goblin")
-        with pytest.raises(Exception):
+        with pytest.raises(InvalidTurnAction, match="already submitted"):
             await session.submit_action("player_1", "actually, dodge instead")
 
     @pytest.mark.asyncio
@@ -493,6 +498,46 @@ class TestEdgeCases:
         await session.submit_action("player_2", "dodge")
         with pytest.raises(RuntimeError, match="Agent timed out"):
             await session.submit_action("player_3", "heal")
+
+    @pytest.mark.asyncio
+    async def test_session_recovers_after_orchestrator_error(self):
+        """After orchestrator error, session must reset and accept new actions.
+
+        This is the critical recovery test: if orchestrator.handle_player_input
+        raises (timeout, rate limit, crash), the TurnManager must be reset so
+        players can retry. Without try/finally, the TurnManager stays stuck in
+        ALL_SUBMITTED and every subsequent submit_action raises
+        InvalidTurnAction("Cannot submit after barrier; call reset() first").
+        The game session would be permanently dead.
+        """
+        orch = make_mock_orchestrator()
+        orch.handle_player_input = AsyncMock(
+            side_effect=RuntimeError("Agent timed out")
+        )
+        session = make_session(orchestrator=orch)
+
+        # Complete the barrier — all players submit
+        await session.submit_action("player_1", "attack")
+        await session.submit_action("player_2", "dodge")
+        with pytest.raises(RuntimeError, match="Agent timed out"):
+            await session.submit_action("player_3", "heal")
+
+        # Critical assertion: session must be recoverable after error
+        # TurnManager should be reset to PENDING, not stuck in ALL_SUBMITTED
+        assert session.turn_manager.phase == TurnPhase.PENDING
+        assert session.turn_manager.actions == {}
+        # turn_number should NOT have incremented (the turn failed)
+        assert session.turn_number == 1
+
+        # Prove recovery: a new turn cycle should work
+        orch.handle_player_input = AsyncMock(return_value="The heroes regroup.")
+        r1 = await session.submit_action("player_1", "regroup")
+        assert r1.status == TurnStatus.WAITING
+        r2 = await session.submit_action("player_2", "take cover")
+        assert r2.status == TurnStatus.WAITING
+        r3 = await session.submit_action("player_3", "pray")
+        assert r3.status == TurnStatus.RESOLVED
+        assert r3.narration is not None
 
     @pytest.mark.asyncio
     async def test_pending_players_exposed(self):
