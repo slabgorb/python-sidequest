@@ -65,18 +65,15 @@ def parse_args() -> argparse.Namespace:
 
 def get_discord_token() -> str | None:
     """Read and validate DISCORD_TOKEN from environment."""
-    token = os.environ.get("DISCORD_TOKEN")
-    if not token:
-        return None
-    token = token.strip()
-    return token if token else None
+    token = os.environ.get("DISCORD_TOKEN", "").strip()
+    return token or None
 
 
 def run_discord() -> None:
     """Launch the Discord bot with token from environment."""
     token = get_discord_token()
     if not token:
-        print("Error: DISCORD_TOKEN environment variable is required but not set or empty.")
+        console.print("[red]Error: DISCORD_TOKEN environment variable is required but not set or empty.[/red]")
         raise SystemExit(1)
     bot = SidequestBot()
     bot.run(token)
