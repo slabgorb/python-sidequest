@@ -53,10 +53,14 @@ stories:
     title: "Character selection at session start via DM conversation"
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-3
+    completed: '2026-03-17'
+    jira_key: MSSCI-9-5
+    branch: feat/9-5-character-selection-dm-conversation
   - id: 9-6
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
