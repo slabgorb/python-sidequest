@@ -65,10 +65,12 @@ stories:
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: peloton
     repos: sidequest
     workflow: tdd
     depends_on: 9-5
+    completed: '2026-03-17'
   - id: 9-7
     title: "Session recovery — restart bot, reload auto-save, rejoin players"
     points: 2

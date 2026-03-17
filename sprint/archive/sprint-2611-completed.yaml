@@ -519,3 +519,8 @@ completed_stories:
     title: "Character selection at session start via DM conversation"
     points: 2
     completed: '2026-03-17'
+  - id: 9-6
+    epic: ''
+    title: "Character creation via DM — drive CharacterBuilder state machine"
+    points: 3
+    completed: '2026-03-17'
