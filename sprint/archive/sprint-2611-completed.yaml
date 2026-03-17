@@ -519,3 +519,8 @@ completed_stories:
     title: "python-dotenv support and .env.example for DISCORD_TOKEN"
     points: 1
     completed: '2026-03-17'
+  - id: 17-1
+    epic: ''
+    title: Item model and Inventory container
+    points: 3
+    completed: '2026-03-17'
