@@ -255,7 +255,7 @@ class SidequestApp(App):
         narrative = self.query_one("#narrative", RichLog)
         if speaker == "dm":
             narrative.write(Rule(style="yellow"))
-            labeled_text = f"**DM:** {text}"
+            labeled_text = f"**Narrator:** {text}"
             narrative.write(RichMarkdown(labeled_text))
         elif speaker == "you":
             narrative.write(Rule(style="dim"))
