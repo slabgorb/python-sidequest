@@ -38,8 +38,8 @@ stories:
     repos: sidequest
     workflow: tdd
     depends_on:
-      - 9-3
       - 10-3
+    # also depends on: 9-3 (cross-epic)
   - id: 10-5
     title: "Auto-save after each turn resolution"
     points: 1

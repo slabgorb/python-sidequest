@@ -13,7 +13,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-4
+    # depends on: 10-4 (cross-epic)
   - id: 12-2
     title: "Scene illustrations embedded inline with narration in DMs"
     points: 2
@@ -30,8 +30,8 @@ stories:
     repos: sidequest
     workflow: tdd
     depends_on:
-      - 9-4
       - 12-1
+    # also depends on: 9-4 (cross-epic)
   - id: 12-4
     title: "Character portrait generation and posting on character creation"
     points: 2
@@ -40,8 +40,8 @@ stories:
     repos: sidequest
     workflow: tdd
     depends_on:
-      - 9-6
       - 12-1
+    # also depends on: 9-6 (cross-epic)
   - id: 12-5
     title: "NPC portrait and thumbnail embedding in narration DMs"
     points: 2

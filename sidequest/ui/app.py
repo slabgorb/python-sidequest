@@ -333,7 +333,8 @@ class SidequestApp(App):
         if not isinstance(character, Character):
             return  # user cancelled
 
-        self.game_state = GameState(characters=[character])
+        genre_name = self.genre_pack.meta.name if self.genre_pack else ""
+        self.game_state = GameState(characters=[character], genre=genre_name, entry_point="tui")
         self.game_state.on_message = self.post_message
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
