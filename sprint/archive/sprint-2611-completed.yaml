@@ -539,3 +539,8 @@ completed_stories:
     title: "MultiplayerSession — coordinate TurnManager + Orchestrator + response delivery"
     points: 3
     completed: '2026-03-17'
+  - id: 10-4
+    epic: ''
+    title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
+    points: 3
+    completed: '2026-03-18'
