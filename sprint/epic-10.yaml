@@ -68,6 +68,7 @@ stories:
     title: "Previously on... recap on session load"
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
