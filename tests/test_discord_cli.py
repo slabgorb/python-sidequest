@@ -92,7 +92,7 @@ class TestTokenValidation:
 
         env = os.environ.copy()
         env.pop("DISCORD_TOKEN", None)
-        with patch.dict(os.environ, env, clear=True):
+        with patch.dict(os.environ, env, clear=True), patch("dotenv.load_dotenv"):
             with pytest.raises(SystemExit) as exc_info:
                 run_discord()
             assert exc_info.value.code != 0
@@ -103,7 +103,7 @@ class TestTokenValidation:
         """Discord mode exits gracefully when DISCORD_TOKEN is empty."""
         from sidequest.main import run_discord
 
-        with patch.dict(os.environ, {"DISCORD_TOKEN": ""}):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": ""}), patch("dotenv.load_dotenv"):
             with pytest.raises(SystemExit) as exc_info:
                 run_discord()
             assert exc_info.value.code != 0
