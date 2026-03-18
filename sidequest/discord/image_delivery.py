@@ -97,11 +97,25 @@ class DiscordImageCallback:
     @staticmethod
     def _build_embed(result: RenderResult) -> nextcord.Embed:
         """Build a contextual embed from the RenderResult's cue."""
+        from sidequest.renderer.models import RenderTier
+
         cue = result.cue
-        embed = nextcord.Embed(
-            description=cue.subject,
-            color=0x2ECC71,
-        )
+        filename = result.image_path.name
+
+        if cue.tier == RenderTier.PORTRAIT:
+            embed = nextcord.Embed(
+                title=cue.subject,
+                description=cue.subject,
+                color=0x2ECC71,
+            )
+            embed.set_thumbnail(url=f"attachment://{filename}")
+        else:
+            embed = nextcord.Embed(
+                description=cue.subject,
+                color=0x2ECC71,
+            )
+            embed.set_image(url=f"attachment://{filename}")
+
         if cue.location:
             embed.add_field(name="Location", value=cue.location, inline=True)
         return embed
