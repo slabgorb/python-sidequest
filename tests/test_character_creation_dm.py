@@ -18,7 +18,6 @@ import pytest
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
     BuilderState,
-    CharacterBuilder,
 )
 from sidequest.game.state import GameState
 from sidequest.genre.models import (
@@ -175,9 +174,11 @@ class TestCreateNewTriggersBuilder:
 
         assert user.send.called, "User should receive a DM when flow starts"
         dm_content = " ".join(str(c) for c in user.send.call_args_list).lower()
-        assert "origins" in dm_content or "where" in dm_content or "old woman" in dm_content, (
-            "First DM should contain the first scene's narration or title"
-        )
+        assert (
+            "origins" in dm_content
+            or "where" in dm_content
+            or "old woman" in dm_content
+        ), "First DM should contain the first scene's narration or title"
 
     @pytest.mark.asyncio
     async def test_selector_create_new_triggers_creation_flow(self):
@@ -189,9 +190,7 @@ class TestCreateNewTriggersBuilder:
         state = _make_state_with_characters()
 
         # start_character_creation_dm should be the entry point from selection
-        result = await start_character_creation_dm(
-            user=user, genre_pack=genre_pack, state=state
-        )
+        await start_character_creation_dm(user=user, genre_pack=genre_pack, state=state)
 
         # Should have sent at least one DM (the first scene)
         assert user.send.called, "Creation flow should DM the user"
@@ -252,9 +251,7 @@ class TestScenePresentation:
         await flow.start()
 
         dm_content = " ".join(str(c) for c in user.send.call_args_list)
-        assert "1." in dm_content or "1)" in dm_content, (
-            "Choices should be numbered"
-        )
+        assert "1." in dm_content or "1)" in dm_content, "Choices should be numbered"
 
     @pytest.mark.asyncio
     async def test_freeform_hint_shown_when_allowed(self):
@@ -322,9 +319,9 @@ class TestStateTransitions:
         # Should have sent the second scene
         assert user.send.called, "Next scene should be sent after a valid choice"
         dm_content = " ".join(str(c) for c in user.send.call_args_list).lower()
-        assert "forged" in dm_content or "blade" in dm_content or "crucible" in dm_content, (
-            "Second scene content should appear after advancing"
-        )
+        assert (
+            "forged" in dm_content or "blade" in dm_content or "crucible" in dm_content
+        ), "Second scene content should appear after advancing"
 
     @pytest.mark.asyncio
     async def test_freeform_input_advances_scene(self):

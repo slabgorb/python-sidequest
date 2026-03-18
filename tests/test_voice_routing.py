@@ -92,10 +92,7 @@ class TestNarrativeSegmentParser:
         """Handles multiple speakers in one passage."""
         from sidequest.voice.parser import NarrativeSegmentParser
 
-        text = (
-            '"I will go first," said Aldric. '
-            '"No, let me," Brynn insisted.'
-        )
+        text = '"I will go first," said Aldric. "No, let me," Brynn insisted.'
         parser = NarrativeSegmentParser()
         segments = parser.parse(text)
 
@@ -254,9 +251,7 @@ class TestVoiceRouter:
         from sidequest.voice.router import VoiceRouter
 
         router = VoiceRouter()
-        router.registry.register(
-            "Aldric", VoicePreset(name="aldric_voice", pitch=0.8)
-        )
+        router.registry.register("Aldric", VoicePreset(name="aldric_voice", pitch=0.8))
         pairs = router.route('"Stand back!" Aldric shouted.')
         # Should have at least one pair with Aldric's preset
         aldric_pairs = [(t, p) for t, p in pairs if p.name == "aldric_voice"]
@@ -269,9 +264,7 @@ class TestVoiceRouter:
         from sidequest.voice.router import VoiceRouter
 
         router = VoiceRouter()
-        router.registry.register(
-            "Guard", VoicePreset(name="guard_voice", pitch=0.9)
-        )
+        router.registry.register("Guard", VoicePreset(name="guard_voice", pitch=0.9))
         text = 'The door opened. "Halt!" the Guard commanded. Rain fell.'
         pairs = router.route(text)
 

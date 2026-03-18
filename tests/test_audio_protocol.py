@@ -45,19 +45,22 @@ class TestMusicDirectorDecisionDefaults:
 
     def test_transition_defaults_crossfade(self):
         decision = MusicDirectorDecision(
-            mood=MoodCategory.COMBAT, intensity=0.8,
+            mood=MoodCategory.COMBAT,
+            intensity=0.8,
         )
         assert decision.transition == "crossfade"
 
     def test_sfx_triggers_defaults_empty(self):
         decision = MusicDirectorDecision(
-            mood=MoodCategory.COMBAT, intensity=0.8,
+            mood=MoodCategory.COMBAT,
+            intensity=0.8,
         )
         assert decision.sfx_triggers == []
 
     def test_reasoning_defaults_empty(self):
         decision = MusicDirectorDecision(
-            mood=MoodCategory.COMBAT, intensity=0.8,
+            mood=MoodCategory.COMBAT,
+            intensity=0.8,
         )
         assert decision.reasoning == ""
 
@@ -97,7 +100,8 @@ class TestMusicDirectorDecisionSerialization:
 
     def test_dict_round_trip(self):
         decision = MusicDirectorDecision(
-            mood=MoodCategory.TAVERN, intensity=0.3,
+            mood=MoodCategory.TAVERN,
+            intensity=0.3,
         )
         data = decision.model_dump()
         restored = MusicDirectorDecision.model_validate(data)

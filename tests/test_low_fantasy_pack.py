@@ -62,9 +62,7 @@ class TestLowFantasyDirectoryStructure:
     """All required YAML files must be present."""
 
     def test_directory_exists(self):
-        assert LOW_FANTASY_DIR.is_dir(), (
-            f"Expected directory at {LOW_FANTASY_DIR}"
-        )
+        assert LOW_FANTASY_DIR.is_dir(), f"Expected directory at {LOW_FANTASY_DIR}"
 
     @pytest.mark.parametrize(
         "filename",
@@ -189,9 +187,7 @@ class TestLowFantasyRules:
         ["Fighter", "Ranger", "Rogue", "Cleric", "Druid", "Bard", "Barbarian", "Monk"],
     )
     def test_allowed_class_present(self, rules, cls):
-        assert cls in rules.allowed_classes, (
-            f"Expected '{cls}' in allowed_classes"
-        )
+        assert cls in rules.allowed_classes, f"Expected '{cls}' in allowed_classes"
 
     # Banned classes: Wizard, Sorcerer, Warlock
     @pytest.mark.parametrize("cls", ["Wizard", "Sorcerer", "Warlock"])
@@ -203,9 +199,7 @@ class TestLowFantasyRules:
     # Allowed races: Human, Dwarf, Elf, Halfling (no exotic races)
     @pytest.mark.parametrize("race", ["Human", "Dwarf", "Elf", "Halfling"])
     def test_allowed_race_present(self, rules, race):
-        assert race in rules.allowed_races, (
-            f"Expected '{race}' in allowed_races"
-        )
+        assert race in rules.allowed_races, f"Expected '{race}' in allowed_races"
 
     @pytest.mark.parametrize("race", ["Tiefling", "Dragonborn", "Aasimar"])
     def test_exotic_race_excluded(self, rules, race):
@@ -254,12 +248,14 @@ class TestLowFantasyPrompts:
 
     def test_prompts_reinforce_low_fantasy_tone(self, prompts):
         """At least one prompt should reference the low-fantasy tone."""
-        all_text = " ".join([
-            prompts.narrator,
-            prompts.combat,
-            prompts.npc,
-            prompts.world_state,
-        ]).lower()
+        all_text = " ".join(
+            [
+                prompts.narrator,
+                prompts.combat,
+                prompts.npc,
+                prompts.world_state,
+            ]
+        ).lower()
         # Should mention magic being rare/feared or gritty/low-fantasy tone
         tone_words = ["magic", "grit", "low", "rare", "feared", "subtle", "restrained"]
         matches = [w for w in tone_words if w in all_text]
@@ -283,9 +279,7 @@ class TestLowFantasyArchetypes:
         return pack.archetypes
 
     def test_at_least_six_archetypes(self, archetypes):
-        assert len(archetypes) >= 6, (
-            f"Expected ≥6 archetypes, got {len(archetypes)}"
-        )
+        assert len(archetypes) >= 6, f"Expected ≥6 archetypes, got {len(archetypes)}"
 
     def test_archetypes_have_names(self, archetypes):
         for a in archetypes:
@@ -293,9 +287,7 @@ class TestLowFantasyArchetypes:
 
     def test_archetypes_have_descriptions(self, archetypes):
         for a in archetypes:
-            assert len(a.description) > 0, (
-                f"Archetype '{a.name}' has no description"
-            )
+            assert len(a.description) > 0, f"Archetype '{a.name}' has no description"
 
     def test_archetypes_have_personality_traits(self, archetypes):
         """Each archetype should have ≥3 personality traits per design direction."""

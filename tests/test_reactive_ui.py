@@ -73,7 +73,9 @@ class TestGameStateEmitsMessages:
         state.apply_patch({"hp_changes": {"Aldric": -3}})
 
         matching = [m for m in messages if isinstance(m, CharacterStatsChanged)]
-        assert len(matching) == 1, "Expected CharacterStatsChanged message after HP change"
+        assert len(matching) == 1, (
+            "Expected CharacterStatsChanged message after HP change"
+        )
 
     async def test_apply_patch_with_quest_updates_emits_quest_log_changed(self):
         """apply_patch() with quest_updates should emit QuestLogChanged."""
@@ -99,7 +101,9 @@ class TestGameStateEmitsMessages:
         state.apply_patch({"combat": {"in_combat": True, "round_number": 1}})
 
         matching = [m for m in messages if isinstance(m, CombatStateChanged)]
-        assert len(matching) == 1, "Expected CombatStateChanged message after combat update"
+        assert len(matching) == 1, (
+            "Expected CombatStateChanged message after combat update"
+        )
 
     async def test_apply_combat_patch_emits_combat_state_changed(self):
         """apply_combat_patch() should emit CombatStateChanged."""
@@ -116,7 +120,9 @@ class TestGameStateEmitsMessages:
         matching = [m for m in messages if isinstance(m, CombatStateChanged)]
         assert len(matching) == 1
 
-    async def test_apply_combat_patch_with_hp_changes_emits_character_stats_changed(self):
+    async def test_apply_combat_patch_with_hp_changes_emits_character_stats_changed(
+        self,
+    ):
         """apply_combat_patch() with hp_changes should also emit CharacterStatsChanged."""
         from sidequest.agents.combat import CombatPatch
         from sidequest.ui.messages import CharacterStatsChanged
@@ -148,9 +154,13 @@ class TestGameStateEmitsMessages:
         panel_msgs = [
             m
             for m in messages
-            if isinstance(m, (CharacterStatsChanged, QuestLogChanged, CombatStateChanged))
+            if isinstance(
+                m, (CharacterStatsChanged, QuestLogChanged, CombatStateChanged)
+            )
         ]
-        assert len(panel_msgs) == 0, "Location-only patch should not emit panel refresh messages"
+        assert len(panel_msgs) == 0, (
+            "Location-only patch should not emit panel refresh messages"
+        )
 
 
 # ===========================================================================
@@ -333,13 +343,15 @@ class TestQuestLogReactive:
         async with app.run_test() as pilot:
             quest_log = app.query_one("#quest-log")
 
-            game_state.apply_patch({
-                "quest_updates": {
-                    "Find the lost sword": "completed",
-                    "Rescue the princess": "active",
-                    "Clear the dungeon": "active",
+            game_state.apply_patch(
+                {
+                    "quest_updates": {
+                        "Find the lost sword": "completed",
+                        "Rescue the princess": "active",
+                        "Clear the dungeon": "active",
+                    }
                 }
-            })
+            )
 
             await pilot.pause()
 
@@ -363,16 +375,18 @@ class TestCombatPanelReactive:
 
         async with app.run_test() as pilot:
             # Enter combat via patch
-            game_state.apply_patch({
-                "combat": {
-                    "in_combat": True,
-                    "turn_order": ["Aldric", "Goblin", "Brynn"],
-                    "current_turn": "Aldric",
-                    "available_actions": ["attack", "defend"],
-                    "enemies": [{"name": "Goblin", "hp": 7, "max_hp": 7, "ac": 13}],
-                    "round_number": 1,
+            game_state.apply_patch(
+                {
+                    "combat": {
+                        "in_combat": True,
+                        "turn_order": ["Aldric", "Goblin", "Brynn"],
+                        "current_turn": "Aldric",
+                        "available_actions": ["attack", "defend"],
+                        "enemies": [{"name": "Goblin", "hp": 7, "max_hp": 7, "ac": 13}],
+                        "round_number": 1,
+                    }
                 }
-            })
+            )
 
             await pilot.pause()
 
@@ -412,7 +426,7 @@ class TestCombatPanelReactive:
 
             await pilot.pause()
 
-            #turn_order = app.query_one("#turn-order")
+            # turn_order = app.query_one("#turn-order")
             # The turn order widget should reflect the new current turn
             assert game_state.combat.current_turn == "Goblin"
 
@@ -490,6 +504,8 @@ class TestReactiveEdgeCases:
         panel_msgs = [
             m
             for m in messages
-            if isinstance(m, (CharacterStatsChanged, QuestLogChanged, CombatStateChanged))
+            if isinstance(
+                m, (CharacterStatsChanged, QuestLogChanged, CombatStateChanged)
+            )
         ]
         assert len(panel_msgs) == 0

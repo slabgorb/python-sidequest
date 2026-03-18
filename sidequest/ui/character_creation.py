@@ -96,12 +96,16 @@ class CharacterCreationScreen(Screen):
 
     def compose(self) -> ComposeResult:
         with VerticalScroll(id="creation-container"):
-            yield Static("[bold]What is your character's name?[/bold]", id="scene-title")
+            yield Static(
+                "[bold]What is your character's name?[/bold]", id="scene-title"
+            )
             yield Static("", id="scene-progress")
             yield Static("", id="scene-narration")
             yield Input(placeholder="Enter your name...", id="name-input")
             yield Vertical(id="choices-container")
-            yield Input(placeholder="Or describe your own answer...", id="freeform-input")
+            yield Input(
+                placeholder="Or describe your own answer...", id="freeform-input"
+            )
             yield Button("Previous", id="prev-btn", variant="default")
             yield Static("", id="char-summary")
             yield Button("Begin Adventure", id="accept-btn", variant="success")
@@ -231,7 +235,9 @@ class CharacterCreationScreen(Screen):
         if scene is not None:
             narration = scene.narration.replace("{name}", self._builder.name)
             narration = narration.replace("{race}", self._builder.race or "Human")
-            narration = narration.replace("{class}", self._builder.char_class or "Fighter")
+            narration = narration.replace(
+                "{class}", self._builder.char_class or "Fighter"
+            )
             self.query_one("#scene-title", Static).update(f"[bold]{scene.title}[/bold]")
             self.query_one("#scene-narration", Static).update(narration.strip())
         else:

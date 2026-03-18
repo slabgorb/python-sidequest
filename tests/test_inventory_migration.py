@@ -27,6 +27,7 @@ from sidequest.game.state import GameState
 # AC1: Character.inventory is Inventory type
 # ---------------------------------------------------------------------------
 
+
 class TestCharacterInventoryType:
     def test_character_default_inventory_is_inventory_instance(self):
         """Character with no inventory kwarg should have Inventory, not list."""
@@ -60,6 +61,7 @@ class TestCharacterInventoryType:
 # AC2: NPC.inventory is Inventory type
 # ---------------------------------------------------------------------------
 
+
 class TestNPCInventoryType:
     def test_npc_default_inventory_is_inventory_instance(self):
         npc = NPC(name="Blacksmith", role="merchant")
@@ -88,6 +90,7 @@ class TestNPCInventoryType:
 # AC3: Backward compatibility — old save data migrates automatically
 # ---------------------------------------------------------------------------
 
+
 class TestInventoryBackwardCompat:
     def test_character_list_str_inventory_migrates_to_unstructured(self):
         """Old save: {"inventory": ["sword", "shield"]} → Inventory.unstructured."""
@@ -110,7 +113,11 @@ class TestInventoryBackwardCompat:
         assert "healing potion" in char.inventory.unstructured
 
     def test_npc_list_str_inventory_migrates_to_unstructured(self):
-        data = {"name": "Blacksmith", "role": "merchant", "inventory": ["hammer", "anvil"]}
+        data = {
+            "name": "Blacksmith",
+            "role": "merchant",
+            "inventory": ["hammer", "anvil"],
+        }
         npc = NPC.model_validate(data)
         assert isinstance(npc.inventory, Inventory)
         assert set(npc.inventory.unstructured) == {"hammer", "anvil"}
@@ -147,12 +154,17 @@ class TestInventoryBackwardCompat:
         state = GameState.model_validate(data)
         char = state.characters[0]
         assert isinstance(char.inventory, Inventory)
-        assert set(char.inventory.unstructured) == {"Longsword", "Shield", "Healing Potion"}
+        assert set(char.inventory.unstructured) == {
+            "Longsword",
+            "Shield",
+            "Healing Potion",
+        }
 
 
 # ---------------------------------------------------------------------------
 # AC4: apply_patch inventory_add/inventory_remove work with Inventory API
 # ---------------------------------------------------------------------------
+
 
 class TestApplyPatchInventory:
     def _make_state(self, unstructured: list[str] | None = None) -> GameState:
@@ -207,9 +219,11 @@ class TestApplyPatchInventory:
 # AC5: Character sheet renders structured items and unstructured strings
 # ---------------------------------------------------------------------------
 
+
 class TestCharacterSheetInventoryRendering:
     def test_character_sheet_renders_unstructured_items(self):
         from sidequest.ui.character_sheet import CharacterSheet
+
         inv = Inventory(unstructured=["rope", "torch"])
         char = Character(name="Aldric", inventory=inv)
         sheet = CharacterSheet(char)
@@ -219,6 +233,7 @@ class TestCharacterSheetInventoryRendering:
 
     def test_character_sheet_renders_structured_items(self):
         from sidequest.ui.character_sheet import CharacterSheet
+
         sword = Item(name="Longsword", category=ItemCategory.WEAPON)
         inv = Inventory(items=[sword])
         char = Character(name="Aldric", inventory=inv)
@@ -229,6 +244,7 @@ class TestCharacterSheetInventoryRendering:
     def test_character_sheet_renders_empty_inventory(self):
         """Empty inventory should render gracefully (no crash)."""
         from sidequest.ui.character_sheet import CharacterSheet
+
         char = Character(name="Aldric")
         sheet = CharacterSheet(char)
         rendered = sheet.render()
@@ -237,6 +253,7 @@ class TestCharacterSheetInventoryRendering:
     def test_character_sheet_renders_mixed_inventory(self):
         """Both structured items and unstructured strings rendered."""
         from sidequest.ui.character_sheet import CharacterSheet
+
         sword = Item(name="Shortsword", category=ItemCategory.WEAPON)
         inv = Inventory(items=[sword], unstructured=["old coin"])
         char = Character(name="Aldric", inventory=inv)
@@ -250,9 +267,11 @@ class TestCharacterSheetInventoryRendering:
 # AC6: Narrator agent format_character_context handles Inventory type
 # ---------------------------------------------------------------------------
 
+
 class TestNarratorInventoryContext:
     def test_format_character_context_includes_unstructured_items(self):
         from sidequest.agents.narrator import format_character_context
+
         inv = Inventory(unstructured=["rusty dagger", "map"])
         char = Character(name="Elara", inventory=inv)
         context = format_character_context(char)
@@ -261,6 +280,7 @@ class TestNarratorInventoryContext:
 
     def test_format_character_context_includes_structured_items(self):
         from sidequest.agents.narrator import format_character_context
+
         sword = Item(name="Flamebrand", category=ItemCategory.WEAPON)
         inv = Inventory(items=[sword])
         char = Character(name="Elara", inventory=inv)
@@ -269,6 +289,7 @@ class TestNarratorInventoryContext:
 
     def test_format_character_context_empty_inventory_no_crash(self):
         from sidequest.agents.narrator import format_character_context
+
         char = Character(name="Elara")
         context = format_character_context(char)
         assert isinstance(context, str)
@@ -276,6 +297,7 @@ class TestNarratorInventoryContext:
     def test_format_character_context_does_not_stringify_inventory_object(self):
         """Should not render something like 'Inventory(items=[], unstructured=...)'."""
         from sidequest.agents.narrator import format_character_context
+
         inv = Inventory(unstructured=["torch"])
         char = Character(name="Elara", inventory=inv)
         context = format_character_context(char)
@@ -287,9 +309,11 @@ class TestNarratorInventoryContext:
 # AC7: NPC agent format_npc_context handles Inventory type
 # ---------------------------------------------------------------------------
 
+
 class TestNPCAgentInventoryContext:
     def test_format_npc_context_includes_unstructured_inventory(self):
         from sidequest.agents.npc import format_npc_context
+
         inv = Inventory(unstructured=["trade goods", "lockbox"])
         npc = NPC(name="Merchant", role="merchant", inventory=inv)
         context = format_npc_context(npc)
@@ -298,6 +322,7 @@ class TestNPCAgentInventoryContext:
 
     def test_format_npc_context_includes_structured_items(self):
         from sidequest.agents.npc import format_npc_context
+
         potion = Item(name="Healing Potion", category=ItemCategory.CONSUMABLE)
         inv = Inventory(items=[potion])
         npc = NPC(name="Merchant", role="merchant", inventory=inv)
@@ -306,12 +331,14 @@ class TestNPCAgentInventoryContext:
 
     def test_format_npc_context_empty_inventory_no_crash(self):
         from sidequest.agents.npc import format_npc_context
+
         npc = NPC(name="Guard", role="guard")
         context = format_npc_context(npc)
         assert isinstance(context, str)
 
     def test_format_npc_context_does_not_stringify_inventory_object(self):
         from sidequest.agents.npc import format_npc_context
+
         inv = Inventory(unstructured=["sword"])
         npc = NPC(name="Guard", role="guard", inventory=inv)
         context = format_npc_context(npc)
@@ -323,11 +350,13 @@ class TestNPCAgentInventoryContext:
 # AC8: CharacterBuilder.build() returns Character with Inventory, not list
 # ---------------------------------------------------------------------------
 
+
 class TestCharacterBuilderInventory:
     def _make_builder(self):
         """Minimal builder setup — empty scene list so start() transitions to CONFIRMATION."""
         from sidequest.game.character_builder import CharacterBuilder
         from unittest.mock import MagicMock
+
         pack = MagicMock()
         pack.char_creation = []  # empty list: list(pack.char_creation) == []
         return CharacterBuilder(pack)

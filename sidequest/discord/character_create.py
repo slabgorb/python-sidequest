@@ -114,7 +114,9 @@ class CharacterCreationDM:
             lines.append(f"{i}. **{choice.label}** — {choice.description}")
 
         if scene.allows_freeform:
-            lines.append("\nYou can also type your own answer to describe your character.")
+            lines.append(
+                "\nYou can also type your own answer to describe your character."
+            )
 
         await self.user.send("\n".join(lines))
 

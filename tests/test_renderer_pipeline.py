@@ -41,7 +41,9 @@ def make_game_state() -> GameState:
     """Create a GameState with a test party for pipeline tests."""
     return GameState(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
         ],
         location="The crossroads outside a small village",
         time_of_day="dusk",
@@ -60,7 +62,9 @@ def make_stage_cue(**overrides) -> StageCue:
     return StageCue(**defaults)
 
 
-def make_render_result(cue: StageCue | None = None, image_path: Path | None = None) -> RenderResult:
+def make_render_result(
+    cue: StageCue | None = None, image_path: Path | None = None
+) -> RenderResult:
     """Create a RenderResult with sensible defaults."""
     if cue is None:
         cue = make_stage_cue()
@@ -107,7 +111,9 @@ class TestOrchestratorEmitsStageCues:
     @patch("sidequest.orchestrator.ClaudeAgent")
     def test_handle_player_input_emits_stage_cues(self, mock_agent_cls):
         """After a narrator response, orchestrator should emit StageCues to the queue."""
-        narrator_response = "You enter the ancient temple. Fog rolls in from the doorway."
+        narrator_response = (
+            "You enter the ancient temple. Fog rolls in from the doorway."
+        )
         mock_agent = MagicMock()
         mock_agent.send = AsyncMock(return_value=narrator_response)
         mock_agent.session_id = "test-session-id"
@@ -174,11 +180,15 @@ class TestOrchestratorEmitsStageCues:
 
         submitted_cues: list[StageCue] = []
         orch.render_queue = MagicMock()
-        orch.render_queue.submit = MagicMock(side_effect=lambda cue: submitted_cues.append(cue))
+        orch.render_queue.submit = MagicMock(
+            side_effect=lambda cue: submitted_cues.append(cue)
+        )
 
         asyncio.run(orch.handle_player_input("I approach the hall"))
 
-        assert len(submitted_cues) >= 1, "Should emit at least one StageCue for a complex scene"
+        assert len(submitted_cues) >= 1, (
+            "Should emit at least one StageCue for a complex scene"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -486,7 +496,9 @@ class TestPipelineGracefulFailure:
 
         # Sabotage the scene interpreter
         orch.scene_interpreter = MagicMock()
-        orch.scene_interpreter.interpret = MagicMock(side_effect=RuntimeError("Parse error"))
+        orch.scene_interpreter.interpret = MagicMock(
+            side_effect=RuntimeError("Parse error")
+        )
 
         # Should not raise — response still returned
         response = asyncio.run(orch.handle_player_input("Attack!"))

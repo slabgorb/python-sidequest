@@ -28,6 +28,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures" / "genre_packs"
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _veteran_archetype(**overrides) -> NpcArchetype:
     """Build a Grizzled Veteran archetype for testing."""
     data = dict(

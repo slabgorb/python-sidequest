@@ -46,7 +46,9 @@ pytestmark = pytest.mark.asyncio
 def _make_game_state() -> GameState:
     return GameState(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
         ],
         location="A dim corridor",
         time_of_day="night",
@@ -275,7 +277,8 @@ class TestHandlePlayerInputAudio:
         await orch.handle_player_input("I swing my sword")
 
         orch.audio_interpreter.interpret.assert_called_once_with(
-            narrative, genre_pack.audio,
+            narrative,
+            genre_pack.audio,
         )
 
     async def test_cues_enqueued_to_audio_queue(self):
@@ -589,8 +592,12 @@ class TestAudioSnapshot:
 
         orch.audio_mixer = MagicMock()
         orch.audio_mixer.snapshot.return_value = MixerSnapshot(
-            channel_volumes={}, channel_tracks={}, channel_playing={},
-            channel_muted={}, master_volume=1.0, ducked=False,
+            channel_volumes={},
+            channel_tracks={},
+            channel_playing={},
+            channel_muted={},
+            master_volume=1.0,
+            ducked=False,
             mood=MoodCategory.COMBAT,
         )
         orch.audio_queue = MagicMock()
@@ -619,9 +626,13 @@ class TestGameLoopAudioWiring:
                 )
 
         snapshot = MixerSnapshot(
-            channel_volumes={"music": 0.8}, channel_tracks={"music": None},
-            channel_playing={"music": True}, channel_muted={"music": False},
-            master_volume=1.0, ducked=False, mood=None,
+            channel_volumes={"music": 0.8},
+            channel_tracks={"music": None},
+            channel_playing={"music": True},
+            channel_muted={"music": False},
+            master_volume=1.0,
+            ducked=False,
+            mood=None,
         )
         orch.audio_snapshot = MagicMock(return_value=snapshot)
 

@@ -65,7 +65,9 @@ class _HistoryInput(Input):
             event.text = ""
             return
         if event.text and "\n" in event.text:
-            joined = " ".join(line.strip() for line in event.text.splitlines() if line.strip())
+            joined = " ".join(
+                line.strip() for line in event.text.splitlines() if line.strip()
+            )
             event.text = joined
 
     async def _on_key(self, event) -> None:

@@ -154,7 +154,9 @@ class TestWorldStateEmotionalContext:
             characters=[
                 Character(
                     name="Elara",
-                    narrative_state=NarrativeState(goals=["Find a cure for the plague"]),
+                    narrative_state=NarrativeState(
+                        goals=["Find a cure for the plague"]
+                    ),
                 )
             ]
         )
@@ -194,14 +196,24 @@ class TestWorldStateNarrativeLog:
     def test_narrative_log_entry_has_timestamp(self):
         """Each log entry should have a timestamp."""
         state = GameState(
-            narrative_log=[{"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived at tavern"}]
+            narrative_log=[
+                {
+                    "timestamp": "2026-03-15T12:00:00Z",
+                    "description": "Party arrived at tavern",
+                }
+            ]
         )
         assert len(state.narrative_log) == 1
         assert "timestamp" in state.narrative_log[0]
 
     def test_narrative_log_entry_has_description(self):
         state = GameState(
-            narrative_log=[{"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived at tavern"}]
+            narrative_log=[
+                {
+                    "timestamp": "2026-03-15T12:00:00Z",
+                    "description": "Party arrived at tavern",
+                }
+            ]
         )
         assert "description" in state.narrative_log[0]
         assert "tavern" in state.narrative_log[0]["description"]
@@ -210,8 +222,14 @@ class TestWorldStateNarrativeLog:
         """AC4: Narrative log should appear in world state context."""
         state = GameState(
             narrative_log=[
-                {"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived at the tavern"},
-                {"timestamp": "2026-03-15T12:05:00Z", "description": "Barkeep revealed secret passage"},
+                {
+                    "timestamp": "2026-03-15T12:00:00Z",
+                    "description": "Party arrived at the tavern",
+                },
+                {
+                    "timestamp": "2026-03-15T12:05:00Z",
+                    "description": "Barkeep revealed secret passage",
+                },
             ]
         )
         ctx = format_world_state_context(state)
@@ -221,13 +239,15 @@ class TestWorldStateNarrativeLog:
     def test_apply_patch_adds_narrative_log_entry(self):
         """AC4: apply_patch should append to narrative_log when provided."""
         state = GameState()
-        state.apply_patch({
-            "location": "The dungeon",
-            "narrative_log_entry": {
-                "timestamp": "2026-03-15T12:10:00Z",
-                "description": "Party descended into the dungeon",
-            },
-        })
+        state.apply_patch(
+            {
+                "location": "The dungeon",
+                "narrative_log_entry": {
+                    "timestamp": "2026-03-15T12:10:00Z",
+                    "description": "Party descended into the dungeon",
+                },
+            }
+        )
         assert len(state.narrative_log) == 1
         assert "dungeon" in state.narrative_log[0]["description"]
 

@@ -70,7 +70,10 @@ def _create_state_with_characters(saves_dir: Path) -> Path:
                 max_hp=20,
             ),
         ],
-        quest_log={"Main Quest": "Defeat the dragon", "Side Quest": "Find the lost amulet"},
+        quest_log={
+            "Main Quest": "Defeat the dragon",
+            "Side Quest": "Find the lost amulet",
+        },
     )
     save_path = saves_dir / "autosave.json"
     state.save(save_path)
@@ -172,9 +175,9 @@ class TestRecoveryNotification:
         await notify_recovery(channel, state)
 
         msg = str(channel.send.call_args).lower()
-        assert any(word in msg for word in ["recover", "restored", "resumed", "reconnect"]), (
-            f"Recovery message should mention recovery, got: {msg}"
-        )
+        assert any(
+            word in msg for word in ["recover", "restored", "resumed", "reconnect"]
+        ), f"Recovery message should mention recovery, got: {msg}"
 
     @pytest.mark.asyncio
     async def test_recovery_message_includes_location(self, tmp_path):
@@ -427,7 +430,9 @@ class TestGracefulFallback:
         saves_dir = tmp_path / "saves"
         saves_dir.mkdir()
         # Valid JSON but missing required GameState structure fields
-        (saves_dir / "autosave.json").write_text(json.dumps({"random": "data", "not_a": "game_state"}))
+        (saves_dir / "autosave.json").write_text(
+            json.dumps({"random": "data", "not_a": "game_state"})
+        )
 
         result = await recover_session(saves_dir)
 
@@ -445,6 +450,6 @@ class TestGracefulFallback:
 
         channel.send.assert_called_once()
         msg = str(channel.send.call_args).lower()
-        assert any(word in msg for word in ["no session", "no save", "new game", "fresh"]), (
-            f"Should indicate no session to recover, got: {msg}"
-        )
+        assert any(
+            word in msg for word in ["no session", "no save", "new game", "fresh"]
+        ), f"Should indicate no session to recover, got: {msg}"

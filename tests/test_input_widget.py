@@ -670,7 +670,9 @@ class TestMultiLinePaste:
             inner.post_message(Paste(dictated))
             await pilot.pause()
 
-            expected = "I want to cast fireball at the group of goblins near the cave entrance"
+            expected = (
+                "I want to cast fireball at the group of goblins near the cave entrance"
+            )
             assert inner.value == expected, (
                 f"Dictation text should be fully preserved, got: {inner.value!r}"
             )
@@ -841,6 +843,4 @@ class TestMultiLinePasteExistingBehavior:
             inner.post_message(Paste("sneaky\npaste"))
             await pilot.pause()
 
-            assert inner.value == "", (
-                "Paste into disabled input should be ignored"
-            )
+            assert inner.value == "", "Paste into disabled input should be ignored"

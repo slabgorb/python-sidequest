@@ -12,7 +12,9 @@ async def map_command(interaction, *, state: GameState | None) -> None:
     logger.debug("map command invoked by %s", getattr(interaction.user, "name", "?"))
 
     if state is None:
-        await interaction.response.send_message("No active game session. Use /start to begin.")
+        await interaction.response.send_message(
+            "No active game session. Use /start to begin."
+        )
         return
 
     lines = [f"Current Location: {state.location}"]

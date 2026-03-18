@@ -88,6 +88,7 @@ class SidequestApp(App):
         if theme is not None:
             self.theme = theme
             from sidequest.ui.theme import generate_theme_css
+
             self._theme_css = generate_theme_css(theme)
 
     @property
@@ -123,6 +124,7 @@ class SidequestApp(App):
         self._apply_responsive_layout()
         if self.game_state is None and self.genre_pack is not None:
             from sidequest.ui.character_creation import CharacterCreationScreen
+
             self.push_screen(
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
@@ -151,9 +153,7 @@ class SidequestApp(App):
     def _apply_responsive_layout(self) -> None:
         """Show/hide panels based on terminal width and combat state."""
         visible = get_visible_panels(self.size.width)
-        in_combat = (
-            self.game_state is not None and self.game_state.combat.in_combat
-        )
+        in_combat = self.game_state is not None and self.game_state.combat.in_combat
 
         # Responsive panels (non-combat)
         for panel_id in ("image-panel", "quest-log", "party-status", "info-bar"):
@@ -224,6 +224,7 @@ class SidequestApp(App):
         """
         import asyncio
         import logging
+
         log = logging.getLogger("sidequest")
         try:
             log.info("Sending command to orchestrator: %s", command)
@@ -264,7 +265,8 @@ class SidequestApp(App):
             return
         try:
             cues = self.orchestrator.scene_interpreter.interpret(
-                narrative, self.game_state,
+                narrative,
+                self.game_state,
             )
         except Exception:
             return
@@ -284,6 +286,7 @@ class SidequestApp(App):
     def on_new_session_requested(self, event: NewSessionRequested) -> None:
         """Handle NewSessionRequested message from SessionPickerScreen."""
         from sidequest.ui.character_creation import CharacterCreationScreen
+
         if self.genre_pack is not None:
             self.push_screen(
                 CharacterCreationScreen(self.genre_pack),
@@ -344,17 +347,21 @@ class SidequestApp(App):
         self.game_state.on_message = self.post_message
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
+
         async def _post_render_result(result: object) -> None:
             from sidequest.renderer.models import RenderResult
+
             if isinstance(result, RenderResult):
                 self.post_message(RenderResultReady(result))
 
         audio_base = self._genre_pack_dir
         # Renderer created async in _prime_orchestrator; use NullRenderer as placeholder
         from sidequest.renderer.null import NullRenderer
+
         placeholder = NullRenderer()
         self.orchestrator = Orchestrator(
-            state=self.game_state, genre_pack=self.genre_pack,
+            state=self.game_state,
+            genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
             audio_base_path=audio_base,
             renderer=placeholder,
@@ -369,7 +376,8 @@ class SidequestApp(App):
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
         self.append_narrative(
-            "[bold]Summoning the DM council...[/bold]", speaker="system",
+            "[bold]Summoning the DM council...[/bold]",
+            speaker="system",
         )
         self.run_worker(self._prime_orchestrator())
 
@@ -377,10 +385,12 @@ class SidequestApp(App):
         """Prime all agent sessions and generate opening narration."""
         import asyncio
         import logging
+
         log = logging.getLogger("sidequest")
         try:
             # Replace placeholder NullRenderer with real renderer (async-safe)
             from sidequest.media.renderer_factory import create_renderer
+
             renderer = await create_renderer()
             self.orchestrator.renderer = renderer
 

@@ -15,12 +15,18 @@ async def start_command(
     save_name: str = "latest",
 ) -> GameState | None:
     """Load a saved game session and return the GameState."""
-    logger.debug("start command invoked by %s (save_name=%s)", getattr(interaction.user, "name", "?"), save_name)
+    logger.debug(
+        "start command invoked by %s (save_name=%s)",
+        getattr(interaction.user, "name", "?"),
+        save_name,
+    )
 
     save_path = saves_dir / f"{save_name}.json"
 
     if not save_path.exists():
-        await interaction.response.send_message(f"Save not found: '{save_name}' doesn't exist.")
+        await interaction.response.send_message(
+            f"Save not found: '{save_name}' doesn't exist."
+        )
         return None
 
     state = GameState.load(save_path)

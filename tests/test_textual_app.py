@@ -141,7 +141,13 @@ class TestPanelStructure:
     async def test_all_five_panels_present(self):
         """AC3: All five panels co-exist in the composed app."""
         async with SidequestApp().run_test() as pilot:
-            panel_ids = ["#narrative", "#party-status", "#input-widget", "#image-panel", "#info-bar"]
+            panel_ids = [
+                "#narrative",
+                "#party-status",
+                "#input-widget",
+                "#image-panel",
+                "#info-bar",
+            ]
             for pid in panel_ids:
                 widget = pilot.app.query_one(pid)
                 assert widget is not None, f"Panel {pid} not found"
@@ -222,7 +228,14 @@ class TestResponsiveLayout:
         # Textual uses size constraints, min/max width, or fr units for responsive layout
         has_responsive = any(
             keyword in content
-            for keyword in ["min-width", "max-width", "fr", "1fr", "auto", "height: 100%"]
+            for keyword in [
+                "min-width",
+                "max-width",
+                "fr",
+                "1fr",
+                "auto",
+                "height: 100%",
+            ]
         )
         assert has_responsive, "CSS should include responsive layout rules"
 

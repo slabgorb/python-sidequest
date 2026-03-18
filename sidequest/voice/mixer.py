@@ -136,9 +136,7 @@ class AudioMixer:
     # Fade
     # ------------------------------------------------------------------
 
-    async def fade_channel(
-        self, name: str, *, target: float, duration_ms: int
-    ) -> None:
+    async def fade_channel(self, name: str, *, target: float, duration_ms: int) -> None:
         self._verify_channel(name).volume = _clamp_volume(target)
 
     # ------------------------------------------------------------------

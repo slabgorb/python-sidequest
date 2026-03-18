@@ -62,8 +62,12 @@ class TestFactoryWithGpu:
         mock_gpu_info.available = True
         mock_gpu_info.backend = "mps"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
-            with patch("sidequest.media.renderer_factory.MediaWorker") as mock_worker_cls:
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
+            with patch(
+                "sidequest.media.renderer_factory.MediaWorker"
+            ) as mock_worker_cls:
                 mock_worker = AsyncMock()
                 mock_worker.start = AsyncMock()
                 mock_worker_cls.return_value = mock_worker
@@ -81,8 +85,12 @@ class TestFactoryWithGpu:
         mock_gpu_info.available = True
         mock_gpu_info.backend = "mps"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
-            with patch("sidequest.media.renderer_factory.MediaWorker") as mock_worker_cls:
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
+            with patch(
+                "sidequest.media.renderer_factory.MediaWorker"
+            ) as mock_worker_cls:
                 mock_worker = AsyncMock()
                 mock_worker.start = AsyncMock()
                 mock_worker_cls.return_value = mock_worker
@@ -109,7 +117,9 @@ class TestFactoryFallbackNoGpu:
         mock_gpu_info.available = False
         mock_gpu_info.backend = "none"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
             renderer = await create_renderer()
 
         assert isinstance(renderer, NullRenderer)
@@ -123,9 +133,14 @@ class TestFactoryFallbackNoGpu:
         mock_gpu_info.available = False
         mock_gpu_info.backend = "none"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
             import logging
-            with patch.object(logging.getLogger("sidequest.media.renderer_factory"), "warning") as mock_warn:
+
+            with patch.object(
+                logging.getLogger("sidequest.media.renderer_factory"), "warning"
+            ) as mock_warn:
                 renderer = await create_renderer()
 
         assert isinstance(renderer, NullRenderer)
@@ -150,10 +165,16 @@ class TestFactoryFallbackSubprocessFailure:
         mock_gpu_info.available = True
         mock_gpu_info.backend = "mps"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
-            with patch("sidequest.media.renderer_factory.MediaWorker") as mock_worker_cls:
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
+            with patch(
+                "sidequest.media.renderer_factory.MediaWorker"
+            ) as mock_worker_cls:
                 mock_worker = AsyncMock()
-                mock_worker.start = AsyncMock(side_effect=WorkerStartError("Failed to start"))
+                mock_worker.start = AsyncMock(
+                    side_effect=WorkerStartError("Failed to start")
+                )
                 mock_worker_cls.return_value = mock_worker
 
                 renderer = await create_renderer()
@@ -169,8 +190,12 @@ class TestFactoryFallbackSubprocessFailure:
         mock_gpu_info.available = True
         mock_gpu_info.backend = "cuda"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
-            with patch("sidequest.media.renderer_factory.MediaWorker") as mock_worker_cls:
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
+            with patch(
+                "sidequest.media.renderer_factory.MediaWorker"
+            ) as mock_worker_cls:
                 mock_worker = AsyncMock()
                 mock_worker.start = AsyncMock(side_effect=OSError("Process died"))
                 mock_worker_cls.return_value = mock_worker
@@ -188,8 +213,12 @@ class TestFactoryFallbackSubprocessFailure:
         mock_gpu_info.available = True
         mock_gpu_info.backend = "mps"
 
-        with patch("sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info):
-            with patch("sidequest.media.renderer_factory.MediaWorker") as mock_worker_cls:
+        with patch(
+            "sidequest.media.renderer_factory.detect_gpu", return_value=mock_gpu_info
+        ):
+            with patch(
+                "sidequest.media.renderer_factory.MediaWorker"
+            ) as mock_worker_cls:
                 mock_worker_cls.side_effect = RuntimeError("Unexpected explosion")
 
                 renderer = await create_renderer()

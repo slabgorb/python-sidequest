@@ -6,11 +6,35 @@ import re
 
 
 # Abbreviations that should not trigger a sentence split.
-_ABBREVIATIONS = frozenset({
-    "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "ave",
-    "etc", "vs", "vol", "dept", "est", "approx", "inc", "ltd",
-    "gen", "gov", "sgt", "cpl", "pvt", "capt", "lt", "col",
-})
+_ABBREVIATIONS = frozenset(
+    {
+        "mr",
+        "mrs",
+        "ms",
+        "dr",
+        "prof",
+        "sr",
+        "jr",
+        "st",
+        "ave",
+        "etc",
+        "vs",
+        "vol",
+        "dept",
+        "est",
+        "approx",
+        "inc",
+        "ltd",
+        "gen",
+        "gov",
+        "sgt",
+        "cpl",
+        "pvt",
+        "capt",
+        "lt",
+        "col",
+    }
+)
 
 # Sentence-boundary patterns.  Order matters — earlier alternatives take priority.
 _SPLIT_RE = re.compile(

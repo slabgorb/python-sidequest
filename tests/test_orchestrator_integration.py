@@ -32,7 +32,9 @@ def make_game_state() -> GameState:
     """Create a GameState with a test party."""
     return GameState(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
             Character(name="Elara", char_class="Wizard", race="Elf", hp=6, max_hp=6),
         ],
         location="The crossroads outside a small village",
@@ -121,7 +123,9 @@ class TestOrchestratorRouting:
             await pilot.pause()
             await pilot.pause()
 
-            orchestrator.handle_player_input.assert_called_once_with("attack the goblin")
+            orchestrator.handle_player_input.assert_called_once_with(
+                "attack the goblin"
+            )
 
     async def test_talk_routes_to_npc(self):
         """'talk' keyword should route to NPC agent."""
@@ -137,7 +141,9 @@ class TestOrchestratorRouting:
             await pilot.pause()
             await pilot.pause()
 
-            orchestrator.handle_player_input.assert_called_once_with("talk to the innkeeper")
+            orchestrator.handle_player_input.assert_called_once_with(
+                "talk to the innkeeper"
+            )
 
     async def test_exploration_routes_to_narrator(self):
         """General exploration should route to narrator agent."""
@@ -181,7 +187,9 @@ class TestResponseInNarrativePanel:
 
             narrative = pilot.app.query_one("#narrative")
             # At least one line should contain the response text
-            assert len(narrative.children) > 0, "Narrative panel should have content after command"
+            assert len(narrative.children) > 0, (
+                "Narrative panel should have content after command"
+            )
 
     async def test_response_has_dm_speaker_label(self):
         """DM response should be labeled with a speaker (e.g. 'dm' or 'narrator')."""
@@ -205,7 +213,9 @@ class TestResponseInNarrativePanel:
                 label in rendered.lower()
                 for label in ("dm", "narrator", "dungeon master")
             )
-            assert has_label, f"Response should have DM/narrator speaker label, got: {rendered}"
+            assert has_label, (
+                f"Response should have DM/narrator speaker label, got: {rendered}"
+            )
 
     async def test_player_input_echoed_in_narrative(self):
         """Player's input should also appear in the narrative panel as context."""
@@ -225,9 +235,9 @@ class TestResponseInNarrativePanel:
             # Extract text from each message widget
             texts = []
             for child in narrative.children:
-                if hasattr(child, 'render'):
+                if hasattr(child, "render"):
                     rendered = child.render()
-                    if rendered and hasattr(rendered, 'plain'):
+                    if rendered and hasattr(rendered, "plain"):
                         texts.append(rendered.plain)
                     elif isinstance(rendered, str):
                         texts.append(rendered)
@@ -314,7 +324,9 @@ class TestGameStateReactiveUpdate:
             assert state.characters[0].hp == 9
             panel = pilot.app.query_one("#party-status")
             rendered = panel.render()
-            assert "9" in rendered, f"Party panel should show updated HP, got: {rendered}"
+            assert "9" in rendered, (
+                f"Party panel should show updated HP, got: {rendered}"
+            )
 
     async def test_location_change_available_after_action(self):
         """Location changes should be reflected in game state after orchestrator processes input."""
@@ -374,7 +386,9 @@ class TestFullIntegrationLoop:
 
     async def test_full_loop_combat(self):
         """Full loop: player attacks, combat agent responds, narrative updates."""
-        orchestrator = make_mock_orchestrator("Your sword connects! The goblin staggers.")
+        orchestrator = make_mock_orchestrator(
+            "Your sword connects! The goblin staggers."
+        )
         state = make_game_state()
         orchestrator.state = state
         app = SidequestApp(game_state=state, orchestrator=orchestrator)
@@ -388,7 +402,9 @@ class TestFullIntegrationLoop:
             await pilot.pause()
             await pilot.pause()
 
-            orchestrator.handle_player_input.assert_called_once_with("attack the goblin")
+            orchestrator.handle_player_input.assert_called_once_with(
+                "attack the goblin"
+            )
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
 
@@ -408,7 +424,9 @@ class TestFullIntegrationLoop:
             await pilot.pause()
             await pilot.pause()
 
-            orchestrator.handle_player_input.assert_called_once_with("talk to the merchant")
+            orchestrator.handle_player_input.assert_called_once_with(
+                "talk to the merchant"
+            )
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
 
@@ -518,4 +536,6 @@ class TestOrchestratorErrorHandling:
 
             narrative = pilot.app.query_one("#narrative")
             # Should have at least one line with an error indication
-            assert len(narrative.children) > 0, "Error should produce a narrative message"
+            assert len(narrative.children) > 0, (
+                "Error should produce a narrative message"
+            )

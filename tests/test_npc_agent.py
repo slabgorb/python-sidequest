@@ -53,7 +53,11 @@ class TestNpcPrompt:
     def test_prompt_instructs_mechanical_awareness(self):
         """AC2: Prompt instructs NPC to consider stats in dialogue."""
         prompt_lower = NPC_SYSTEM_PROMPT.lower()
-        assert "hp" in prompt_lower or "hit point" in prompt_lower or "stat" in prompt_lower
+        assert (
+            "hp" in prompt_lower
+            or "hit point" in prompt_lower
+            or "stat" in prompt_lower
+        )
 
     def test_prompt_mentions_goals(self):
         """NPCs should be aware of character goals for richer dialogue."""
@@ -314,7 +318,9 @@ class TestFormatNPCContextDefaults:
         char = Character(name="Elara", personality="")
         ctx = format_npc_context(char)
         lines = ctx.split("\n")
-        personality_lines = [entry for entry in lines if "personality" in entry.lower() and ":" in entry]
+        personality_lines = [
+            entry for entry in lines if "personality" in entry.lower() and ":" in entry
+        ]
         for entry in personality_lines:
             after_colon = entry.split(":", 1)[1].strip() if ":" in entry else ""
             assert after_colon != "", f"Empty personality label found: {entry!r}"
@@ -323,7 +329,9 @@ class TestFormatNPCContextDefaults:
         char = Character(name="Elara", backstory="")
         ctx = format_npc_context(char)
         lines = ctx.split("\n")
-        backstory_lines = [entry for entry in lines if "backstory" in entry.lower() and ":" in entry]
+        backstory_lines = [
+            entry for entry in lines if "backstory" in entry.lower() and ":" in entry
+        ]
         for entry in backstory_lines:
             after_colon = entry.split(":", 1)[1].strip() if ":" in entry else ""
             assert after_colon != "", f"Empty backstory label found: {entry!r}"

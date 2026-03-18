@@ -25,7 +25,9 @@ import pytest
 @pytest.fixture
 def mock_pygame():
     """Mock pygame.mixer so tests run without audio hardware."""
-    with patch.dict("sys.modules", {"pygame": MagicMock(), "pygame.mixer": MagicMock()}):
+    with patch.dict(
+        "sys.modules", {"pygame": MagicMock(), "pygame.mixer": MagicMock()}
+    ):
         import pygame.mixer as mixer_mod
 
         # Make pygame.mixer.Channel return distinct mocks per index

@@ -1,23 +1,59 @@
 """Discord bot for Sidequest."""
 
+from __future__ import annotations
+
 import logging
+from typing import TYPE_CHECKING
 
 import nextcord
 
+from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
+from sidequest.game.turn_manager import InvalidTurnAction
+
+if TYPE_CHECKING:
+    from sidequest.game.character import Character
+    from sidequest.orchestrator import Orchestrator
+
 logger = logging.getLogger(__name__)
 
+DEFAULT_TIMEOUT_ACTION = "wait and observe"
 
-class SidequestBot:
+
+class SidequestBot(nextcord.Client):
     """Discord bot that runs Sidequest games in Discord channels."""
 
     def __init__(self, **kwargs):
+        intents = nextcord.Intents.default()
+        intents.guilds = True
+        intents.guild_messages = True
+        intents.dm_messages = True
+        intents.message_content = True
+        intents.members = True
+        intents.reactions = True
+        intents.voice_states = True
+        super().__init__(intents=intents, **kwargs)
         self.players: set[int] = set()
         self.join_message_id: int | None = None
-        self.user = None
-        self.change_presence = self._noop_presence
+        self._user_override = None
+        self.multiplayer_session: MultiplayerSession | None = None
+        self.party_channel = None
+        self.turn_timeout: int | float = 60
 
-    async def _noop_presence(self, **kwargs):
-        """Default no-op presence setter, overridden when connected to Discord."""
+    @property
+    def user(self):
+        """Return the connected client user, or a test override if set."""
+        if self._user_override is not None:
+            return self._user_override
+        return self._connection.user
+
+    @user.setter
+    def user(self, value):
+        self._user_override = value
+
+    async def change_presence(self, **kwargs):
+        """Set the bot's presence, silently skipping if not yet connected."""
+        if self.ws is not None:
+            await super().change_presence(**kwargs)
 
     async def on_ready(self):
         """Handle bot ready event."""
@@ -56,6 +92,166 @@ class SidequestBot:
     def player_count(self) -> int:
         """Return the number of tracked players."""
         return len(self.players)
+
+    def setup_multiplayer_session(
+        self,
+        orchestrator: Orchestrator,
+        players: dict[str, Character],
+        party_channel=None,
+        turn_timeout: int | float = 60,
+    ) -> None:
+        """Wire a MultiplayerSession to this bot for DM turn collection."""
+        self.multiplayer_session = MultiplayerSession(
+            orchestrator=orchestrator,
+            players=players,
+        )
+        self.party_channel = party_channel
+        self.turn_timeout = turn_timeout
+
+    async def on_message(self, message):
+        """Handle incoming messages, routing /turn commands from DMs."""
+        # Ignore bot's own messages
+        if self._user_override is not None:
+            if message.author.id == self._user_override.id:
+                return
+        elif self._connection.user is not None:
+            if message.author.id == self._connection.user.id:
+                return
+
+        # Only handle DM messages with /turn prefix
+        if not isinstance(message.channel, nextcord.DMChannel):
+            return
+        content = message.content
+        if not content.lower().startswith("/turn"):
+            return
+
+        # No active session
+        if self.multiplayer_session is None:
+            await message.channel.send(
+                "No session is active. Use /start to begin a game."
+            )
+            return
+
+        # Extract action text after /turn prefix
+        action_text = content[5:].strip()
+        if not action_text:
+            await message.channel.send(
+                "Please provide an action. Example: /turn I attack the goblin"
+            )
+            return
+
+        player_id = str(message.author.id)
+
+        # Check if player is in the session
+        if player_id not in self.multiplayer_session.players:
+            await message.channel.send(
+                "You are not a player in the current session. "
+                "You are not part of this game."
+            )
+            return
+
+        # Submit the action
+        try:
+            result = await self.multiplayer_session.submit_action(
+                player_id, action_text
+            )
+        except InvalidTurnAction as e:
+            error_msg = str(e)
+            if "already submitted" in error_msg.lower():
+                await message.channel.send(
+                    "You have already submitted an action this turn."
+                )
+            else:
+                await message.channel.send(f"Error: {error_msg}")
+            return
+
+        if result.status == TurnStatus.WAITING:
+            pending = self.multiplayer_session.pending_players
+            await message.channel.send(
+                f"Action received. Waiting for {len(pending)} other player(s)..."
+            )
+        elif result.status == TurnStatus.RESOLVED:
+            # Show typing indicator while delivering narration
+            if self.party_channel is not None:
+                await self.party_channel.trigger_typing()
+            await self._deliver_narration(result)
+
+    async def _deliver_narration(self, result) -> None:
+        """Deliver narration to all player DMs and the party channel."""
+        turn_number = self.multiplayer_session.turn_number - 1  # Already incremented
+
+        # Deliver to each player's DM
+        for player_id, narration_text in result.narration.items():
+            try:
+                user = self.get_user(int(player_id))
+                if user is None:
+                    logger.warning(
+                        "Failed to deliver DM to player %s: user not found",
+                        player_id,
+                    )
+                    continue
+                dm_channel = await user.create_dm()
+                await dm_channel.send(f"**Turn {turn_number}**\n\n{narration_text}")
+            except Exception:
+                logger.warning(
+                    "Failed to deliver DM narration to player %s",
+                    player_id,
+                )
+
+        # Deliver to party channel
+        if self.party_channel is not None:
+            try:
+                # Get narration text (all players get the same pre-E11)
+                narration_text = next(iter(result.narration.values()), "")
+                embed = nextcord.Embed(
+                    title=f"Turn {turn_number}",
+                    description=narration_text,
+                    color=0x9B59B6,
+                )
+                await self.party_channel.send(content=narration_text, embed=embed)
+            except Exception:
+                logger.warning("Failed to deliver narration to party channel")
+
+    async def check_turn_timeout(self) -> None:
+        """Check if the turn has timed out and resolve with available actions."""
+        if self.multiplayer_session is None:
+            return
+
+        # If no actions pending (turn already resolved or no turn in progress),
+        # do nothing
+        pending = self.multiplayer_session.pending_players
+        if not pending:
+            return
+
+        # If there are no submitted actions at all, nothing to resolve
+        if not self.multiplayer_session.turn_manager.actions:
+            return
+
+        # Notify timed-out players
+        for player_id in pending:
+            try:
+                user = self.get_user(int(player_id))
+                if user is not None:
+                    dm_channel = await user.create_dm()
+                    await dm_channel.send(
+                        "Your turn timed out. A default action was used."
+                    )
+            except Exception:
+                logger.warning("Failed to notify timed-out player %s", player_id)
+
+        # Submit default actions for missing players to trigger barrier
+        for player_id in list(pending):
+            try:
+                result = await self.multiplayer_session.submit_action(
+                    player_id, DEFAULT_TIMEOUT_ACTION
+                )
+                if result.status == TurnStatus.RESOLVED:
+                    await self._deliver_narration(result)
+            except Exception:
+                logger.warning(
+                    "Failed to submit timeout action for player %s",
+                    player_id,
+                )
 
 
 def main():

@@ -97,7 +97,9 @@ class TestRichTextFormatting:
     async def test_system_message_supports_static(self):
         """SystemMessage uses Static for markup rendering."""
         async with SidequestApp().run_test() as pilot:
-            pilot.app.append_narrative("[italic]A whisper echoes.[/italic]", speaker="system")
+            pilot.app.append_narrative(
+                "[italic]A whisper echoes.[/italic]", speaker="system"
+            )
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
@@ -189,9 +191,7 @@ class TestSpeakerLabels:
     async def test_append_with_dm_speaker(self):
         """append_narrative with speaker='dm' should mount NarratorMessage."""
         async with SidequestApp().run_test() as pilot:
-            pilot.app.append_narrative(
-                "You enter the tavern.", speaker="dm"
-            )
+            pilot.app.append_narrative("You enter the tavern.", speaker="dm")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
@@ -200,9 +200,7 @@ class TestSpeakerLabels:
     async def test_append_with_player_speaker(self):
         """append_narrative with speaker='you' should mount PlayerMessage."""
         async with SidequestApp().run_test() as pilot:
-            pilot.app.append_narrative(
-                "I attack!", speaker="you"
-            )
+            pilot.app.append_narrative("I attack!", speaker="you")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
@@ -211,9 +209,7 @@ class TestSpeakerLabels:
     async def test_append_with_system_speaker(self):
         """append_narrative with speaker='system' should mount SystemMessage."""
         async with SidequestApp().run_test() as pilot:
-            pilot.app.append_narrative(
-                "Game saved.", speaker="system"
-            )
+            pilot.app.append_narrative("Game saved.", speaker="system")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
@@ -222,9 +218,7 @@ class TestSpeakerLabels:
     async def test_append_with_custom_speaker(self):
         """append_narrative with other speaker names should mount SystemMessage."""
         async with SidequestApp().run_test() as pilot:
-            pilot.app.append_narrative(
-                "Hello adventurer!", speaker="innkeeper"
-            )
+            pilot.app.append_narrative("Hello adventurer!", speaker="innkeeper")
             await pilot.pause()
             narrative = pilot.app.query_one("#narrative")
             assert len(narrative.children) > 0
@@ -277,9 +271,9 @@ class TestNarrativePanelIntegration:
             assert len(narrative.children) >= 4
             # Check types
             assert isinstance(narrative.children[0], NarratorMessage)  # dm
-            assert isinstance(narrative.children[1], SystemMessage)     # npc
-            assert isinstance(narrative.children[2], SystemMessage)     # system
-            assert isinstance(narrative.children[3], PlayerMessage)     # you
+            assert isinstance(narrative.children[1], SystemMessage)  # npc
+            assert isinstance(narrative.children[2], SystemMessage)  # system
+            assert isinstance(narrative.children[3], PlayerMessage)  # you
 
     async def test_clear_narrative(self):
         """App should support clearing the narrative panel."""

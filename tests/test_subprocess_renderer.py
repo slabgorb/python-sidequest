@@ -48,10 +48,12 @@ def renderer(mock_worker: AsyncMock) -> SubprocessRenderer:
     return SubprocessRenderer(
         worker=mock_worker,
         renderer_name="test-renderer",
-        supported_tiers=frozenset({
-            RenderTier.SCENE_ILLUSTRATION,
-            RenderTier.PORTRAIT,
-        }),
+        supported_tiers=frozenset(
+            {
+                RenderTier.SCENE_ILLUSTRATION,
+                RenderTier.PORTRAIT,
+            }
+        ),
     )
 
 

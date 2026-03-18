@@ -13,7 +13,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 
-
 # ---------------------------------------------------------------------------
 # Module & function existence
 # ---------------------------------------------------------------------------
@@ -171,6 +170,7 @@ class TestNoGpuFallback:
         from sidequest.media.gpu_detect import detect_gpu
 
         import builtins
+
         real_import = builtins.__import__
 
         def mock_import(name, *args, **kwargs):

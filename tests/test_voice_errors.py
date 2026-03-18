@@ -9,7 +9,6 @@ Acceptance criteria covered:
 """
 
 
-
 class TestVoiceErrorHierarchy:
     """Voice synthesis error types follow the same pattern as media workers."""
 

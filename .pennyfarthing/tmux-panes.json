@@ -1,17 +1,17 @@
 {
-  "session": "pf-sq-2-1",
+  "session": "pf-sq-1-0",
   "socket": "pf",
   "max_panes": 5,
   "panes": [
     {
-      "pane_id": "%16",
+      "pane_id": "%30",
       "role": "claude",
       "title": "Claude Code",
       "protected": true,
       "owner": null
     },
     {
-      "pane_id": "%17",
+      "pane_id": "%31",
       "role": "tui",
       "title": "TUI",
       "protected": true,

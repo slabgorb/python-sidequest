@@ -32,7 +32,9 @@ pytestmark = pytest.mark.asyncio
 # ---------------------------------------------------------------------------
 
 
-def _create_save(save_dir: Path, name: str, location: str, characters: list[str]) -> Path:
+def _create_save(
+    save_dir: Path, name: str, location: str, characters: list[str]
+) -> Path:
     """Create a save directory with state.json and metadata.json."""
     slot = save_dir / name
     slot.mkdir(parents=True, exist_ok=True)
@@ -63,20 +65,24 @@ class TestSessionPickerScreenRendering:
 
     def test_import_session_picker_screen(self):
         from sidequest.ui.session_picker import SessionPickerScreen
+
         assert SessionPickerScreen is not None
 
     def test_is_textual_screen_subclass(self):
         from textual.screen import Screen
         from sidequest.ui.session_picker import SessionPickerScreen
+
         assert issubclass(SessionPickerScreen, Screen)
 
     def test_screen_accepts_saves_directory(self, tmp_path):
         from sidequest.ui.session_picker import SessionPickerScreen
+
         screen = SessionPickerScreen(saves_dir=tmp_path)
         assert screen.saves_dir == tmp_path
 
     def test_screen_accepts_game_state(self, tmp_path):
         from sidequest.ui.session_picker import SessionPickerScreen
+
         state = GameState()
         screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)
         assert screen.game_state is state
@@ -239,7 +245,10 @@ class TestLoadSession:
 
             # SessionLoaded message should have been posted
             # The game state location should now be "The Dungeon"
-            assert current_state.location == "The Dungeon" or screen._loaded_state is not None
+            assert (
+                current_state.location == "The Dungeon"
+                or screen._loaded_state is not None
+            )
 
     async def test_load_dismisses_screen(self, tmp_path):
         from sidequest.ui.app import SidequestApp
@@ -286,7 +295,10 @@ class TestNewGame:
         from sidequest.ui.app import SidequestApp
         from sidequest.ui.session_picker import SessionPickerScreen
 
-        state = GameState(location="The Dungeon", characters=[Character(name="Gorm", char_class="Fighter")])
+        state = GameState(
+            location="The Dungeon",
+            characters=[Character(name="Gorm", char_class="Fighter")],
+        )
         app = SidequestApp(game_state=state)
         async with app.run_test(size=(120, 40)) as pilot:
             screen = SessionPickerScreen(saves_dir=tmp_path, game_state=state)

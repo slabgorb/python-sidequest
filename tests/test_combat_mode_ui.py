@@ -279,9 +279,7 @@ class TestActionBarCommands:
         async with app.run_test(size=(120, 40)) as pilot:
             bar = pilot.app.query_one("#action-bar", ActionBar)
             buttons = list(bar.query(Button))
-            assert len(buttons) >= 3, (
-                "Action bar should have at least 3 action buttons"
-            )
+            assert len(buttons) >= 3, "Action bar should have at least 3 action buttons"
 
 
 # ---------------------------------------------------------------------------
@@ -562,9 +560,7 @@ class TestCombatEndTransition:
             app.update_combat_ui()
             await pilot.pause()
 
-            assert bar.display is False, (
-                "Action bar should hide when combat ends"
-            )
+            assert bar.display is False, "Action bar should hide when combat ends"
 
     async def test_turn_order_hides_on_combat_end(self):
         """Turn order should hide when combat ends."""
@@ -725,16 +721,18 @@ class TestCombatStatePatch:
     def test_patch_starts_combat(self):
         """Applying a combat patch should set combat state."""
         state = GameState(characters=_make_party())
-        state.apply_patch({
-            "combat": {
-                "in_combat": True,
-                "turn_order": ["Aldric", "Goblin"],
-                "current_turn": "Aldric",
-                "available_actions": ["attack", "defend"],
-                "enemies": [{"name": "Goblin", "hp": 7, "max_hp": 7, "ac": 13}],
-                "round_number": 1,
+        state.apply_patch(
+            {
+                "combat": {
+                    "in_combat": True,
+                    "turn_order": ["Aldric", "Goblin"],
+                    "current_turn": "Aldric",
+                    "available_actions": ["attack", "defend"],
+                    "enemies": [{"name": "Goblin", "hp": 7, "max_hp": 7, "ac": 13}],
+                    "round_number": 1,
+                }
             }
-        })
+        )
         assert state.combat.in_combat is True
         assert state.combat.current_turn == "Aldric"
 
@@ -747,23 +745,25 @@ class TestCombatStatePatch:
     def test_patch_advances_turn(self):
         """Applying a combat patch should advance the current turn."""
         state = _make_game_state_in_combat()
-        state.apply_patch({
-            "combat": {"current_turn": "Goblin Scout"},
-        })
+        state.apply_patch(
+            {
+                "combat": {"current_turn": "Goblin Scout"},
+            }
+        )
         assert state.combat.current_turn == "Goblin Scout"
 
     def test_patch_updates_enemy_hp(self):
         """Combat patch should update enemy HP."""
         state = _make_game_state_in_combat()
-        state.apply_patch({
-            "combat": {
-                "enemies": [
-                    {"name": "Goblin Scout", "hp": 2, "max_hp": 7, "ac": 13},
-                    {"name": "Goblin Archer", "hp": 5, "max_hp": 5, "ac": 12},
-                ],
-            },
-        })
-        goblin = next(
-            e for e in state.combat.enemies if e["name"] == "Goblin Scout"
+        state.apply_patch(
+            {
+                "combat": {
+                    "enemies": [
+                        {"name": "Goblin Scout", "hp": 2, "max_hp": 7, "ac": 13},
+                        {"name": "Goblin Archer", "hp": 5, "max_hp": 5, "ac": 12},
+                    ],
+                },
+            }
         )
+        goblin = next(e for e in state.combat.enemies if e["name"] == "Goblin Scout")
         assert goblin["hp"] == 2

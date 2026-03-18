@@ -28,6 +28,7 @@ pytestmark = pytest.mark.asyncio
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _combat_game_state() -> GameState:
     """Create a GameState with combat active for combat-related tests."""
     gs = GameState()
@@ -61,6 +62,7 @@ class TestBreakpointConstants:
             MEDIUM_MIN,
             NARROW_MIN,
         )
+
         assert WIDE_MIN == 120
         assert MEDIUM_MIN == 80
         assert NARROW_MIN == 60
@@ -242,18 +244,14 @@ class TestPriorityPanelsAlwaysVisible:
         async with SidequestApp().run_test(size=(width, 30)) as pilot:
             await pilot.pause()
             widget = pilot.app.query_one("#narrative")
-            assert widget.display is True, (
-                f"Narrative must be visible at {width} cols"
-            )
+            assert widget.display is True, f"Narrative must be visible at {width} cols"
 
     @pytest.mark.parametrize("width", [140, 100, 70, 50, 30])
     async def test_input_visible_at_all_widths(self, width):
         async with SidequestApp().run_test(size=(width, 30)) as pilot:
             await pilot.pause()
             widget = pilot.app.query_one("#input-widget")
-            assert widget.display is True, (
-                f"Input must be visible at {width} cols"
-            )
+            assert widget.display is True, f"Input must be visible at {width} cols"
 
 
 # ---------------------------------------------------------------------------

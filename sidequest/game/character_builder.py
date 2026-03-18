@@ -80,17 +80,19 @@ class CharacterBuilder:
         rules = self.genre_pack.rules
 
         class_hint = effects.get("class_hint")
-        if class_hint and rules.allowed_classes and class_hint not in rules.allowed_classes:
+        if (
+            class_hint
+            and rules.allowed_classes
+            and class_hint not in rules.allowed_classes
+        ):
             raise InvalidChoiceError(
-                f"Class '{class_hint}' is not allowed. "
-                f"Allowed: {rules.allowed_classes}"
+                f"Class '{class_hint}' is not allowed. Allowed: {rules.allowed_classes}"
             )
 
         race_hint = effects.get("race_hint")
         if race_hint and rules.allowed_races and race_hint not in rules.allowed_races:
             raise InvalidChoiceError(
-                f"Race '{race_hint}' is not allowed. "
-                f"Allowed: {rules.allowed_races}"
+                f"Race '{race_hint}' is not allowed. Allowed: {rules.allowed_races}"
             )
 
     def _apply_effects(self, effects: dict[str, Any]) -> None:
@@ -144,7 +146,10 @@ class CharacterBuilder:
                     self.race = ""
                 if "class_hint" in popped and self.char_class == popped["class_hint"]:
                     self.char_class = ""
-                if "personality_trait" in popped and popped["personality_trait"] in self.personality_fragments:
+                if (
+                    "personality_trait" in popped
+                    and popped["personality_trait"] in self.personality_fragments
+                ):
                     self.personality_fragments.remove(popped["personality_trait"])
             self._scene_input_types.pop()
 
@@ -256,9 +261,7 @@ class CharacterBuilder:
     def build(self) -> Character:
         """Produce a validated Character from accumulated choices."""
         if self.state not in (BuilderState.CONFIRMATION, BuilderState.COMPLETE):
-            raise BuilderIncompleteError(
-                "Must complete all scenes before building."
-            )
+            raise BuilderIncompleteError("Must complete all scenes before building.")
         if not self.name:
             raise BuilderIncompleteError("Character name is required.")
 
@@ -270,8 +273,12 @@ class CharacterBuilder:
             name=self.name,
             race=race,
             char_class=char_class,
-            backstory=" ".join(self.backstory_fragments) if self.backstory_fragments else "",
-            personality=", ".join(self.personality_fragments) if self.personality_fragments else "",
+            backstory=" ".join(self.backstory_fragments)
+            if self.backstory_fragments
+            else "",
+            personality=", ".join(self.personality_fragments)
+            if self.personality_fragments
+            else "",
         )
 
         self.state = BuilderState.COMPLETE

@@ -252,10 +252,12 @@ class TestInvalidPatchHandling:
         from sidequest.agents.world_state import validate_patch
 
         with pytest.raises(Exception):
-            validate_patch({
-                "location": "Valid location",
-                "hp_changes": "invalid_type",
-            })
+            validate_patch(
+                {
+                    "location": "Valid location",
+                    "hp_changes": "invalid_type",
+                }
+            )
 
     def test_nested_narrative_log_entry_validated(self):
         """narrative_log_entry must have the expected shape."""
@@ -269,12 +271,14 @@ class TestInvalidPatchHandling:
         """A properly structured narrative_log_entry should validate."""
         from sidequest.agents.world_state import validate_patch
 
-        result = validate_patch({
-            "narrative_log_entry": {
-                "timestamp": "2026-03-15T12:00:00Z",
-                "description": "Something happened",
+        result = validate_patch(
+            {
+                "narrative_log_entry": {
+                    "timestamp": "2026-03-15T12:00:00Z",
+                    "description": "Something happened",
+                }
             }
-        })
+        )
         assert result.narrative_log_entry is not None
 
     def test_combat_patch_must_be_dict(self):
@@ -346,9 +350,7 @@ class TestOrchestratorStructuredOutput:
         orch = Orchestrator.__new__(Orchestrator)
         orch.state = state
 
-        with patch(
-            "sidequest.orchestrator.validate_patch"
-        ) as mock_validate:
+        with patch("sidequest.orchestrator.validate_patch") as mock_validate:
             from sidequest.agents.world_state import WorldStatePatch
 
             mock_validate.return_value = WorldStatePatch(location="Mocked")
@@ -422,10 +424,12 @@ class TestStructuredOutputRoundTrip:
 
         state = GameState()
 
-        validated = validate_patch({
-            "quest_updates": {"save_the_village": "completed"},
-            "notes": "The village elder is grateful.",
-        })
+        validated = validate_patch(
+            {
+                "quest_updates": {"save_the_village": "completed"},
+                "notes": "The village elder is grateful.",
+            }
+        )
         state.apply_patch(validated.model_dump(exclude_none=True))
 
         assert state.quest_log["save_the_village"] == "completed"
@@ -445,12 +449,14 @@ class TestStructuredOutputRoundTrip:
         from sidequest.agents.world_state import validate_patch
 
         state = GameState()
-        validated = validate_patch({
-            "narrative_log_entry": {
-                "timestamp": "2026-03-16T10:00:00Z",
-                "description": "The party set out at dawn",
+        validated = validate_patch(
+            {
+                "narrative_log_entry": {
+                    "timestamp": "2026-03-16T10:00:00Z",
+                    "description": "The party set out at dawn",
+                }
             }
-        })
+        )
         state.apply_patch(validated.model_dump(exclude_none=True))
         assert len(state.narrative_log) == 1
         assert "dawn" in state.narrative_log[0]["description"]

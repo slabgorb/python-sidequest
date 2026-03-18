@@ -23,7 +23,9 @@ class TestNextcordDependency:
         """pyproject.toml lists nextcord as a dependency."""
         pyproject = Path(__file__).parent.parent / "pyproject.toml"
         content = pyproject.read_text()
-        assert "nextcord" in content, "nextcord should be listed in pyproject.toml dependencies"
+        assert "nextcord" in content, (
+            "nextcord should be listed in pyproject.toml dependencies"
+        )
 
     def test_nextcord_has_version_constraint(self):
         """nextcord dependency has a version constraint (not unpinned)."""
@@ -55,9 +57,15 @@ class TestDiscordPackageStructure:
     def test_commands_subpackage_exists(self):
         """sidequest/discord/commands/__init__.py exists."""
         commands_init = (
-            Path(__file__).parent.parent / "sidequest" / "discord" / "commands" / "__init__.py"
+            Path(__file__).parent.parent
+            / "sidequest"
+            / "discord"
+            / "commands"
+            / "__init__.py"
         )
-        assert commands_init.exists(), "sidequest/discord/commands/__init__.py should exist"
+        assert commands_init.exists(), (
+            "sidequest/discord/commands/__init__.py should exist"
+        )
 
 
 class TestDiscordImports:

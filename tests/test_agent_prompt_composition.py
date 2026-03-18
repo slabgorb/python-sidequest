@@ -32,13 +32,20 @@ from sidequest.agents.world_state import (
     WORLD_STATE_SYSTEM_PROMPT,
     compose_prompt as world_state_compose_prompt,
 )
-from sidequest.genre.models import GenrePack, PackMeta, Lore, RulesConfig, PromptExtensions
+from sidequest.genre.models import (
+    GenrePack,
+    PackMeta,
+    Lore,
+    RulesConfig,
+    PromptExtensions,
+)
 from sidequest.orchestrator import Orchestrator
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _make_genre_pack(
     narrator: str = "Narrate with dark irony.",
@@ -248,7 +255,10 @@ class TestOrchestratorGenrePack:
         assert "You are the NARRATOR agent" in orch.sessions["narrator"].system_prompt
         assert "You are the COMBAT agent" in orch.sessions["combat"].system_prompt
         assert "You are the NPC agent" in orch.sessions["npc"].system_prompt
-        assert "You are the WORLD STATE agent" in orch.sessions["world_state"].system_prompt
+        assert (
+            "You are the WORLD STATE agent"
+            in orch.sessions["world_state"].system_prompt
+        )
 
 
 # ---------------------------------------------------------------------------
