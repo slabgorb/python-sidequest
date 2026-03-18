@@ -32,6 +32,7 @@ from sidequest.game.multiplayer_session import (
     TurnResult,
     TurnStatus,
 )
+from sidequest.game.turn_manager import TurnPhase
 
 
 # ---------------------------------------------------------------------------
@@ -493,8 +494,6 @@ class TestEndToEndPerceptionIntegration:
         with pytest.raises(RuntimeError, match="timeout"):
             await submit_all_actions(session)
         # Should still recover
-        from sidequest.game.turn_manager import TurnPhase
-
         assert session.turn_manager.phase == TurnPhase.PENDING
 
 
