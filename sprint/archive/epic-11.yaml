@@ -3,7 +3,7 @@ type: epic
 title: "Perception & Asymmetric Information"
 description: "Status-driven perception rewrites — characters with active statuses (blinded, charmed, etc.) receive rewritten narration reflecting their altered perception. Cost scales with drama. PRD FRs: 16-17, 29. ADR: PerceptionRewriter."
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 11-1
@@ -53,6 +53,12 @@ stories:
     title: "Perception rewrite prompt tuning and fallback on failure"
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-18'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
+    branch: feat/11-5-perception-rewrite-prompt-tuning
+    review_verdict: approved
+completed: '2026-03-18'

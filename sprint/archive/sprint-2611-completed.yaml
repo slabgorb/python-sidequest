@@ -15,6 +15,7 @@ completed_epics:
   - '5'
   - '9'
   - '10'
+  - '11'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -614,5 +615,15 @@ completed_stories:
   - id: 11-4
     epic: ''
     title: "World state agent can add/remove statuses via JSON patch"
+    points: 2
+    completed: '2026-03-18'
+  - id: 11-5
+    epic: ''
+    title: "Perception rewrite prompt tuning and fallback on failure"
+    points: 2
+    completed: '2026-03-18'
+  - id: 11-3
+    epic: '11'
+    title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
     points: 2
     completed: '2026-03-18'
