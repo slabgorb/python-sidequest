@@ -40,9 +40,12 @@ stories:
     title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
     points: 3
     priority: p0
-    status: backlog
+    status: in_review
     repos: sidequest
-    workflow: tdd
+    workflow: 2party-tdd
+    assignee: keithavery
+    branch: feat/10-4-wire-multiplayer-discord
+    review_verdict: approved
   - id: 10-5
     title: "Auto-save after each turn resolution"
     points: 1
