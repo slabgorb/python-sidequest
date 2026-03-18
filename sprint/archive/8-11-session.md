@@ -1,6 +1,6 @@
 ---
 story_id: "8-11"
-jira_key: "MSSCI-8-11"
+jira_key: null
 epic: "8"
 workflow: "playtest-review"
 ---
@@ -8,7 +8,7 @@ workflow: "playtest-review"
 
 ## Story Details
 - **ID:** 8-11
-- **Jira Key:** MSSCI-8-11
+- **Jira Key:** (none)
 - **Workflow:** playtest-review
 - **Stack Parent:** 8-10 (feat/8-10-playtest-e2e-coherence) - full end-to-end coherence validation
 - **Points:** 5

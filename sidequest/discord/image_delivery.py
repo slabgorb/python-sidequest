@@ -33,8 +33,9 @@ class DiscordImageCallback:
             return
 
         embed = self._build_embed(result)
+        recipients = self._get_recipients(result)
 
-        for player_id in list(self._bot.players):
+        for player_id in recipients:
             try:
                 user = self._bot.get_user(player_id)
                 if user is None:
@@ -51,6 +52,17 @@ class DiscordImageCallback:
                     player_id,
                     exc_info=True,
                 )
+
+    def _get_recipients(self, result: RenderResult) -> list[int]:
+        """Determine which players should receive this image.
+
+        If the cue has map_command metadata with a requester, deliver only
+        to that player. Otherwise, deliver to all players.
+        """
+        metadata = result.cue.metadata
+        if metadata.get("source") == "map_command" and "requester" in metadata:
+            return [metadata["requester"]]
+        return list(self._bot.players)
 
     @staticmethod
     def _build_embed(result: RenderResult) -> nextcord.Embed:

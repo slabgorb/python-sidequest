@@ -1,15 +1,15 @@
 ---
 story_id: "9-3"
-jira_key: "MSSCI-9-3"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-3: SidequestBot — on_ready, join message with reactions, player tracking
 
 ## Story Details
 - **ID:** 9-3
-- **Jira Key:** MSSCI-9-3
-- **Epic:** MSSCI-9 (Discord Bot Foundation)
+- **Jira Key:** (none)
+- **Epic:** (Discord Bot Foundation)
 - **Workflow:** tdd
 - **Stack Parent:** 9-2 (completed and merged)
 - **Points:** 3

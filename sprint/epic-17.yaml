@@ -5,15 +5,13 @@ description: Persistent, genre-configurable inventory with structured items, cur
 priority: p1
 status: backlog
 repos: sidequest
-jira: MSSCI-16551
 stories:
   - id: 17-1
-    jira: MSSCI-16552
     title: Item model and Inventory container
     points: 3
     priority: p1
     status: done
-    assigned_to: keith.avery@1898andco.io
+    assigned_to: keithavery
     started: '2026-03-17'
     repos: sidequest
     workflow: tdd
@@ -24,7 +22,7 @@ stories:
     points: 5
     priority: p1
     status: done
-    assigned_to: keith.avery@1898andco.io
+    assigned_to: keithavery
     started: '2026-03-17'
     repos: sidequest
     workflow: tdd

@@ -1,14 +1,14 @@
 ---
 story_id: "9-8"
-jira_key: "MSSCI-9-8"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "trivial"
 ---
 # Story 9-8: python-dotenv support and .env.example for DISCORD_TOKEN
 
 ## Story Details
 - **ID:** 9-8
-- **Jira Key:** MSSCI-9-8
+- **Jira Key:** (none)
 - **Workflow:** trivial
 - **Stack Parent:** 9-2 (Discord CLI entry point)
 

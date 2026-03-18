@@ -15,7 +15,6 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-17'
-    jira_key: MSSCI-9-1
   - id: 9-2
     title: "Discord CLI entry point — sidequest --discord with token from env"
     points: 2
@@ -26,7 +25,6 @@ stories:
     workflow: tdd
     depends_on: 9-1
     completed: '2026-03-17'
-    jira_key: MSSCI-9-2
     branch: feat/9-2-discord-cli-entry-point
   - id: 9-3
     title: "SidequestBot — on_ready, join message with reactions, player tracking"
@@ -88,5 +86,4 @@ stories:
     completed: '2026-03-17'
     branch: feat/9-8-python-dotenv-discord-token
     review_verdict: approved
-jira_key: MSSCI-9
 completed: '2026-03-18'

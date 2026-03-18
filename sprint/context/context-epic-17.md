@@ -27,7 +27,7 @@ The Inventory System epic delivers persistent, genre-configurable inventory mana
 |----------|-------------------|
 | **Architecture** (`docs/architecture.md`) | Game State section (character.py, state.py), Agents section (world_state, narrator), Genre System (models.py, loader.py), Character Creation Flow |
 | **PRD** (`docs/prd.md`) | State Management -- "State includes: characters, location, time, quest log, NPC relationships, inventory, session history" |
-| **Epic YAML** (`sprint/epic-MSSCI-16551.yaml`) | Full story breakdown, priorities, workflows, completion status for 17-1 and 17-2 |
+| **Epic YAML** (`sprint/epic-(epic 17).yaml`) | Full story breakdown, priorities, workflows, completion status for 17-1 and 17-2 |
 | **Genre Pack Reference** (`docs/genre-packs.md`) | Genre pack format -- archetypes.yaml (inventory_hints), char_creation.yaml (mechanical_effects) |
 
 ## Background

@@ -1,15 +1,15 @@
 ---
 story_id: "9-2"
-jira_key: "MSSCI-9-2"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-2: Discord CLI entry point — sidequest --discord with token from env
 
 ## Story Details
 - **ID:** 9-2
-- **Jira Key:** MSSCI-9-2
-- **Epic:** MSSCI-9 (Discord Bot Foundation)
+- **Jira Key:** (none)
+- **Epic:** (Discord Bot Foundation)
 - **Workflow:** tdd
 - **Points:** 2
 - **Priority:** p0

@@ -1,6 +1,6 @@
 ---
 story_id: "8-19"
-jira_key: "MSSCI-8-19"
+jira_key: null
 epic: "8"
 workflow: "tdd"
 ---
@@ -8,7 +8,7 @@ workflow: "tdd"
 
 ## Story Details
 - **ID:** 8-19
-- **Jira Key:** MSSCI-8-19
+- **Jira Key:** (none)
 - **Epic:** 8 (Interactive Playtesting & UX Review)
 - **Workflow:** tdd
 - **Priority:** p1
