@@ -41,9 +41,7 @@ def format_combat_event(event: dict) -> str:
             )
         if result == "hit":
             damage = event.get("damage", 0)
-            return (
-                f"{attacker} hits {target} for {format_damage(damage)}"
-            )
+            return f"{attacker} hits {target} for {format_damage(damage)}"
         if result == "miss":
             return f"[dim]{attacker} attacks {target} — Miss[/dim]"
         if result == "dodge":

@@ -91,7 +91,12 @@ class NarrativeSegmentParser:
         # Collect all dialogue matches with their spans
         matches: list[tuple[int, int, str, str]] = []  # (start, end, name, speech)
 
-        for pattern in (_QUOTE_NAME_VERB, _QUOTE_VERB_NAME, _TAG_THEN_QUOTE, _QUOTE_THE_NAME_VERB):
+        for pattern in (
+            _QUOTE_NAME_VERB,
+            _QUOTE_VERB_NAME,
+            _TAG_THEN_QUOTE,
+            _QUOTE_THE_NAME_VERB,
+        ):
             for m in pattern.finditer(text):
                 name = m.group("name")
                 # Title-case names from "the guard" patterns

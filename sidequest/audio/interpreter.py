@@ -15,30 +15,69 @@ from sidequest.genre.models import AudioConfig
 _MOOD_KEYWORDS: dict[MoodCategory, tuple[list[str], float]] = {
     MoodCategory.COMBAT: (
         [
-            "battle", "fight", "attack", "sword", "axe", "charge",
-            "slash", "strike", "combat", "war", "clash", "swords",
-            "fray", "swarm", "dragon", "flame", "roar",
+            "battle",
+            "fight",
+            "attack",
+            "sword",
+            "axe",
+            "charge",
+            "slash",
+            "strike",
+            "combat",
+            "war",
+            "clash",
+            "swords",
+            "fray",
+            "swarm",
+            "dragon",
+            "flame",
+            "roar",
         ],
         0.8,
     ),
     MoodCategory.TAVERN: (
         [
-            "tavern", "inn", "bar", "ale", "drink", "hearth",
-            "laughter", "roasting", "mead",
+            "tavern",
+            "inn",
+            "bar",
+            "ale",
+            "drink",
+            "hearth",
+            "laughter",
+            "roasting",
+            "mead",
         ],
         0.4,
     ),
     MoodCategory.EXPLORATION: (
         [
-            "trail", "wander", "journey", "forest", "path", "explore",
-            "travel", "oaks", "birdsong", "stream", "mossy",
+            "trail",
+            "wander",
+            "journey",
+            "forest",
+            "path",
+            "explore",
+            "travel",
+            "oaks",
+            "birdsong",
+            "stream",
+            "mossy",
         ],
         0.3,
     ),
     MoodCategory.TENSION: (
         [
-            "shadow", "shadows", "dark", "darkness", "growl", "flicker",
-            "creep", "danger", "ominous", "dread", "lurk",
+            "shadow",
+            "shadows",
+            "dark",
+            "darkness",
+            "growl",
+            "flicker",
+            "creep",
+            "danger",
+            "ominous",
+            "dread",
+            "lurk",
         ],
         0.6,
     ),
@@ -73,8 +112,17 @@ _SFX_KEYWORDS: dict[str, list[str]] = {
 
 # Intensity boosters — words that push intensity higher
 _INTENSITY_BOOSTERS = [
-    "dragon", "flame", "roar", "unleash", "torrent", "sear",
-    "crumble", "explode", "fury", "rage", "devastat",
+    "dragon",
+    "flame",
+    "roar",
+    "unleash",
+    "torrent",
+    "sear",
+    "crumble",
+    "explode",
+    "fury",
+    "rage",
+    "devastat",
 ]
 
 
@@ -106,7 +154,9 @@ class AudioInterpreter:
         for mood, (keywords, base_intensity) in _MOOD_KEYWORDS.items():
             if mood.value not in available_moods:
                 continue
-            score = sum(1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", text))
+            score = sum(
+                1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", text)
+            )
             if score > best_score:
                 best_score = score
                 best_mood = mood
@@ -115,7 +165,11 @@ class AudioInterpreter:
         if best_mood is not None and best_score > 0:
             intensity = best_intensity
             # Boost intensity for dramatic words
-            boost = sum(1 for b in _INTENSITY_BOOSTERS if re.search(rf"\b{re.escape(b)}\b", text))
+            boost = sum(
+                1
+                for b in _INTENSITY_BOOSTERS
+                if re.search(rf"\b{re.escape(b)}\b", text)
+            )
             intensity = min(1.0, intensity + boost * 0.1)
             cues.append(
                 AudioCue(

@@ -111,7 +111,9 @@ class TestRenderQueueOrdering:
         await queue.start()
 
         for subject in ["First", "Second", "Third"]:
-            await queue.submit(StageCue(tier=RenderTier.TACTICAL_SKETCH, subject=subject))
+            await queue.submit(
+                StageCue(tier=RenderTier.TACTICAL_SKETCH, subject=subject)
+            )
 
         await asyncio.sleep(0.2)
         await queue.stop()
@@ -130,7 +132,9 @@ class TestRenderQueueOrdering:
         await queue.start()
 
         for i in range(5):
-            await queue.submit(StageCue(tier=RenderTier.PORTRAIT, subject=f"Subject {i}"))
+            await queue.submit(
+                StageCue(tier=RenderTier.PORTRAIT, subject=f"Subject {i}")
+            )
 
         await asyncio.sleep(0.2)
         await queue.stop()
@@ -149,6 +153,7 @@ class TestRenderQueueLifecycle:
     @pytest.mark.asyncio
     async def test_start_stop_empty_queue(self):
         """Starting and stopping with no submissions should not error."""
+
         async def noop(r: RenderResult) -> None:
             pass
 
@@ -159,6 +164,7 @@ class TestRenderQueueLifecycle:
     @pytest.mark.asyncio
     async def test_stop_cancels_worker(self):
         """Stop cancels the background worker without raising."""
+
         async def noop(r: RenderResult) -> None:
             pass
 
@@ -196,8 +202,12 @@ class TestRenderQueueErrorHandling:
                     raise RuntimeError("GPU exploded")
                 return RenderResult(
                     image_path=Path("/dev/null"),
-                    width=0, height=0, generation_time_ms=0,
-                    tier=cue.tier, cue=cue, worker="test",
+                    width=0,
+                    height=0,
+                    generation_time_ms=0,
+                    tier=cue.tier,
+                    cue=cue,
+                    worker="test",
                 )
 
             async def warm_up(self) -> None:

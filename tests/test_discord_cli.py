@@ -159,7 +159,9 @@ class TestSidequestBotIntegration:
             run_discord()
             mock_bot_class.assert_called_once()
             # Token should be passed to either constructor or run()
-            all_call_args = str(mock_bot_class.call_args) + str(mock_bot_instance.run.call_args)
+            all_call_args = str(mock_bot_class.call_args) + str(
+                mock_bot_instance.run.call_args
+            )
             assert "test-token-abc" in all_call_args
 
     def test_run_discord_calls_bot_run(self):
@@ -179,9 +181,9 @@ class TestSidequestBotIntegration:
         """main.py imports SidequestBot from sidequest.discord."""
         import sidequest.main as main_module
 
-        assert hasattr(main_module, "SidequestBot") or hasattr(main_module, "run_discord"), (
-            "main.py should import SidequestBot or define run_discord that uses it"
-        )
+        assert hasattr(main_module, "SidequestBot") or hasattr(
+            main_module, "run_discord"
+        ), "main.py should import SidequestBot or define run_discord that uses it"
         # Specifically check that SidequestBot is importable via main
         assert hasattr(main_module, "SidequestBot"), (
             "main.py should import SidequestBot from sidequest.discord"

@@ -65,6 +65,7 @@ class ActionBar(Widget):
         action = event.button.name
         if action:
             from sidequest.ui.command_input import CommandInput
+
             try:
                 input_widget = self.app.query_one("#input-widget", CommandInput)
                 input_widget.submit_command(f"/{action}")

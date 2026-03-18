@@ -78,7 +78,10 @@ def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character
     char_class = parsed.get("char_class", "Fighter")
     race = parsed.get("race", "Human")
 
-    if genre_pack.rules.allowed_classes and char_class not in genre_pack.rules.allowed_classes:
+    if (
+        genre_pack.rules.allowed_classes
+        and char_class not in genre_pack.rules.allowed_classes
+    ):
         char_class = genre_pack.rules.allowed_classes[0]
 
     if genre_pack.rules.allowed_races and race not in genre_pack.rules.allowed_races:
@@ -87,7 +90,11 @@ def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character
     # Build relationships — skip malformed entries
     relationships = []
     for rel in parsed.get("relationships", []):
-        if isinstance(rel, dict) and isinstance(rel.get("target"), str) and isinstance(rel.get("description"), str):
+        if (
+            isinstance(rel, dict)
+            and isinstance(rel.get("target"), str)
+            and isinstance(rel.get("description"), str)
+        ):
             target = rel["target"].strip()
             desc = rel["description"].strip()
             if target and desc:
@@ -143,9 +150,11 @@ def fallback_keyword_parse(text: str, genre_pack: GenrePack) -> dict[str, Any]:
         name_match = re.search(r"\bnamed (\w+)", text)
     if not name_match:
         # First capitalized word that isn't a keyword
-        keywords = {c.lower() for c in genre_pack.rules.allowed_classes} | \
-                   {r.lower() for r in genre_pack.rules.allowed_races} | \
-                   {"i", "a", "the", "an", "am", "was", "from", "who"}
+        keywords = (
+            {c.lower() for c in genre_pack.rules.allowed_classes}
+            | {r.lower() for r in genre_pack.rules.allowed_races}
+            | {"i", "a", "the", "an", "am", "was", "from", "who"}
+        )
         for word in text.split():
             if word[0:1].isupper() and word.lower() not in keywords:
                 name_match = re.match(r"(\w+)", word)

@@ -149,7 +149,9 @@ class TestTrackInfoDisplay:
             widget = AudioStatus()
             await app.mount(widget)
             widget.update_track(
-                TrackInfo(title="The Dark Forest", duration_seconds=60, elapsed_seconds=10)
+                TrackInfo(
+                    title="The Dark Forest", duration_seconds=60, elapsed_seconds=10
+                )
             )
             widget.state = AudioState.PLAYING
             await pilot.pause()

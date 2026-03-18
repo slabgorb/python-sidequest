@@ -107,7 +107,9 @@ class TestCharacterSelectionDMSent:
         alice = _mock_discord_user("Alice", 1001)
         bob = _mock_discord_user("Bob", 1002)
         guild = AsyncMock()
-        guild.fetch_member = AsyncMock(side_effect=lambda uid: {1001: alice, 1002: bob}[uid])
+        guild.fetch_member = AsyncMock(
+            side_effect=lambda uid: {1001: alice, 1002: bob}[uid]
+        )
 
         await start_character_selection(bot, guild, state)
 
@@ -141,7 +143,9 @@ class TestCharacterSelectionDMSent:
         alice = _mock_discord_user("Alice", 1001)
         bob = _mock_discord_user("Bob", 1002)
         guild = AsyncMock()
-        guild.fetch_member = AsyncMock(side_effect=lambda uid: {1001: alice, 1002: bob}[uid])
+        guild.fetch_member = AsyncMock(
+            side_effect=lambda uid: {1001: alice, 1002: bob}[uid]
+        )
 
         await start_character_selection(bot, guild, state)
 
@@ -202,7 +206,9 @@ class TestCharacterSelectionRosterPresentation:
         await start_character_selection(bot, guild, state)
 
         dm_content = " ".join(str(c) for c in alice.send.call_args_list).lower()
-        assert "thorin" not in dm_content, "Assigned character Thorin should not be offered"
+        assert "thorin" not in dm_content, (
+            "Assigned character Thorin should not be offered"
+        )
         assert "elara" in dm_content, "Unassigned Elara should be available"
 
     @pytest.mark.asyncio
@@ -266,7 +272,9 @@ class TestCharacterSelectionChoice:
         result = await selector.handle_response("1")
 
         assert result is not None, "Selecting '1' should return a character"
-        assert result.name == "Thorin", "Selection '1' should map to the first character"
+        assert result.name == "Thorin", (
+            "Selection '1' should map to the first character"
+        )
 
     @pytest.mark.asyncio
     async def test_select_character_by_name(self):
@@ -351,9 +359,9 @@ class TestCreateNewCharacterOption:
         result = await selector.handle_response("new")
 
         # Should return a special sentinel (e.g., string "CREATE_NEW" or None with a flag)
-        assert result == "CREATE_NEW" or (hasattr(selector, "wants_new") and selector.wants_new), (
-            "Choosing 'new' should signal character creation"
-        )
+        assert result == "CREATE_NEW" or (
+            hasattr(selector, "wants_new") and selector.wants_new
+        ), "Choosing 'new' should signal character creation"
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +409,9 @@ class TestCharacterAssignment:
         available = sel_bob.available_characters()
 
         names = [c.name for c in available]
-        assert "Thorin" not in names, "Assigned character should not be available to others"
+        assert "Thorin" not in names, (
+            "Assigned character should not be available to others"
+        )
         assert "Elara" in names, "Unassigned characters should still be available"
 
     @pytest.mark.asyncio

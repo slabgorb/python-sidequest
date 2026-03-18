@@ -27,7 +27,9 @@ def game_state() -> GameState:
     """Standard test game state with a two-character party."""
     return GameState(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
             Character(name="Elara", char_class="Wizard", race="Elf", hp=6, max_hp=6),
         ],
         location="The crossroads outside a small village",

@@ -10,7 +10,6 @@ Acceptance criteria:
   AC4: NPC registry persists across save/load (with archetypes + attitudes)
 """
 
-
 import pytest
 
 from sidequest.game.npc import NPC, NPCRegistry
@@ -357,9 +356,7 @@ class TestGameStateAttitudeTracking:
     def test_attitude_accessible_for_all_npcs(self):
         """All NPCs in registry should have queryable attitudes."""
         state = _make_game_state_with_npcs()
-        attitudes = {
-            npc.id: npc.attitude for npc in state.npc_registry
-        }
+        attitudes = {npc.id: npc.attitude for npc in state.npc_registry}
         assert attitudes["npc-guard"] == "neutral"
         assert attitudes["npc-innkeeper"] == "friendly"
 

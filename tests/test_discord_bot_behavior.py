@@ -20,6 +20,7 @@ import pytest
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_bot(**kwargs):
     """Create a SidequestBot instance for testing."""
     from sidequest.discord.bot import SidequestBot
@@ -141,9 +142,9 @@ class TestJoinMessage:
 
         sent_content = str(channel.send.call_args)
         # Message should mention reacting or joining
-        assert any(word in sent_content.lower() for word in ["react", "join", "emoji"]), (
-            "Join message should instruct players to react to join"
-        )
+        assert any(
+            word in sent_content.lower() for word in ["react", "join", "emoji"]
+        ), "Join message should instruct players to react to join"
 
     @pytest.mark.asyncio
     async def test_join_message_adds_reaction_emojis(self):

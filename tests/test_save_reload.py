@@ -156,9 +156,7 @@ class TestSavePersistsAllFields:
     """AC1: save() must persist every field, not just the basics."""
 
     def test_save_persists_agent_sessions(self, tmp_path: Path):
-        state = GameState(
-            agent_sessions={"narrator": "sess-abc", "combat": "sess-def"}
-        )
+        state = GameState(agent_sessions={"narrator": "sess-abc", "combat": "sess-def"})
         save_path = tmp_path / "state.json"
         state.save(save_path)
         data = json.loads(save_path.read_text())
@@ -332,7 +330,10 @@ class TestLoadRestoresCompleteState:
         save_path = tmp_path / "state.json"
         state.save(save_path)
         restored = GameState.load(save_path)
-        assert restored.npc_registry.npcs[0].stats == {"strength": 16, "constitution": 14}
+        assert restored.npc_registry.npcs[0].stats == {
+            "strength": 16,
+            "constitution": 14,
+        }
 
     def test_load_on_message_is_none(self, tmp_path: Path):
         """on_message is excluded from JSON; restored state should have None."""
@@ -369,7 +370,12 @@ class TestRoundTripDeepFields:
         effects = [
             {"name": "Bless", "target": "Kael", "duration": 2, "bonus": "+1d4"},
             {"name": "Poison", "target": "Mira", "duration": 1, "damage": 3},
-            {"name": "Shield of Faith", "target": "Kael", "duration": 10, "ac_bonus": 2},
+            {
+                "name": "Shield of Faith",
+                "target": "Kael",
+                "duration": 10,
+                "ac_bonus": 2,
+            },
         ]
         state = GameState(combat=CombatState(active_effects=effects))
         save_path = tmp_path / "state.json"
@@ -380,9 +386,27 @@ class TestRoundTripDeepFields:
     def test_round_trip_npc_attitudes(self, tmp_path: Path):
         registry = NPCRegistry(
             npcs=[
-                NPC(id="npc-1", name="Ally", role="guard", attitude="friendly", disposition=15),
-                NPC(id="npc-2", name="Enemy", role="bandit", attitude="hostile", disposition=-25),
-                NPC(id="npc-3", name="Bystander", role="peasant", attitude="neutral", disposition=0),
+                NPC(
+                    id="npc-1",
+                    name="Ally",
+                    role="guard",
+                    attitude="friendly",
+                    disposition=15,
+                ),
+                NPC(
+                    id="npc-2",
+                    name="Enemy",
+                    role="bandit",
+                    attitude="hostile",
+                    disposition=-25,
+                ),
+                NPC(
+                    id="npc-3",
+                    name="Bystander",
+                    role="peasant",
+                    attitude="neutral",
+                    disposition=0,
+                ),
             ]
         )
         state = GameState(npc_registry=registry)
@@ -421,7 +445,11 @@ class TestRoundTripDeepFields:
             narrative_state=NarrativeState(
                 situation="Studying ancient runes",
                 emotional_state="Anxious",
-                goals=["Master fire magic", "Uncover her lineage", "Survive the Thornwood"],
+                goals=[
+                    "Master fire magic",
+                    "Uncover her lineage",
+                    "Survive the Thornwood",
+                ],
             ),
         )
         state = GameState(characters=[char])
@@ -431,7 +459,11 @@ class TestRoundTripDeepFields:
         ns = restored.characters[0].narrative_state
         assert ns.situation == "Studying ancient runes"
         assert ns.emotional_state == "Anxious"
-        assert ns.goals == ["Master fire magic", "Uncover her lineage", "Survive the Thornwood"]
+        assert ns.goals == [
+            "Master fire magic",
+            "Uncover her lineage",
+            "Survive the Thornwood",
+        ]
 
     def test_round_trip_full_state_equality(self, tmp_path: Path):
         """The big one: every field populated, save, reload, compare."""
@@ -474,17 +506,27 @@ class TestRoundTripDeepFields:
             assert rest_char.backstory == orig_char.backstory
             # Relationships
             assert len(rest_char.relationships) == len(orig_char.relationships)
-            for orig_rel, rest_rel in zip(orig_char.relationships, rest_char.relationships):
+            for orig_rel, rest_rel in zip(
+                orig_char.relationships, rest_char.relationships
+            ):
                 assert rest_rel.target == orig_rel.target
                 assert rest_rel.description == orig_rel.description
             # Narrative state
-            assert rest_char.narrative_state.situation == orig_char.narrative_state.situation
-            assert rest_char.narrative_state.emotional_state == orig_char.narrative_state.emotional_state
+            assert (
+                rest_char.narrative_state.situation
+                == orig_char.narrative_state.situation
+            )
+            assert (
+                rest_char.narrative_state.emotional_state
+                == orig_char.narrative_state.emotional_state
+            )
             assert rest_char.narrative_state.goals == orig_char.narrative_state.goals
 
         # NPC registry
         assert len(restored.npc_registry.npcs) == len(original.npc_registry.npcs)
-        for orig_npc, rest_npc in zip(original.npc_registry.npcs, restored.npc_registry.npcs):
+        for orig_npc, rest_npc in zip(
+            original.npc_registry.npcs, restored.npc_registry.npcs
+        ):
             assert rest_npc.id == orig_npc.id
             assert rest_npc.name == orig_npc.name
             assert rest_npc.role == orig_npc.role
@@ -592,7 +634,7 @@ class TestCorruptFileHandling:
     def test_load_valid_json_wrong_structure_raises(self, tmp_path: Path):
         """Valid JSON but not a GameState — e.g. a list instead of an object."""
         save_path = tmp_path / "state.json"
-        save_path.write_text('[1, 2, 3]')
+        save_path.write_text("[1, 2, 3]")
         with pytest.raises(Exception) as exc_info:
             GameState.load(save_path)
         assert exc_info.type is not SystemExit
@@ -643,11 +685,7 @@ class TestCorruptFileHandling:
     def test_load_character_with_blank_name_raises(self, tmp_path: Path):
         """Character name validator rejects blank names."""
         save_path = tmp_path / "state.json"
-        data = {
-            "characters": [
-                {"name": "  ", "char_class": "Fighter"}
-            ]
-        }
+        data = {"characters": [{"name": "  ", "char_class": "Fighter"}]}
         save_path.write_text(json.dumps(data))
         with pytest.raises(Exception) as exc_info:
             GameState.load(save_path)

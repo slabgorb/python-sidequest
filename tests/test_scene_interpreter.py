@@ -12,6 +12,7 @@ from sidequest.scene_interpreter import SceneInterpreter
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _state(**overrides) -> GameState:
     """Build a GameState with sensible defaults for testing."""
     defaults = {
@@ -48,13 +49,16 @@ class TestSceneInterpreterInit:
 class TestLocationChangeDetection:
     """Narrative about entering new places produces LANDSCAPE cues."""
 
-    @pytest.mark.parametrize("narrative", [
-        "You step into the dimly lit tavern, its air thick with pipe smoke.",
-        "You arrive at the crumbling watchtower on the hill.",
-        "The party emerges into a vast underground cavern.",
-        "You enter the merchant's shop.",
-        "They come upon an ancient ruin half-swallowed by vines.",
-    ])
+    @pytest.mark.parametrize(
+        "narrative",
+        [
+            "You step into the dimly lit tavern, its air thick with pipe smoke.",
+            "You arrive at the crumbling watchtower on the hill.",
+            "The party emerges into a vast underground cavern.",
+            "You enter the merchant's shop.",
+            "They come upon an ancient ruin half-swallowed by vines.",
+        ],
+    )
     def test_location_keywords_produce_landscape(self, narrative):
         si = SceneInterpreter()
         cues = si.interpret(narrative, _state())
@@ -79,10 +83,12 @@ class TestLocationChangeDetection:
 
     def test_landscape_includes_characters_present(self):
         si = SceneInterpreter()
-        state = _state(characters=[
-            Character(name="Aldric"),
-            Character(name="Brynn"),
-        ])
+        state = _state(
+            characters=[
+                Character(name="Aldric"),
+                Character(name="Brynn"),
+            ]
+        )
         cues = si.interpret("You step into the dimly lit tavern.", state)
         assert len(cues) >= 1
         assert "Aldric" in cues[0].characters
@@ -97,13 +103,16 @@ class TestLocationChangeDetection:
 class TestCombatInitiation:
     """Combat-related narrative produces TACTICAL_SKETCH cues."""
 
-    @pytest.mark.parametrize("narrative", [
-        "The goblin lunges at you with a rusty dagger.",
-        "She draws her weapon and charges.",
-        "A spell crackles through the air toward the bandit.",
-        "The orc attacks with a brutal overhead swing.",
-        "Roll for initiative!",
-    ])
+    @pytest.mark.parametrize(
+        "narrative",
+        [
+            "The goblin lunges at you with a rusty dagger.",
+            "She draws her weapon and charges.",
+            "A spell crackles through the air toward the bandit.",
+            "The orc attacks with a brutal overhead swing.",
+            "Roll for initiative!",
+        ],
+    )
     def test_combat_keywords_produce_tactical_sketch(self, narrative):
         si = SceneInterpreter()
         cues = si.interpret(narrative, _state())
@@ -113,18 +122,14 @@ class TestCombatInitiation:
 
     def test_tactical_sketch_has_combat_tag(self):
         si = SceneInterpreter()
-        cues = si.interpret(
-            "The goblin lunges at you with a rusty dagger.", _state()
-        )
+        cues = si.interpret("The goblin lunges at you with a rusty dagger.", _state())
         tactical = [c for c in cues if c.tier == RenderTier.TACTICAL_SKETCH]
         assert len(tactical) >= 1
         assert "combat" in tactical[0].tags
 
     def test_tactical_sketch_subject_describes_combat(self):
         si = SceneInterpreter()
-        cues = si.interpret(
-            "The goblin lunges at you with a rusty dagger.", _state()
-        )
+        cues = si.interpret("The goblin lunges at you with a rusty dagger.", _state())
         tactical = [c for c in cues if c.tier == RenderTier.TACTICAL_SKETCH]
         assert len(tactical) >= 1
         assert "goblin" in tactical[0].subject.lower()
@@ -176,11 +181,14 @@ class TestCharacterIntroduction:
 class TestMoodAtmosphereShift:
     """Atmospheric descriptions without location change produce SCENE_ILLUSTRATION."""
 
-    @pytest.mark.parametrize("narrative", [
-        "Fog rolls in from the marshes, swallowing the road ahead.",
-        "Darkness falls over the forest as the last light fades.",
-        "Torchlight flickers against the damp stone walls.",
-    ])
+    @pytest.mark.parametrize(
+        "narrative",
+        [
+            "Fog rolls in from the marshes, swallowing the road ahead.",
+            "Darkness falls over the forest as the last light fades.",
+            "Torchlight flickers against the damp stone walls.",
+        ],
+    )
     def test_atmosphere_keywords_produce_scene_illustration(self, narrative):
         si = SceneInterpreter()
         cues = si.interpret(narrative, _state())
@@ -229,12 +237,15 @@ class TestMoodAtmosphereShift:
 class TestSpecialEffect:
     """Magic and supernatural events produce tagged SCENE_ILLUSTRATION cues."""
 
-    @pytest.mark.parametrize("narrative", [
-        "A shimmer of arcane light bursts from your fingertips.",
-        "The portal opens with a deafening crack.",
-        "Divine radiance pours from the amulet.",
-        "The explosion rocks the cavern walls.",
-    ])
+    @pytest.mark.parametrize(
+        "narrative",
+        [
+            "A shimmer of arcane light bursts from your fingertips.",
+            "The portal opens with a deafening crack.",
+            "Divine radiance pours from the amulet.",
+            "The explosion rocks the cavern walls.",
+        ],
+    )
     def test_magic_keywords_produce_scene_illustration(self, narrative):
         si = SceneInterpreter()
         cues = si.interpret(narrative, _state())
@@ -288,17 +299,13 @@ class TestMultiMatchPriority:
 
     def test_location_and_combat_returns_two_cues(self):
         si = SceneInterpreter()
-        narrative = (
-            "You enter the cave. A dragon rises from its hoard and attacks!"
-        )
+        narrative = "You enter the cave. A dragon rises from its hoard and attacks!"
         cues = si.interpret(narrative, _state())
         assert len(cues) == 2
 
     def test_location_has_higher_priority_than_combat(self):
         si = SceneInterpreter()
-        narrative = (
-            "You enter the cave. A dragon rises from its hoard and attacks!"
-        )
+        narrative = "You enter the cave. A dragon rises from its hoard and attacks!"
         cues = si.interpret(narrative, _state())
         assert len(cues) == 2
         assert cues[0].tier == RenderTier.LANDSCAPE
@@ -326,9 +333,7 @@ class TestVariableSubstitution:
     def test_player_name_substitution(self):
         si = SceneInterpreter()
         state = _state(characters=[Character(name="Gandalf")])
-        cues = si.interpret(
-            "{player_name} arrives at the gates.", state
-        )
+        cues = si.interpret("{player_name} arrives at the gates.", state)
         assert len(cues) >= 1
         # The substituted text should reference Gandalf, not the template
         assert "{player_name}" not in cues[0].subject
@@ -440,9 +445,7 @@ class TestEdgeCases:
 
     def test_combat_without_location_change(self):
         si = SceneInterpreter()
-        cues = si.interpret(
-            "The bandit lunges at you from the shadows!", _state()
-        )
+        cues = si.interpret("The bandit lunges at you from the shadows!", _state())
         assert len(cues) >= 1
         tactical = [c for c in cues if c.tier == RenderTier.TACTICAL_SKETCH]
         assert len(tactical) == 1

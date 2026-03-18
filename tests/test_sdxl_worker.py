@@ -63,6 +63,7 @@ def worker_module(mock_gpu_modules):
     sys.modules.pop("sidequest.media.workers", None)
 
     from sidequest.media.workers import sdxl_worker
+
     return sdxl_worker
 
 
@@ -98,11 +99,13 @@ class TestPromptComposition:
 
     def test_compose_prompt_basic(self, worker):
         """Subject + mood + location composed correctly."""
-        positive, negative = worker._compose_prompt({
-            "subject": "A goblin ambush",
-            "mood": "tense",
-            "location": "canyon pass",
-        })
+        positive, negative = worker._compose_prompt(
+            {
+                "subject": "A goblin ambush",
+                "mood": "tense",
+                "location": "canyon pass",
+            }
+        )
         assert "A goblin ambush" in positive
         assert "tense" in positive
         assert "canyon pass" in positive
@@ -115,10 +118,12 @@ class TestPromptComposition:
 
     def test_compose_prompt_with_tags(self, worker):
         """Tags appended to the positive prompt."""
-        positive, _ = worker._compose_prompt({
-            "subject": "A dragon",
-            "tags": ["fire", "mountain"],
-        })
+        positive, _ = worker._compose_prompt(
+            {
+                "subject": "A dragon",
+                "tags": ["fire", "mountain"],
+            }
+        )
         assert "fire" in positive
         assert "mountain" in positive
 
@@ -187,80 +192,96 @@ class TestRender:
 
     def test_render_returns_image_path(self, worker):
         """Result contains a valid image path."""
-        result = worker.render({
-            "tier": "tactical_sketch",
-            "subject": "A goblin",
-            "seed": 42,
-        })
+        result = worker.render(
+            {
+                "tier": "tactical_sketch",
+                "subject": "A goblin",
+                "seed": 42,
+            }
+        )
         assert "image_path" in result
         assert result["image_path"].endswith(".png")
 
     def test_render_returns_dimensions(self, worker):
         """Width/height match tier config."""
-        result = worker.render({
-            "tier": "tactical_sketch",
-            "subject": "A goblin",
-            "seed": 42,
-        })
+        result = worker.render(
+            {
+                "tier": "tactical_sketch",
+                "subject": "A goblin",
+                "seed": 42,
+            }
+        )
         assert result["width"] == 512
         assert result["height"] == 512
 
     def test_render_portrait_dimensions(self, worker):
         """Portrait tier renders at 1024x1024."""
-        result = worker.render({
-            "tier": "portrait",
-            "subject": "An elven queen",
-            "seed": 7,
-        })
+        result = worker.render(
+            {
+                "tier": "portrait",
+                "subject": "An elven queen",
+                "seed": 7,
+            }
+        )
         assert result["width"] == 1024
         assert result["height"] == 1024
 
     def test_render_uses_seed(self, worker, mock_gpu_modules):
         """Generator seeded with provided seed value."""
         mock_torch, _ = mock_gpu_modules
-        worker.render({
-            "tier": "tactical_sketch",
-            "subject": "A goblin",
-            "seed": 42,
-        })
+        worker.render(
+            {
+                "tier": "tactical_sketch",
+                "subject": "A goblin",
+                "seed": 42,
+            }
+        )
         mock_torch.Generator.assert_called()
 
     def test_render_calls_empty_cache(self, worker, mock_gpu_modules):
         """torch.mps.empty_cache() called after generation."""
         mock_torch, _ = mock_gpu_modules
-        worker.render({
-            "tier": "tactical_sketch",
-            "subject": "test",
-            "seed": 1,
-        })
+        worker.render(
+            {
+                "tier": "tactical_sketch",
+                "subject": "test",
+                "seed": 1,
+            }
+        )
         mock_torch.mps.empty_cache.assert_called()
 
     def test_render_unknown_tier_errors(self, worker):
         """Unknown tier (e.g. cartography) raises an error."""
         with pytest.raises((KeyError, ValueError)):
-            worker.render({
-                "tier": "cartography",
-                "subject": "A map",
-                "seed": 1,
-            })
+            worker.render(
+                {
+                    "tier": "cartography",
+                    "subject": "A map",
+                    "seed": 1,
+                }
+            )
 
     def test_render_returns_elapsed_ms(self, worker):
         """Result includes elapsed_ms timing."""
-        result = worker.render({
-            "tier": "tactical_sketch",
-            "subject": "test",
-            "seed": 1,
-        })
+        result = worker.render(
+            {
+                "tier": "tactical_sketch",
+                "subject": "test",
+                "seed": 1,
+            }
+        )
         assert "elapsed_ms" in result
         assert isinstance(result["elapsed_ms"], int)
 
     def test_render_saves_image_to_output_dir(self, worker, tmp_path):
         """Image saved to the worker's output directory."""
-        result = worker.render({
-            "tier": "tactical_sketch",
-            "subject": "test",
-            "seed": 1,
-        })
+        result = worker.render(
+            {
+                "tier": "tactical_sketch",
+                "subject": "test",
+                "seed": 1,
+            }
+        )
         image_path = Path(result["image_path"])
         assert str(tmp_path) in str(image_path)
 
@@ -315,10 +336,11 @@ class TestProtocolLoop:
         # Capture stdout
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", mock_stdin), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "SDXLWorker") as MockWorkerClass:
-
+        with (
+            patch.object(sys, "stdin", mock_stdin),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "SDXLWorker") as MockWorkerClass,
+        ):
             mock_worker = MagicMock()
             mock_worker.warm_up.return_value = {"warmup_ms": 100}
             mock_worker.render.return_value = {
@@ -342,41 +364,61 @@ class TestProtocolLoop:
 
     def test_ping_response(self, worker_module, tmp_path):
         """Ping returns {"status": "ok"}."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "1", "method": "ping", "params": {}},
-            {"id": "2", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {"id": "1", "method": "ping", "params": {}},
+                {"id": "2", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "1"
         assert responses[0]["result"]["status"] == "ok"
 
     def test_shutdown_exits(self, worker_module, tmp_path):
         """Shutdown responds with ok then exits loop."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "1", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {"id": "1", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "1"
         assert responses[0]["result"]["status"] == "ok"
 
     def test_render_request_response(self, worker_module, tmp_path):
         """Full render round-trip returns image_path."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "r1", "method": "render", "params": {
-                "tier": "tactical_sketch",
-                "subject": "A goblin",
-                "seed": 42,
-            }},
-            {"id": "s1", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {
+                    "id": "r1",
+                    "method": "render",
+                    "params": {
+                        "tier": "tactical_sketch",
+                        "subject": "A goblin",
+                        "seed": 42,
+                    },
+                },
+                {"id": "s1", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "r1"
         assert "result" in responses[0]
         assert "image_path" in responses[0]["result"]
 
     def test_unknown_method_error(self, worker_module, tmp_path):
         """Unknown method returns error response."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "u1", "method": "nonexistent", "params": {}},
-            {"id": "s1", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {"id": "u1", "method": "nonexistent", "params": {}},
+                {"id": "s1", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "u1"
         assert "error" in responses[0]
         assert responses[0]["error"]["code"] == "UNKNOWN_METHOD"
@@ -386,17 +428,22 @@ class TestProtocolLoop:
         import io
 
         inputs = [
-            {"id": "r1", "method": "render", "params": {"tier": "tactical_sketch", "subject": "test"}},
+            {
+                "id": "r1",
+                "method": "render",
+                "params": {"tier": "tactical_sketch", "subject": "test"},
+            },
             {"id": "s1", "method": "shutdown", "params": {}},
         ]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
         mock_stdin = io.StringIO(input_lines)
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", mock_stdin), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "SDXLWorker") as MockWorkerClass:
-
+        with (
+            patch.object(sys, "stdin", mock_stdin),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "SDXLWorker") as MockWorkerClass,
+        ):
             mock_worker = MagicMock()
             mock_worker.warm_up.return_value = {"warmup_ms": 100}
             mock_worker.render.side_effect = RuntimeError("GPU exploded")
@@ -436,8 +483,12 @@ class TestWorkerTierConfig:
 
         worker_configs = worker_module.SDXLWorker.TIER_CONFIGS
 
-        for tier in [RenderTier.TACTICAL_SKETCH, RenderTier.SCENE_ILLUSTRATION,
-                     RenderTier.PORTRAIT, RenderTier.LANDSCAPE]:
+        for tier in [
+            RenderTier.TACTICAL_SKETCH,
+            RenderTier.SCENE_ILLUSTRATION,
+            RenderTier.PORTRAIT,
+            RenderTier.LANDSCAPE,
+        ]:
             canonical = SDXL_TIER_CONFIGS[tier]
             worker_cfg = worker_configs[tier.value]
             assert worker_cfg["steps"] == canonical.steps
@@ -535,9 +586,11 @@ class TestEdgeCases:
         inputs = [{"id": "1", "method": "shutdown", "params": {}}]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
 
-        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
-             patch.object(sys, "stdout", io.StringIO()), \
-             patch.object(worker_module, "SDXLWorker") as MockClass:
+        with (
+            patch.object(sys, "stdin", io.StringIO(input_lines)),
+            patch.object(sys, "stdout", io.StringIO()),
+            patch.object(worker_module, "SDXLWorker") as MockClass,
+        ):
             mock_w = MagicMock()
             mock_w.warm_up.return_value = {"warmup_ms": 0}
             MockClass.return_value = mock_w
@@ -550,21 +603,38 @@ class TestEdgeCases:
         import io
 
         inputs = [
-            {"id": "r1", "method": "render", "params": {"tier": "tactical_sketch", "subject": "a"}},
-            {"id": "r2", "method": "render", "params": {"tier": "portrait", "subject": "b"}},
-            {"id": "r3", "method": "render", "params": {"tier": "landscape", "subject": "c"}},
+            {
+                "id": "r1",
+                "method": "render",
+                "params": {"tier": "tactical_sketch", "subject": "a"},
+            },
+            {
+                "id": "r2",
+                "method": "render",
+                "params": {"tier": "portrait", "subject": "b"},
+            },
+            {
+                "id": "r3",
+                "method": "render",
+                "params": {"tier": "landscape", "subject": "c"},
+            },
             {"id": "s1", "method": "shutdown", "params": {}},
         ]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "SDXLWorker") as MockClass:
+        with (
+            patch.object(sys, "stdin", io.StringIO(input_lines)),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "SDXLWorker") as MockClass,
+        ):
             mock_w = MagicMock()
             mock_w.warm_up.return_value = {"warmup_ms": 0}
             mock_w.render.return_value = {
-                "image_path": "/tmp/test.png", "width": 512, "height": 512, "elapsed_ms": 10,
+                "image_path": "/tmp/test.png",
+                "width": 512,
+                "height": 512,
+                "elapsed_ms": 10,
             }
             MockClass.return_value = mock_w
             worker_module.main()
@@ -583,16 +653,22 @@ class TestEdgeCases:
         import io
 
         inputs = [
-            {"id": "r1", "method": "render", "params": {"tier": "tactical_sketch", "subject": "fail"}},
+            {
+                "id": "r1",
+                "method": "render",
+                "params": {"tier": "tactical_sketch", "subject": "fail"},
+            },
             {"id": "p1", "method": "ping", "params": {}},
             {"id": "s1", "method": "shutdown", "params": {}},
         ]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "SDXLWorker") as MockClass:
+        with (
+            patch.object(sys, "stdin", io.StringIO(input_lines)),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "SDXLWorker") as MockClass,
+        ):
             mock_w = MagicMock()
             mock_w.warm_up.return_value = {"warmup_ms": 0}
             # First render fails, but loop should continue

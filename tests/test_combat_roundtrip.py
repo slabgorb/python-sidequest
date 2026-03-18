@@ -295,17 +295,17 @@ class TestCombatStateHPTracking:
         """Enemy HP should be trackable through combat state patches."""
         state = _make_game_state_in_combat()
         # Simulate combat damage to an enemy
-        state.apply_patch({
-            "combat": {
-                "enemies": [
-                    {"name": "Goblin Scout", "hp": 2, "max_hp": 7, "ac": 13},
-                    {"name": "Goblin Archer", "hp": 5, "max_hp": 5, "ac": 12},
-                ],
-            },
-        })
-        goblin = next(
-            e for e in state.combat.enemies if e["name"] == "Goblin Scout"
+        state.apply_patch(
+            {
+                "combat": {
+                    "enemies": [
+                        {"name": "Goblin Scout", "hp": 2, "max_hp": 7, "ac": 13},
+                        {"name": "Goblin Archer", "hp": 5, "max_hp": 5, "ac": 12},
+                    ],
+                },
+            }
         )
+        goblin = next(e for e in state.combat.enemies if e["name"] == "Goblin Scout")
         assert goblin["hp"] == 2
 
     def test_pc_hp_updated_through_combat_patch(self):
@@ -632,7 +632,9 @@ class TestOrchestratorCombatRoundtrip:
         combat_route = IntentRoute(
             intent=Intent.COMBAT, agents=["combat"], confidence=0.9, reasoning="attack"
         )
-        with mock_patch.object(orch.intent_router, "classify", return_value=combat_route):
+        with mock_patch.object(
+            orch.intent_router, "classify", return_value=combat_route
+        ):
             result = orch._route("I attack the goblin")
             assert result.primary_agent == "combat"
 
@@ -640,13 +642,15 @@ class TestOrchestratorCombatRoundtrip:
         """WorldStatePatch with combat dict should update GameState.combat."""
         from sidequest.agents.world_state import validate_patch
 
-        patch = validate_patch({
-            "combat": {
-                "in_combat": True,
-                "current_turn": "Brynn",
-                "round_number": 2,
+        patch = validate_patch(
+            {
+                "combat": {
+                    "in_combat": True,
+                    "current_turn": "Brynn",
+                    "round_number": 2,
+                }
             }
-        })
+        )
         state = _make_game_state_in_combat()
         state.apply_patch(patch.model_dump(exclude_none=True))
         assert state.combat.current_turn == "Brynn"

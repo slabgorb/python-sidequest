@@ -364,9 +364,7 @@ class TestImagePanelEdgeCases:
         from sidequest.ui.image_panel import ImagePanel
 
         panel = ImagePanel(id="image-panel")
-        assert hasattr(panel, "clear_image"), (
-            "ImagePanel must have clear_image method"
-        )
+        assert hasattr(panel, "clear_image"), "ImagePanel must have clear_image method"
 
     async def test_display_image_accepts_description_kwarg(self):
         """display_image should accept an optional description for fallback."""

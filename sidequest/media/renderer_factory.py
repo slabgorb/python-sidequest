@@ -20,7 +20,9 @@ async def create_renderer() -> Renderer:
     gpu = detect_gpu()
 
     if not gpu.available:
-        logger.warning("No GPU detected (backend=%s) — falling back to NullRenderer", gpu.backend)
+        logger.warning(
+            "No GPU detected (backend=%s) — falling back to NullRenderer", gpu.backend
+        )
         return NullRenderer()
 
     try:
@@ -37,5 +39,7 @@ async def create_renderer() -> Renderer:
             supported_tiers=SDXL_SUPPORTED_TIERS,
         )
     except Exception as exc:
-        logger.warning("Failed to create renderer worker: %s — falling back to NullRenderer", exc)
+        logger.warning(
+            "Failed to create renderer worker: %s — falling back to NullRenderer", exc
+        )
         return NullRenderer()

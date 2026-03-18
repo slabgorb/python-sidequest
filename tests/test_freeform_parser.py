@@ -72,7 +72,16 @@ def genre_pack() -> GenrePack:
 @pytest.fixture
 def low_fantasy_pack() -> GenrePack:
     return _make_genre_pack(
-        allowed_classes=["Fighter", "Ranger", "Rogue", "Cleric", "Druid", "Bard", "Barbarian", "Monk"],
+        allowed_classes=[
+            "Fighter",
+            "Ranger",
+            "Rogue",
+            "Cleric",
+            "Druid",
+            "Bard",
+            "Barbarian",
+            "Monk",
+        ],
         allowed_races=["Human", "Dwarf", "Elf", "Halfling"],
     )
 
@@ -670,7 +679,9 @@ class TestEdgeCases:
             genre_pack,
         )
         # "firefighter" contains "fighter" but should not match with word boundaries
-        assert result["char_class"] == "Fighter"  # default, not matched from "firefighter"
+        assert (
+            result["char_class"] == "Fighter"
+        )  # default, not matched from "firefighter"
 
     def test_substring_race_not_matched(self, genre_pack):
         """'myself' should NOT match 'Elf' race."""
@@ -680,7 +691,9 @@ class TestEdgeCases:
             "I kept to myself in the wilderness",
             genre_pack,
         )
-        assert result["race"] == "Human"  # default, "elf" inside "myself" should not match
+        assert (
+            result["race"] == "Human"
+        )  # default, "elf" inside "myself" should not match
 
 
 # ---------------------------------------------------------------------------

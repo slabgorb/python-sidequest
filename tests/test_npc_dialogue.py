@@ -130,25 +130,37 @@ class TestClassifyDisposition:
 
     def test_threshold_disposition_is_friendly(self):
         """At exactly the friendly threshold, classify as friendly."""
-        assert classify_disposition(DISPOSITION_FRIENDLY_THRESHOLD) == DispositionLevel.FRIENDLY
+        assert (
+            classify_disposition(DISPOSITION_FRIENDLY_THRESHOLD)
+            == DispositionLevel.FRIENDLY
+        )
 
     def test_zero_disposition_is_neutral(self):
         assert classify_disposition(0) == DispositionLevel.NEUTRAL
 
     def test_slightly_positive_is_neutral(self):
         """Just below friendly threshold is still neutral."""
-        assert classify_disposition(DISPOSITION_FRIENDLY_THRESHOLD - 1) == DispositionLevel.NEUTRAL
+        assert (
+            classify_disposition(DISPOSITION_FRIENDLY_THRESHOLD - 1)
+            == DispositionLevel.NEUTRAL
+        )
 
     def test_slightly_negative_is_neutral(self):
         """Just above hostile threshold is still neutral."""
-        assert classify_disposition(DISPOSITION_HOSTILE_THRESHOLD + 1) == DispositionLevel.NEUTRAL
+        assert (
+            classify_disposition(DISPOSITION_HOSTILE_THRESHOLD + 1)
+            == DispositionLevel.NEUTRAL
+        )
 
     def test_low_disposition_is_hostile(self):
         assert classify_disposition(-50) == DispositionLevel.HOSTILE
 
     def test_threshold_disposition_is_hostile(self):
         """At exactly the hostile threshold, classify as hostile."""
-        assert classify_disposition(DISPOSITION_HOSTILE_THRESHOLD) == DispositionLevel.HOSTILE
+        assert (
+            classify_disposition(DISPOSITION_HOSTILE_THRESHOLD)
+            == DispositionLevel.HOSTILE
+        )
 
     def test_extreme_positive(self):
         assert classify_disposition(100) == DispositionLevel.FRIENDLY
@@ -342,7 +354,9 @@ class TestDialogueOptions:
         """Hostile NPCs include confrontational options."""
         options = get_dialogue_options(DispositionLevel.HOSTILE)
         option_names = [o.lower() for o in options]
-        assert any("threaten" in o or "intimidat" in o or "demand" in o for o in option_names)
+        assert any(
+            "threaten" in o or "intimidat" in o or "demand" in o for o in option_names
+        )
 
 
 # ---------------------------------------------------------------------------

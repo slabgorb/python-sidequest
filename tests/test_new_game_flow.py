@@ -105,7 +105,9 @@ def _make_genre_pack(
     )
 
 
-def _create_save(save_dir: Path, name: str, location: str, characters: list[str]) -> Path:
+def _create_save(
+    save_dir: Path, name: str, location: str, characters: list[str]
+) -> Path:
     """Create a save directory with state.json and metadata.json."""
     slot = save_dir / name
     slot.mkdir(parents=True, exist_ok=True)
@@ -270,7 +272,9 @@ class TestCharacterCreationStateInit:
             location="Deep Cave",
             characters=[Character(name="OldHero", char_class="Wizard")],
         )
-        app = SidequestApp(genre_pack=genre_pack, game_state=existing_state, saves_dir=tmp_path)
+        app = SidequestApp(
+            genre_pack=genre_pack, game_state=existing_state, saves_dir=tmp_path
+        )
 
         async with app.run_test(size=(120, 40)) as pilot:
             picker = SessionPickerScreen(saves_dir=tmp_path, game_state=existing_state)
@@ -384,7 +388,9 @@ class TestCompleteNewGameFlow:
             location="Old Location",
             characters=[Character(name="OldChar", char_class="Wizard")],
         )
-        app = SidequestApp(genre_pack=genre_pack, game_state=old_state, saves_dir=tmp_path)
+        app = SidequestApp(
+            genre_pack=genre_pack, game_state=old_state, saves_dir=tmp_path
+        )
 
         async with app.run_test(size=(120, 40)) as pilot:
             picker = SessionPickerScreen(saves_dir=tmp_path, game_state=old_state)
@@ -416,7 +422,9 @@ class TestCompleteNewGameFlow:
             characters=[Character(name="OldChar", char_class="Wizard")],
             quest_log={"old_quest": "completed"},
         )
-        app = SidequestApp(genre_pack=genre_pack, game_state=old_state, saves_dir=tmp_path)
+        app = SidequestApp(
+            genre_pack=genre_pack, game_state=old_state, saves_dir=tmp_path
+        )
 
         async with app.run_test(size=(120, 40)) as pilot:
             picker = SessionPickerScreen(saves_dir=tmp_path, game_state=old_state)
@@ -452,6 +460,7 @@ class TestCompleteNewGameFlow:
             # After handling NewSessionRequested, the app should have
             # pushed a CharacterCreationScreen
             from sidequest.ui.character_creation import CharacterCreationScreen
+
             assert isinstance(app.screen, CharacterCreationScreen)
 
 

@@ -56,7 +56,9 @@ def compose_prompt(base: str, genre_extension: str) -> str:
 
 def format_character_context(character: Character) -> str:
     """Format a character's narrative and mechanical data for agent context."""
-    lines = [f"## {character.name} — {character.race} {character.char_class} (Level {character.level})"]
+    lines = [
+        f"## {character.name} — {character.race} {character.char_class} (Level {character.level})"
+    ]
 
     if character.description:
         lines.append(f"Description: {character.description}")
@@ -68,7 +70,9 @@ def format_character_context(character: Character) -> str:
         lines.append(f"Backstory: {character.backstory}")
 
     if character.relationships:
-        rels = ", ".join(f"{r.target} ({r.description})" for r in character.relationships)
+        rels = ", ".join(
+            f"{r.target} ({r.description})" for r in character.relationships
+        )
         lines.append(f"Relationships: {rels}")
 
     ns = character.narrative_state

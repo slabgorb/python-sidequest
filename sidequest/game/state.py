@@ -113,7 +113,9 @@ class GameState(BaseModel):
                 char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
 
         # Narrative log entry
-        if "narrative_log_entry" in patch and isinstance(patch["narrative_log_entry"], dict):
+        if "narrative_log_entry" in patch and isinstance(
+            patch["narrative_log_entry"], dict
+        ):
             self.narrative_log.append(patch["narrative_log_entry"])
 
         # Combat state updates (partial merge)
@@ -146,7 +148,10 @@ class GameState(BaseModel):
                 # Relationship operations
                 for rel_data in updates.get("relationships_add", []):
                     char.relationships.append(
-                        Relationship(target=rel_data["target"], description=rel_data["description"])
+                        Relationship(
+                            target=rel_data["target"],
+                            description=rel_data["description"],
+                        )
                     )
                 for rel_data in updates.get("relationships_update", []):
                     for rel in char.relationships:

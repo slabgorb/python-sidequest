@@ -76,16 +76,20 @@ class PedalboardEffectsChain:
         for effect in self.effects:
             for type_name, cls in EFFECT_TYPE_MAP.items():
                 if isinstance(effect, cls):
-                    serialized.append({
-                        "type": type_name,
-                        "params": getattr(effect, "_params", {}),
-                    })
+                    serialized.append(
+                        {
+                            "type": type_name,
+                            "params": getattr(effect, "_params", {}),
+                        }
+                    )
                     break
             else:
-                serialized.append({
-                    "type": type(effect).__name__.lower(),
-                    "params": getattr(effect, "_params", {}),
-                })
+                serialized.append(
+                    {
+                        "type": type(effect).__name__.lower(),
+                        "params": getattr(effect, "_params", {}),
+                    }
+                )
         return {"effects": serialized}
 
     @classmethod

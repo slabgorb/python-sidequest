@@ -91,8 +91,9 @@ def director(low_fantasy_audio_config: AudioConfig) -> MusicDirector:
     return MusicDirector(audio_config=low_fantasy_audio_config)
 
 
-def _mock_claude_response(mood: str, intensity: float, sfx: list[dict] | None = None,
-                          crossfade_ms: int = 3000) -> str:
+def _mock_claude_response(
+    mood: str, intensity: float, sfx: list[dict] | None = None, crossfade_ms: int = 3000
+) -> str:
     """Build a JSON string mimicking Claude's structured response."""
     result: dict = {
         "mood": mood,
@@ -132,8 +133,10 @@ class TestInterpretSignature:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_returns_list(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response("exploration", 0.3)
         result = director.interpret(
@@ -143,22 +146,26 @@ class TestInterpretSignature:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_list_contains_audio_cues(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response(
-            "combat", 0.8, sfx=[{"sfx_id": "sword_clash"}],
+            "combat",
+            0.8,
+            sfx=[{"sfx_id": "sword_clash"}],
         )
-        result = director.interpret(
-            "Swords clash as the goblins attack!", game_state
-        )
+        result = director.interpret("Swords clash as the goblins attack!", game_state)
         for cue in result:
             assert isinstance(cue, AudioCue)
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_passes_narrative_to_claude(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response("tavern", 0.4)
         narrative = "You enter a bustling tavern."
@@ -178,13 +185,13 @@ class TestClaudeIntegration:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_parses_mood_from_claude_response(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response("combat", 0.9)
-        cues = director.interpret(
-            "The orc charges with its axe raised!", game_state
-        )
+        cues = director.interpret("The orc charges with its axe raised!", game_state)
         music_cues = [c for c in cues if c.lane == AudioLane.MUSIC]
         assert len(music_cues) == 1
         assert music_cues[0].mood == MoodCategory.COMBAT
@@ -192,11 +199,14 @@ class TestClaudeIntegration:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_parses_sfx_from_claude_response(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response(
-            "tension", 0.6,
+            "tension",
+            0.6,
             sfx=[{"sfx_id": "door_creak"}, {"sfx_id": "footsteps"}],
         )
         cues = director.interpret(
@@ -209,8 +219,10 @@ class TestClaudeIntegration:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_parses_crossfade_from_claude_response(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response(
             "sorrow", 0.4, crossfade_ms=5000
@@ -224,13 +236,20 @@ class TestClaudeIntegration:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_no_mood_returns_no_music_cue(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """When Claude returns null/empty mood, no music cue is emitted."""
-        mock_claude.return_value = json.dumps({
-            "mood": None, "intensity": 0.0, "crossfade_ms": 3000, "sfx": [],
-        })
+        mock_claude.return_value = json.dumps(
+            {
+                "mood": None,
+                "intensity": 0.0,
+                "crossfade_ms": 3000,
+                "sfx": [],
+            }
+        )
         cues = director.interpret(
             '"I think we should head north," says Aldric.', game_state
         )
@@ -248,7 +267,8 @@ class TestConstrainedOutput:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_ignores_unavailable_mood(
-        self, mock_claude: MagicMock,
+        self,
+        mock_claude: MagicMock,
         game_state: GameState,
     ):
         """If Claude suggests a mood not in AudioConfig, it's dropped."""
@@ -267,7 +287,8 @@ class TestConstrainedOutput:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_ignores_unavailable_sfx(
-        self, mock_claude: MagicMock,
+        self,
+        mock_claude: MagicMock,
         game_state: GameState,
     ):
         """If Claude suggests an sfx_id not in AudioConfig, it's dropped."""
@@ -276,7 +297,8 @@ class TestConstrainedOutput:
         )
         md = MusicDirector(audio_config=limited_config)
         mock_claude.return_value = _mock_claude_response(
-            "tension", 0.5,
+            "tension",
+            0.5,
             sfx=[{"sfx_id": "sword_clash"}, {"sfx_id": "thunder"}],
         )
         cues = md.interpret("Lightning strikes as swords clash!", game_state)
@@ -287,22 +309,27 @@ class TestConstrainedOutput:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_empty_config_returns_empty(
-        self, mock_claude: MagicMock,
+        self,
+        mock_claude: MagicMock,
         empty_audio_config: AudioConfig,
         game_state: GameState,
     ):
         """With no moods or SFX configured, returns empty list."""
         md = MusicDirector(audio_config=empty_audio_config)
         mock_claude.return_value = _mock_claude_response(
-            "combat", 0.9, sfx=[{"sfx_id": "sword_clash"}],
+            "combat",
+            0.9,
+            sfx=[{"sfx_id": "sword_clash"}],
         )
         cues = md.interpret("A massive battle erupts!", game_state)
         assert cues == []
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_intensity_clamped_to_valid_range(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Intensity from Claude is clamped to [0.0, 1.0]."""
         mock_claude.return_value = _mock_claude_response("combat", 1.5)
@@ -321,8 +348,10 @@ class TestErrorHandling:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_api_error_returns_empty_list(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.side_effect = Exception("API rate limit exceeded")
         cues = director.interpret("The dragon attacks!", game_state)
@@ -330,8 +359,10 @@ class TestErrorHandling:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_malformed_json_returns_empty_list(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = "not valid json {{{}"
         cues = director.interpret("Combat begins!", game_state)
@@ -339,8 +370,10 @@ class TestErrorHandling:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_missing_fields_returns_empty_list(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Claude returns JSON but missing required fields."""
         mock_claude.return_value = json.dumps({"unrelated": "data"})
@@ -348,14 +381,18 @@ class TestErrorHandling:
         assert cues == []
 
     def test_empty_narrative_returns_empty_list(
-        self, director: MusicDirector, game_state: GameState,
+        self,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Empty input should short-circuit without calling Claude."""
         cues = director.interpret("", game_state)
         assert cues == []
 
     def test_whitespace_narrative_returns_empty_list(
-        self, director: MusicDirector, game_state: GameState,
+        self,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         cues = director.interpret("   \n\t  ", game_state)
         assert cues == []
@@ -371,8 +408,10 @@ class TestMoodHistory:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_mood_history_updated_after_interpret(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response("combat", 0.8)
         director.interpret("Battle erupts!", game_state)
@@ -381,8 +420,10 @@ class TestMoodHistory:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_mood_history_included_in_claude_prompt(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Mood history should be sent to Claude for transition awareness."""
         # First call — sets history
@@ -398,13 +439,25 @@ class TestMoodHistory:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_mood_history_has_max_length(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Mood history shouldn't grow unbounded."""
-        moods = ["combat", "exploration", "tavern", "tension",
-                 "mystery", "sorrow", "triumph", "ritual",
-                 "combat", "exploration", "tavern"]
+        moods = [
+            "combat",
+            "exploration",
+            "tavern",
+            "tension",
+            "mystery",
+            "sorrow",
+            "triumph",
+            "ritual",
+            "combat",
+            "exploration",
+            "tavern",
+        ]
         for mood in moods:
             mock_claude.return_value = _mock_claude_response(mood, 0.5)
             director.interpret("Some narrative text.", game_state)
@@ -422,24 +475,26 @@ class TestCrossfadeTiming:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_fast_transition_short_crossfade(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Sudden scene shifts should have shorter crossfade."""
         mock_claude.return_value = _mock_claude_response(
             "combat", 0.9, crossfade_ms=500
         )
-        cues = director.interpret(
-            "Ambush! Goblins leap from the bushes!", game_state
-        )
+        cues = director.interpret("Ambush! Goblins leap from the bushes!", game_state)
         music_cues = [c for c in cues if c.lane == AudioLane.MUSIC]
         assert len(music_cues) == 1
         assert music_cues[0].crossfade_ms < 2000
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_slow_transition_long_crossfade(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Gradual mood shifts should have longer crossfade."""
         mock_claude.return_value = _mock_claude_response(
@@ -455,8 +510,10 @@ class TestCrossfadeTiming:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_crossfade_always_non_negative(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         """Crossfade ms should always be >= 0 regardless of Claude output."""
         mock_claude.return_value = _mock_claude_response(
@@ -477,8 +534,10 @@ class TestOutputValidity:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_music_cues_have_correct_lane(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response("exploration", 0.4)
         cues = director.interpret("You walk through the forest.", game_state)
@@ -488,11 +547,15 @@ class TestOutputValidity:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_sfx_cues_have_correct_lane(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response(
-            "tension", 0.6, sfx=[{"sfx_id": "thunder"}],
+            "tension",
+            0.6,
+            sfx=[{"sfx_id": "thunder"}],
         )
         cues = director.interpret("Thunder rumbles overhead.", game_state)
         sfx_cues = [c for c in cues if c.lane == AudioLane.SFX]
@@ -501,11 +564,15 @@ class TestOutputValidity:
 
     @patch("sidequest.agents.music_director.MusicDirector._call_claude")
     def test_cues_round_trip_through_pydantic(
-        self, mock_claude: MagicMock,
-        director: MusicDirector, game_state: GameState,
+        self,
+        mock_claude: MagicMock,
+        director: MusicDirector,
+        game_state: GameState,
     ):
         mock_claude.return_value = _mock_claude_response(
-            "combat", 0.8, sfx=[{"sfx_id": "sword_clash"}],
+            "combat",
+            0.8,
+            sfx=[{"sfx_id": "sword_clash"}],
         )
         cues = director.interpret("Steel meets steel!", game_state)
         for cue in cues:

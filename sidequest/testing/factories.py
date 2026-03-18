@@ -16,7 +16,9 @@ def make_game_state(
     """Create a GameState with sensible defaults for testing."""
     if characters is None:
         characters = [
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
             Character(name="Elara", char_class="Wizard", race="Elf", hp=6, max_hp=6),
         ]
     return GameState(

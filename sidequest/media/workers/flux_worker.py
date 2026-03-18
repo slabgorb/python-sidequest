@@ -20,13 +20,25 @@ class FluxWorker:
 
     # Tier config duplicated from flux_config.py (worker cannot import sidequest)
     TIER_CONFIGS = {
-        "text_overlay": {"model": "schnell", "steps": 4,  "guidance": 0.0, "w": 768,  "h": 512},
-        "cartography": {"model": "dev",     "steps": 28, "guidance": 3.5, "w": 1024, "h": 1024},
+        "text_overlay": {
+            "model": "schnell",
+            "steps": 4,
+            "guidance": 0.0,
+            "w": 768,
+            "h": 512,
+        },
+        "cartography": {
+            "model": "dev",
+            "steps": 28,
+            "guidance": 3.5,
+            "w": 1024,
+            "h": 1024,
+        },
     }
 
     MODEL_IDS = {
         "schnell": "black-forest-labs/FLUX.1-schnell",
-        "dev":     "black-forest-labs/FLUX.1-dev",
+        "dev": "black-forest-labs/FLUX.1-dev",
     }
 
     def __init__(self, output_dir: Path) -> None:
@@ -146,7 +158,9 @@ class FluxWorker:
         torch.mps.empty_cache()
 
 
-def _respond(req_id: str, *, result: dict | None = None, error: dict | None = None) -> None:
+def _respond(
+    req_id: str, *, result: dict | None = None, error: dict | None = None
+) -> None:
     """Write a JSON response line to stdout."""
     resp: dict = {"id": req_id}
     if result is not None:
@@ -174,7 +188,10 @@ def main() -> None:
             req_id = req.get("id", "unknown")
             method = req.get("method")
             if not method:
-                _respond(req_id, error={"code": "INVALID_REQUEST", "message": "Missing 'method'"})
+                _respond(
+                    req_id,
+                    error={"code": "INVALID_REQUEST", "message": "Missing 'method'"},
+                )
                 continue
         except json.JSONDecodeError as e:
             _respond("unknown", error={"code": "PARSE_ERROR", "message": str(e)})
@@ -194,7 +211,10 @@ def main() -> None:
             except Exception as e:
                 _respond(req_id, error={"code": "GENERATION_FAILED", "message": str(e)})
         else:
-            _respond(req_id, error={"code": "UNKNOWN_METHOD", "message": f"Unknown: {method}"})
+            _respond(
+                req_id,
+                error={"code": "UNKNOWN_METHOD", "message": f"Unknown: {method}"},
+            )
 
 
 if __name__ == "__main__":

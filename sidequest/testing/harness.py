@@ -96,7 +96,7 @@ class SidequestTestHarness:
         if isinstance(widget, Markdown):
             return widget.source
         rendered = widget.render()
-        if hasattr(rendered, 'plain'):
+        if hasattr(rendered, "plain"):
             return rendered.plain
         return ""
 
@@ -143,8 +143,14 @@ class SidequestTestHarness:
     def get_visible_panel_ids(self) -> set[str]:
         """Return the set of currently visible panel IDs."""
         panel_ids = (
-            "narrative", "party-status", "quest-log", "turn-order",
-            "action-bar", "input-widget", "image-panel", "audio-status",
+            "narrative",
+            "party-status",
+            "quest-log",
+            "turn-order",
+            "action-bar",
+            "input-widget",
+            "image-panel",
+            "audio-status",
             "info-bar",
         )
         visible = set()
@@ -202,7 +208,9 @@ class SidequestTestHarness:
         from sidequest.ui.session_picker import SessionPickerScreen
 
         game_state = self.app.game_state
-        self.app.push_screen(SessionPickerScreen(saves_dir=saves_dir, game_state=game_state))
+        self.app.push_screen(
+            SessionPickerScreen(saves_dir=saves_dir, game_state=game_state)
+        )
         await self.pilot.pause()
 
     @property

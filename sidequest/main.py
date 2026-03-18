@@ -22,7 +22,9 @@ from sidequest.scene_interpreter import SceneInterpreter
 console = Console()
 
 
-def display_scene_cues(response_text: str, interpreter: SceneInterpreter, state: GameState) -> None:
+def display_scene_cues(
+    response_text: str, interpreter: SceneInterpreter, state: GameState
+) -> None:
     """Display SceneInterpreter cues as Rich panels."""
     try:
         cues = interpreter.interpret(response_text, state)
@@ -42,7 +44,9 @@ def display_scene_cues(response_text: str, interpreter: SceneInterpreter, state:
                     "scene_illustration": "\U0001f3a8",
                     "tactical_sketch": "\u2694",
                 }.get(cue.tier.value, "\U0001f3ad")
-                console.print(Panel(scene_text, title=f"{tier_icon} Scene", border_style="dim"))
+                console.print(
+                    Panel(scene_text, title=f"{tier_icon} Scene", border_style="dim")
+                )
     except Exception:
         pass
 
@@ -76,7 +80,9 @@ def run_discord() -> None:
     load_dotenv()
     token = get_discord_token()
     if not token:
-        console.print("[red]Error: DISCORD_TOKEN environment variable is required but not set or empty.[/red]")
+        console.print(
+            "[red]Error: DISCORD_TOKEN environment variable is required but not set or empty.[/red]"
+        )
         raise SystemExit(1)
     bot = SidequestBot()
     bot.run(token)
@@ -93,13 +99,19 @@ def welcome() -> None:
     )
 
 
-def display_scene(scene: CharCreationScene, console: Console = console, narration_override: str | None = None) -> None:
+def display_scene(
+    scene: CharCreationScene,
+    console: Console = console,
+    narration_override: str | None = None,
+) -> None:
     """Render a scene with narration and numbered choices."""
     text = narration_override or scene.narration.strip()
     console.print(Panel(text, title=scene.title, border_style="cyan"))
 
     for i, choice in enumerate(scene.choices, 1):
-        console.print(f"  [bold]{i}.[/bold] [green]{choice.label}[/green] — {choice.description}")
+        console.print(
+            f"  [bold]{i}.[/bold] [green]{choice.label}[/green] — {choice.description}"
+        )
 
     if scene.choices:
         console.print()
@@ -125,7 +137,9 @@ def display_character_summary(character: Character, console: Console = console) 
     console.print(table)
 
 
-def run_single_creation(builder: CharacterBuilder, genre_pack: GenrePack) -> Character | None:
+def run_single_creation(
+    builder: CharacterBuilder, genre_pack: GenrePack
+) -> Character | None:
     """Run the creation flow for one character."""
     try:
         # 1. Ask for name (reprompt on empty)
@@ -225,9 +239,12 @@ async def _async_main() -> None:
 
     audio_base_path = loader.base_dir / args.genre
     from sidequest.media.renderer_factory import create_renderer
+
     renderer = await create_renderer()
     orchestrator = Orchestrator(
-        state=state, genre_pack=genre_pack, save_dir=save_dir,
+        state=state,
+        genre_pack=genre_pack,
+        save_dir=save_dir,
         audio_base_path=audio_base_path,
         renderer=renderer,
     )
@@ -237,12 +254,21 @@ async def _async_main() -> None:
     await orchestrator.start()
 
     # Generate opening narration before the game loop
-    with console.status("[bold magenta]The Narrator council deliberates...[/bold magenta]", spinner="dots"):
+    with console.status(
+        "[bold magenta]The Narrator council deliberates...[/bold magenta]",
+        spinner="dots",
+    ):
         opening = await orchestrator.handle_player_input(
             "The adventure begins. Narrate the opening scene — set the atmosphere, "
             "describe where the characters find themselves, and give them a reason to act."
         )
-    console.print(Panel(str(opening).strip(), title="[bold yellow]Narrator[/bold yellow]", border_style="yellow"))
+    console.print(
+        Panel(
+            str(opening).strip(),
+            title="[bold yellow]Narrator[/bold yellow]",
+            border_style="yellow",
+        )
+    )
     display_scene_cues(str(opening), scene_interpreter, orchestrator.state)
 
     # Main game loop — players type actions, orchestrator routes to agents
@@ -254,9 +280,18 @@ async def _async_main() -> None:
             if player_input.lower() in ("quit", "exit", "q"):
                 break
             try:
-                with console.status("[bold magenta]The Narrator council deliberates...[/bold magenta]", spinner="dots"):
+                with console.status(
+                    "[bold magenta]The Narrator council deliberates...[/bold magenta]",
+                    spinner="dots",
+                ):
                     response = await orchestrator.handle_player_input(player_input)
-                console.print(Panel(str(response).strip(), title="[bold yellow]Narrator[/bold yellow]", border_style="yellow"))
+                console.print(
+                    Panel(
+                        str(response).strip(),
+                        title="[bold yellow]Narrator[/bold yellow]",
+                        border_style="yellow",
+                    )
+                )
                 display_scene_cues(str(response), scene_interpreter, orchestrator.state)
             except Exception as e:
                 console.print(f"\n[red]The Narrator council hit a snag: {e}[/red]")

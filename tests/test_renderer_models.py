@@ -159,16 +159,24 @@ class TestRenderResultRequired:
         cue = StageCue(tier=RenderTier.PORTRAIT, subject="A dwarf")
         with pytest.raises(ValidationError):
             RenderResult(  # type: ignore[call-arg]
-                width=512, height=512, generation_time_ms=0,
-                tier=RenderTier.PORTRAIT, cue=cue, worker="null",
+                width=512,
+                height=512,
+                generation_time_ms=0,
+                tier=RenderTier.PORTRAIT,
+                cue=cue,
+                worker="null",
             )
 
     def test_worker_is_required(self):
         cue = StageCue(tier=RenderTier.PORTRAIT, subject="A dwarf")
         with pytest.raises(ValidationError):
             RenderResult(  # type: ignore[call-arg]
-                image_path=Path("/dev/null"), width=0, height=0,
-                generation_time_ms=0, tier=RenderTier.PORTRAIT, cue=cue,
+                image_path=Path("/dev/null"),
+                width=0,
+                height=0,
+                generation_time_ms=0,
+                tier=RenderTier.PORTRAIT,
+                cue=cue,
             )
 
 

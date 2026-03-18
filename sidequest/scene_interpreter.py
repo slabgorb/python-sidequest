@@ -47,6 +47,7 @@ _MAGIC_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+
 def _truncate(text: str, max_len: int) -> str:
     """Truncate text at a word boundary, avoiding mid-word splits."""
     if len(text) <= max_len:
@@ -134,62 +135,78 @@ class SceneInterpreter:
         if _LOCATION_PATTERNS.search(narrative):
             subject = _extract_location_subject(narrative)
             mood = f"{state.time_of_day}, {_detect_mood(narrative)}"
-            cues.append(StageCue(
-                tier=RenderTier.LANDSCAPE,
-                subject=subject,
-                mood=mood,
-                location=state.location,
-                characters=character_names,
-            ))
+            cues.append(
+                StageCue(
+                    tier=RenderTier.LANDSCAPE,
+                    subject=subject,
+                    mood=mood,
+                    location=state.location,
+                    characters=character_names,
+                )
+            )
 
         # Rule 2: Combat → TACTICAL_SKETCH
         if _COMBAT_PATTERNS.search(narrative):
-            cues.append(StageCue(
-                tier=RenderTier.TACTICAL_SKETCH,
-                subject=_truncate(narrative, 120),
-                tags=["combat"],
-                characters=character_names,
-                location=state.location,
-            ))
+            cues.append(
+                StageCue(
+                    tier=RenderTier.TACTICAL_SKETCH,
+                    subject=_truncate(narrative, 120),
+                    tags=["combat"],
+                    characters=character_names,
+                    location=state.location,
+                )
+            )
 
         # Rule 3: Character introduction → PORTRAIT
         if _PORTRAIT_INDICATORS.search(narrative) and len(narrative) > 60:
-            cues.append(StageCue(
-                tier=RenderTier.PORTRAIT,
-                subject=_truncate(narrative, 200),
-                characters=character_names,
-                location=state.location,
-            ))
+            cues.append(
+                StageCue(
+                    tier=RenderTier.PORTRAIT,
+                    subject=_truncate(narrative, 200),
+                    characters=character_names,
+                    location=state.location,
+                )
+            )
 
         # Rule 4: Special effects → SCENE_ILLUSTRATION (tagged)
         if _MAGIC_PATTERNS.search(narrative):
             tags = []
-            if re.search(r"\b(?:arcane|magic|spell|shimmer|divine|radiance|glyph|enchant)\b", narrative, re.IGNORECASE):
+            if re.search(
+                r"\b(?:arcane|magic|spell|shimmer|divine|radiance|glyph|enchant)\b",
+                narrative,
+                re.IGNORECASE,
+            ):
                 tags.append("magic")
             if re.search(r"\b(?:explosion|portal)\b", narrative, re.IGNORECASE):
                 tags.append("special_effect")
             if not tags:
                 tags.append("special_effect")
-            cues.append(StageCue(
-                tier=RenderTier.SCENE_ILLUSTRATION,
-                subject=_truncate(narrative, 120),
-                tags=tags,
-                mood=_detect_mood(narrative),
-                location=state.location,
-            ))
+            cues.append(
+                StageCue(
+                    tier=RenderTier.SCENE_ILLUSTRATION,
+                    subject=_truncate(narrative, 120),
+                    tags=tags,
+                    mood=_detect_mood(narrative),
+                    location=state.location,
+                )
+            )
 
         # Rule 5: Atmosphere → SCENE_ILLUSTRATION (only if no special effect already)
-        if _ATMOSPHERE_PATTERNS.search(narrative) and not _LOCATION_PATTERNS.search(narrative) and not any(
-            c.tier == RenderTier.SCENE_ILLUSTRATION for c in cues
+        if (
+            _ATMOSPHERE_PATTERNS.search(narrative)
+            and not _LOCATION_PATTERNS.search(narrative)
+            and not any(c.tier == RenderTier.SCENE_ILLUSTRATION for c in cues)
         ):
             mood = _detect_mood(narrative)
-            cues.append(StageCue(
-                tier=RenderTier.SCENE_ILLUSTRATION,
-                subject=_truncate(narrative, 120),
-                mood=mood,
-                location=state.location,
-                characters=character_names,
-            ))
+            cues.append(
+                StageCue(
+                    tier=RenderTier.SCENE_ILLUSTRATION,
+                    subject=_truncate(narrative, 120),
+                    mood=mood,
+                    location=state.location,
+                    characters=character_names,
+                )
+            )
 
         return cues[:_MAX_CUES]
 

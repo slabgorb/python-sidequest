@@ -97,6 +97,7 @@ class TestPlayerCommandCapture:
         app = SidequestApp(game_state=state, orchestrator=orch)
         async with app.run_test() as pilot:
             from sidequest.ui.command_input import CommandInput
+
             cmd_input = app.query_one("#input-widget", CommandInput)
             cmd_input.post_message(CommandInput.Submitted("attack goblin"))
             await pilot.pause()
@@ -110,6 +111,7 @@ class TestPlayerCommandCapture:
         app = SidequestApp()
         async with app.run_test() as pilot:
             from sidequest.ui.command_input import CommandInput
+
             cmd_input = app.query_one("#input-widget", CommandInput)
             cmd_input.post_message(CommandInput.Submitted("look around"))
             await pilot.pause()
@@ -130,6 +132,7 @@ class TestNarrativeOutput:
         async with app.run_test():
             app.append_narrative("Hello adventurer!", speaker="dm")
             from textual.containers import VerticalScroll
+
             narrative = app.query_one("#narrative", VerticalScroll)
             # RichLog stores lines internally — verify it has content
             assert len(narrative.children) > 0
@@ -140,6 +143,7 @@ class TestNarrativeOutput:
         async with app.run_test():
             app.append_narrative("Test message", speaker="system")
             from textual.containers import VerticalScroll
+
             narrative = app.query_one("#narrative", VerticalScroll)
             assert len(narrative.children) > 0
 

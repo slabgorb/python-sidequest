@@ -148,9 +148,11 @@ class TestGameStateReactivity:
         """When a character takes damage via GameState patch, HP bar updates."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -170,9 +172,11 @@ class TestGameStateReactivity:
         """When a character heals via GameState patch, HP bar updates."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Brynn", char_class="Wizard", hp=3, max_hp=6),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Brynn", char_class="Wizard", hp=3, max_hp=6),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -192,9 +196,11 @@ class TestGameStateReactivity:
         """HP should not exceed max_hp after healing."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=9, max_hp=10),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=9, max_hp=10),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -214,9 +220,11 @@ class TestGameStateReactivity:
         """HP should not go below zero after damage."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Cael", char_class="Rogue", hp=3, max_hp=8),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Cael", char_class="Rogue", hp=3, max_hp=8),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -269,9 +277,11 @@ class TestHPBarVisual:
         """Panel should render visual bar elements (not just text numbers)."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=7, max_hp=10),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=7, max_hp=10),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -289,9 +299,11 @@ class TestHPBarVisual:
         """ProgressBar value should match character's HP ratio."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=7, max_hp=10),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=7, max_hp=10),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -424,9 +436,11 @@ class TestMultipleStateChanges:
         """Panel tracks multiple rounds of damage and healing."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -453,10 +467,12 @@ class TestMultipleStateChanges:
         """Damage to multiple characters updates all bars."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
-            Character(name="Brynn", char_class="Wizard", hp=6, max_hp=6),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
+                Character(name="Brynn", char_class="Wizard", hp=6, max_hp=6),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)
@@ -508,9 +524,11 @@ class TestPilotRendering:
 
     async def test_party_panel_updates_visible_in_pilot(self):
         """HP changes should be reflected in the Pilot-rendered app."""
-        state = _make_game_state([
-            Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Aldric", char_class="Fighter", hp=10, max_hp=10),
+            ]
+        )
         app = SidequestApp(game_state=state)
         async with app.run_test(size=(120, 40)) as pilot:
             # Apply damage through state
@@ -527,9 +545,11 @@ class TestPilotRendering:
         """A character at 0 HP should have a distinct visual state."""
         from sidequest.ui.party_status import PartyStatusPanel
 
-        state = _make_game_state([
-            Character(name="Cael", char_class="Rogue", hp=0, max_hp=8),
-        ])
+        state = _make_game_state(
+            [
+                Character(name="Cael", char_class="Rogue", hp=0, max_hp=8),
+            ]
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = PartyStatusPanel(game_state=state)

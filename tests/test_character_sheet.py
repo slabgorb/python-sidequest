@@ -51,12 +51,30 @@ def _make_character(**overrides) -> Character:
 def _make_party() -> list[Character]:
     """Create a test party of three characters."""
     return [
-        _make_character(name="Aldric", char_class="Fighter", hp=25, max_hp=30, ac=16,
-                        inventory=["Longsword", "Shield", "Healing Potion"]),
-        _make_character(name="Brynn", char_class="Wizard", hp=12, max_hp=18, ac=11,
-                        inventory=["Staff", "Spellbook", "Arcane Focus"]),
-        _make_character(name="Cael", char_class="Rogue", hp=20, max_hp=24, ac=14,
-                        inventory=["Daggers", "Lockpicks", "Cloak of Shadows"]),
+        _make_character(
+            name="Aldric",
+            char_class="Fighter",
+            hp=25,
+            max_hp=30,
+            ac=16,
+            inventory=["Longsword", "Shield", "Healing Potion"],
+        ),
+        _make_character(
+            name="Brynn",
+            char_class="Wizard",
+            hp=12,
+            max_hp=18,
+            ac=11,
+            inventory=["Staff", "Spellbook", "Arcane Focus"],
+        ),
+        _make_character(
+            name="Cael",
+            char_class="Rogue",
+            hp=20,
+            max_hp=24,
+            ac=14,
+            inventory=["Daggers", "Lockpicks", "Cloak of Shadows"],
+        ),
     ]
 
 

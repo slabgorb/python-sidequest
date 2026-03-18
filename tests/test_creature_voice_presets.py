@@ -12,7 +12,6 @@ Acceptance criteria covered:
   - Backwards compatibility: packs without creature_voice_presets load cleanly
 """
 
-
 import pytest
 import yaml
 from pydantic import ValidationError
