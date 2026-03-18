@@ -3,7 +3,7 @@ type: epic
 title: "Discord Bot Foundation"
 description: "Core Discord bot infrastructure — nextcord bot, CLI entry point, player join flow, slash commands, session management. PRD: sprint/planning/prd-discord-multiplayer.md. ADR: docs/adr-discord-multiplayer.md"
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 9-1
@@ -89,3 +89,4 @@ stories:
     branch: feat/9-8-python-dotenv-discord-token
     review_verdict: approved
 jira_key: MSSCI-9
+completed: '2026-03-18'

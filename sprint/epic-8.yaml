@@ -240,10 +240,14 @@ stories:
     title: Replace GenreTheme descriptor with dedicated attribute
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-18'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
     type: refactor
+    branch: feat/8-25-replace-genre-theme-descriptor
+    review_verdict: approved
   - id: 8-26
     title: Fix DEFAULT_CSS height on party-status and quest-log widgets
     points: 1
