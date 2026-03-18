@@ -15,6 +15,8 @@ _CHANNEL_INDICES = {name: i for i, name in enumerate(CHANNEL_NAMES)}
 class AudioMixer:
     """Three-channel audio mixer backed by pygame.mixer."""
 
+    is_null: bool = False
+
     def __init__(
         self,
         *,
@@ -192,3 +194,121 @@ class AudioMixer:
         self._shutdown = True
         self.stop_all()
         self._mixer.quit()
+
+
+class NullMixer:
+    """No-op AudioMixer fallback when pygame is unavailable."""
+
+    is_null: bool = True
+
+    def __init__(
+        self,
+        *,
+        ducking_enabled: bool = True,
+        duck_level: float = 0.3,
+        duck_attack_ms: int = 200,
+        duck_release_ms: int = 500,
+    ) -> None:
+        self.channels: dict[str, None] = {name: None for name in CHANNEL_NAMES}
+        self.ducking_enabled = ducking_enabled
+        self.duck_level = duck_level
+        self.duck_attack_ms = duck_attack_ms
+        self.duck_release_ms = duck_release_ms
+
+        self._volumes: dict[str, float] = {name: 1.0 for name in CHANNEL_NAMES}
+        self._muted: dict[str, bool] = {name: False for name in CHANNEL_NAMES}
+        self._master_volume: float = 1.0
+        self.crossfade_duration_ms: int = 3000
+
+    def _require_channel(self, channel: str) -> None:
+        if channel not in self.channels:
+            raise KeyError(channel)
+
+    @property
+    def master_volume(self) -> float:
+        return self._master_volume
+
+    @master_volume.setter
+    def master_volume(self, value: float) -> None:
+        self._master_volume = max(0.0, min(1.0, value))
+
+    def get_volume(self, channel: str) -> float:
+        self._require_channel(channel)
+        return self._volumes[channel]
+
+    def set_volume(self, channel: str, volume: float) -> None:
+        self._require_channel(channel)
+        self._volumes[channel] = max(0.0, min(1.0, volume))
+
+    def get_effective_volume(self, channel: str) -> float:
+        self._require_channel(channel)
+        if self._muted[channel]:
+            return 0.0
+        return self._volumes[channel] * self._master_volume
+
+    def is_muted(self, channel: str) -> bool:
+        self._require_channel(channel)
+        return self._muted[channel]
+
+    def mute(self, channel: str) -> None:
+        self._require_channel(channel)
+        self._muted[channel] = True
+
+    def unmute(self, channel: str) -> None:
+        self._require_channel(channel)
+        self._muted[channel] = False
+
+    def play(self, *, channel: str, path: Path, loop: bool = False) -> None:
+        self._require_channel(channel)
+
+    def stop(self, channel: str) -> None:
+        self._require_channel(channel)
+
+    def stop_all(self) -> None:
+        pass
+
+    def is_playing(self, channel: str) -> bool:
+        self._require_channel(channel)
+        return False
+
+    def current_track(self, channel: str) -> Path | None:
+        self._require_channel(channel)
+        return None
+
+    def crossfade(self, *, channel: str, path: Path, duration_ms: int = 3000) -> None:
+        self._require_channel(channel)
+
+    def notify_channel_done(self, channel: str) -> None:
+        self._require_channel(channel)
+
+    def snapshot(self, mood=None):
+        from sidequest.ui.audio_status import MixerSnapshot
+
+        return MixerSnapshot(
+            channel_volumes=dict(self._volumes),
+            channel_tracks={ch: None for ch in CHANNEL_NAMES},
+            channel_playing={ch: False for ch in CHANNEL_NAMES},
+            channel_muted={ch: self._muted.get(ch, False) for ch in CHANNEL_NAMES},
+            master_volume=self._master_volume,
+            ducked=False,
+            mood=mood,
+        )
+
+    def shutdown(self) -> None:
+        pass
+
+
+def create_mixer(
+    *, return_reason: bool = False, **kwargs,
+) -> AudioMixer | NullMixer | tuple[AudioMixer | NullMixer, str | None]:
+    """Factory: return AudioMixer if pygame available, else NullMixer."""
+    reason: str | None = None
+    try:
+        mixer = AudioMixer(**kwargs)
+    except Exception as exc:
+        reason = f"pygame not available: {exc}"
+        mixer = NullMixer(**kwargs)
+
+    if return_reason:
+        return mixer, reason
+    return mixer
