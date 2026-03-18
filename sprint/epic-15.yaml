@@ -13,7 +13,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-1
   - id: 15-2
     title: "Multiple concurrent game sessions on one bot instance"
     points: 5
@@ -21,7 +20,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-3
   - id: 15-3
     title: "Public bot distribution — other servers can add and run independently"
     points: 5
