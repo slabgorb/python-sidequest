@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -241,23 +241,6 @@ class TestImageContext:
             call_kwargs = dm_channels[12345].send.call_args.kwargs
             assert "embed" in call_kwargs, (
                 f"Tier {tier.value} must include an embed"
-            )
-
-    @pytest.mark.asyncio
-    async def test_all_tiers_get_embeds(self):
-        """All RenderTier types should get contextual embeds, not just scene tiers."""
-        from sidequest.discord.image_delivery import DiscordImageCallback
-
-        for tier in RenderTier:
-            bot, users, dm_channels = _mock_bot_with_players([12345])
-            callback = DiscordImageCallback(bot)
-
-            result = _make_render_result(tier=tier, subject=f"Test {tier.value}")
-            await callback(result)
-
-            call_kwargs = dm_channels[12345].send.call_args.kwargs
-            assert "embed" in call_kwargs, (
-                f"Tier {tier.value} must include an embed for context"
             )
 
     @pytest.mark.asyncio
