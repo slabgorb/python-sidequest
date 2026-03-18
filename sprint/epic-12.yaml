@@ -36,13 +36,17 @@ stories:
     title: "Character portrait generation and posting on character creation"
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    started: '2026-03-18'
+    branch: feat/12-4-character-portrait-creation
   - id: 12-5
     title: "NPC portrait and thumbnail embedding in narration DMs"
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    started: '2026-03-18'
+    branch: feat/12-5-npc-portrait-thumbnail
