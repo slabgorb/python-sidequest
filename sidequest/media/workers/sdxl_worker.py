@@ -176,9 +176,7 @@ def main() -> None:
     """JSON-line protocol loop."""
     output_dir = Path(tempfile.mkdtemp(prefix="sq-sdxl-"))
     worker = SDXLWorker(output_dir)
-
-    worker.load_model()
-    worker.warm_up()
+    model_loaded = False
 
     for line in sys.stdin:
         line = line.strip()
@@ -201,10 +199,15 @@ def main() -> None:
             _respond(req_id, result={"status": "ok"})
         elif method == "shutdown":
             _respond(req_id, result={"status": "ok"})
-            worker.cleanup()
+            if model_loaded:
+                worker.cleanup()
             break
         elif method == "render":
             try:
+                if not model_loaded:
+                    worker.load_model()
+                    worker.warm_up()
+                    model_loaded = True
                 render_result = worker.render(params)
                 _respond(req_id, result=render_result)
             except Exception as e:

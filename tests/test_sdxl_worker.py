@@ -529,7 +529,28 @@ class TestEdgeCases:
         assert subdir.exists()
 
     def test_protocol_shutdown_calls_cleanup(self, worker_module, tmp_path):
-        """Protocol loop calls worker.cleanup() on shutdown."""
+        """Protocol loop calls worker.cleanup() on shutdown after model is loaded."""
+        import io
+
+        inputs = [
+            {"id": "1", "method": "render", "params": {"tier": "tactical_sketch"}},
+            {"id": "2", "method": "shutdown", "params": {}},
+        ]
+        input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
+
+        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
+             patch.object(sys, "stdout", io.StringIO()), \
+             patch.object(worker_module, "SDXLWorker") as MockClass:
+            mock_w = MagicMock()
+            mock_w.warm_up.return_value = {"warmup_ms": 0}
+            mock_w.render.return_value = {"image_path": "/tmp/test.png"}
+            MockClass.return_value = mock_w
+            worker_module.main()
+
+        mock_w.cleanup.assert_called_once()
+
+    def test_protocol_shutdown_skips_cleanup_if_no_model(self, worker_module, tmp_path):
+        """Shutdown without prior render skips cleanup (model never loaded)."""
         import io
 
         inputs = [{"id": "1", "method": "shutdown", "params": {}}]
@@ -539,11 +560,10 @@ class TestEdgeCases:
              patch.object(sys, "stdout", io.StringIO()), \
              patch.object(worker_module, "SDXLWorker") as MockClass:
             mock_w = MagicMock()
-            mock_w.warm_up.return_value = {"warmup_ms": 0}
             MockClass.return_value = mock_w
             worker_module.main()
 
-        mock_w.cleanup.assert_called_once()
+        mock_w.cleanup.assert_not_called()
 
     def test_protocol_multiple_renders_sequential(self, worker_module, tmp_path):
         """Multiple render requests in sequence all get responses."""
