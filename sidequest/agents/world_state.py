@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
@@ -34,6 +35,10 @@ def validate_patch(raw: Any) -> WorldStatePatch:
     Raises ValueError/ValidationError on invalid input.
     """
     if isinstance(raw, str):
+        raw = re.sub(r"^```(?:json)?\s*", "", raw.strip())
+        raw = re.sub(r"\s*```$", "", raw)
+        if not raw.strip():
+            raise ValueError("Empty response")
         try:
             raw = json.loads(raw)
         except json.JSONDecodeError as exc:

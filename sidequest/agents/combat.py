@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
@@ -29,6 +30,10 @@ class CombatPatch(BaseModel):
 def validate_combat_patch(raw: Any) -> CombatPatch:
     """Validate a raw patch (dict or JSON string) and return a CombatPatch."""
     if isinstance(raw, str):
+        raw = re.sub(r"^```(?:json)?\s*", "", raw.strip())
+        raw = re.sub(r"\s*```$", "", raw)
+        if not raw.strip():
+            raise ValueError("Empty response")
         try:
             raw = json.loads(raw)
         except json.JSONDecodeError as exc:

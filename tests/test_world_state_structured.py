@@ -454,3 +454,42 @@ class TestStructuredOutputRoundTrip:
         state.apply_patch(validated.model_dump(exclude_none=True))
         assert len(state.narrative_log) == 1
         assert "dawn" in state.narrative_log[0]["description"]
+
+
+# ---------------------------------------------------------------------------
+# Markdown fence stripping
+# ---------------------------------------------------------------------------
+
+
+class TestMarkdownFenceStripping:
+    """validate_patch strips markdown code fences before parsing JSON."""
+
+    def test_strips_json_fence(self):
+        """```json\\n{...}\\n``` is parsed correctly."""
+        from sidequest.agents.world_state import validate_patch
+
+        raw = '```json\n{"location": "The tavern"}\n```'
+        result = validate_patch(raw)
+        assert result.location == "The tavern"
+
+    def test_strips_plain_fence(self):
+        """```\\n{...}\\n``` (no language tag) is parsed correctly."""
+        from sidequest.agents.world_state import validate_patch
+
+        raw = '```\n{"location": "The dungeon"}\n```'
+        result = validate_patch(raw)
+        assert result.location == "The dungeon"
+
+    def test_empty_response_raises(self):
+        """Empty string after stripping raises ValueError."""
+        from sidequest.agents.world_state import validate_patch
+
+        with pytest.raises(ValueError, match="Empty response"):
+            validate_patch("```json\n```")
+
+    def test_bare_json_unchanged(self):
+        """Plain JSON string without fences still works."""
+        from sidequest.agents.world_state import validate_patch
+
+        result = validate_patch('{"location": "The market"}')
+        assert result.location == "The market"

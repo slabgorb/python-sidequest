@@ -391,6 +391,8 @@ class Orchestrator:
         """Boot all agent sessions and start audio queue."""
         for session in self.sessions.values():
             session.start()
+        if self.render_queue is not None:
+            await self.render_queue.start()
         if self.audio_queue is not None:
             await self.audio_queue.start()
 
