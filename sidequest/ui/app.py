@@ -9,7 +9,6 @@ from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll
 from textual.events import Resize
 from textual.geometry import Size
-from textual.theme import Theme
 from textual.widgets import LoadingIndicator, Static
 
 from sidequest.game.state import GameState
@@ -30,54 +29,23 @@ if TYPE_CHECKING:
     from sidequest.ui.session_picker import NewSessionRequested, SessionLoaded
 
 
-class _GenreThemeDescriptor:
-    """Descriptor that stores a GenreTheme while letting Textual's theme system work."""
-
-    def __set_name__(self, owner: type, name: str) -> None:
-        self.attr = "_genre_theme"
-
-    def __get__(self, obj: object, objtype: type | None = None) -> object:
-        if obj is None:
-            return self
-        genre_theme = getattr(obj, self.attr, None)
-        if genre_theme is not None:
-            return genre_theme
-        # Fall through to Textual's default theme name for init compatibility
-        return "textual-dark"
-
-    def __set__(self, obj: object, value: object) -> None:
-        from sidequest.genre.models import GenreTheme
-
-        if isinstance(value, GenreTheme):
-            object.__setattr__(obj, self.attr, value)
-        else:
-            # Textual setting its own theme string — store it but keep genre theme
-            if getattr(obj, self.attr, None) is None:
-                object.__setattr__(obj, "_textual_theme", value)
-
-
 class SidequestApp(App):
     """Textual app for the SideQuest AI Dungeon Master UI."""
 
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
 
-    # Shadow Textual's reactive 'theme' with our descriptor
-    theme = _GenreThemeDescriptor()
-
     def __init__(
         self,
         game_state: GameState | None = None,
         orchestrator: Orchestrator | None = None,
-        theme: GenreTheme | None = None,
+        genre_theme: GenreTheme | None = None,
         saves_dir: Path | None = None,
         genre_pack: GenrePack | None = None,
         genre_pack_dir: Path | None = None,
         **kwargs,
     ) -> None:
-        # Pre-set _genre_theme so descriptor works during super().__init__()
-        object.__setattr__(self, "_genre_theme", None)
-        object.__setattr__(self, "_theme_css", "")
+        self._theme_css = ""
         super().__init__(**kwargs)
         self.game_state = game_state
         self.orchestrator = orchestrator
@@ -85,23 +53,19 @@ class SidequestApp(App):
         self.genre_pack = genre_pack
         self._genre_pack_dir = genre_pack_dir
         self._agents_ready = orchestrator is not None
-        if theme is not None:
-            self.theme = theme
+        self.genre_theme: GenreTheme | None = genre_theme
+        if genre_theme is not None:
             from sidequest.ui.theme import generate_theme_css
 
-            self._theme_css = generate_theme_css(theme)
-
-    @property
-    def current_theme(self) -> Theme:
-        """Override to keep Textual internals working when genre theme is set."""
-        fallback = self.get_theme("textual-dark")
-        assert fallback is not None
-        return fallback
+            self._theme_css = generate_theme_css(genre_theme)
 
     @property
     def css(self) -> str:
         """Append genre theme CSS to the base stylesheet."""
-        base = super().css
+        try:
+            base = super().css
+        except AttributeError:
+            base = ""
         if self._theme_css:
             return base + "\n" + self._theme_css
         return base

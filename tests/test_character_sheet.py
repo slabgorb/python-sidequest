@@ -536,7 +536,7 @@ class TestGenreTheming:
             border_style="round",
         )
         party = _make_party()
-        app = SidequestApp(game_state=_make_game_state(party), theme=theme)
+        app = SidequestApp(game_state=_make_game_state(party), genre_theme=theme)
         async with app.run_test(size=(120, 40)) as pilot:
             screen = CharacterSheetScreen(characters=party, index=0)
             await app.push_screen(screen)
