@@ -637,3 +637,8 @@ completed_stories:
     title: "/map slash command — serve current area map image on demand"
     points: 2
     completed: '2026-03-18'
+  - id: 12-4
+    epic: ''
+    title: "Character portrait generation and posting on character creation"
+    points: 2
+    completed: '2026-03-18'
