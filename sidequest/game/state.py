@@ -180,6 +180,14 @@ class GameState(BaseModel):
                         if goal in char.narrative_state.goals:
                             char.narrative_state.goals.remove(goal)
 
+                # Status operations
+                for status in updates.get("statuses_add", []):
+                    if status not in char.statuses:
+                        char.statuses.append(status)
+                for status in updates.get("statuses_remove", []):
+                    if status in char.statuses:
+                        char.statuses.remove(status)
+
         # Emit reactive messages based on what changed
         if "hp_changes" in patch and patch["hp_changes"]:
             self._emit(CharacterStatsChanged(self))

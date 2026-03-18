@@ -90,6 +90,24 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
 
 Only include keys that actually changed. If nothing changed, output: {}
 
+[CHARACTER STATUSES]
+Characters can have active statuses (e.g. "blinded", "charmed by Lady Ashworth", "poisoned").
+Statuses affect perception and behavior — a blinded character cannot see, a charmed character
+trusts their charmer implicitly.
+
+To add or remove statuses, use character_updates with statuses_add and statuses_remove:
+{
+  "character_updates": {
+    "Thorin": {
+      "statuses_add": ["blinded", "poisoned"],
+      "statuses_remove": ["charmed by Lady Ashworth"]
+    }
+  }
+}
+
+- statuses_add: appends new statuses, skipping duplicates
+- statuses_remove: removes statuses, no-op if not present
+
 You will receive a summary of the player action and Narrator response.
 Respond ONLY with the JSON object. No prose, no markdown fences, no explanation.
 """
@@ -140,6 +158,9 @@ def format_world_state_context(state: GameState) -> str:
             lines.append(f"Emotional state: {ns.emotional_state}")
         if ns.goals:
             lines.append(f"Goals: {', '.join(ns.goals)}")
+
+        if char.statuses:
+            lines.append(f"Statuses: {', '.join(char.statuses)}")
 
         if char.inventory:
             lines.append(f"Inventory: {', '.join(char.inventory)}")
