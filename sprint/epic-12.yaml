@@ -10,10 +10,11 @@ stories:
     title: "Wire RenderQueue on_complete callback to Discord DM image upload"
     points: 2
     priority: p0
-    status: in_progress
+    status: in_review
     repos: sidequest
     workflow: tdd
     branch: feat/12-1-renderqueue-discord-upload
+    review_verdict: approved
   - id: 12-2
     title: "Scene illustrations embedded inline with narration in DMs"
     points: 2
