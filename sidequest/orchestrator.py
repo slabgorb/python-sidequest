@@ -38,8 +38,9 @@ import subprocess
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import Any, TypedDict, TYPE_CHECKING
 
+from sidequest.renderer.null import NullRenderer
 
 from sidequest.agents.narrator import (
     NARRATOR_SYSTEM_PROMPT,
@@ -78,6 +79,14 @@ if TYPE_CHECKING:
 log = logging.getLogger("sidequest")
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
+
+
+class ServiceInfo(TypedDict, total=False):
+    """Status of a single media service."""
+
+    available: bool
+    reason: str
+    configured: bool
 
 
 class AgentError(Exception):
@@ -355,6 +364,8 @@ class Orchestrator:
             and (audio_config.mood_tracks or audio_config.sfx_library)
         )
 
+        self._audio_was_configured = has_audio
+
         if has_audio:
             assert audio_config is not None
             assert audio_base_path is not None
@@ -405,6 +416,46 @@ class Orchestrator:
     def theme(self) -> GenreTheme | None:
         """Return the genre theme if a genre pack is loaded."""
         return self._theme
+
+    @property
+    def service_status(self) -> dict[str, ServiceInfo]:
+        """Report availability of media services for UI consumption."""
+        status: dict[str, ServiceInfo] = {}
+
+        # Image service: degraded when renderer is NullRenderer or None
+        if self.renderer is None or isinstance(self.renderer, NullRenderer):
+            status["image"] = ServiceInfo(
+                available=False,
+                reason="No GPU detected — image generation unavailable",
+            )
+        else:
+            status["image"] = ServiceInfo(available=True, reason="")
+
+        # Audio service: unavailable when mixer is None
+        if self.audio_mixer is None:
+            reason = (
+                "Audio mixer initialization failed"
+                if self._audio_was_configured
+                else "Audio not configured"
+            )
+            status["audio"] = ServiceInfo(
+                available=False,
+                reason=reason,
+                configured=self._audio_was_configured,
+            )
+        else:
+            status["audio"] = ServiceInfo(available=True, reason="", configured=True)
+
+        return status
+
+    @property
+    def is_degraded(self) -> bool:
+        """True when any configured media service is unavailable."""
+        return any(
+            not svc["available"]
+            for svc in self.service_status.values()
+            if svc.get("configured", True)
+        )
 
     def audio_snapshot(self):
         """Return a MixerSnapshot composing mixer state + queue mood."""

@@ -30,13 +30,26 @@ class ImagePanel(Widget):
     placeholder_text: str = "No scene image loaded"
     current_description: str = ""
     fallback_mode: bool = False
+    degraded: bool = False
+    degraded_reason: str = ""
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self._image_data: bytes | None = None
         self.fallback_mode = not is_iterm2()
 
+    def set_degraded(self, *, reason: str = "") -> None:
+        """Mark image service as unavailable with an optional reason."""
+        self.degraded = True
+        self.degraded_reason = reason
+        self.refresh()
+
     def render(self) -> str:
+        if self.degraded:
+            msg = "Image generation unavailable"
+            if self.degraded_reason:
+                msg += f" — {self.degraded_reason}"
+            return msg
         if self.loading:
             return "Rendering scene image..."
         if self.has_image and self._image_data and not self.fallback_mode:

@@ -122,12 +122,40 @@ class SidequestApp(App):
         if self.game_state is not None:
             self.game_state.on_message = self.post_message
         self._apply_responsive_layout()
+        self._show_degraded_banner()
         if self.game_state is None and self.genre_pack is not None:
             from sidequest.ui.character_creation import CharacterCreationScreen
 
             self.push_screen(
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
+            )
+
+    def _show_degraded_banner(self) -> None:
+        """Show a degraded-mode banner in narrative and update widgets when services are unavailable."""
+        if self.orchestrator is None:
+            return
+        if not self.orchestrator.is_degraded:
+            return
+        status = self.orchestrator.service_status
+        parts = []
+        for name, info in status.items():
+            if not info["available"]:
+                reason = info.get("reason", "")
+                parts.append(f"{name}: {reason}" if reason else f"{name}: unavailable")
+        if not parts:
+            return
+        msg = "Limited mode — " + "; ".join(parts)
+        self.append_narrative(msg, speaker="system")
+
+        # Wire up degraded indicators on media widgets
+        if not status["image"]["available"]:
+            self.query_one("#image-panel", ImagePanel).set_degraded(
+                reason=status["image"].get("reason", ""),
+            )
+        if not status["audio"]["available"]:
+            self.query_one("#audio-status", AudioStatus).set_degraded(
+                reason=status["audio"].get("reason", ""),
             )
 
     async def on_unmount(self) -> None:
@@ -414,6 +442,8 @@ class SidequestApp(App):
                 "[bold green]What do you do?[/bold green]",
                 speaker="system",
             )
+            # Show degraded-mode banner after renderer is finalized
+            self._show_degraded_banner()
         except Exception as exc:
             log.exception("Failed to prime orchestrator")
             self.append_narrative(
