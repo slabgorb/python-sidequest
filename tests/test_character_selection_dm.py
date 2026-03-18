@@ -12,7 +12,7 @@ Acceptance criteria:
 """
 
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -127,7 +127,7 @@ class TestCharacterSelectionDMSent:
         bot.players = set()
 
         guild = AsyncMock()
-        result = await start_character_selection(bot, guild, state)
+        await start_character_selection(bot, guild, state)
 
         guild.fetch_member.assert_not_called()
 

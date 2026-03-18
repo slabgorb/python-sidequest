@@ -17,8 +17,6 @@ Acceptance criteria covered:
   AC5: Output is a string suitable for embedding in orchestrator prompts
 """
 
-import pytest
-
 from sidequest.game.message_composer import MessageComposer
 
 

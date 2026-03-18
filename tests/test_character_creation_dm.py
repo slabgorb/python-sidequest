@@ -18,7 +18,6 @@ import pytest
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
     BuilderState,
-    CharacterBuilder,
 )
 from sidequest.game.state import GameState
 from sidequest.genre.models import (
@@ -191,9 +190,7 @@ class TestCreateNewTriggersBuilder:
         state = _make_state_with_characters()
 
         # start_character_creation_dm should be the entry point from selection
-        result = await start_character_creation_dm(
-            user=user, genre_pack=genre_pack, state=state
-        )
+        await start_character_creation_dm(user=user, genre_pack=genre_pack, state=state)
 
         # Should have sent at least one DM (the first scene)
         assert user.send.called, "Creation flow should DM the user"
