@@ -18,7 +18,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from sidequest.game.character import Character
 from sidequest.game.character_builder import BuilderState
 from sidequest.game.state import GameState
 from sidequest.genre.models import (
