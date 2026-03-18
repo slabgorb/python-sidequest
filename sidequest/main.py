@@ -76,7 +76,7 @@ def get_discord_token() -> str | None:
 
 
 def run_discord() -> None:
-    """Launch the Discord bot with token from environment."""
+    """Launch the Discord bot with a full game session."""
     from dotenv import load_dotenv
 
     load_dotenv()
@@ -86,7 +86,38 @@ def run_discord() -> None:
             "[red]Error: DISCORD_TOKEN environment variable is required but not set or empty.[/red]"
         )
         raise SystemExit(1)
-    bot = SidequestBot()
+
+    channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
+    genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
+
+    # Load genre pack
+    loader = GenrePackLoader()
+    try:
+        genre_pack = loader.load(genre_name)
+    except FileNotFoundError:
+        console.print(f"[red]Genre pack '{genre_name}' not found.[/red]")
+        raise SystemExit(1)
+
+    # Create a default character for single-player channel mode
+    default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
+    state = GameState(characters=[default_char])
+
+    save_dir = Path.home() / ".sidequest" / "saves"
+    save_dir.mkdir(parents=True, exist_ok=True)
+
+    from sidequest.renderer.null import NullRenderer
+
+    orchestrator = Orchestrator(
+        state=state,
+        genre_pack=genre_pack,
+        save_dir=save_dir,
+        renderer=NullRenderer(),
+    )
+
+    bot = SidequestBot(game_channel_name=channel_name)
+    bot.orchestrator = orchestrator
+
+    console.print(f"[bold magenta]Starting Discord bot → #{channel_name}[/bold magenta]")
     bot.run(token)
 
 
@@ -212,10 +243,6 @@ async def _async_main() -> None:
     """Async entry point — supports concurrent media rendering alongside game loop."""
     args = parse_args()
 
-    if args.discord:
-        run_discord()
-        return
-
     welcome()
 
     # Load genre pack
@@ -307,6 +334,10 @@ async def _async_main() -> None:
 
 
 def main() -> None:
+    args = parse_args()
+    if args.discord:
+        run_discord()
+        return
     asyncio.run(_async_main())
 
 

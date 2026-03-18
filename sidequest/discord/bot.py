@@ -22,7 +22,7 @@ DEFAULT_TIMEOUT_ACTION = "wait and observe"
 class SidequestBot(nextcord.Client):
     """Discord bot that runs Sidequest games in Discord channels."""
 
-    def __init__(self, **kwargs):
+    def __init__(self, *, game_channel_name: str | None = None, **kwargs):
         intents = nextcord.Intents.default()
         intents.guilds = True
         intents.guild_messages = True
@@ -38,6 +38,9 @@ class SidequestBot(nextcord.Client):
         self.multiplayer_session: MultiplayerSession | None = None
         self.party_channel = None
         self.turn_timeout: int | float = 60
+        self.orchestrator: Orchestrator | None = None
+        self.game_channel = None
+        self.game_channel_name: str | None = game_channel_name
 
     @property
     def user(self):
@@ -62,6 +65,27 @@ class SidequestBot(nextcord.Client):
             type=nextcord.ActivityType.playing, name="Sidequest"
         )
         await self.change_presence(activity=activity)
+
+        # Find the game channel by name
+        if self.game_channel_name:
+            for guild in self.guilds:
+                for channel in guild.text_channels:
+                    if channel.name == self.game_channel_name:
+                        self.game_channel = channel
+                        logger.info("Bound to game channel #%s", channel.name)
+                        break
+                if self.game_channel:
+                    break
+            if self.game_channel is None:
+                logger.warning(
+                    "Game channel '%s' not found in any guild",
+                    self.game_channel_name,
+                )
+            elif self.orchestrator:
+                await self.orchestrator.start()
+                await self.game_channel.send(
+                    "⚔️ **Sidequest is online.** Type a message to begin your adventure."
+                )
 
     async def post_join_message(self, channel):
         """Post a join message to the channel and add reaction emojis."""
@@ -117,6 +141,29 @@ class SidequestBot(nextcord.Client):
         elif self._connection.user is not None:
             if message.author.id == self._connection.user.id:
                 return
+
+        # Channel-based single-player mode
+        if (
+            self.game_channel is not None
+            and message.channel.id == self.game_channel.id
+            and self.orchestrator is not None
+        ):
+            async with message.channel.typing():
+                try:
+                    response = await self.orchestrator.handle_player_input(
+                        message.content
+                    )
+                    embed = nextcord.Embed(
+                        description=str(response).strip(),
+                        color=0x9B59B6,
+                    )
+                    await message.channel.send(embed=embed)
+                except Exception:
+                    logger.exception("Failed to handle channel message")
+                    await message.channel.send(
+                        "The Narrator council hit a snag. Try again."
+                    )
+            return
 
         # Only handle DM messages with /turn prefix
         if not isinstance(message.channel, nextcord.DMChannel):
