@@ -30,7 +30,9 @@ async def recover_session(saves_dir: Path) -> RecoveryResult:
         return RecoveryResult(success=False, error="Saves directory does not exist")
 
     # Find all JSON save files, sorted by modification time (newest first)
-    save_files = sorted(saves_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    save_files = sorted(
+        saves_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True
+    )
 
     if not save_files:
         return RecoveryResult(success=False, error="No save files found")

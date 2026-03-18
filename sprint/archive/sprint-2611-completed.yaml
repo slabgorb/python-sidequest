@@ -509,3 +509,48 @@ completed_stories:
     title: "SidequestBot — on_ready, join message with reactions, player tracking"
     points: 3
     completed: '2026-03-17'
+  - id: 9-7
+    epic: ''
+    title: "Session recovery — restart bot, reload auto-save, rejoin players"
+    points: 2
+    completed: '2026-03-17'
+  - id: 9-8
+    epic: ''
+    title: "python-dotenv support and .env.example for DISCORD_TOKEN"
+    points: 1
+    completed: '2026-03-17'
+  - id: 17-1
+    epic: ''
+    title: Item model and Inventory container
+    points: 3
+    completed: '2026-03-17'
+  - id: 17-2
+    epic: ''
+    title: Character and NPC inventory migration
+    points: 5
+    completed: '2026-03-17'
+  - id: 11-1
+    epic: ''
+    title: "Add statuses field to Character model"
+    points: 1
+    completed: '2026-03-17'
+  - id: 10-3
+    epic: ''
+    title: "MultiplayerSession — coordinate TurnManager + Orchestrator + response delivery"
+    points: 3
+    completed: '2026-03-17'
+  - id: 10-4
+    epic: ''
+    title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
+    points: 3
+    completed: '2026-03-18'
+  - id: 11-2
+    epic: ''
+    title: "PerceptionRewriter — rewrite narration for characters with active statuses"
+    points: 3
+    completed: '2026-03-18'
+  - id: 8-27
+    epic: ''
+    title: Surface degraded-mode feedback when media deps missing
+    points: 2
+    completed: '2026-03-18'

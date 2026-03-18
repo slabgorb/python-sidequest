@@ -15,7 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from sidequest.genre.models import GenrePack, GenreTheme, Lore, PackMeta, PromptExtensions, RulesConfig
+from sidequest.genre.models import (
+    GenrePack,
+    GenreTheme,
+    Lore,
+    PackMeta,
+    PromptExtensions,
+    RulesConfig,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -421,7 +428,7 @@ class TestAppThemeApplication:
     """SidequestApp applies genre theme CSS when genre pack provides one."""
 
     async def test_app_accepts_genre_theme(self):
-        """SidequestApp constructor accepts a theme parameter."""
+        """SidequestApp constructor accepts a genre_theme parameter."""
         from sidequest.ui.app import SidequestApp
 
         theme = GenreTheme(
@@ -432,11 +439,11 @@ class TestAppThemeApplication:
             surface="#2d2d2d",
             text="#d4c5a9",
         )
-        app = SidequestApp(theme=theme)
-        assert app.theme == theme
+        app = SidequestApp(genre_theme=theme)
+        assert app.genre_theme == theme
 
     async def test_app_applies_theme_css(self):
-        """When theme is provided, app should inject theme CSS."""
+        """When genre_theme is provided, app should inject theme CSS."""
         from sidequest.ui.app import SidequestApp
 
         theme = GenreTheme(
@@ -448,7 +455,7 @@ class TestAppThemeApplication:
             text="#d4c5a9",
             border_style="heavy",
         )
-        app = SidequestApp(theme=theme)
+        app = SidequestApp(genre_theme=theme)
         async with app.run_test() as pilot:
             # The app should have applied theme CSS — verify narrative panel
             # has the themed border style
@@ -476,14 +483,18 @@ class TestLowFantasyThemeFile:
 
     def test_theme_yaml_exists(self):
         """genre_packs/low_fantasy/theme.yaml must exist."""
-        theme_path = Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "theme.yaml"
+        theme_path = (
+            Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "theme.yaml"
+        )
         assert theme_path.exists(), f"theme.yaml not found at {theme_path}"
 
     def test_theme_yaml_has_required_colors(self):
         """theme.yaml must define all required color fields."""
         import yaml
 
-        theme_path = Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "theme.yaml"
+        theme_path = (
+            Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "theme.yaml"
+        )
         raw = yaml.safe_load(theme_path.read_text())
         required = ["primary", "secondary", "accent", "background", "surface", "text"]
         for field in required:
@@ -494,9 +505,20 @@ class TestLowFantasyThemeFile:
         import re
         import yaml
 
-        theme_path = Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "theme.yaml"
+        theme_path = (
+            Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "theme.yaml"
+        )
         raw = yaml.safe_load(theme_path.read_text())
         hex_pattern = re.compile(r"^#[0-9a-fA-F]{6}$")
-        color_fields = ["primary", "secondary", "accent", "background", "surface", "text"]
+        color_fields = [
+            "primary",
+            "secondary",
+            "accent",
+            "background",
+            "surface",
+            "text",
+        ]
         for field in color_fields:
-            assert hex_pattern.match(raw[field]), f"{field} is not a valid hex color: {raw[field]}"
+            assert hex_pattern.match(raw[field]), (
+                f"{field} is not a valid hex color: {raw[field]}"
+            )

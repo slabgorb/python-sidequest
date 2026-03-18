@@ -152,12 +152,12 @@ class TestLifecycleStop:
         # Use a script that reads stdin but never responds to shutdown
         hang_script = tmp_path / "hang_worker.py"
         hang_script.write_text(
-            'import json, sys\n'
-            'for line in sys.stdin:\n'
-            '    req = json.loads(line)\n'
+            "import json, sys\n"
+            "for line in sys.stdin:\n"
+            "    req = json.loads(line)\n"
             '    if req["method"] == "ping":\n'
             '        print(json.dumps({"id": req["id"], "result": {"status": "ok"}, "metadata": {}}), flush=True)\n'
-            '    # ignore shutdown — just keep reading\n'
+            "    # ignore shutdown — just keep reading\n"
         )
         worker = MediaWorker(
             name="hang",
@@ -346,7 +346,9 @@ class TestEdgeCases:
         assert started_worker.status == WorkerStatus.READY
 
     @pytest.mark.asyncio
-    async def test_send_after_error_response_still_ready(self, started_worker: MediaWorker):
+    async def test_send_after_error_response_still_ready(
+        self, started_worker: MediaWorker
+    ):
         """Worker receiving an error response (not crash) stays READY."""
         req = WorkerRequest(method="nonexistent")
         resp = await started_worker.send(req)

@@ -29,3 +29,7 @@ class SystemMessage(Static):
     """A system notice (italic, muted)."""
 
     DEFAULT_CLASSES = "system-message"
+
+    def __init__(self, text: str, **kwargs) -> None:
+        super().__init__(text, **kwargs)
+        self.renderable: str = text

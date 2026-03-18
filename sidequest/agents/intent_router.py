@@ -94,8 +94,17 @@ class IntentRouter:
 
         # Keyword detection for combat triggers
         combat_keywords = {
-            "attack", "fight", "cast", "strike", "draw weapon",
-            "draw sword", "charge", "shoot", "defend", "block", "parry",
+            "attack",
+            "fight",
+            "cast",
+            "strike",
+            "draw weapon",
+            "draw sword",
+            "charge",
+            "shoot",
+            "defend",
+            "block",
+            "parry",
         }
         lower_input = player_input.lower()
         if any(kw in lower_input for kw in combat_keywords):
@@ -114,7 +123,9 @@ class IntentRouter:
         except NotImplementedError:
             return _fallback_route()
 
-    def build_classification_prompt(self, player_input: str, game_state: GameState) -> str:
+    def build_classification_prompt(
+        self, player_input: str, game_state: GameState
+    ) -> str:
         intent_list = ", ".join(i.value for i in Intent)
         agent_list = ", ".join(sorted(VALID_AGENTS))
 

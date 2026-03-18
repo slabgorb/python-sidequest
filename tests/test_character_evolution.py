@@ -16,6 +16,7 @@ from sidequest.game.state import GameState
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_character(**overrides) -> Character:
     defaults = {"name": "Thorn", "char_class": "Rogue", "race": "Human"}
     defaults.update(overrides)
@@ -178,9 +179,7 @@ class TestEmotionalState:
 
     def test_change_emotional_state_via_patch(self):
         """Patch changes an existing emotional state."""
-        char = _make_character(
-            narrative_state=NarrativeState(emotional_state="calm")
-        )
+        char = _make_character(narrative_state=NarrativeState(emotional_state="calm"))
         state = _make_state(char)
 
         patch = {
@@ -196,9 +195,7 @@ class TestEmotionalState:
 
     def test_clear_emotional_state_via_patch(self):
         """Setting emotional state to empty string clears it."""
-        char = _make_character(
-            narrative_state=NarrativeState(emotional_state="angry")
-        )
+        char = _make_character(narrative_state=NarrativeState(emotional_state="angry"))
         state = _make_state(char)
 
         patch = {
@@ -300,9 +297,7 @@ class TestGoalEvolution:
 
     def test_remove_nonexistent_goal_is_ignored(self):
         """Removing a goal that doesn't exist is a no-op."""
-        char = _make_character(
-            narrative_state=NarrativeState(goals=["survive"])
-        )
+        char = _make_character(narrative_state=NarrativeState(goals=["survive"]))
         state = _make_state(char)
 
         patch = {
@@ -318,9 +313,7 @@ class TestGoalEvolution:
 
     def test_add_duplicate_goal_does_not_duplicate(self):
         """Adding a goal that already exists should not create duplicates."""
-        char = _make_character(
-            narrative_state=NarrativeState(goals=["survive"])
-        )
+        char = _make_character(narrative_state=NarrativeState(goals=["survive"]))
         state = _make_state(char)
 
         patch = {
@@ -377,9 +370,7 @@ class TestEvolutionPersistence:
     def test_goals_persist_save_load(self, tmp_path: Path):
         """Goals survive a save/load cycle."""
         char = _make_character(
-            narrative_state=NarrativeState(
-                goals=["find the amulet", "earn trust"]
-            )
+            narrative_state=NarrativeState(goals=["find the amulet", "earn trust"])
         )
         state = _make_state(char)
 
@@ -517,9 +508,7 @@ class TestEvolutionEdgeCases:
 
     def test_empty_character_updates_is_noop(self):
         """An empty character_updates dict changes nothing."""
-        char = _make_character(
-            narrative_state=NarrativeState(emotional_state="calm")
-        )
+        char = _make_character(narrative_state=NarrativeState(emotional_state="calm"))
         state = _make_state(char)
 
         patch = {"character_updates": {}}

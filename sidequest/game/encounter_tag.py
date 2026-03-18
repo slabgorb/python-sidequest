@@ -50,24 +50,33 @@ def get_encounter_tags(entry: dict) -> list[EncounterTag]:
 def find_entries_by_npc(entries: list[dict], npc_id: str) -> list[dict]:
     """Return entries that have at least one tag matching the given NPC ID."""
     return [
-        e for e in entries
+        e
+        for e in entries
         if any(t["npc_id"] == npc_id for t in e.get("encounter_tags", []))
     ]
 
 
-def find_entries_by_encounter_type(entries: list[dict], encounter_type: str) -> list[dict]:
+def find_entries_by_encounter_type(
+    entries: list[dict], encounter_type: str
+) -> list[dict]:
     """Return entries that have at least one tag matching the encounter type."""
     return [
-        e for e in entries
-        if any(t["encounter_type"] == encounter_type for t in e.get("encounter_tags", []))
+        e
+        for e in entries
+        if any(
+            t["encounter_type"] == encounter_type for t in e.get("encounter_tags", [])
+        )
     ]
 
 
 def find_entries_by_archetype(entries: list[dict], archetype_id: str) -> list[dict]:
     """Return entries that have at least one tag matching the archetype ID."""
     return [
-        e for e in entries
-        if any(t.get("archetype_id") == archetype_id for t in e.get("encounter_tags", []))
+        e
+        for e in entries
+        if any(
+            t.get("archetype_id") == archetype_id for t in e.get("encounter_tags", [])
+        )
     ]
 
 

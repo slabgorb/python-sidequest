@@ -492,7 +492,11 @@ class TestLoreInjectionEdgeCases:
     def test_many_factions_all_present_in_npc_prompt(self):
         """All factions appear even when there are many."""
         factions = [
-            Faction(name=f"Faction {i}", description=f"Description {i}", disposition="neutral")
+            Faction(
+                name=f"Faction {i}",
+                description=f"Description {i}",
+                disposition="neutral",
+            )
             for i in range(10)
         ]
         lore = _make_lore(factions=factions)

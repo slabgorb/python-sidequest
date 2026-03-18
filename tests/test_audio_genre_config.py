@@ -234,9 +234,7 @@ class TestGenreLoaderAudioYaml:
         (pack_dir / "pack.yaml").write_text(
             yaml.dump({"name": "test", "version": "0.1", "description": "Test"})
         )
-        (pack_dir / "lore.yaml").write_text(
-            yaml.dump({"world_name": "Test World"})
-        )
+        (pack_dir / "lore.yaml").write_text(yaml.dump({"world_name": "Test World"}))
         (pack_dir / "rules.yaml").write_text(yaml.dump({}))
         (pack_dir / "prompts.yaml").write_text(yaml.dump({}))
 
@@ -254,9 +252,7 @@ class TestGenreLoaderAudioYaml:
         (pack_dir / "pack.yaml").write_text(
             yaml.dump({"name": "test", "version": "0.1", "description": "Test"})
         )
-        (pack_dir / "lore.yaml").write_text(
-            yaml.dump({"world_name": "Test World"})
-        )
+        (pack_dir / "lore.yaml").write_text(yaml.dump({"world_name": "Test World"}))
         (pack_dir / "rules.yaml").write_text(yaml.dump({}))
         (pack_dir / "prompts.yaml").write_text(yaml.dump({}))
 
@@ -300,9 +296,7 @@ class TestGenreLoaderAudioYaml:
         (pack_dir / "pack.yaml").write_text(
             yaml.dump({"name": "test", "version": "0.1", "description": "Test"})
         )
-        (pack_dir / "lore.yaml").write_text(
-            yaml.dump({"world_name": "Test World"})
-        )
+        (pack_dir / "lore.yaml").write_text(yaml.dump({"world_name": "Test World"}))
         (pack_dir / "rules.yaml").write_text(yaml.dump({}))
         (pack_dir / "prompts.yaml").write_text(yaml.dump({}))
         (pack_dir / "audio.yaml").write_text("")

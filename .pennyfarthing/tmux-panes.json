@@ -1,48 +1,20 @@
 {
-  "session": "pf-sq-2-0",
+  "session": "pf-sq-1-0",
   "socket": "pf",
   "max_panes": 5,
   "panes": [
     {
-      "pane_id": "%348",
+      "pane_id": "%74",
       "role": "claude",
-      "title": "\u2802 Claude Code",
+      "title": "Claude Code",
       "protected": true,
       "owner": null
     },
     {
-      "pane_id": "%349",
+      "pane_id": "%75",
       "role": "tui",
       "title": "TUI",
       "protected": true,
-      "owner": null
-    },
-    {
-      "pane_id": "%457",
-      "role": "tui",
-      "title": "\u2810 TUI Image Panel Implementation",
-      "protected": true,
-      "owner": null
-    },
-    {
-      "pane_id": "%459",
-      "role": "claude",
-      "title": "\u2802 Claude Code",
-      "protected": true,
-      "owner": null
-    },
-    {
-      "pane_id": "%458",
-      "role": "worker",
-      "title": "\u2733 Code Review Task",
-      "protected": false,
-      "owner": null
-    },
-    {
-      "pane_id": "%456",
-      "role": "worker",
-      "title": "\u2810 Playtest Triage Task",
-      "protected": false,
       "owner": null
     }
   ]

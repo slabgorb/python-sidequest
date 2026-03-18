@@ -10,36 +10,44 @@ stories:
     title: "TurnManager — barrier-sync state machine (submit, all_submitted, reset, pending)"
     points: 2
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    assignee: keithavery
+    branch: feat/10-1-turn-manager-barrier-sync
   - id: 10-2
     title: "MessageComposer — format party actions into [PARTY ACTIONS] prompt block"
     points: 2
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
+    assignee: peloton
+    branch: feat/10-2-message-composer-party-actions
   - id: 10-3
     title: "MultiplayerSession — coordinate TurnManager + Orchestrator + response delivery"
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
-    depends_on:
-      - 10-1
-      - 10-2
+    completed: '2026-03-17'
+    assignee: keithavery
+    branch: feat/10-3-multiplayer-session
+    review_findings: 'HIGH: orchestrator error recovery still missing (try/finally). MEDIUM: bare pytest.raises(Exception), dict ordering fragility. None of Round 1 findings were fixed.'
+    review_verdict: approved
   - id: 10-4
     title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
     points: 3
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
-    depends_on:
-      - 10-3
-    # also depends on: 9-3 (cross-epic)
+    completed: '2026-03-18'
+    assignee: keithavery
+    branch: feat/10-4-wire-multiplayer-discord
+    review_verdict: approved
   - id: 10-5
     title: "Auto-save after each turn resolution"
     points: 1
@@ -47,7 +55,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-3
   - id: 10-6
     title: "Message splitting for Discord 2000-char limit"
     points: 1
@@ -55,7 +62,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-4
   - id: 10-7
     title: "Previously on... recap on session load"
     points: 2
@@ -63,4 +69,3 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 10-4

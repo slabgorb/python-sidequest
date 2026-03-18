@@ -288,8 +288,12 @@ class TestNullRendererSkip:
             display.show(result)
 
         # No console output at all
-        assert not console.print.called, "Console.print should not be called for null worker"
-        assert not console.out.called, "Console.out should not be called for null worker"
+        assert not console.print.called, (
+            "Console.print should not be called for null worker"
+        )
+        assert not console.out.called, (
+            "Console.out should not be called for null worker"
+        )
 
     def test_skip_null_worker_fallback_mode(self):
         """Null worker should also be skipped in fallback mode."""

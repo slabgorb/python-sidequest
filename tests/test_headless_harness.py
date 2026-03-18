@@ -41,7 +41,11 @@ class TestHarnessImportAndCreation:
 
     def test_import_fixture_factories(self):
         """sidequest.testing must export fixture factory functions."""
-        from sidequest.testing import make_game_state, make_combat_state, make_mock_orchestrator
+        from sidequest.testing import (
+            make_game_state,
+            make_combat_state,
+            make_mock_orchestrator,
+        )
 
         assert callable(make_game_state)
         assert callable(make_combat_state)
@@ -348,7 +352,9 @@ class TestHarnessPanelVerification:
             await harness.pilot.pause()
             harness.assert_narrative_contains("dark cave")
 
-    async def test_get_narrative_text_includes_narrator_messages(self, game_state, mock_orchestrator):
+    async def test_get_narrative_text_includes_narrator_messages(
+        self, game_state, mock_orchestrator
+    ):
         """AC1: get_narrative_text() must extract text from NarratorMessage (Markdown) widgets."""
         from sidequest.testing import SidequestTestHarness
 
@@ -360,7 +366,9 @@ class TestHarnessPanelVerification:
             # The mock returns "You see a dark cave." wrapped in NarratorMessage
             assert "dark cave" in text
 
-    async def test_get_narrative_text_includes_player_messages(self, game_state, mock_orchestrator):
+    async def test_get_narrative_text_includes_player_messages(
+        self, game_state, mock_orchestrator
+    ):
         """AC1: get_narrative_text() must extract text from PlayerMessage (Static) widgets."""
         from sidequest.testing import SidequestTestHarness
 
@@ -391,7 +399,9 @@ class TestHarnessPanelVerification:
             # App posts a SystemMessage on error: "Something went wrong"
             assert "Something went wrong" in text or "went wrong" in text
 
-    async def test_get_narrative_lines_returns_individual_messages(self, game_state, mock_orchestrator):
+    async def test_get_narrative_lines_returns_individual_messages(
+        self, game_state, mock_orchestrator
+    ):
         """AC2: get_narrative_lines() returns one entry per mounted message widget."""
         from sidequest.testing import SidequestTestHarness
 
@@ -420,8 +430,12 @@ class TestHarnessPanelVerification:
             await harness.submit_command("cmd two")
             lines = harness.get_narrative_lines()
             # Find indices of key content — first response must precede second
-            first_idx = next(i for i, line in enumerate(lines) if "First response" in line)
-            second_idx = next(i for i, line in enumerate(lines) if "Second response" in line)
+            first_idx = next(
+                i for i, line in enumerate(lines) if "First response" in line
+            )
+            second_idx = next(
+                i for i, line in enumerate(lines) if "Second response" in line
+            )
             assert first_idx < second_idx
 
     async def test_assert_narrative_contains_fails_when_missing(self):
@@ -507,7 +521,9 @@ class TestHarnessResponsiveLayout:
         """resize() changes the terminal dimensions."""
         from sidequest.testing import SidequestTestHarness
 
-        async with SidequestTestHarness(game_state=game_state, size=(140, 40)) as harness:
+        async with SidequestTestHarness(
+            game_state=game_state, size=(140, 40)
+        ) as harness:
             await harness.resize(80, 24)
             assert harness.app.size.width == 80
             assert harness.app.size.height == 24
@@ -516,7 +532,9 @@ class TestHarnessResponsiveLayout:
         """At wide size (>= 120), all non-combat panels should be visible."""
         from sidequest.testing import SidequestTestHarness
 
-        async with SidequestTestHarness(game_state=game_state, size=(140, 40)) as harness:
+        async with SidequestTestHarness(
+            game_state=game_state, size=(140, 40)
+        ) as harness:
             visible = harness.get_visible_panel_ids()
             for panel in ("narrative", "party-status", "quest-log", "image-panel"):
                 assert panel in visible, f"{panel} should be visible at wide layout"
@@ -525,7 +543,9 @@ class TestHarnessResponsiveLayout:
         """At medium size (80-119), image and quest panels should be hidden."""
         from sidequest.testing import SidequestTestHarness
 
-        async with SidequestTestHarness(game_state=game_state, size=(100, 30)) as harness:
+        async with SidequestTestHarness(
+            game_state=game_state, size=(100, 30)
+        ) as harness:
             harness.assert_panel_hidden("image-panel")
             harness.assert_panel_hidden("quest-log")
 
@@ -533,7 +553,9 @@ class TestHarnessResponsiveLayout:
         """At narrow size (< 60), only narrative and input should be visible."""
         from sidequest.testing import SidequestTestHarness
 
-        async with SidequestTestHarness(game_state=game_state, size=(50, 20)) as harness:
+        async with SidequestTestHarness(
+            game_state=game_state, size=(50, 20)
+        ) as harness:
             harness.assert_panel_visible("narrative")
             harness.assert_panel_visible("input-widget")
             harness.assert_panel_hidden("party-status")
@@ -563,7 +585,9 @@ class TestHarnessResponsiveLayout:
         """Resizing should dynamically update which panels are visible."""
         from sidequest.testing import SidequestTestHarness
 
-        async with SidequestTestHarness(game_state=game_state, size=(140, 40)) as harness:
+        async with SidequestTestHarness(
+            game_state=game_state, size=(140, 40)
+        ) as harness:
             # Start wide — all visible
             harness.assert_panel_visible("image-panel")
 
@@ -661,11 +685,13 @@ class TestHarnessEndToEnd:
         """Full flow: multiple commands in sequence, verify accumulating narrative."""
         from sidequest.testing import make_mock_orchestrator, SidequestTestHarness
 
-        responses = iter([
-            "A winding path stretches north.",
-            "You see a river ahead.",
-            "A bridge spans the rushing water.",
-        ])
+        responses = iter(
+            [
+                "A winding path stretches north.",
+                "You see a river ahead.",
+                "A bridge spans the rushing water.",
+            ]
+        )
 
         orch = make_mock_orchestrator()
         orch.handle_player_input = lambda t: next(responses)

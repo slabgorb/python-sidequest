@@ -6,7 +6,11 @@ import uuid
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
+
+from sidequest.game.item import Inventory
+from sidequest.game.narrative_character import NarrativeState, Relationship
+from sidequest.game.validators import migrate_inventory, validate_not_blank
 
 if TYPE_CHECKING:
     from sidequest.genre.models import NpcArchetype
@@ -48,6 +52,8 @@ class NPC(BaseModel):
     personality: str = ""
     backstory: str = ""
     dialogue_quirks: list[str] = []
+    relationships: list[Relationship] = []
+    narrative_state: NarrativeState = Field(default_factory=NarrativeState)
 
     # Mechanical
     disposition: int = 0
@@ -57,15 +63,17 @@ class NPC(BaseModel):
     max_hp: int = 10
     ac: int = 10
     stats: dict[str, int] = {}
-    inventory: list[str] = []
+    inventory: Inventory = Field(default_factory=Inventory)
+
+    @field_validator("inventory", mode="before")
+    @classmethod
+    def _migrate_inventory(cls, v: object) -> object:
+        return migrate_inventory(v)
 
     @field_validator("name")
     @classmethod
     def name_must_not_be_blank(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("name must not be empty")
-        return stripped
+        return validate_not_blank(v, "name")
 
     @field_validator("role")
     @classmethod
@@ -91,7 +99,8 @@ class NPCRegistry(BaseModel):
     """Registry of NPCs and archetypes with CRUD operations and lookup."""
 
     npcs: list[NPC] = []
-    archetypes: list = []  # list[NpcArchetype] — untyped to avoid circular Pydantic resolution
+    # untyped to avoid circular Pydantic resolution
+    archetypes: list = []  # list[NpcArchetype]
 
     def add(self, npc: NPC) -> NPC:
         if any(n.id == npc.id for n in self.npcs):

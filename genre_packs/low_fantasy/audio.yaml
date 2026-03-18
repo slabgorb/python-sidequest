@@ -136,7 +136,7 @@ creature_voice_presets:
           room_size: 0.8
       - type: lowpass_filter
         params:
-          cutoff_hz: 2000
+          cutoff_frequency_hz: 2000
   goblin:
     creature_type: goblin
     description: "High-pitched, fast, chittering voice"
@@ -145,7 +145,7 @@ creature_voice_presets:
     effects:
       - type: highpass_filter
         params:
-          cutoff_hz: 300
+          cutoff_frequency_hz: 300
   undead:
     creature_type: undead
     description: "Hollow, echoing rasp from beyond the grave"

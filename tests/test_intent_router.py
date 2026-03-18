@@ -242,7 +242,9 @@ class TestIntentClassification:
     def test_combat_spell(self, router, game_state):
         with patch.object(router, "_call_llm") as mock_llm:
             mock_llm.return_value = _mock_llm_response("combat", ["combat"])
-            route = router.classify("I cast fireball at the group of enemies", game_state)
+            route = router.classify(
+                "I cast fireball at the group of enemies", game_state
+            )
             assert route.intent == Intent.COMBAT
 
     def test_dialogue_talk(self, router, game_state):
@@ -268,7 +270,9 @@ class TestIntentClassification:
     def test_exploration_investigate(self, router, game_state):
         with patch.object(router, "_call_llm") as mock_llm:
             mock_llm.return_value = _mock_llm_response("exploration", ["narrator"])
-            route = router.classify("I examine the strange runes on the wall", game_state)
+            route = router.classify(
+                "I examine the strange runes on the wall", game_state
+            )
             assert route.intent == Intent.EXPLORATION
 
     def test_inventory_check(self, router, game_state):
@@ -285,9 +289,7 @@ class TestIntentClassification:
 
     def test_world_query(self, router, game_state):
         with patch.object(router, "_call_llm") as mock_llm:
-            mock_llm.return_value = _mock_llm_response(
-                "world_query", ["world_state"]
-            )
+            mock_llm.return_value = _mock_llm_response("world_query", ["world_state"])
             route = router.classify("Where am I right now?", game_state)
             assert route.intent == Intent.WORLD_QUERY
 
@@ -308,9 +310,7 @@ class TestMultiAgentRouting:
 
     def test_dramatic_combat_routes_to_combat_and_narrator(self, router, game_state):
         with patch.object(router, "_call_llm") as mock_llm:
-            mock_llm.return_value = _mock_llm_response(
-                "combat", ["combat", "narrator"]
-            )
+            mock_llm.return_value = _mock_llm_response("combat", ["combat", "narrator"])
             route = router.classify(
                 "I leap from the balcony and drive my blade into the dragon's back",
                 game_state,
@@ -332,9 +332,7 @@ class TestMultiAgentRouting:
 
     def test_primary_agent_is_first_in_list(self, router, game_state):
         with patch.object(router, "_call_llm") as mock_llm:
-            mock_llm.return_value = _mock_llm_response(
-                "combat", ["combat", "narrator"]
-            )
+            mock_llm.return_value = _mock_llm_response("combat", ["combat", "narrator"])
             route = router.classify("I attack while shouting a battle cry", game_state)
             assert route.primary_agent == "combat"
 
@@ -449,12 +447,14 @@ class TestEdgeCases:
     def test_llm_returns_unknown_intent_falls_back(self, router, game_state):
         """LLM returns an intent name we don't recognize."""
         with patch.object(router, "_call_llm") as mock_llm:
-            mock_llm.return_value = json.dumps({
-                "intent": "unknown_thing",
-                "agents": ["narrator"],
-                "confidence": 0.5,
-                "reasoning": "confused",
-            })
+            mock_llm.return_value = json.dumps(
+                {
+                    "intent": "unknown_thing",
+                    "agents": ["narrator"],
+                    "confidence": 0.5,
+                    "reasoning": "confused",
+                }
+            )
             route = router.classify("something weird", game_state)
             assert route.intent == Intent.EXPLORATION
             assert route.primary_agent == "narrator"
@@ -462,12 +462,14 @@ class TestEdgeCases:
     def test_llm_returns_invalid_agent_falls_back(self, router, game_state):
         """LLM references an agent that doesn't exist."""
         with patch.object(router, "_call_llm") as mock_llm:
-            mock_llm.return_value = json.dumps({
-                "intent": "combat",
-                "agents": ["nonexistent"],
-                "confidence": 0.9,
-                "reasoning": "bad agent",
-            })
+            mock_llm.return_value = json.dumps(
+                {
+                    "intent": "combat",
+                    "agents": ["nonexistent"],
+                    "confidence": 0.9,
+                    "reasoning": "bad agent",
+                }
+            )
             route = router.classify("I attack", game_state)
             # Should fall back to the default agent for the intent
             assert route.primary_agent in {"combat", "narrator", "npc", "world_state"}

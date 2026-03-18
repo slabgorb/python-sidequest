@@ -102,7 +102,9 @@ class AudioQueue:
         try:
             if cue.lane == AudioLane.MUSIC and self._mixer.is_playing("music"):
                 self._mixer.crossfade(
-                    channel=channel, path=path, duration_ms=cue.crossfade_ms,
+                    channel=channel,
+                    path=path,
+                    duration_ms=cue.crossfade_ms,
                 )
             else:
                 loop = cue.lane == AudioLane.MUSIC

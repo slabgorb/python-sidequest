@@ -146,7 +146,7 @@ class SceneInterpreter:
         if _COMBAT_PATTERNS.search(narrative):
             cues.append(StageCue(
                 tier=RenderTier.TACTICAL_SKETCH,
-                subject=_truncate(narrative, 120),
+                subject=re.sub(r'\*+|—|_', '', _truncate(narrative, 120)).strip(),
                 tags=["combat"],
                 characters=character_names,
                 location=state.location,
@@ -156,7 +156,7 @@ class SceneInterpreter:
         if _PORTRAIT_INDICATORS.search(narrative) and len(narrative) > 60:
             cues.append(StageCue(
                 tier=RenderTier.PORTRAIT,
-                subject=_truncate(narrative, 200),
+                subject=re.sub(r'\*+|—|_', '', _truncate(narrative, 200)).strip(),
                 characters=character_names,
                 location=state.location,
             ))

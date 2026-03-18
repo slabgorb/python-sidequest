@@ -1,8 +1,10 @@
 """Unified player character — narrative identity + mechanical stats."""
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
+from sidequest.game.item import Inventory
 from sidequest.game.narrative_character import NarrativeState, Relationship
+from sidequest.game.validators import migrate_inventory, validate_not_blank
 
 
 class Character(BaseModel):
@@ -15,6 +17,7 @@ class Character(BaseModel):
     personality: str = ""
     relationships: list[Relationship] = []
     narrative_state: NarrativeState = NarrativeState()
+    statuses: list[str] = []
 
     player_name: str = ""
 
@@ -25,23 +28,33 @@ class Character(BaseModel):
     hp: int = 10
     max_hp: int = 10
     ac: int = 10
-    inventory: list[str] = []
+    inventory: Inventory = Field(default_factory=Inventory)
+
+    @field_validator("inventory", mode="before")
+    @classmethod
+    def _migrate_inventory(cls, v: object) -> object:
+        return migrate_inventory(v)
 
     @field_validator("name")
     @classmethod
     def name_must_not_be_blank(cls, v: str) -> str:
-        stripped = v.strip()
-        if not stripped:
-            raise ValueError("name must not be empty")
-        return stripped
+        return validate_not_blank(v, "name")
 
     def model_post_init(self, __context: object) -> None:
         # Rough HP defaults by class if not set explicitly
         hp_by_class = {
-            "Fighter": 10, "Barbarian": 12, "Wizard": 6,
-            "Rogue": 8, "Cleric": 8, "Ranger": 10,
-            "Paladin": 10, "Bard": 8, "Sorcerer": 6,
-            "Warlock": 8, "Druid": 8, "Monk": 8,
+            "Fighter": 10,
+            "Barbarian": 12,
+            "Wizard": 6,
+            "Rogue": 8,
+            "Cleric": 8,
+            "Ranger": 10,
+            "Paladin": 10,
+            "Bard": 8,
+            "Sorcerer": 6,
+            "Warlock": 8,
+            "Druid": 8,
+            "Monk": 8,
         }
         base = hp_by_class.get(self.char_class, 8)
         if self.hp == 10 and self.max_hp == 10:

@@ -148,7 +148,9 @@ def build_dialogue_context(
 
     if archetype is not None:
         if archetype.dialogue_quirks:
-            arch_quirks = [q for q in archetype.dialogue_quirks if q not in npc.dialogue_quirks]
+            arch_quirks = [
+                q for q in archetype.dialogue_quirks if q not in npc.dialogue_quirks
+            ]
             if arch_quirks:
                 lines.append(f"Archetype quirks: {', '.join(arch_quirks)}")
 

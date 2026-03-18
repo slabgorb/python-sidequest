@@ -49,11 +49,15 @@ class TestNPCNarrativeFields:
         assert npc.personality == "Gruff but fair"
 
     def test_npc_has_backstory(self):
-        npc = NPC(name="Brokk", role="blacksmith", backstory="Exiled from the mountain halls")
+        npc = NPC(
+            name="Brokk", role="blacksmith", backstory="Exiled from the mountain halls"
+        )
         assert npc.backstory == "Exiled from the mountain halls"
 
     def test_npc_has_dialogue_quirks(self):
-        npc = NPC(name="Brokk", role="blacksmith", dialogue_quirks=["Speaks in third person"])
+        npc = NPC(
+            name="Brokk", role="blacksmith", dialogue_quirks=["Speaks in third person"]
+        )
         assert npc.dialogue_quirks == ["Speaks in third person"]
 
     def test_narrative_defaults(self):
@@ -92,7 +96,7 @@ class TestNPCMechanicalFields:
 
     def test_npc_has_inventory(self):
         npc = NPC(name="Brokk", role="blacksmith", inventory=["Hammer", "Tongs"])
-        assert npc.inventory == ["Hammer", "Tongs"]
+        assert set(npc.inventory.unstructured) == {"Hammer", "Tongs"}
 
     def test_mechanical_defaults(self):
         """Mechanical fields default to sensible values."""
@@ -103,7 +107,7 @@ class TestNPCMechanicalFields:
         assert npc.max_hp == 10
         assert npc.ac == 10
         assert npc.stats == {}
-        assert npc.inventory == []
+        assert len(npc.inventory) == 0
 
 
 class TestNPCIdentity:
@@ -172,14 +176,23 @@ class TestNPCFullCreation:
             description="A burly dwarf with soot-stained hands",
             personality="Gruff but fair, loves his craft",
             backstory="Exiled from the mountain halls for a crime he didn't commit",
-            dialogue_quirks=["Speaks in third person", "References the forge constantly"],
+            dialogue_quirks=[
+                "Speaks in third person",
+                "References the forge constantly",
+            ],
             disposition=25,
             level=5,
             hp=40,
             max_hp=40,
             ac=14,
-            stats={"strength": 16, "dexterity": 10, "constitution": 14,
-                   "intelligence": 12, "wisdom": 11, "charisma": 8},
+            stats={
+                "strength": 16,
+                "dexterity": 10,
+                "constitution": 14,
+                "intelligence": 12,
+                "wisdom": 11,
+                "charisma": 8,
+            },
             inventory=["Masterwork hammer", "Iron tongs", "Leather apron"],
         )
         assert npc.id == "npc-brokk-001"
@@ -389,8 +402,14 @@ class TestNPCSerialization:
         assert restored == npc
 
     def test_json_round_trip_preserves_stats(self):
-        stats = {"strength": 16, "dexterity": 10, "constitution": 14,
-                 "intelligence": 12, "wisdom": 11, "charisma": 8}
+        stats = {
+            "strength": 16,
+            "dexterity": 10,
+            "constitution": 14,
+            "intelligence": 12,
+            "wisdom": 11,
+            "charisma": 8,
+        }
         npc = NPC(name="Brokk", role="blacksmith", stats=stats)
         raw = npc.model_dump_json()
         restored = NPC.model_validate_json(raw)
@@ -400,7 +419,7 @@ class TestNPCSerialization:
         npc = NPC(name="Brokk", role="blacksmith", inventory=["Hammer", "Tongs", "Ale"])
         raw = npc.model_dump_json()
         restored = NPC.model_validate_json(raw)
-        assert restored.inventory == ["Hammer", "Tongs", "Ale"]
+        assert set(restored.inventory.unstructured) == {"Hammer", "Tongs", "Ale"}
 
 
 class TestNPCRegistrySerialization:
@@ -495,19 +514,21 @@ class TestGameStateNPCIntegration:
         from sidequest.game.state import GameState
 
         registry = NPCRegistry()
-        registry.add(NPC(
-            id="npc-brokk",
-            name="Brokk",
-            role="blacksmith",
-            description="A burly dwarf",
-            personality="Gruff",
-            disposition=25,
-            level=5,
-            hp=40,
-            max_hp=40,
-            stats={"strength": 16},
-            inventory=["Hammer"],
-        ))
+        registry.add(
+            NPC(
+                id="npc-brokk",
+                name="Brokk",
+                role="blacksmith",
+                description="A burly dwarf",
+                personality="Gruff",
+                disposition=25,
+                level=5,
+                hp=40,
+                max_hp=40,
+                stats={"strength": 16},
+                inventory=["Hammer"],
+            )
+        )
         original = GameState(
             characters=[Character(name="Elara", char_class="Cleric")],
             npc_registry=registry,
@@ -525,7 +546,7 @@ class TestGameStateNPCIntegration:
         assert npc.name == "Brokk"
         assert npc.disposition == 25
         assert npc.stats["strength"] == 16
-        assert npc.inventory == ["Hammer"]
+        assert list(npc.inventory) == ["Hammer"]
 
 
 # ---------------------------------------------------------------------------

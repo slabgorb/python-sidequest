@@ -154,3 +154,31 @@ class CharacterSheetScreen(Screen):
             return
         self._index = (self._index - 1) % len(self._characters)
         self._refresh_sheet()
+
+
+class CharacterSheet:
+    """Standalone character sheet renderer for a single character.
+
+    Provides a non-Textual render path used in tests and non-UI contexts.
+    """
+
+    def __init__(self, character: Character) -> None:
+        self._character = character
+
+    def render(self) -> str:
+        """Render the character's sheet as a plain text string."""
+        char = self._character
+        sections: list[str] = [
+            f"[bold]{char.name}[/bold]",
+            f"{char.race} {char.char_class}  Level {char.level}",
+            "",
+            f"HP: {char.hp}/{char.max_hp}  AC: {char.ac}",
+            "",
+            "[bold]Inventory[/bold]",
+        ]
+        if char.inventory:
+            for item in char.inventory:
+                sections.append(f"  - {item}")
+        else:
+            sections.append("  (empty)")
+        return "\n".join(sections)

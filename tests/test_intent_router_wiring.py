@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -138,8 +138,8 @@ class TestOrchestratorUsesIntentRouter:
         )
         with patch.object(orch.intent_router, "classify", return_value=route):
             # Mock the agent session send to avoid real CLI calls
-            orch.sessions["npc"].send = MagicMock(return_value="The barkeep smiles.")
-            orch.sessions["world_state"].send = MagicMock(return_value="{}")
+            orch.sessions["npc"].send = AsyncMock(return_value="The barkeep smiles.")
+            orch.sessions["world_state"].send = AsyncMock(return_value="{}")
             _result = asyncio.run(orch.handle_player_input("I talk to the barkeep"))
             orch.sessions["npc"].send.assert_called_once()
 
@@ -253,8 +253,8 @@ class TestFallbackToNarrator:
             reasoning="Fallback",
         )
         with patch.object(orch.intent_router, "classify", return_value=fallback_route):
-            orch.sessions["narrator"].send = MagicMock(return_value="You stand confused.")
-            orch.sessions["world_state"].send = MagicMock(return_value="{}")
+            orch.sessions["narrator"].send = AsyncMock(return_value="You stand confused.")
+            orch.sessions["world_state"].send = AsyncMock(return_value="{}")
             _result = asyncio.run(orch.handle_player_input("zzzzz"))
             orch.sessions["narrator"].send.assert_called_once()
 

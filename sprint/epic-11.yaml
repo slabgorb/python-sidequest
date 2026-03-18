@@ -10,17 +10,23 @@ stories:
     title: "Add statuses field to Character model"
     points: 1
     priority: p0
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-17'
+    branch: feat/11-1-add-statuses-to-character-model
+    review_verdict: approved
   - id: 11-2
     title: "PerceptionRewriter — rewrite narration for characters with active statuses"
     points: 3
     priority: p0
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-18'
     repos: sidequest
     workflow: tdd
-    depends_on: 11-1
+    completed: '2026-03-18'
+    review_verdict: approved
   - id: 11-3
     title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
     points: 2
@@ -28,9 +34,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on:
-      - 11-2
-    # also depends on: 10-3 (cross-epic)
   - id: 11-4
     title: "World state agent can add/remove statuses via JSON patch"
     points: 2
@@ -38,7 +41,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 11-1
   - id: 11-5
     title: "Perception rewrite prompt tuning and fallback on failure"
     points: 2
@@ -46,4 +48,3 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 11-3

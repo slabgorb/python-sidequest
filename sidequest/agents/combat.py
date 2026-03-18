@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
@@ -29,6 +30,10 @@ class CombatPatch(BaseModel):
 def validate_combat_patch(raw: Any) -> CombatPatch:
     """Validate a raw patch (dict or JSON string) and return a CombatPatch."""
     if isinstance(raw, str):
+        raw = re.sub(r"^```(?:json)?\s*", "", raw.strip())
+        raw = re.sub(r"\s*```$", "", raw)
+        if not raw.strip():
+            raise ValueError("Empty response")
         try:
             raw = json.loads(raw)
         except json.JSONDecodeError as exc:
@@ -38,6 +43,7 @@ def validate_combat_patch(raw: Any) -> CombatPatch:
         raise TypeError(f"Expected dict, got {type(raw).__name__}")
 
     return CombatPatch(**raw)
+
 
 COMBAT_SYSTEM_PROMPT = """\
 You are the COMBAT agent in a collaborative AI Dungeon Master system called SideQuest.
@@ -92,7 +98,9 @@ def compose_prompt(base: str, genre_extension: str) -> str:
 
 def format_combat_context(character: Character) -> str:
     """Format a character's data for combat context — mechanics + narrative flavour."""
-    lines = [f"## {character.name} — {character.race} {character.char_class} (Level {character.level})"]
+    lines = [
+        f"## {character.name} — {character.race} {character.char_class} (Level {character.level})"
+    ]
     lines.append(f"HP: {character.hp}/{character.max_hp} | AC: {character.ac}")
 
     if character.personality:
@@ -103,7 +111,9 @@ def format_combat_context(character: Character) -> str:
         lines.append(f"Emotional state: {ns.emotional_state}")
 
     if character.relationships:
-        rels = ", ".join(f"{r.target} ({r.description})" for r in character.relationships)
+        rels = ", ".join(
+            f"{r.target} ({r.description})" for r in character.relationships
+        )
         lines.append(f"Relationships: {rels}")
 
     if character.inventory:

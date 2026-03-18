@@ -44,7 +44,9 @@ class AudioMixer:
         self._muted: dict[str, bool] = {name: False for name in CHANNEL_NAMES}
         self._master_volume: float = 1.0
         self._playing: dict[str, bool] = {name: False for name in CHANNEL_NAMES}
-        self._current_track: dict[str, Path | None] = {name: None for name in CHANNEL_NAMES}
+        self._current_track: dict[str, Path | None] = {
+            name: None for name in CHANNEL_NAMES
+        }
         self._ducked: bool = False
         self._shutdown: bool = False
         self.crossfade_duration_ms: int = 3000
@@ -107,7 +109,11 @@ class AudioMixer:
     # -- playback -----------------------------------------------------------
 
     def play(
-        self, *, channel: str, path: Path, loop: bool = False,
+        self,
+        *,
+        channel: str,
+        path: Path,
+        loop: bool = False,
     ) -> None:
         self._require_channel(channel)
         sound = self._mixer.Sound(str(path))
@@ -141,7 +147,11 @@ class AudioMixer:
     # -- crossfade ----------------------------------------------------------
 
     def crossfade(
-        self, *, channel: str, path: Path, duration_ms: int = 3000,
+        self,
+        *,
+        channel: str,
+        path: Path,
+        duration_ms: int = 3000,
     ) -> None:
         self._require_channel(channel)
         self.crossfade_duration_ms = duration_ms

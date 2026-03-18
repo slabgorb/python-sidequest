@@ -95,20 +95,31 @@ class MediaWorker:
             )
         except (FileNotFoundError, OSError) as exc:
             self._status = WorkerStatus.ERROR
-            raise WorkerStartError(f"Failed to start worker '{self._name}': {exc}") from exc
+            raise WorkerStartError(
+                f"Failed to start worker '{self._name}': {exc}"
+            ) from exc
 
         # Send a ping and wait for response within startup timeout
         try:
             ping = WorkerRequest(method="ping")
             resp = await self._send_raw(ping, timeout=self._startup_timeout)
             if resp.error is not None:
-                raise WorkerStartError(f"Worker '{self._name}' ping returned error: {resp.error.message}")
-        except (WorkerTimeoutError, WorkerCrashedError, ProtocolError, WorkerStartError) as exc:
+                raise WorkerStartError(
+                    f"Worker '{self._name}' ping returned error: {resp.error.message}"
+                )
+        except (
+            WorkerTimeoutError,
+            WorkerCrashedError,
+            ProtocolError,
+            WorkerStartError,
+        ) as exc:
             self._status = WorkerStatus.ERROR
             await self._kill()
             if isinstance(exc, WorkerStartError):
                 raise
-            raise WorkerStartError(f"Worker '{self._name}' did not respond to ping: {exc}") from exc
+            raise WorkerStartError(
+                f"Worker '{self._name}' did not respond to ping: {exc}"
+            ) from exc
 
         self._status = WorkerStatus.READY
 
@@ -153,10 +164,14 @@ class MediaWorker:
     async def send(self, request: WorkerRequest) -> WorkerResponse:
         """Send a request and await the response."""
         if self._status != WorkerStatus.READY:
-            raise WorkerNotReady(f"Worker '{self._name}' is {self._status.value}, not READY")
+            raise WorkerNotReady(
+                f"Worker '{self._name}' is {self._status.value}, not READY"
+            )
 
         self._status = WorkerStatus.BUSY
-        timeout = request.timeout if request.timeout is not None else self._default_timeout
+        timeout = (
+            request.timeout if request.timeout is not None else self._default_timeout
+        )
         try:
             resp = await self._send_raw(request, timeout=timeout)
             self._status = WorkerStatus.READY
@@ -173,14 +188,18 @@ class MediaWorker:
 
     # -- Internal ------------------------------------------------------------
 
-    async def _send_raw(self, request: WorkerRequest, *, timeout: float) -> WorkerResponse:
+    async def _send_raw(
+        self, request: WorkerRequest, *, timeout: float
+    ) -> WorkerResponse:
         """Write request JSON to stdin, read response JSON from stdout."""
         proc = self._process
         if proc is None or proc.stdin is None or proc.stdout is None:
             raise WorkerCrashedError(f"Worker '{self._name}' has no active process")
 
         if proc.returncode is not None:
-            raise WorkerCrashedError(f"Worker '{self._name}' exited with code {proc.returncode}")
+            raise WorkerCrashedError(
+                f"Worker '{self._name}' exited with code {proc.returncode}"
+            )
 
         line = request.model_dump_json() + "\n"
         proc.stdin.write(line.encode())
@@ -195,13 +214,17 @@ class MediaWorker:
 
         if not raw:
             # Empty read means process exited
-            raise WorkerCrashedError(f"Worker '{self._name}' closed stdout unexpectedly")
+            raise WorkerCrashedError(
+                f"Worker '{self._name}' closed stdout unexpectedly"
+            )
 
         try:
             data = json.loads(raw.decode())
             return WorkerResponse.model_validate(data)
         except (json.JSONDecodeError, Exception) as exc:
-            raise ProtocolError(f"Worker '{self._name}' sent unparseable response: {exc}") from exc
+            raise ProtocolError(
+                f"Worker '{self._name}' sent unparseable response: {exc}"
+            ) from exc
 
     async def _kill(self) -> None:
         """Force-kill the subprocess."""

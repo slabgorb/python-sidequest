@@ -1,4 +1,4 @@
-"""Post-processing effects chain wrapping Pedalboard's Board API."""
+"""Post-processing effects chain wrapping Pedalboard's Pedalboard API."""
 
 from __future__ import annotations
 
@@ -16,15 +16,16 @@ EFFECT_TYPE_MAP: dict[str, type] = {
     "highpass_filter": pedalboard.HighpassFilter,
     "lowpass_filter": pedalboard.LowpassFilter,
     "gain": pedalboard.Gain,
+    "pitch_shift": pedalboard.PitchShift,
 }
 
 
 class PedalboardEffectsChain:
-    """Wrapper around pedalboard.Board for processing audio through effects."""
+    """Wrapper around pedalboard.Pedalboard for processing audio through effects."""
 
     def __init__(self, effects: list[Any] | None = None) -> None:
         self.effects: list[Any] = effects if effects is not None else []
-        self.board = pedalboard.Board(self.effects)
+        self.board = pedalboard.Pedalboard(self.effects)
 
     # ------------------------------------------------------------------
     # Processing
@@ -75,16 +76,20 @@ class PedalboardEffectsChain:
         for effect in self.effects:
             for type_name, cls in EFFECT_TYPE_MAP.items():
                 if isinstance(effect, cls):
-                    serialized.append({
-                        "type": type_name,
-                        "params": getattr(effect, "_params", {}),
-                    })
+                    serialized.append(
+                        {
+                            "type": type_name,
+                            "params": getattr(effect, "_params", {}),
+                        }
+                    )
                     break
             else:
-                serialized.append({
-                    "type": type(effect).__name__.lower(),
-                    "params": getattr(effect, "_params", {}),
-                })
+                serialized.append(
+                    {
+                        "type": type(effect).__name__.lower(),
+                        "params": getattr(effect, "_params", {}),
+                    }
+                )
         return {"effects": serialized}
 
     @classmethod

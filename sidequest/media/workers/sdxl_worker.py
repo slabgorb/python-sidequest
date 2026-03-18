@@ -20,10 +20,22 @@ class SDXLWorker:
 
     # Tier config duplicated from sdxl_config.py (worker cannot import sidequest)
     TIER_CONFIGS = {
-        "tactical_sketch":    {"steps": 2,  "guidance": 0.0, "w": 512,  "h": 512,  "lcm": True},
-        "scene_illustration": {"steps": 6,  "guidance": 1.5, "w": 768,  "h": 768,  "lcm": True},
-        "portrait":           {"steps": 25, "guidance": 7.5, "w": 1024, "h": 1024, "lcm": False},
-        "landscape":          {"steps": 25, "guidance": 7.5, "w": 1024, "h": 1024, "lcm": False},
+        "tactical_sketch": {
+            "steps": 2,
+            "guidance": 0.0,
+            "w": 512,
+            "h": 512,
+            "lcm": True,
+        },
+        "scene_illustration": {
+            "steps": 6,
+            "guidance": 1.5,
+            "w": 768,
+            "h": 768,
+            "lcm": True,
+        },
+        "portrait": {"steps": 25, "guidance": 7.5, "w": 1024, "h": 1024, "lcm": False},
+        "landscape": {"steps": 25, "guidance": 7.5, "w": 1024, "h": 1024, "lcm": False},
     }
 
     LCM_LORA_ID = "latent-consistency/lcm-lora-sdxl"
@@ -162,7 +174,9 @@ class SDXLWorker:
         torch.mps.empty_cache()
 
 
-def _respond(req_id: str, *, result: dict | None = None, error: dict | None = None) -> None:
+def _respond(
+    req_id: str, *, result: dict | None = None, error: dict | None = None
+) -> None:
     """Write a JSON response line to stdout."""
     resp: dict = {"id": req_id}
     if result is not None:
@@ -176,9 +190,7 @@ def main() -> None:
     """JSON-line protocol loop."""
     output_dir = Path(tempfile.mkdtemp(prefix="sq-sdxl-"))
     worker = SDXLWorker(output_dir)
-
-    worker.load_model()
-    worker.warm_up()
+    model_loaded = False
 
     for line in sys.stdin:
         line = line.strip()
@@ -190,7 +202,10 @@ def main() -> None:
             req_id = req.get("id", "unknown")
             method = req.get("method")
             if not method:
-                _respond(req_id, error={"code": "INVALID_REQUEST", "message": "Missing 'method'"})
+                _respond(
+                    req_id,
+                    error={"code": "INVALID_REQUEST", "message": "Missing 'method'"},
+                )
                 continue
         except json.JSONDecodeError as e:
             _respond("unknown", error={"code": "PARSE_ERROR", "message": str(e)})
@@ -201,16 +216,24 @@ def main() -> None:
             _respond(req_id, result={"status": "ok"})
         elif method == "shutdown":
             _respond(req_id, result={"status": "ok"})
-            worker.cleanup()
+            if model_loaded:
+                worker.cleanup()
             break
         elif method == "render":
             try:
+                if not model_loaded:
+                    worker.load_model()
+                    worker.warm_up()
+                    model_loaded = True
                 render_result = worker.render(params)
                 _respond(req_id, result=render_result)
             except Exception as e:
                 _respond(req_id, error={"code": "GENERATION_FAILED", "message": str(e)})
         else:
-            _respond(req_id, error={"code": "UNKNOWN_METHOD", "message": f"Unknown: {method}"})
+            _respond(
+                req_id,
+                error={"code": "UNKNOWN_METHOD", "message": f"Unknown: {method}"},
+            )
 
 
 if __name__ == "__main__":

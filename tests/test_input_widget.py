@@ -538,3 +538,309 @@ class TestFullIntegration:
 
             # History should have both
             assert len(widget.history) == 2
+
+
+# ---------------------------------------------------------------------------
+# AC6: Multi-line paste and dictation support (Story 8-27)
+# ---------------------------------------------------------------------------
+
+
+class TestMultiLinePaste:
+    """Pasting multi-line text should preserve all content, joined with spaces."""
+
+    async def test_paste_single_line_preserved(self):
+        """Pasting a single line should work as before (baseline)."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("look around"))
+            await pilot.pause()
+
+            assert inner.value == "look around"
+
+    async def test_paste_multiline_joined_with_spaces(self):
+        """Pasting multi-line text should join lines with spaces, not truncate."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("I want to\nattack the dragon"))
+            await pilot.pause()
+
+            assert inner.value == "I want to attack the dragon", (
+                f"Multi-line paste should join with spaces, got: {inner.value!r}"
+            )
+
+    async def test_paste_three_lines_all_preserved(self):
+        """Pasting three lines should join all three with spaces."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("go north\nthen east\nthen south"))
+            await pilot.pause()
+
+            assert inner.value == "go north then east then south", (
+                f"Three-line paste should join all lines, got: {inner.value!r}"
+            )
+
+    async def test_paste_blank_lines_stripped(self):
+        """Blank lines in pasted text should be stripped before joining."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("hello\n\nworld"))
+            await pilot.pause()
+
+            assert inner.value == "hello world", (
+                f"Blank lines should be stripped, got: {inner.value!r}"
+            )
+
+    async def test_paste_crlf_line_endings(self):
+        """Windows-style CRLF line endings should be handled correctly."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("first line\r\nsecond line"))
+            await pilot.pause()
+
+            assert inner.value == "first line second line", (
+                f"CRLF paste should be joined, got: {inner.value!r}"
+            )
+
+    async def test_paste_dictation_text_preserved(self):
+        """Dictation tools like Vibe Whisper often produce multi-line text.
+        The full dictated command should be preserved as a single input."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            dictated = "I want to cast fireball\nat the group of goblins\nnear the cave entrance"
+            inner.post_message(Paste(dictated))
+            await pilot.pause()
+
+            expected = (
+                "I want to cast fireball at the group of goblins near the cave entrance"
+            )
+            assert inner.value == expected, (
+                f"Dictation text should be fully preserved, got: {inner.value!r}"
+            )
+
+
+class TestMultiLinePasteSubmission:
+    """Submitting multi-line pasted content should send the full text."""
+
+    async def test_submit_pasted_multiline_sends_full_text(self):
+        """Enter after pasting multi-line text should submit the joined result."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        submitted = []
+
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            widget.on_command_submitted = lambda msg: submitted.append(msg.command)
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("attack the\nred dragon"))
+            await pilot.pause()
+
+            await pilot.press("enter")
+            await pilot.pause()
+
+            assert len(submitted) >= 1, "Command should have been submitted"
+            assert submitted[0] == "attack the red dragon", (
+                f"Submitted command should be joined text, got: {submitted[0]!r}"
+            )
+
+    async def test_history_stores_joined_pasted_text(self):
+        """Command history should store the joined version of pasted text."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            inner.post_message(Paste("look\naround"))
+            await pilot.pause()
+
+            await pilot.press("enter")
+            await pilot.pause()
+
+            # Recall from history
+            await pilot.press("up")
+            assert inner.value == "look around", (
+                f"History should store joined text, got: {inner.value!r}"
+            )
+
+    async def test_history_works_after_paste_and_typed_commands(self):
+        """History navigation should work across both typed and pasted commands."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+
+            # Type a command
+            inner.value = "go north"
+            await pilot.press("enter")
+            await pilot.pause()
+
+            # Paste a multi-line command
+            inner.post_message(Paste("cast fireball\nat the dragon"))
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+
+            # Type another command
+            inner.value = "loot the body"
+            await pilot.press("enter")
+            await pilot.pause()
+
+            # Navigate back through all three
+            await pilot.press("up")
+            assert inner.value == "loot the body"
+            await pilot.press("up")
+            assert inner.value == "cast fireball at the dragon"
+            await pilot.press("up")
+            assert inner.value == "go north"
+
+
+class TestMultiLinePasteExistingBehavior:
+    """Existing functionality must not regress when paste support is added."""
+
+    async def test_placeholder_unchanged_after_paste_support(self):
+        """Placeholder text should still display correctly."""
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+            assert inner.placeholder == "What do you do?"
+
+    async def test_disable_enable_cycle_after_paste(self):
+        """set_processing/set_ready cycle should still work after pasting."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+
+            # Paste and submit
+            inner.post_message(Paste("hello\nworld"))
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+
+            # Simulate processing cycle
+            widget.set_processing()
+            assert inner.disabled is True
+            assert inner.placeholder == "The DM council deliberates..."
+
+            widget.set_ready()
+            assert inner.disabled is False
+            assert inner.placeholder == "What do you do?"
+
+    async def test_paste_into_disabled_input_ignored(self):
+        """Pasting while input is disabled should not change the value."""
+        from textual.events import Paste
+        from textual.widgets import Input
+
+        from sidequest.ui.command_input import CommandInput
+
+        app = SidequestApp()
+        async with app.run_test() as pilot:
+            widget = CommandInput()
+            await app.mount(widget)
+            await pilot.pause()
+
+            inner = list(widget.query(Input))[0]
+
+            widget.set_processing()
+            inner.post_message(Paste("sneaky\npaste"))
+            await pilot.pause()
+
+            assert inner.value == "", "Paste into disabled input should be ignored"

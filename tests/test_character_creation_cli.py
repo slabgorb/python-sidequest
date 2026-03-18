@@ -157,8 +157,10 @@ class TestCharacterCreationFlowExists:
 
         # Mock interactive input: name, pick choice 1 for origin, choice 1
         # for crucible, then accept, then don't add another player
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask") as mock_confirm:
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask") as mock_confirm,
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
             mock_confirm.side_effect = [True, False]  # accept char, no more players
             result = character_creation_flow(genre_pack)
@@ -180,11 +182,13 @@ class TestMainGenrePackWiring:
         """main() should use GenrePackLoader with the --genre argument."""
         from sidequest.main import main
 
-        with patch("sidequest.main.GenrePackLoader") as mock_loader_cls, \
-             patch("sidequest.main.character_creation_flow") as mock_flow, \
-             patch("sidequest.main.Orchestrator"), \
-             patch("sidequest.main.welcome"), \
-             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]):
+        with (
+            patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
+            patch("sidequest.main.character_creation_flow") as mock_flow,
+            patch("sidequest.main.Orchestrator"),
+            patch("sidequest.main.welcome"),
+            patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
+        ):
             mock_loader = MagicMock()
             mock_pack = _make_genre_pack()
             mock_loader.load.return_value = mock_pack
@@ -199,10 +203,12 @@ class TestMainGenrePackWiring:
         """The loaded genre pack should be passed to character_creation_flow."""
         from sidequest.main import main
 
-        with patch("sidequest.main.GenrePackLoader") as mock_loader_cls, \
-             patch("sidequest.main.character_creation_flow") as mock_flow, \
-             patch("sidequest.main.welcome"), \
-             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]):
+        with (
+            patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
+            patch("sidequest.main.character_creation_flow") as mock_flow,
+            patch("sidequest.main.welcome"),
+            patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
+        ):
             mock_loader = MagicMock()
             mock_pack = _make_genre_pack()
             mock_loader.load.return_value = mock_pack
@@ -217,12 +223,14 @@ class TestMainGenrePackWiring:
         """Orchestrator should receive the genre pack."""
         from sidequest.main import main
 
-        with patch("sidequest.main.GenrePackLoader") as mock_loader_cls, \
-             patch("sidequest.main.character_creation_flow") as mock_flow, \
-             patch("sidequest.main.Orchestrator") as mock_orch_cls, \
-             patch("sidequest.main.welcome"), \
-             patch("sidequest.main.Prompt.ask", side_effect=["quit"]), \
-             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]):
+        with (
+            patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
+            patch("sidequest.main.character_creation_flow") as mock_flow,
+            patch("sidequest.main.Orchestrator") as mock_orch_cls,
+            patch("sidequest.main.welcome"),
+            patch("sidequest.main.Prompt.ask", side_effect=["quit"]),
+            patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
+        ):
             mock_loader = MagicMock()
             mock_pack = _make_genre_pack()
             mock_loader.load.return_value = mock_pack
@@ -239,8 +247,9 @@ class TestMainGenrePackWiring:
 
             # Orchestrator should be created with genre_pack
             call_kwargs = mock_orch_cls.call_args
-            assert call_kwargs.kwargs.get("genre_pack") is mock_pack or \
-                (len(call_kwargs.args) > 1 and call_kwargs.args[1] is mock_pack)
+            assert call_kwargs.kwargs.get("genre_pack") is mock_pack or (
+                len(call_kwargs.args) > 1 and call_kwargs.args[1] is mock_pack
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -322,10 +331,12 @@ class TestSceneProgression:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             # Name, then scene choices (1 for each scene), all 1-indexed
             mock_ask.side_effect = ["Gareth", "1", "1"]
 
@@ -340,10 +351,12 @@ class TestSceneProgression:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "2", "1"]  # pick choice 2 for origin
 
             result = run_single_creation(builder, genre_pack)
@@ -358,10 +371,12 @@ class TestSceneProgression:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=False), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=False),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
 
             result = run_single_creation(builder, genre_pack)
@@ -383,10 +398,12 @@ class TestFreeformEscapeHatch:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             # Scene 1: freeform, Scene 2: choice
             mock_ask.side_effect = [
                 "Gareth",
@@ -405,10 +422,12 @@ class TestFreeformEscapeHatch:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             # "?" triggers freeform prompt, then provide freeform text,
             # then a normal choice for scene 2
             mock_ask.side_effect = [
@@ -429,10 +448,12 @@ class TestFreeformEscapeHatch:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = [
                 "Sera",
                 "I grew up on the waterfront",  # freeform for scene 1
@@ -459,10 +480,12 @@ class TestCharacterAssembly:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
             result = run_single_creation(builder, genre_pack)
 
@@ -473,10 +496,12 @@ class TestCharacterAssembly:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]  # Fighter
             result = run_single_creation(builder, genre_pack)
 
@@ -487,10 +512,12 @@ class TestCharacterAssembly:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]  # Human
             result = run_single_creation(builder, genre_pack)
 
@@ -502,10 +529,12 @@ class TestCharacterAssembly:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
             run_single_creation(builder, genre_pack)
 
@@ -518,10 +547,12 @@ class TestCharacterAssembly:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
             result = run_single_creation(builder, genre_pack)
 
@@ -537,10 +568,12 @@ class TestCharacterAssembly:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
             result = run_single_creation(builder, genre_pack)
 
@@ -605,12 +638,14 @@ class TestCharacterAddedToGameState:
         """main() should create a GameState with the created characters."""
         from sidequest.main import main
 
-        with patch("sidequest.main.GenrePackLoader") as mock_loader_cls, \
-             patch("sidequest.main.character_creation_flow") as mock_flow, \
-             patch("sidequest.main.Orchestrator") as mock_orch_cls, \
-             patch("sidequest.main.welcome"), \
-             patch("sidequest.main.Prompt.ask", side_effect=["quit"]), \
-             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]):
+        with (
+            patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
+            patch("sidequest.main.character_creation_flow") as mock_flow,
+            patch("sidequest.main.Orchestrator") as mock_orch_cls,
+            patch("sidequest.main.welcome"),
+            patch("sidequest.main.Prompt.ask", side_effect=["quit"]),
+            patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
+        ):
             mock_loader = MagicMock()
             mock_loader.load.return_value = _make_genre_pack()
             mock_loader_cls.return_value = mock_loader
@@ -626,8 +661,10 @@ class TestCharacterAddedToGameState:
             main()
 
             # GameState should have been created with our character
-            state_arg = mock_orch_cls.call_args.kwargs.get("state") or \
-                mock_orch_cls.call_args.args[0]
+            state_arg = (
+                mock_orch_cls.call_args.kwargs.get("state")
+                or mock_orch_cls.call_args.args[0]
+            )
             assert isinstance(state_arg, GameState)
             assert len(state_arg.characters) == 1
             assert state_arg.characters[0].name == "Gareth"
@@ -636,17 +673,23 @@ class TestCharacterAddedToGameState:
         """Multiple created characters should all appear in GameState."""
         from sidequest.main import character_creation_flow
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask") as mock_confirm:
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask") as mock_confirm,
+        ):
             # Two characters: first accepts, add another, second accepts, no more
             mock_ask.side_effect = [
-                "Gareth", "1", "1",  # first character
-                "Sera", "2", "2",    # second character
+                "Gareth",
+                "1",
+                "1",  # first character
+                "Sera",
+                "2",
+                "2",  # second character
             ]
             mock_confirm.side_effect = [
-                True,   # accept first character
-                True,   # add another player
-                True,   # accept second character
+                True,  # accept first character
+                True,  # add another player
+                True,  # accept second character
                 False,  # no more players
             ]
             result = character_creation_flow(genre_pack)
@@ -670,8 +713,10 @@ class TestEdgeCases:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.display_scene"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.display_scene"),
+        ):
             mock_ask.side_effect = KeyboardInterrupt()
 
             # Should not raise — returns None or handles gracefully
@@ -683,9 +728,11 @@ class TestEdgeCases:
         """If the genre pack doesn't exist, main should handle it gracefully."""
         from sidequest.main import main
 
-        with patch("sidequest.main.GenrePackLoader") as mock_loader_cls, \
-             patch("sidequest.main.welcome"), \
-             patch("sys.argv", ["sidequest", "--genre", "nonexistent"]):
+        with (
+            patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
+            patch("sidequest.main.welcome"),
+            patch("sys.argv", ["sidequest", "--genre", "nonexistent"]),
+        ):
             mock_loader = MagicMock()
             mock_loader.load.side_effect = FileNotFoundError("Pack not found")
             mock_loader_cls.return_value = mock_loader
@@ -700,8 +747,10 @@ class TestEdgeCases:
         """If all characters are rejected, returns empty list."""
         from sidequest.main import character_creation_flow
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask") as mock_confirm:
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask") as mock_confirm,
+        ):
             mock_ask.side_effect = ["Gareth", "1", "1"]
             mock_confirm.side_effect = [False, False]  # reject char, no more players
 
@@ -715,10 +764,12 @@ class TestEdgeCases:
 
         builder = CharacterBuilder(genre_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             # First name attempt empty, second attempt valid
             mock_ask.side_effect = ["", "Gareth", "1", "1"]
 
@@ -742,17 +793,19 @@ class TestIntegrationWithLowFantasy:
 
         builder = CharacterBuilder(low_fantasy_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             # Name, then 4 scenes with numbered choices, all "1"
             mock_ask.side_effect = [
                 "Aldric",  # name
-                "1",       # origins: The Hearthlands (Human, Farmer)
-                "1",       # crucible: The Blade (Fighter, Disciplined)
-                "1",       # companion: A Sworn Companion (Loyal)
-                "1",       # the_road: A Debt Unpaid (Determined)
+                "1",  # origins: The Hearthlands (Human, Farmer)
+                "1",  # crucible: The Blade (Fighter, Disciplined)
+                "1",  # companion: A Sworn Companion (Loyal)
+                "1",  # the_road: A Debt Unpaid (Determined)
             ]
 
             result = run_single_creation(builder, low_fantasy_pack)
@@ -769,10 +822,12 @@ class TestIntegrationWithLowFantasy:
 
         builder = CharacterBuilder(low_fantasy_pack)
 
-        with patch("sidequest.main.Prompt.ask") as mock_ask, \
-             patch("sidequest.main.Confirm.ask", return_value=True), \
-             patch("sidequest.main.display_scene"), \
-             patch("sidequest.main.display_character_summary"):
+        with (
+            patch("sidequest.main.Prompt.ask") as mock_ask,
+            patch("sidequest.main.Confirm.ask", return_value=True),
+            patch("sidequest.main.display_scene"),
+            patch("sidequest.main.display_character_summary"),
+        ):
             mock_ask.side_effect = [
                 "Kael",
                 "I was raised by wolves in the northern wastes",  # freeform

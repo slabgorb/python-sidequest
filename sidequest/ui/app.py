@@ -9,7 +9,6 @@ from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll
 from textual.events import Resize
 from textual.geometry import Size
-from textual.theme import Theme
 from textual.widgets import LoadingIndicator, Static
 
 from sidequest.game.state import GameState
@@ -30,54 +29,23 @@ if TYPE_CHECKING:
     from sidequest.ui.session_picker import NewSessionRequested, SessionLoaded
 
 
-class _GenreThemeDescriptor:
-    """Descriptor that stores a GenreTheme while letting Textual's theme system work."""
-
-    def __set_name__(self, owner: type, name: str) -> None:
-        self.attr = "_genre_theme"
-
-    def __get__(self, obj: object, objtype: type | None = None) -> object:
-        if obj is None:
-            return self
-        genre_theme = getattr(obj, self.attr, None)
-        if genre_theme is not None:
-            return genre_theme
-        # Fall through to Textual's default theme name for init compatibility
-        return "textual-dark"
-
-    def __set__(self, obj: object, value: object) -> None:
-        from sidequest.genre.models import GenreTheme
-
-        if isinstance(value, GenreTheme):
-            object.__setattr__(obj, self.attr, value)
-        else:
-            # Textual setting its own theme string — store it but keep genre theme
-            if getattr(obj, self.attr, None) is None:
-                object.__setattr__(obj, "_textual_theme", value)
-
-
 class SidequestApp(App):
     """Textual app for the SideQuest AI Dungeon Master UI."""
 
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
 
-    # Shadow Textual's reactive 'theme' with our descriptor
-    theme = _GenreThemeDescriptor()
-
     def __init__(
         self,
         game_state: GameState | None = None,
         orchestrator: Orchestrator | None = None,
-        theme: GenreTheme | None = None,
+        genre_theme: GenreTheme | None = None,
         saves_dir: Path | None = None,
         genre_pack: GenrePack | None = None,
         genre_pack_dir: Path | None = None,
         **kwargs,
     ) -> None:
-        # Pre-set _genre_theme so descriptor works during super().__init__()
-        object.__setattr__(self, "_genre_theme", None)
-        object.__setattr__(self, "_theme_css", "")
+        self._theme_css = ""
         super().__init__(**kwargs)
         self.game_state = game_state
         self.orchestrator = orchestrator
@@ -85,22 +53,19 @@ class SidequestApp(App):
         self.genre_pack = genre_pack
         self._genre_pack_dir = genre_pack_dir
         self._agents_ready = orchestrator is not None
-        if theme is not None:
-            self.theme = theme
+        self.genre_theme: GenreTheme | None = genre_theme
+        if genre_theme is not None:
             from sidequest.ui.theme import generate_theme_css
-            self._theme_css = generate_theme_css(theme)
 
-    @property
-    def current_theme(self) -> Theme:
-        """Override to keep Textual internals working when genre theme is set."""
-        fallback = self.get_theme("textual-dark")
-        assert fallback is not None
-        return fallback
+            self._theme_css = generate_theme_css(genre_theme)
 
     @property
     def css(self) -> str:
         """Append genre theme CSS to the base stylesheet."""
-        base = super().css
+        try:
+            base = super().css
+        except AttributeError:
+            base = ""
         if self._theme_css:
             return base + "\n" + self._theme_css
         return base
@@ -121,11 +86,40 @@ class SidequestApp(App):
         if self.game_state is not None:
             self.game_state.on_message = self.post_message
         self._apply_responsive_layout()
+        self._show_degraded_banner()
         if self.game_state is None and self.genre_pack is not None:
             from sidequest.ui.character_creation import CharacterCreationScreen
+
             self.push_screen(
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
+            )
+
+    def _show_degraded_banner(self) -> None:
+        """Show a degraded-mode banner in narrative and update widgets when services are unavailable."""
+        if self.orchestrator is None:
+            return
+        if not self.orchestrator.is_degraded:
+            return
+        status = self.orchestrator.service_status
+        parts = []
+        for name, info in status.items():
+            if not info["available"]:
+                reason = info.get("reason", "")
+                parts.append(f"{name}: {reason}" if reason else f"{name}: unavailable")
+        if not parts:
+            return
+        msg = "Limited mode — " + "; ".join(parts)
+        self.append_narrative(msg, speaker="system")
+
+        # Wire up degraded indicators on media widgets
+        if not status["image"]["available"]:
+            self.query_one("#image-panel", ImagePanel).set_degraded(
+                reason=status["image"].get("reason", ""),
+            )
+        if not status["audio"]["available"]:
+            self.query_one("#audio-status", AudioStatus).set_degraded(
+                reason=status["audio"].get("reason", ""),
             )
 
     async def on_unmount(self) -> None:
@@ -151,9 +145,7 @@ class SidequestApp(App):
     def _apply_responsive_layout(self) -> None:
         """Show/hide panels based on terminal width and combat state."""
         visible = get_visible_panels(self.size.width)
-        in_combat = (
-            self.game_state is not None and self.game_state.combat.in_combat
-        )
+        in_combat = self.game_state is not None and self.game_state.combat.in_combat
 
         # Responsive panels (non-combat)
         for panel_id in ("image-panel", "quest-log", "party-status", "info-bar"):
@@ -219,6 +211,7 @@ class SidequestApp(App):
         a different event loop) and runs directly in the TUI's own loop.
         """
         import logging
+
         log = logging.getLogger("sidequest")
         try:
             log.info("Sending command to orchestrator: %s", command)
@@ -257,7 +250,8 @@ class SidequestApp(App):
             return
         try:
             cues = self.orchestrator.scene_interpreter.interpret(
-                narrative, self.game_state,
+                narrative,
+                self.game_state,
             )
         except Exception:
             return
@@ -277,6 +271,7 @@ class SidequestApp(App):
     def on_new_session_requested(self, event: NewSessionRequested) -> None:
         """Handle NewSessionRequested message from SessionPickerScreen."""
         from sidequest.ui.character_creation import CharacterCreationScreen
+
         if self.genre_pack is not None:
             self.push_screen(
                 CharacterCreationScreen(self.genre_pack),
@@ -338,17 +333,21 @@ class SidequestApp(App):
         self.game_state.on_message = self.post_message
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
+
         async def _post_render_result(result: object) -> None:
             from sidequest.renderer.models import RenderResult
+
             if isinstance(result, RenderResult):
                 self.post_message(RenderResultReady(result))
 
         audio_base = self._genre_pack_dir
         # Renderer created async in _prime_orchestrator; use NullRenderer as placeholder
         from sidequest.renderer.null import NullRenderer
+
         placeholder = NullRenderer()
         self.orchestrator = Orchestrator(
-            state=self.game_state, genre_pack=self.genre_pack,
+            state=self.game_state,
+            genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
             audio_base_path=audio_base,
             renderer=placeholder,
@@ -363,17 +362,20 @@ class SidequestApp(App):
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
         self.append_narrative(
-            "[bold]Summoning the DM council...[/bold]", speaker="system",
+            "[bold]Summoning the DM council...[/bold]",
+            speaker="system",
         )
         self.run_worker(self._prime_orchestrator())
 
     async def _prime_orchestrator(self) -> None:
         """Prime all agent sessions and generate opening narration."""
         import logging
+
         log = logging.getLogger("sidequest")
         try:
             # Replace placeholder NullRenderer with real renderer (async-safe)
             from sidequest.media.renderer_factory import create_renderer
+
             renderer = await create_renderer()
             self.orchestrator.renderer = renderer
 
@@ -395,6 +397,8 @@ class SidequestApp(App):
                 "[bold green]What do you do?[/bold green]",
                 speaker="system",
             )
+            # Show degraded-mode banner after renderer is finalized
+            self._show_degraded_banner()
         except Exception as exc:
             log.exception("Failed to prime orchestrator")
             self.append_narrative(

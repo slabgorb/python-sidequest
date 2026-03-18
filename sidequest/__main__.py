@@ -35,7 +35,8 @@ def main() -> None:
 
     genre_pack_dir = loader.base_dir / args.genre
     app = SidequestApp(
-        genre_pack=genre_pack, theme=genre_pack.theme,
+        genre_pack=genre_pack,
+        genre_theme=genre_pack.theme,
         genre_pack_dir=genre_pack_dir,
     )
     app.run()

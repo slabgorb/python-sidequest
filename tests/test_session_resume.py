@@ -50,9 +50,7 @@ class TestSessionManagerLoad:
         assert result.narrative_entries[0]["description"] == "Party arrived at tavern"
 
     def test_load_restores_characters(self, tmp_path):
-        state = GameState(
-            characters=[Character(name="Elara", char_class="Cleric")]
-        )
+        state = GameState(characters=[Character(name="Elara", char_class="Cleric")])
         state.save(tmp_path / "state.json")
         sm = SessionManager(tmp_path)
         result = sm.load()

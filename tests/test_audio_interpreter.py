@@ -346,9 +346,7 @@ class TestGenrePackAwareness:
         sfx_cues = [c for c in cues if c.lane == AudioLane.SFX]
         assert sfx_cues == []
 
-    def test_limited_sfx_library_constrains_ids(
-        self, interpreter: AudioInterpreter
-    ):
+    def test_limited_sfx_library_constrains_ids(self, interpreter: AudioInterpreter):
         """Only SFX IDs present in the library should appear in cues."""
         limited_config = AudioConfig(
             sfx_library={"thunder": ["sfx/thunder.ogg"]},
@@ -361,9 +359,7 @@ class TestGenrePackAwareness:
         for cue in sfx_cues:
             assert cue.sfx_id == "thunder"
 
-    def test_mood_constrained_to_available_tracks(
-        self, interpreter: AudioInterpreter
-    ):
+    def test_mood_constrained_to_available_tracks(self, interpreter: AudioInterpreter):
         """Music cues should only use moods that have tracks in the config."""
         limited_config = AudioConfig(
             mood_tracks={

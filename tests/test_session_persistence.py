@@ -45,9 +45,7 @@ class TestGameStateSave:
         assert data["location"] == "The tavern"
 
     def test_save_includes_characters(self, tmp_path):
-        state = GameState(
-            characters=[Character(name="Elara", char_class="Cleric")]
-        )
+        state = GameState(characters=[Character(name="Elara", char_class="Cleric")])
         save_path = tmp_path / "state.json"
         state.save(save_path)
         data = json.loads(save_path.read_text())
@@ -88,7 +86,9 @@ class TestGameStateLoad:
 
     def test_load_restores_location(self, tmp_path):
         save_path = tmp_path / "state.json"
-        save_path.write_text(json.dumps({"location": "The dungeon", "time_of_day": "midnight"}))
+        save_path.write_text(
+            json.dumps({"location": "The dungeon", "time_of_day": "midnight"})
+        )
         state = GameState.load(save_path)
         assert state.location == "The dungeon"
 
@@ -176,7 +176,7 @@ class TestGameStateRoundTrip:
         char = restored.characters[0]
         assert char.name == "Elara"
         assert char.personality == "Cautious but kind"
-        assert char.inventory == ["Staff", "Healing herbs"]
+        assert set(char.inventory.unstructured) == {"Staff", "Healing herbs"}
         assert char.relationships[0].target == "Gorm"
         assert char.narrative_state.emotional_state == "Determined"
 
@@ -206,13 +206,17 @@ class TestNarrativeLogAppend:
     def test_append_creates_file(self, tmp_path):
         log_path = tmp_path / "narrative_log.jsonl"
         log = NarrativeLog(log_path)
-        log.append({"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived"})
+        log.append(
+            {"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived"}
+        )
         assert log_path.exists()
 
     def test_append_writes_jsonl_format(self, tmp_path):
         log_path = tmp_path / "narrative_log.jsonl"
         log = NarrativeLog(log_path)
-        log.append({"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived"})
+        log.append(
+            {"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived"}
+        )
         lines = log_path.read_text().strip().split("\n")
         assert len(lines) == 1
         entry = json.loads(lines[0])
@@ -221,9 +225,15 @@ class TestNarrativeLogAppend:
     def test_append_multiple_entries(self, tmp_path):
         log_path = tmp_path / "narrative_log.jsonl"
         log = NarrativeLog(log_path)
-        log.append({"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived"})
-        log.append({"timestamp": "2026-03-15T12:05:00Z", "description": "Met the barkeep"})
-        log.append({"timestamp": "2026-03-15T12:10:00Z", "description": "Fight broke out"})
+        log.append(
+            {"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived"}
+        )
+        log.append(
+            {"timestamp": "2026-03-15T12:05:00Z", "description": "Met the barkeep"}
+        )
+        log.append(
+            {"timestamp": "2026-03-15T12:10:00Z", "description": "Fight broke out"}
+        )
         lines = log_path.read_text().strip().split("\n")
         assert len(lines) == 3
 
@@ -289,8 +299,14 @@ class TestNarrativeLogLoad:
         log_path = tmp_path / "narrative_log.jsonl"
         log = NarrativeLog(log_path)
         original_entries = [
-            {"timestamp": "2026-03-15T12:00:00Z", "description": "Party arrived at tavern"},
-            {"timestamp": "2026-03-15T12:05:00Z", "description": "Barkeep revealed passage"},
+            {
+                "timestamp": "2026-03-15T12:00:00Z",
+                "description": "Party arrived at tavern",
+            },
+            {
+                "timestamp": "2026-03-15T12:05:00Z",
+                "description": "Barkeep revealed passage",
+            },
         ]
         for entry in original_entries:
             log.append(entry)

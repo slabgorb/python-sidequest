@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from textual import events
 from textual.app import ComposeResult
 from textual.message import Message
 from textual.widget import Widget
@@ -57,6 +58,17 @@ class CommandHistory:
 
 class _HistoryInput(Input):
     """Inner Input subclass that intercepts up/down for history navigation."""
+
+    def _on_paste(self, event: events.Paste) -> None:
+        """Join multi-line paste into a single line before Input handles it."""
+        if self.disabled:
+            event.text = ""
+            return
+        if event.text and "\n" in event.text:
+            joined = " ".join(
+                line.strip() for line in event.text.splitlines() if line.strip()
+            )
+            event.text = joined
 
     async def _on_key(self, event) -> None:
         """Intercept up/down before Input handles them."""

@@ -78,10 +78,14 @@ class TestStartCommand:
         save_path = _create_save_file(tmp_path, "mysave")
         interaction = _mock_interaction()
 
-        await start_command(interaction, saves_dir=tmp_path / "saves", save_name="mysave")
+        await start_command(
+            interaction, saves_dir=tmp_path / "saves", save_name="mysave"
+        )
 
         # Should have sent a response (not errored silently)
-        assert interaction.response.send_message.called or interaction.followup.send.called
+        assert (
+            interaction.response.send_message.called or interaction.followup.send.called
+        )
 
     @pytest.mark.asyncio
     async def test_start_defaults_to_latest(self, tmp_path):
@@ -93,7 +97,9 @@ class TestStartCommand:
 
         await start_command(interaction, saves_dir=tmp_path / "saves")
 
-        assert interaction.response.send_message.called or interaction.followup.send.called
+        assert (
+            interaction.response.send_message.called or interaction.followup.send.called
+        )
 
     @pytest.mark.asyncio
     async def test_start_response_contains_state_summary(self, tmp_path):
@@ -112,9 +118,9 @@ class TestStartCommand:
             msg = str(interaction.followup.send.call_args)
 
         msg_lower = msg.lower()
-        assert any(word in msg_lower for word in ["tavern", "loaded", "session", "started"]), (
-            f"Start response should mention loaded state info, got: {msg}"
-        )
+        assert any(
+            word in msg_lower for word in ["tavern", "loaded", "session", "started"]
+        ), f"Start response should mention loaded state info, got: {msg}"
 
     @pytest.mark.asyncio
     async def test_start_missing_save_returns_error(self, tmp_path):
@@ -133,9 +139,10 @@ class TestStartCommand:
             msg = str(interaction.followup.send.call_args)
 
         msg_lower = msg.lower()
-        assert any(word in msg_lower for word in ["not found", "error", "no save", "doesn't exist"]), (
-            f"Missing save should produce error message, got: {msg}"
-        )
+        assert any(
+            word in msg_lower
+            for word in ["not found", "error", "no save", "doesn't exist"]
+        ), f"Missing save should produce error message, got: {msg}"
 
     @pytest.mark.asyncio
     async def test_start_logs_invocation(self, tmp_path, caplog):
@@ -210,7 +217,9 @@ class TestSaveCommand:
         state = GameState(location="The forest")
         interaction = _mock_interaction()
 
-        await save_command(interaction, state=state, saves_dir=saves_dir, save_name="checkpoint1")
+        await save_command(
+            interaction, state=state, saves_dir=saves_dir, save_name="checkpoint1"
+        )
 
         assert (saves_dir / "checkpoint1.json").exists(), (
             "Save with custom name should create named file"
@@ -227,7 +236,9 @@ class TestSaveCommand:
         state = GameState(location="The castle", time_of_day="dawn")
         interaction = _mock_interaction()
 
-        await save_command(interaction, state=state, saves_dir=saves_dir, save_name="test_roundtrip")
+        await save_command(
+            interaction, state=state, saves_dir=saves_dir, save_name="test_roundtrip"
+        )
 
         loaded = GameState.load(saves_dir / "test_roundtrip.json")
         assert loaded.location == "The castle"
@@ -246,9 +257,9 @@ class TestSaveCommand:
 
         await save_command(interaction, state=state, saves_dir=saves_dir)
 
-        assert interaction.response.send_message.called or interaction.followup.send.called, (
-            "/save should send a confirmation message"
-        )
+        assert (
+            interaction.response.send_message.called or interaction.followup.send.called
+        ), "/save should send a confirmation message"
 
     @pytest.mark.asyncio
     async def test_save_confirmation_includes_metadata(self, tmp_path):
@@ -261,7 +272,9 @@ class TestSaveCommand:
         state = GameState(location="The tavern")
         interaction = _mock_interaction()
 
-        await save_command(interaction, state=state, saves_dir=saves_dir, save_name="mysave")
+        await save_command(
+            interaction, state=state, saves_dir=saves_dir, save_name="mysave"
+        )
 
         if interaction.response.send_message.called:
             msg = str(interaction.response.send_message.call_args)
@@ -269,9 +282,9 @@ class TestSaveCommand:
             msg = str(interaction.followup.send.call_args)
 
         msg_lower = msg.lower()
-        assert any(word in msg_lower for word in ["saved", "mysave", "timestamp", "success"]), (
-            f"Save confirmation should include metadata, got: {msg}"
-        )
+        assert any(
+            word in msg_lower for word in ["saved", "mysave", "timestamp", "success"]
+        ), f"Save confirmation should include metadata, got: {msg}"
 
     @pytest.mark.asyncio
     async def test_save_logs_invocation(self, tmp_path, caplog):
@@ -307,9 +320,9 @@ class TestSaveCommand:
             msg = str(interaction.followup.send.call_args)
 
         msg_lower = msg.lower()
-        assert any(word in msg_lower for word in ["no game", "no active", "error", "start"]), (
-            f"Save without state should produce error message, got: {msg}"
-        )
+        assert any(
+            word in msg_lower for word in ["no game", "no active", "error", "start"]
+        ), f"Save without state should produce error message, got: {msg}"
 
 
 # ---------------------------------------------------------------------------
@@ -382,7 +395,10 @@ class TestMapCommand:
 
         state = GameState(
             location="The tavern",
-            notes=["Discovered: The Dark Cave to the north", "Discovered: River Crossing to the east"],
+            notes=[
+                "Discovered: The Dark Cave to the north",
+                "Discovered: River Crossing to the east",
+            ],
         )
         interaction = _mock_interaction()
 
@@ -393,9 +409,9 @@ class TestMapCommand:
         else:
             msg = str(interaction.followup.send.call_args)
 
-        assert interaction.response.send_message.called or interaction.followup.send.called, (
-            "/map should send a response"
-        )
+        assert (
+            interaction.response.send_message.called or interaction.followup.send.called
+        ), "/map should send a response"
 
     @pytest.mark.asyncio
     async def test_map_uses_code_block_or_embed(self):
@@ -436,9 +452,9 @@ class TestMapCommand:
             msg = str(interaction.followup.send.call_args)
 
         msg_lower = msg.lower()
-        assert any(word in msg_lower for word in ["no game", "no active", "error", "start"]), (
-            f"Map without state should produce error message, got: {msg}"
-        )
+        assert any(
+            word in msg_lower for word in ["no game", "no active", "error", "start"]
+        ), f"Map without state should produce error message, got: {msg}"
 
     @pytest.mark.asyncio
     async def test_map_logs_invocation(self, caplog):

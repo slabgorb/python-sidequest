@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -34,7 +34,9 @@ def make_game_state(**overrides) -> GameState:
     """Create a standard test game state."""
     defaults = dict(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
             Character(name="Elara", char_class="Wizard", race="Elf", hp=6, max_hp=6),
         ],
         location="The crossroads outside a small village",
@@ -44,7 +46,9 @@ def make_game_state(**overrides) -> GameState:
     return GameState(**defaults)
 
 
-def create_save(saves_dir: Path, name: str = "save_001", state: GameState | None = None) -> Path:
+def create_save(
+    saves_dir: Path, name: str = "save_001", state: GameState | None = None
+) -> Path:
     """Create a valid save directory with state.json and metadata.json."""
     state = state or make_game_state()
     slot = saves_dir / name
@@ -88,7 +92,7 @@ class TestAutoSaveAfterTurn:
 
         # Mock the session to avoid actual claude calls
         mock_session = MagicMock()
-        mock_session.send = MagicMock(return_value="You see a dark cave.")
+        mock_session.send = AsyncMock(return_value="You see a dark cave.")
         orch.sessions = {"narrator": mock_session, "world_state": mock_session}
 
         asyncio.run(orch.handle_player_input("look around"))
@@ -108,7 +112,7 @@ class TestAutoSaveAfterTurn:
 
         # Mock sessions
         mock_session = MagicMock()
-        mock_session.send = MagicMock(return_value="{}")
+        mock_session.send = AsyncMock(return_value="{}")
         orch.sessions = {"narrator": mock_session, "world_state": mock_session}
 
         # Simulate a state change
@@ -223,8 +227,9 @@ class TestNewGameFromPicker:
 
         app = SidequestApp(game_state=make_game_state())
         handler_name = "on_new_session_requested"
-        assert hasattr(app, handler_name) or hasattr(app, "on_session_picker_screen_new_session_requested"), \
-            "App must handle NewSessionRequested message from SessionPicker"
+        assert hasattr(app, handler_name) or hasattr(
+            app, "on_session_picker_screen_new_session_requested"
+        ), "App must handle NewSessionRequested message from SessionPicker"
 
     def test_app_handles_session_loaded(self):
         """SidequestApp must have a handler for SessionLoaded."""
@@ -232,8 +237,9 @@ class TestNewGameFromPicker:
 
         app = SidequestApp(game_state=make_game_state())
         handler_name = "on_session_loaded"
-        assert hasattr(app, handler_name) or hasattr(app, "on_session_picker_screen_session_loaded"), \
-            "App must handle SessionLoaded message from SessionPicker"
+        assert hasattr(app, handler_name) or hasattr(
+            app, "on_session_picker_screen_session_loaded"
+        ), "App must handle SessionLoaded message from SessionPicker"
 
 
 # ---------------------------------------------------------------------------

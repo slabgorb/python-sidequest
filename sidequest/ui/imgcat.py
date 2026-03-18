@@ -43,7 +43,5 @@ def imgcat_encode(
     width_param = f"width={width}" if width is not None else "width=auto"
     height_param = f"height={height}" if height is not None else "height=auto"
     return (
-        f"\033]1337;File="
-        f"inline=1;size={len(data)};{width_param};{height_param}"
-        f":{b64}\a"
+        f"\033]1337;File=inline=1;size={len(data)};{width_param};{height_param}:{b64}\a"
     )

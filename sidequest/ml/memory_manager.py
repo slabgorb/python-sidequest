@@ -50,7 +50,11 @@ class ModelMemoryManager:
             self._last_used[backend.name] = time.monotonic()
             return
 
-        needed = backend._memory_bytes if hasattr(backend, "_memory_bytes") else self._estimate_memory(backend)
+        needed = (
+            backend._memory_bytes
+            if hasattr(backend, "_memory_bytes")
+            else self._estimate_memory(backend)
+        )
 
         if needed > self._budget_bytes:
             raise MemoryError(
@@ -92,6 +96,7 @@ class ModelMemoryManager:
     def _estimate_memory(self, backend: AudioBackend) -> int:
         """Estimate memory for backends without _memory_bytes attr."""
         from sidequest.audio.musicgen_backend import _MODEL_MEMORY_BYTES
+
         if backend.name == "musicgen":
             return _MODEL_MEMORY_BYTES
         return 0

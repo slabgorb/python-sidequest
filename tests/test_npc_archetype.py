@@ -28,6 +28,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures" / "genre_packs"
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _veteran_archetype(**overrides) -> NpcArchetype:
     """Build a Grizzled Veteran archetype for testing."""
     data = dict(
@@ -313,7 +314,7 @@ class TestArchetypeInstantiationCustomization:
         """Can override inventory during instantiation."""
         arch = _veteran_archetype()
         npc = arch.instantiate(inventory=["magic sword", "healing potion"])
-        assert npc.inventory == ["magic sword", "healing potion"]
+        assert set(npc.inventory.unstructured) == {"magic sword", "healing potion"}
 
     def test_override_disposition(self):
         """Can override disposition during instantiation."""

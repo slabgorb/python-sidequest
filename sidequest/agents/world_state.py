@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
@@ -34,6 +35,10 @@ def validate_patch(raw: Any) -> WorldStatePatch:
     Raises ValueError/ValidationError on invalid input.
     """
     if isinstance(raw, str):
+        raw = re.sub(r"^```(?:json)?\s*", "", raw.strip())
+        raw = re.sub(r"\s*```$", "", raw)
+        if not raw.strip():
+            raise ValueError("Empty response")
         try:
             raw = json.loads(raw)
         except json.JSONDecodeError as exc:
@@ -43,6 +48,7 @@ def validate_patch(raw: Any) -> WorldStatePatch:
         raise TypeError(f"Expected dict, got {type(raw).__name__}")
 
     return WorldStatePatch(**raw)
+
 
 WORLD_STATE_SYSTEM_PROMPT = """\
 You are the WORLD STATE agent in a collaborative AI Dungeon Master system called SideQuest.
@@ -84,7 +90,7 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
 
 Only include keys that actually changed. If nothing changed, output: {}
 
-You will receive a summary of the player action and DM response.
+You will receive a summary of the player action and Narrator response.
 Respond ONLY with the JSON object. No prose, no markdown fences, no explanation.
 """
 
@@ -110,7 +116,9 @@ def format_world_state_context(state: GameState) -> str:
         lines.append(f"Notes: {'; '.join(state.notes)}")
 
     for char in state.characters:
-        lines.append(f"\n### {char.name} — {char.race} {char.char_class} (Level {char.level})")
+        lines.append(
+            f"\n### {char.name} — {char.race} {char.char_class} (Level {char.level})"
+        )
         lines.append(f"HP: {char.hp}/{char.max_hp} | AC: {char.ac}")
 
         if char.personality:
@@ -120,7 +128,9 @@ def format_world_state_context(state: GameState) -> str:
             lines.append(f"Backstory: {char.backstory}")
 
         if char.relationships:
-            rels = ", ".join(f"{r.target} ({r.description})" for r in char.relationships)
+            rels = ", ".join(
+                f"{r.target} ({r.description})" for r in char.relationships
+            )
             lines.append(f"Relationships: {rels}")
 
         ns = char.narrative_state
@@ -137,6 +147,8 @@ def format_world_state_context(state: GameState) -> str:
     if state.narrative_log:
         lines.append("\n### Narrative Log")
         for entry in state.narrative_log:
-            lines.append(f"- [{entry.get('timestamp', '')}] {entry.get('description', '')}")
+            lines.append(
+                f"- [{entry.get('timestamp', '')}] {entry.get('description', '')}"
+            )
 
     return "\n".join(lines)

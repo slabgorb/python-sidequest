@@ -13,7 +13,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    # depends on: 10-4 (cross-epic)
   - id: 13-2
     title: "Bot joins voice channel on /start and streams mixed audio"
     points: 3
@@ -21,7 +20,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 13-1
   - id: 13-3
     title: "Mood-appropriate background music via voice channel"
     points: 2
@@ -29,7 +27,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 13-2
   - id: 13-4
     title: "SFX playback via voice channel (combat, environment)"
     points: 2
@@ -37,7 +34,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 13-2
   - id: 13-5
     title: "TTS narration via voice channel with per-NPC voice presets"
     points: 3
@@ -45,7 +41,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 13-2
   - id: 13-6
     title: "Music ducking when voice narration or SFX plays"
     points: 2
@@ -53,9 +48,6 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on:
-      - 13-3
-      - 13-5
   - id: 13-7
     title: "Voice digest mode — condensed TTS if full narration too long"
     points: 3
@@ -63,4 +55,3 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
-    depends_on: 13-5

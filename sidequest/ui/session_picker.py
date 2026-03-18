@@ -191,8 +191,7 @@ class SessionPickerScreen(Screen):
             name = session.get("save_name", f"save_{i}")
 
             lines.append(
-                f"[bold]{name}[/bold]\n"
-                f"  {formatted_ts}  |  {chars}  |  {location}"
+                f"[bold]{name}[/bold]\n  {formatted_ts}  |  {chars}  |  {location}"
             )
         return "\n\n".join(lines)
 
@@ -217,9 +216,7 @@ class SessionPickerScreen(Screen):
 
         if not self._sessions:
             list_widget.update("")
-            list_widget.mount(
-                Static("[dim]No saved sessions[/dim]", id="empty-state")
-            )
+            list_widget.mount(Static("[dim]No saved sessions[/dim]", id="empty-state"))
             return
 
         # Update the widget's own text (for .render()) and mount children (for .children)

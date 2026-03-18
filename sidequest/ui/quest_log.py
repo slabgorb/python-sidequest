@@ -14,7 +14,6 @@ class QuestLogPanel(Widget):
 
     DEFAULT_CSS = """
     QuestLogPanel {
-        height: 100%;
         width: 100%;
     }
     """

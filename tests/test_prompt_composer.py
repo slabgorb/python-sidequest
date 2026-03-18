@@ -67,7 +67,10 @@ class TestPositivePrompt:
     """Positive prompt composition from StageCue + VisualStyle."""
 
     def test_positive_prompt_includes_location_tag(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """Tavern cue includes visual tag descriptors for tavern locations."""
         result = composer.compose(tavern_cue, low_fantasy_style)
@@ -76,7 +79,10 @@ class TestPositivePrompt:
         assert "hearth fire" in result.positive_prompt
 
     def test_positive_prompt_includes_style_suffix(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """Genre pack positive_suffix appears in the composed prompt."""
         result = composer.compose(tavern_cue, low_fantasy_style)
@@ -93,14 +99,20 @@ class TestNegativePrompt:
     """Negative prompt composition from base negatives, genre, and tier."""
 
     def test_negative_includes_base_negatives(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """Base negatives like 'watermark' are always present."""
         result = composer.compose(tavern_cue, low_fantasy_style)
         assert "watermark" in result.negative_prompt
 
     def test_negative_includes_genre_negatives(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """Low-fantasy genre negatives ('anime', 'cartoon') appear in negative prompt."""
         result = composer.compose(tavern_cue, low_fantasy_style)
@@ -164,7 +176,10 @@ class TestSeedDeterminism:
     """Seed derivation is deterministic and sensitive to inputs."""
 
     def test_seed_determinism(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """Same cue + style produces the same seed every time."""
         result1 = composer.compose(tavern_cue, low_fantasy_style)
@@ -207,7 +222,9 @@ class TestStyleVariations:
             negative_prompt="",
             preferred_model="sdxl",
             base_seed=42,
-            visual_tag_overrides={"tavern": "cozy hearth, warm candlelight, rustic charm"},
+            visual_tag_overrides={
+                "tavern": "cozy hearth, warm candlelight, rustic charm"
+            },
         )
         composer = PromptComposer(
             visual_tag_overrides=custom_style.visual_tag_overrides,
@@ -245,14 +262,24 @@ class TestComposedPromptCompleteness:
     """ComposedPrompt has all required fields populated."""
 
     def test_compose_returns_complete_composed_prompt(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """All fields populated, no None values."""
         result = composer.compose(tavern_cue, low_fantasy_style)
         assert isinstance(result, ComposedPrompt)
-        assert isinstance(result.positive_prompt, str) and len(result.positive_prompt) > 0
-        assert isinstance(result.negative_prompt, str) and len(result.negative_prompt) > 0
-        assert isinstance(result.worker_type, str) and result.worker_type in ("sdxl", "flux")
+        assert (
+            isinstance(result.positive_prompt, str) and len(result.positive_prompt) > 0
+        )
+        assert (
+            isinstance(result.negative_prompt, str) and len(result.negative_prompt) > 0
+        )
+        assert isinstance(result.worker_type, str) and result.worker_type in (
+            "sdxl",
+            "flux",
+        )
         assert isinstance(result.seed, int)
 
 
@@ -317,7 +344,10 @@ class TestEdgeCases:
         assert "A sprawling valley at dawn" in result.positive_prompt
 
     def test_characters_appear_in_positive(
-        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+        self,
+        composer: PromptComposer,
+        tavern_cue: StageCue,
+        low_fantasy_style: VisualStyle,
     ):
         """Character names from StageCue appear in the positive prompt."""
         result = composer.compose(tavern_cue, low_fantasy_style)

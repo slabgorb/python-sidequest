@@ -129,7 +129,9 @@ class GameState(BaseModel):
                 char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
 
         # Narrative log entry
-        if "narrative_log_entry" in patch and isinstance(patch["narrative_log_entry"], dict):
+        if "narrative_log_entry" in patch and isinstance(
+            patch["narrative_log_entry"], dict
+        ):
             self.narrative_log.append(patch["narrative_log_entry"])
 
         # Combat state updates (partial merge)
@@ -142,11 +144,14 @@ class GameState(BaseModel):
 
         # Inventory changes applied to the first character (simplification)
         if self.characters:
+            inv = self.characters[0].inventory
             for item in patch.get("inventory_add", []):
-                self.characters[0].inventory.append(item)
+                inv.unstructured.append(item)
             for item in patch.get("inventory_remove", []):
-                if item in self.characters[0].inventory:
-                    self.characters[0].inventory.remove(item)
+                if item in inv.unstructured:
+                    inv.unstructured.remove(item)
+                else:
+                    inv.remove_item(item)
 
         # Character evolution updates (relationships, emotional state, goals)
         if "character_updates" in patch:
@@ -159,7 +164,10 @@ class GameState(BaseModel):
                 # Relationship operations
                 for rel_data in updates.get("relationships_add", []):
                     char.relationships.append(
-                        Relationship(target=rel_data["target"], description=rel_data["description"])
+                        Relationship(
+                            target=rel_data["target"],
+                            description=rel_data["description"],
+                        )
                     )
                 for rel_data in updates.get("relationships_update", []):
                     for rel in char.relationships:

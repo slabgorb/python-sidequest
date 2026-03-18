@@ -29,11 +29,14 @@ pytestmark = pytest.mark.asyncio
 
 def _make_quest_state(quests: dict[str, str] | None = None) -> GameState:
     """Create a GameState with the given quest log."""
-    return GameState(quest_log=quests or {
-        "Find the Lost Key": "active",
-        "Investigate the Tower": "in progress",
-        "Deliver the Letter": "completed",
-    })
+    return GameState(
+        quest_log=quests
+        or {
+            "Find the Lost Key": "active",
+            "Investigate the Tower": "in progress",
+            "Deliver the Letter": "completed",
+        }
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -182,21 +185,27 @@ class TestQuestReactivity:
         """Multiple quest changes in a single patch all appear."""
         from sidequest.ui.quest_log import QuestLogPanel
 
-        state = _make_quest_state({
-            "Quest A": "active",
-            "Quest B": "active",
-        })
+        state = _make_quest_state(
+            {
+                "Quest A": "active",
+                "Quest B": "active",
+            }
+        )
         app = SidequestApp()
         async with app.run_test() as pilot:
             panel = QuestLogPanel(game_state=state)
             await app.mount(panel)
             await pilot.pause()
 
-            state.apply_patch({"quest_updates": {
-                "Quest A": "completed",
-                "Quest B": "failed",
-                "Quest C": "active",
-            }})
+            state.apply_patch(
+                {
+                    "quest_updates": {
+                        "Quest A": "completed",
+                        "Quest B": "failed",
+                        "Quest C": "active",
+                    }
+                }
+            )
             panel.refresh_quests()
             await pilot.pause()
 
@@ -277,9 +286,7 @@ class TestEmptyQuestLog:
             await pilot.pause()
             rendered = panel.render()
             text = str(rendered)
-            assert len(text.strip()) > 0, (
-                "Empty quest log should show placeholder text"
-            )
+            assert len(text.strip()) > 0, "Empty quest log should show placeholder text"
 
     async def test_empty_quest_log_placeholder_is_meaningful(self):
         """Placeholder should indicate no quests, not be garbage."""
@@ -394,6 +401,4 @@ class TestPilotRendering:
             await pilot.pause()
             rendered = panel.render()
             text = str(rendered)
-            assert "completed" in text, (
-                "Pilot should show updated quest status"
-            )
+            assert "completed" in text, "Pilot should show updated quest status"

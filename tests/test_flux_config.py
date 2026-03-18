@@ -66,7 +66,9 @@ class TestModelVariants:
         """All model variants are either 'schnell' or 'dev'."""
         valid = {"schnell", "dev"}
         for tier, cfg in FLUX_TIER_CONFIGS.items():
-            assert cfg.model_variant in valid, f"{tier} has invalid variant {cfg.model_variant!r}"
+            assert cfg.model_variant in valid, (
+                f"{tier} has invalid variant {cfg.model_variant!r}"
+            )
 
 
 class TestResolution:
@@ -174,4 +176,5 @@ class TestEdgeCases:
     def test_no_overlap_with_sdxl(self):
         """Flux and SDXL tier sets are disjoint."""
         from sidequest.media.sdxl_config import SDXL_SUPPORTED_TIERS
+
         assert FLUX_SUPPORTED_TIERS.isdisjoint(SDXL_SUPPORTED_TIERS)

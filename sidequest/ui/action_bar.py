@@ -60,12 +60,16 @@ class ActionBar(Widget):
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Post the action as a command when a button is clicked."""
+        import logging
+
         action = event.button.name
         if action:
             from sidequest.ui.command_input import CommandInput
+
             try:
                 input_widget = self.app.query_one("#input-widget", CommandInput)
-                input_widget.value = f"/{action}"
-                input_widget.action_submit()
-            except Exception:
-                pass
+                input_widget.submit_command(f"/{action}")
+            except Exception as exc:
+                logging.getLogger("sidequest").warning(
+                    "ActionBar button press failed: %s", exc
+                )

@@ -46,7 +46,9 @@ pytestmark = pytest.mark.asyncio
 def _make_game_state() -> GameState:
     return GameState(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
         ],
         location="A dim corridor",
         time_of_day="night",
@@ -270,12 +272,13 @@ class TestHandlePlayerInputAudio:
 
         # Mock agent sends so we control the response
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value=narrative)
+            session.send = AsyncMock(return_value=narrative)
 
         await orch.handle_player_input("I swing my sword")
 
         orch.audio_interpreter.interpret.assert_called_once_with(
-            narrative, genre_pack.audio,
+            narrative,
+            genre_pack.audio,
         )
 
     async def test_cues_enqueued_to_audio_queue(self):
@@ -302,7 +305,7 @@ class TestHandlePlayerInputAudio:
         orch.audio_queue.enqueue = AsyncMock()
 
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value="Swords clash!")
+            session.send = AsyncMock(return_value="Swords clash!")
 
         await orch.handle_player_input("attack")
 
@@ -328,7 +331,7 @@ class TestHandlePlayerInputAudio:
         orch.audio_queue.enqueue = AsyncMock()
 
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value="You look around quietly.")
+            session.send = AsyncMock(return_value="You look around quietly.")
 
         await orch.handle_player_input("look around")
 
@@ -342,7 +345,7 @@ class TestHandlePlayerInputAudio:
             orch = Orchestrator(state)
 
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value="You walk forward.")
+            session.send = AsyncMock(return_value="You walk forward.")
 
         # Should not raise
         response = await orch.handle_player_input("go north")
@@ -462,7 +465,7 @@ class TestAudioErrorIsolation:
         orch.audio_queue = AsyncMock()
 
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value="The cave echoes.")
+            session.send = AsyncMock(return_value="The cave echoes.")
 
         response = await orch.handle_player_input("look around")
         assert response == "The cave echoes."
@@ -488,7 +491,7 @@ class TestAudioErrorIsolation:
         orch.audio_queue.enqueue = AsyncMock(side_effect=RuntimeError("Queue boom"))
 
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value="Battle rages.")
+            session.send = AsyncMock(return_value="Battle rages.")
 
         response = await orch.handle_player_input("attack")
         assert response == "Battle rages."
@@ -509,12 +512,12 @@ class TestAudioErrorIsolation:
         orch.audio_interpreter.interpret.side_effect = RuntimeError("Audio dead")
         orch.audio_queue = AsyncMock()
 
-        ws_send = MagicMock(return_value="{}")
+        ws_send = AsyncMock(return_value="{}")
         for name, session in orch.sessions.items():
             if name == "world_state":
                 session.send = ws_send
             else:
-                session.send = MagicMock(return_value="Narrative text.")
+                session.send = AsyncMock(return_value="Narrative text.")
 
         await orch.handle_player_input("go north")
 
@@ -589,8 +592,12 @@ class TestAudioSnapshot:
 
         orch.audio_mixer = MagicMock()
         orch.audio_mixer.snapshot.return_value = MixerSnapshot(
-            channel_volumes={}, channel_tracks={}, channel_playing={},
-            channel_muted={}, master_volume=1.0, ducked=False,
+            channel_volumes={},
+            channel_tracks={},
+            channel_playing={},
+            channel_muted={},
+            master_volume=1.0,
+            ducked=False,
             mood=MoodCategory.COMBAT,
         )
         orch.audio_queue = MagicMock()
@@ -619,14 +626,18 @@ class TestGameLoopAudioWiring:
                 )
 
         snapshot = MixerSnapshot(
-            channel_volumes={"music": 0.8}, channel_tracks={"music": None},
-            channel_playing={"music": True}, channel_muted={"music": False},
-            master_volume=1.0, ducked=False, mood=None,
+            channel_volumes={"music": 0.8},
+            channel_tracks={"music": None},
+            channel_playing={"music": True},
+            channel_muted={"music": False},
+            master_volume=1.0,
+            ducked=False,
+            mood=None,
         )
         orch.audio_snapshot = MagicMock(return_value=snapshot)
 
         for session in orch.sessions.values():
-            session.send = MagicMock(return_value="The cave echoes.")
+            session.send = AsyncMock(return_value="The cave echoes.")
 
         # We need to test that app._handle_command calls audio_status.update_state().
         # Since SidequestApp requires Textual, we test the contract:
