@@ -549,3 +549,8 @@ completed_stories:
     title: "PerceptionRewriter — rewrite narration for characters with active statuses"
     points: 3
     completed: '2026-03-18'
+  - id: 8-27
+    epic: ''
+    title: Surface degraded-mode feedback when media deps missing
+    points: 2
+    completed: '2026-03-18'

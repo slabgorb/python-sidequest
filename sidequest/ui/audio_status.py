@@ -73,6 +73,8 @@ class AudioStatus(Widget):
         self._state: AudioState = AudioState.STOPPED
         self._track_info: TrackInfo | None = None
         self._mixer_snapshot: MixerSnapshot | None = None
+        self._degraded: bool = False
+        self._degraded_reason: str = ""
 
     @property
     def state(self) -> AudioState:
@@ -104,8 +106,20 @@ class AudioStatus(Widget):
         self._mixer_snapshot = snapshot
         self.refresh()
 
+    def set_degraded(self, *, reason: str = "") -> None:
+        """Mark audio service as unavailable with an optional reason."""
+        self._degraded = True
+        self._degraded_reason = reason
+        self.refresh()
+
     def render(self) -> str:
         """Render the audio status indicator."""
+        if self._degraded:
+            msg = "Audio unavailable"
+            if self._degraded_reason:
+                msg += f" — {self._degraded_reason}"
+            return msg
+
         # If we have a mixer snapshot, use the enhanced rendering
         if self._mixer_snapshot is not None:
             return self._render_mixer()

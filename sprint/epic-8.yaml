@@ -220,10 +220,11 @@ stories:
     title: Standardize save file format across entry points
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     started: '2026-03-17'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
     type: bug
     branch: feat/8-23-standardize-save-format
   - id: 8-24
@@ -254,10 +255,13 @@ stories:
     title: Surface degraded-mode feedback when media deps missing
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-18'
     repos: .
     workflow: tdd
+    completed: '2026-03-18'
     type: chore
+    branch: feat/8-27-surface-degraded-mode-feedback
   - id: 8-28
     title: Replace silent except-pass patterns with user-visible error feedback
     points: 3
