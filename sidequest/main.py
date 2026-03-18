@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import logging
 import os
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from sidequest.orchestrator import Orchestrator
 from sidequest.scene_interpreter import SceneInterpreter
 
 console = Console()
+log = logging.getLogger("sidequest")
 
 
 def display_scene_cues(
@@ -47,8 +49,8 @@ def display_scene_cues(
                 console.print(
                     Panel(scene_text, title=f"{tier_icon} Scene", border_style="dim")
                 )
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("Scene cue display failed: %s", exc)
 
 
 def parse_args() -> argparse.Namespace:

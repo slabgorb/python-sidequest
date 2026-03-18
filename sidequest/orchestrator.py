@@ -374,7 +374,8 @@ class Orchestrator:
                 self.audio_mixer: AudioMixer | None = AudioMixer(
                     duck_level=10 ** (mixer_settings.duck_amount_db / 20),
                 )
-            except Exception:
+            except Exception as exc:
+                log.warning("AudioMixer init failed: %s", exc)
                 self.audio_mixer = None
             if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
                 self.audio_mixer.set_volume("music", mixer_settings.music_volume)
@@ -487,8 +488,8 @@ class Orchestrator:
         if self.renderer is not None:
             try:
                 await self.renderer.shutdown()
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("Renderer shutdown failed: %s", exc)
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
