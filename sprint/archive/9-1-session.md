@@ -1,14 +1,14 @@
 ---
 story_id: "9-1"
-jira_key: "MSSCI-9-1"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-1: Add nextcord dependency and sidequest/discord/ package skeleton
 
 ## Story Details
 - **ID:** 9-1
-- **Jira Key:** MSSCI-9-1
+- **Jira Key:** (none)
 - **Workflow:** tdd
 - **Stack Parent:** none (stack root)
 - **Points:** 1

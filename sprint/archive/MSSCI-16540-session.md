@@ -1,15 +1,15 @@
 ---
 story_id: "9-6"
-jira_key: "MSSCI-16540"
-epic: "MSSCI-16534"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-6: Character creation via DM — drive CharacterBuilder state machine
 
 ## Story Details
 - **ID:** 9-6
-- **Jira Key:** MSSCI-16540
-- **Epic:** MSSCI-16534 (Discord Bot Foundation)
+- **Jira Key:** (none)
+- **Epic:** (Discord Bot Foundation)
 - **Workflow:** tdd
 - **Points:** 3
 - **Priority:** P1

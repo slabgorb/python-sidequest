@@ -5,10 +5,8 @@ description: "Core Discord bot infrastructure — nextcord bot, CLI entry point,
 priority: p1
 status: backlog
 repos: sidequest
-jira: MSSCI-16534
 stories:
   - id: 9-1
-    jira: MSSCI-16535
     title: "Add nextcord dependency and sidequest/discord/ package skeleton"
     points: 1
     priority: p0
@@ -17,9 +15,7 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-17'
-    jira_key: MSSCI-9-1
   - id: 9-2
-    jira: MSSCI-16536
     title: "Discord CLI entry point — sidequest --discord with token from env"
     points: 2
     priority: p0
@@ -29,10 +25,8 @@ stories:
     workflow: tdd
     depends_on: 9-1
     completed: '2026-03-17'
-    jira_key: MSSCI-9-2
     branch: feat/9-2-discord-cli-entry-point
   - id: 9-3
-    jira: MSSCI-16537
     title: "SidequestBot — on_ready, join message with reactions, player tracking"
     points: 3
     priority: p0
@@ -43,7 +37,6 @@ stories:
     depends_on: 9-2
     completed: '2026-03-17'
   - id: 9-4
-    jira: MSSCI-16538
     title: "Slash commands — /start (load save), /save (persist state), /map"
     points: 3
     priority: p1
@@ -55,7 +48,6 @@ stories:
     completed: '2026-03-17'
     branch: feat/9-4-slash-commands-start-save-map
   - id: 9-5
-    jira: MSSCI-16539
     title: "Character selection at session start via DM conversation"
     points: 2
     priority: p1
@@ -65,22 +57,19 @@ stories:
     workflow: tdd
     depends_on: 9-3
     completed: '2026-03-17'
-    jira_key: MSSCI-9-5
     branch: feat/9-5-character-selection-dm-conversation
   - id: 9-6
-    jira: MSSCI-16540
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
     priority: p1
     status: done
-    assigned_to: keith.avery@1898andco.io
+    assigned_to: keithavery
     started: '2026-03-17'
     repos: sidequest
     workflow: tdd
     depends_on: 9-5
     completed: '2026-03-17'
   - id: 9-7
-    jira: MSSCI-16541
     title: "Session recovery — restart bot, reload auto-save, rejoin players"
     points: 2
     priority: p1
@@ -89,7 +78,6 @@ stories:
     workflow: tdd
     depends_on: 9-4
   - id: 9-8
-    jira: MSSCI-16542
     title: "python-dotenv support and .env.example for DISCORD_TOKEN"
     points: 1
     priority: p1
@@ -97,4 +85,3 @@ stories:
     repos: sidequest
     workflow: trivial
     depends_on: 9-2
-jira_key: MSSCI-9

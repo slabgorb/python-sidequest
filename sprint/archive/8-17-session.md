@@ -1,6 +1,6 @@
 ---
 story_id: "8-17"
-jira_key: "MSSCI-8-17"
+jira_key: null
 epic: "epic-8"
 workflow: "playtest-review"
 ---
@@ -8,7 +8,7 @@ workflow: "playtest-review"
 
 ## Story Details
 - **ID:** 8-17
-- **Jira Key:** MSSCI-8-17
+- **Jira Key:** (none)
 - **Points:** 3
 - **Priority:** p0
 - **Workflow:** playtest-review

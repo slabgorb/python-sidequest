@@ -1,7 +1,7 @@
 ---
 story_id: "17-2"
 jira_key: ""
-epic: "MSSCI-16551"
+epic: null
 workflow: "tdd"
 ---
 # Story 17-2: Character and NPC inventory migration
@@ -9,7 +9,7 @@ workflow: "tdd"
 ## Story Details
 - **ID:** 17-2
 - **Jira Key:** (none)
-- **Epic:** MSSCI-16551 (Inventory System)
+- **Epic:** (Inventory System)
 - **Workflow:** tdd
 - **Type:** refactor
 - **Points:** 5
@@ -18,7 +18,7 @@ workflow: "tdd"
 
 ## Story Context
 
-Migrate Character.inventory and NPC.inventory from simple list[str] to use the new structured Item model and Inventory container introduced in story 17-1 (MSSCI-16552).
+Migrate Character.inventory and NPC.inventory from simple list[str] to use the new structured Item model and Inventory container introduced in story 17-1 (17-1).
 
 **What:** Replace string-based inventory lists with Inventory objects across Character and NPC models. Ensure all existing inventory operations continue to work through the Inventory interface.
 
@@ -57,7 +57,7 @@ Migrate Character.inventory and NPC.inventory from simple list[str] to use the n
 
 ## Sm Assessment
 
-Setup complete. Branch `feat/17-2-character-npc-inventory-migration` created. Story context written. Jira key cleared (accidental MSSCI tickets repurposed to pf-1). Ready for TEA red phase.
+Setup complete. Branch `feat/17-2-character-npc-inventory-migration` created. Story context written. Jira key cleared (accidental Jira tickets repurposed to pf-1). Ready for TEA red phase.
 
 ## TEA Assessment
 
@@ -113,7 +113,7 @@ No upstream findings at setup.
 - **Gap** (non-blocking): `Inventory.__iter__` at `item.py:124` missing `-> Iterator[str]` return type and docstring. Yields item names (strings), not Item objects — callers iterating inventory in future stories will expect Items and get AttributeErrors. Affects `sidequest/game/item.py` (add return type annotation and docstring). *Found by Reviewer during code review.*
 - **Gap** (non-blocking): `CharacterSheet.render()` docstring at `character_sheet.py:169` claims "plain text string" but output contains Rich markup `[bold]`/`[/bold]`. Affects `sidequest/ui/character_sheet.py` (update docstring to "Rich markup string"). *Found by Reviewer during code review.*
 - **Gap** (non-blocking): Missing test coverage for `inventory_remove` when item exists in both `inventory.unstructured` AND `inventory.items` simultaneously. Current behavior (unstructured wins) is correct but undocumented. Affects `tests/test_inventory_migration.py`. *Found by Reviewer during code review.*
-- **Gap** (non-blocking): Verify-phase changes uncommitted — `sidequest/agents/npc.py` (type hint), `tests/test_inventory_migration.py` (lint), `sprint/epic-MSSCI-16551.yaml` (status). Must be committed before SM creates PR. Affects all 3 files. *Found by Reviewer during code review.*
+- **Gap** (non-blocking): Verify-phase changes uncommitted — `sidequest/agents/npc.py` (type hint), `tests/test_inventory_migration.py` (lint), `sprint/epic-17.yaml` (status). Must be committed before SM creates PR. Affects all 3 files. *Found by Reviewer during code review.*
 
 ## Impact Summary
 
@@ -229,7 +229,7 @@ Backward-compat validator pattern at `character.py:31-36` and `npc.py:67-72` —
 1. [VERIFIED] 3220/3220 tests pass (3219 in full suite run due to pre-existing flaky `test_narrative_panel.py::test_formatted_message_with_speaker_scrolls` — passes in isolation, unrelated to story) — evidence: TEA verify confirmed 3220; independent run confirms same pass count excluding timing flake
 2. [VERIFIED] Backward compat migration handles legacy list[str] saves — evidence: `character.py:31-36` `isinstance(v, list)` check wraps strings in `Inventory(unstructured=v)`; `test_character_list_str_inventory_migrates_to_unstructured` at line 94 covers this path
 3. [VERIFIED] `Inventory.__iter__` yields strings correctly for join operations — evidence: `item.py:124-127` yields `item.name` (str) then `unstructured` (str); `', '.join(npc.inventory)` at `npc.py:127` works without error; TEA's false-positive dismissal at verify confirmed
-4. [MEDIUM] Uncommitted verify-phase changes need commit before PR — 3 files modified but not staged: `sidequest/agents/npc.py` (type hint `NPC | Character`), `tests/test_inventory_migration.py` (remove unused `import pytest`), `sprint/epic-MSSCI-16551.yaml` (status). [PREFLIGHT] These are correct improvements that must be in the commit before SM creates the PR.
+4. [MEDIUM] Uncommitted verify-phase changes need commit before PR — 3 files modified but not staged: `sidequest/agents/npc.py` (type hint `NPC | Character`), `tests/test_inventory_migration.py` (remove unused `import pytest`), `sprint/epic-17.yaml` (status). [PREFLIGHT] These are correct improvements that must be in the commit before SM creates the PR.
 5. [DOC] `CharacterSheet.render()` docstring at `character_sheet.py:169` says "plain text string" but output contains Rich markup tags `[bold]`, `[/bold]`. [COMMENT] Tests still pass because item names appear in `f"  - {item}"` lines without markup, but callers relying on "plain text" will receive markup-decorated output.
 6. [TYPE] `Inventory.__iter__` at `item.py:124` missing `-> Iterator[str]` return type. [TYPE] Yields item.name strings then unstructured strings — not Item objects. Undocumented contract that can confuse callers expecting to iterate Item objects.
 7. [DOC] `_migrate_inventory` validator at `character.py:31` and `npc.py:67` missing docstring explaining it handles backward compat for legacy saves.

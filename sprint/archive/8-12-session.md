@@ -1,15 +1,15 @@
 ---
 story_id: "8-12"
-jira_key: "MSSCI-8-12"
-epic: "MSSCI-8"
+jira_key: null
+epic: null
 workflow: "playtest-review"
 ---
 # Story 8-12: TUI integration: game loop in SidequestApp
 
 ## Story Details
 - **ID:** 8-12
-- **Jira Key:** MSSCI-8-12
-- **Epic:** MSSCI-8 (Interactive Playtesting & UX Review)
+- **Jira Key:** (none)
+- **Epic:** (Interactive Playtesting & UX Review)
 - **Workflow:** playtest-review
 - **Points:** 5
 - **Priority:** p1

@@ -1,15 +1,15 @@
 ---
 story_id: "17-1"
-jira_key: "MSSCI-16552"
-epic: "MSSCI-16551"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 17-1: Item model and Inventory container
 
 ## Story Details
 - **ID:** 17-1
-- **Jira Key:** MSSCI-16552
-- **Epic:** MSSCI-16551 (Inventory System)
+- **Jira Key:** (none)
+- **Epic:** (Inventory System)
 - **Workflow:** tdd
 - **Points:** 3
 - **Stack Parent:** none
@@ -51,7 +51,7 @@ workflow: "tdd"
 
 ## Sm Assessment
 
-**Story is ready for RED phase.** Pure data model story with clear ACs. No Jira key to claim (MSSCI-16552 created by setup). TEA (Mr. Praline) takes over for test writing.
+**Story is ready for RED phase.** Pure data model story with clear ACs. No Jira key to claim (created by setup). TEA (Mr. Praline) takes over for test writing.
 
 - [x] Session file created
 - [x] Story context written with technical approach and ACs

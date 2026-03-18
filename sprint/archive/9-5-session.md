@@ -1,14 +1,14 @@
 ---
 story_id: "9-5"
-jira_key: "MSSCI-9-5"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-5: Character selection at session start via DM conversation
 
 ## Story Details
 - **ID:** 9-5
-- **Jira Key:** MSSCI-9-5
+- **Jira Key:** (none)
 - **Title:** Character selection at session start via DM conversation
 - **Points:** 2
 - **Priority:** p1

@@ -1,15 +1,15 @@
 ---
 story_id: "9-7"
-jira_key: "MSSCI-9-7"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-7: Session recovery — restart bot, reload auto-save, rejoin players
 
 ## Story Details
 - **ID:** 9-7
-- **Jira Key:** MSSCI-9-7
-- **Epic:** MSSCI-9 (Discord Bot Foundation)
+- **Jira Key:** (none)
+- **Epic:** (Discord Bot Foundation)
 - **Workflow:** tdd
 - **Points:** 2
 - **Priority:** p1

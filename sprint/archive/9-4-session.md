@@ -1,15 +1,15 @@
 ---
 story_id: "9-4"
-jira_key: "MSSCI-9-4"
-epic: "MSSCI-9"
+jira_key: null
+epic: null
 workflow: "tdd"
 ---
 # Story 9-4: Slash commands — /start (load save), /save (persist state), /map
 
 ## Story Details
 - **ID:** 9-4
-- **Jira Key:** MSSCI-9-4
-- **Epic:** MSSCI-9 (Discord Bot Foundation)
+- **Jira Key:** (none)
+- **Epic:** (Discord Bot Foundation)
 - **Workflow:** tdd (Test-Driven Development)
 - **Points:** 3
 - **Priority:** p1
