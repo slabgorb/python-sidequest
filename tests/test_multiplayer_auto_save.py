@@ -14,6 +14,7 @@ Covers:
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -50,13 +51,26 @@ def make_orchestrator(state: GameState, save_dir: Path | None = None):
     from sidequest.orchestrator import Orchestrator
 
     orch = Orchestrator(state=state, save_dir=save_dir)
-    mock_session = MagicMock()
-    mock_session.send = AsyncMock(return_value="The party moves forward cautiously.")
+
+    mock_narrator = MagicMock()
+    mock_narrator.send = AsyncMock(return_value="The party moves forward cautiously.")
+
+    mock_world_state = MagicMock()
+    mock_world_state.send = AsyncMock(return_value=json.dumps({
+        "narrative_log_entry": {
+            "timestamp": "2026-03-15T12:00:00Z",
+            "description": "The party moves forward cautiously.",
+        }
+    }))
+
+    mock_other = MagicMock()
+    mock_other.send = AsyncMock(return_value="{}")
+
     orch.sessions = {
-        "narrator": mock_session,
-        "world_state": mock_session,
-        "combat": mock_session,
-        "npc": mock_session,
+        "narrator": mock_narrator,
+        "world_state": mock_world_state,
+        "combat": mock_other,
+        "npc": mock_other,
     }
     return orch
 
