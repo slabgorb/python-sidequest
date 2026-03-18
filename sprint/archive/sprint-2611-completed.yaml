@@ -611,3 +611,8 @@ completed_stories:
     title: "Wire RenderQueue on_complete callback to Discord DM image upload"
     points: 2
     completed: '2026-03-18'
+  - id: 11-4
+    epic: ''
+    title: "World state agent can add/remove statuses via JSON patch"
+    points: 2
+    completed: '2026-03-18'
