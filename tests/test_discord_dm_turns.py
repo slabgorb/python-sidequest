@@ -310,19 +310,23 @@ class TestActionCollection:
 
     @pytest.mark.asyncio
     async def test_multiple_players_actions_collected(self):
-        """Actions from multiple players are all collected."""
+        """Actions from multiple players are all collected and sent to orchestrator."""
         bot = _make_bot()
-        _setup_bot_with_session(bot)
+        orch = _make_mock_orchestrator()
+        _setup_bot_with_session(bot, orchestrator=orch)
 
         for uid, action in [(1001, "attack"), (1002, "sneak"), (1003, "heal")]:
             user = _mock_user(user_id=uid)
             msg = _mock_dm_message(user, f"/turn {action}")
             await bot.on_message(msg)
 
-        actions = bot.multiplayer_session.turn_manager.actions
-        assert actions.get("1001") == "attack"
-        assert actions.get("1002") == "sneak"
-        assert actions.get("1003") == "heal"
+        # After all 3 submit, barrier-sync resolves and resets actions.
+        # Verify all actions were collected by checking the composed prompt
+        # sent to the orchestrator (which captures character-named actions).
+        prompt = orch.handle_player_input.call_args[0][0]
+        assert "attack" in prompt
+        assert "sneak" in prompt
+        assert "heal" in prompt
 
     @pytest.mark.asyncio
     async def test_player_id_is_string_form_of_discord_user_id(self):
@@ -666,7 +670,7 @@ class TestTurnTimeout:
         """When timeout fires, the turn resolves with whatever actions were submitted."""
         bot = _make_bot()
         orch = _make_mock_orchestrator()
-        _setup_bot_with_session(bot)
+        _setup_bot_with_session(bot, orchestrator=orch)
         bot.turn_timeout = 0.1  # Very short for testing
 
         # Only 2 of 3 players submit
@@ -686,7 +690,7 @@ class TestTurnTimeout:
         """Players who timed out should have a default 'wait and observe' action."""
         bot = _make_bot()
         orch = _make_mock_orchestrator()
-        _setup_bot_with_session(bot)
+        _setup_bot_with_session(bot, orchestrator=orch)
         bot.turn_timeout = 0.1
 
         # Only player 1001 submits
