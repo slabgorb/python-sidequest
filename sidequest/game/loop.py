@@ -41,12 +41,7 @@ class GameLoop:
 
     async def handle_turn(self, player_input: str) -> str:
         """Process one player turn. Returns text response immediately."""
-        loop = asyncio.get_running_loop()
-        response = await loop.run_in_executor(
-            None,
-            self._orchestrator.handle_player_input,
-            player_input,  # type: ignore[attr-defined]
-        )
+        response = await self._orchestrator.handle_player_input(player_input)  # type: ignore[attr-defined]
         return response
 
     async def _on_render_complete(self, result: RenderResult) -> None:
@@ -66,9 +61,7 @@ class GameLoop:
                 if player_input.lower() in ("quit", "exit", "q"):
                     break
                 response = await self.handle_turn(player_input)
-                self._console.print(
-                    f"\n[bold yellow]Narrator:[/bold yellow] {response}"
-                )
+                self._console.print(f"\n[bold yellow]DM:[/bold yellow] {response}")
         except KeyboardInterrupt:
             pass
         finally:

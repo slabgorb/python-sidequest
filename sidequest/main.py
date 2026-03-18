@@ -230,7 +230,7 @@ async def _async_main() -> None:
         console.print("[yellow]No characters — nothing to quest for![/yellow]")
         return
 
-    state = GameState(characters=characters)
+    state = GameState(characters=characters, genre=args.genre, entry_point="cli")
 
     # Persist state immediately so character creation isn't lost on crash
     save_dir = Path.home() / ".sidequest" / "saves"
