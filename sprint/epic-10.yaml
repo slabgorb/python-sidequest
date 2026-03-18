@@ -60,9 +60,10 @@ stories:
     title: "Message splitting for Discord 2000-char limit"
     points: 1
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
   - id: 10-7
     title: "Previously on... recap on session load"
     points: 2
