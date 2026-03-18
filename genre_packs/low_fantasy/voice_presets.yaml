@@ -45,7 +45,7 @@ characters:
     effects:
       - type: lowpass_filter
         params:
-          cutoff_hz: 5000
+          cutoff_frequency_hz: 5000
       - type: compressor
         params:
           threshold_db: -15
@@ -63,7 +63,7 @@ characters:
     effects:
       - type: highpass_filter
         params:
-          cutoff_hz: 250
+          cutoff_frequency_hz: 250
       - type: compressor
         params:
           threshold_db: -12
@@ -87,7 +87,7 @@ characters:
           threshold_db: -18
       - type: lowpass_filter
         params:
-          cutoff_hz: 6000
+          cutoff_frequency_hz: 6000
 
   # Traveling Merchant — affable, shrewd, perpetually exhausted
   # British accent sells the well-traveled feel. Slightly bright
@@ -100,7 +100,7 @@ characters:
     effects:
       - type: highpass_filter
         params:
-          cutoff_hz: 150
+          cutoff_frequency_hz: 150
       - type: gain
         params:
           gain_db: 2
@@ -119,7 +119,7 @@ characters:
           room_size: 0.6
       - type: lowpass_filter
         params:
-          cutoff_hz: 4500
+          cutoff_frequency_hz: 4500
       - type: compressor
         params:
           threshold_db: -22
@@ -138,7 +138,7 @@ characters:
     effects:
       - type: lowpass_filter
         params:
-          cutoff_hz: 5500
+          cutoff_frequency_hz: 5500
       - type: compressor
         params:
           threshold_db: -16
@@ -158,7 +158,7 @@ effects_presets:
     effects:
       - type: highpass_filter
         params:
-          cutoff_hz: 120
+          cutoff_frequency_hz: 120
       - type: gain
         params:
           gain_db: 1
@@ -171,7 +171,7 @@ effects_presets:
           room_size: 0.85
       - type: lowpass_filter
         params:
-          cutoff_hz: 3000
+          cutoff_frequency_hz: 3000
       - type: gain
         params:
           gain_db: -2
@@ -181,7 +181,7 @@ effects_presets:
     effects:
       - type: lowpass_filter
         params:
-          cutoff_hz: 5000
+          cutoff_frequency_hz: 5000
       - type: compressor
         params:
           threshold_db: -14
@@ -194,7 +194,7 @@ effects_presets:
     effects:
       - type: highpass_filter
         params:
-          cutoff_hz: 300
+          cutoff_frequency_hz: 300
       - type: compressor
         params:
           threshold_db: -10
@@ -220,7 +220,7 @@ effects_presets:
     effects:
       - type: highpass_filter
         params:
-          cutoff_hz: 400
+          cutoff_frequency_hz: 400
       - type: gain
         params:
           gain_db: -6
