@@ -137,8 +137,8 @@ class MediaWorker:
         try:
             shutdown_req = WorkerRequest(method="shutdown")
             await self._send_raw(shutdown_req, timeout=timeout)
-        except (WorkerError, Exception):
-            pass
+        except (WorkerError, Exception) as exc:
+            logger.debug("Graceful shutdown failed for worker '%s': %s", self._name, exc)
 
         # Wait for process to exit, or force kill
         try:

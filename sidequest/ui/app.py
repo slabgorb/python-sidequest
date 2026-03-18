@@ -286,6 +286,9 @@ class SidequestApp(App):
         Runs in the TUI's event loop so RenderResultReady messages are posted
         directly without cross-loop issues.
         """
+        import logging
+
+        log = logging.getLogger("sidequest")
         if self.orchestrator is None or self.game_state is None:
             return
         renderer = self.orchestrator.renderer
@@ -296,7 +299,8 @@ class SidequestApp(App):
                 narrative,
                 self.game_state,
             )
-        except Exception:
+        except Exception as exc:
+            log.warning("Scene interpretation failed: %s", exc)
             return
         panel = self.query_one("#image-panel", ImagePanel)
         for cue in cues:
@@ -304,7 +308,8 @@ class SidequestApp(App):
             try:
                 result = await renderer.render(cue)
                 self.post_message(RenderResultReady(result))
-            except Exception:
+            except Exception as exc:
+                log.warning("Render failed for cue: %s", exc)
                 panel.loading = False
 
     def on_session_loaded(self, event: SessionLoaded) -> None:
@@ -342,10 +347,14 @@ class SidequestApp(App):
 
     def _hide_thinking(self) -> None:
         """Remove the loading indicator."""
+        import logging
+
         try:
             self.query_one("#thinking").remove()
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger("sidequest").warning(
+                "Failed to hide thinking indicator: %s", exc
+            )
 
     def _toggle_character_sheet(self) -> None:
         """Toggle the character sheet overlay on/off."""

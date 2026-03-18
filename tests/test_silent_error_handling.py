@@ -11,6 +11,8 @@ TDD RED — all tests should fail until implementation replaces the silent patte
 from __future__ import annotations
 
 import logging
+import tempfile
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -36,6 +38,34 @@ def make_game_state() -> GameState:
         time_of_day="noon",
     )
 
+
+
+def make_minimal_genre_pack_with_audio():
+    """Create a minimal GenrePack with audio configured for testing."""
+    from pathlib import Path
+    from sidequest.genre.models import (
+        GenrePack, PackMeta, Lore, RulesConfig, PromptExtensions, 
+        AudioConfig
+    )
+    
+    return GenrePack(
+        meta=PackMeta(
+            name="Test Genre",
+            version="1.0.0",
+            description="Test",
+        ),
+        lore=Lore(world_name="Test World"),
+        rules=RulesConfig(),
+        prompts=PromptExtensions(
+            narrator="",
+            combat="",
+            npc="",
+            world_state="",
+        ),
+        audio=AudioConfig(
+            mood_tracks={"test": []},  # Enable audio configuration
+        ),
+    )
 
 # ---------------------------------------------------------------------------
 # 1. display_scene_cues — main.py:50
@@ -102,7 +132,11 @@ class TestOrchestratorAudioMixerErrorHandling:
             caplog.at_level(logging.WARNING),
         ):
             try:
-                orch = Orchestrator(state=state, genre="low_fantasy")
+                orch = Orchestrator(
+                    state=state,
+                    genre_pack=make_minimal_genre_pack_with_audio(),
+                    audio_base_path=Path(tempfile.gettempdir()),
+                )
             except Exception:
                 pass  # Construction may fail for other reasons in test
 

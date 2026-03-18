@@ -16,6 +16,9 @@ tui-pid
 # Local tmux config (copied from sample)
 tmux.conf
 
+# OS
+.DS_Store
+
 # Environment
 .env
 

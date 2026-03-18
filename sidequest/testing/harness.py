@@ -142,6 +142,9 @@ class SidequestTestHarness:
 
     def get_visible_panel_ids(self) -> set[str]:
         """Return the set of currently visible panel IDs."""
+        import logging
+
+        logger = logging.getLogger("sidequest")
         panel_ids = (
             "narrative",
             "party-status",
@@ -159,8 +162,8 @@ class SidequestTestHarness:
                 widget = self.app.query_one(f"#{pid}")
                 if widget.display:
                     visible.add(pid)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Widget query failed for panel '%s': %s", pid, exc)
         return visible
 
     def assert_panel_visible(self, panel_id: str) -> None:
