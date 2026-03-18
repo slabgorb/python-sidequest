@@ -20,9 +20,13 @@ stories:
     title: "PerceptionRewriter — rewrite narration for characters with active statuses"
     points: 3
     priority: p0
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-18'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
+    review_verdict: approved
   - id: 11-3
     title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
     points: 2
