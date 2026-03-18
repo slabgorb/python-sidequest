@@ -32,6 +32,8 @@ class DiscordImageCallback:
             )
             return
 
+        embed = self._build_embed(result)
+
         for player_id in list(self._bot.players):
             try:
                 user = self._bot.get_user(player_id)
@@ -42,10 +44,22 @@ class DiscordImageCallback:
                     continue
                 dm_channel = await user.create_dm()
                 file = nextcord.File(str(result.image_path))
-                await dm_channel.send(file=file)
+                await dm_channel.send(file=file, embed=embed)
             except Exception:
                 logger.warning(
                     "Failed to deliver image to player %s",
                     player_id,
                     exc_info=True,
                 )
+
+    @staticmethod
+    def _build_embed(result: RenderResult) -> nextcord.Embed:
+        """Build a contextual embed from the RenderResult's cue."""
+        cue = result.cue
+        embed = nextcord.Embed(
+            description=cue.subject,
+            color=0x2ECC71,
+        )
+        if cue.location:
+            embed.add_field(name="Location", value=cue.location, inline=True)
+        return embed
