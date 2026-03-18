@@ -23,7 +23,7 @@ Acceptance criteria covered:
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -463,11 +463,12 @@ class TestEdgeCases:
         assert result.narration["solo"] is TRUE_NARRATION
 
     @pytest.mark.asyncio()
-    async def test_rewrite_returns_empty_string_is_kept(self, rewriter):
-        """If LLM returns empty string, that's still a valid rewrite (not a fallback case)."""
+    async def test_rewrite_returns_empty_string_falls_back(self, rewriter):
+        """If LLM returns empty string, fallback to true narration (AC4 from 11-5)."""
         players = _make_players(p1=["blinded"])
         with patch.object(
-            rewriter, "_rewrite", new_callable=AsyncMock, return_value=""
-        ):
+            rewriter, "_rewrite_agent", create=True
+        ) as mock_agent:
+            mock_agent.send = MagicMock(return_value="")
             result = await rewriter.rewrite_for_players(TRUE_NARRATION, players)
-            assert result.narration["p1"] == ""
+            assert result.narration["p1"] == TRUE_NARRATION
