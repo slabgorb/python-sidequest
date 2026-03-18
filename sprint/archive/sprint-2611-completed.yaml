@@ -575,3 +575,8 @@ completed_stories:
     title: "Character creation via DM — drive CharacterBuilder state machine"
     points: 3
     completed: '2026-03-17'
+  - id: 10-5
+    epic: ''
+    title: "Auto-save after each turn resolution"
+    points: 1
+    completed: '2026-03-18'
