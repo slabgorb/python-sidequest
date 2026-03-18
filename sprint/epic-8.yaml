@@ -231,9 +231,10 @@ stories:
     title: Audio pipeline pygame fallback and status messaging
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
     type: bug
   - id: 8-25
     title: Replace GenreTheme descriptor with dedicated attribute
@@ -247,9 +248,10 @@ stories:
     title: Fix DEFAULT_CSS height on party-status and quest-log widgets
     points: 1
     priority: p3
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-18'
     type: chore
   - id: 8-27
     title: Surface degraded-mode feedback when media deps missing

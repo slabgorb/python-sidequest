@@ -19,9 +19,10 @@ stories:
     title: "MessageComposer — format party actions into [PARTY ACTIONS] prompt block"
     points: 2
     priority: p0
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
     assignee: peloton
     branch: feat/10-2-message-composer-party-actions
   - id: 10-3
