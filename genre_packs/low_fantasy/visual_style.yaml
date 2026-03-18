@@ -1,4 +1,65 @@
-# Visual style configuration — stub for E3 (image generation)
-# Will define color palettes, art direction, and rendering presets
-# for the low fantasy setting.
-placeholder: true
+# Visual style configuration for low fantasy genre pack
+#
+# Controls how SDXL/Flux image generation renders scenes for this
+# genre. The positive_suffix is appended to every generated prompt;
+# the negative_prompt steers the model away from unwanted aesthetics.
+#
+# Low fantasy visual identity: dark pen-and-ink etching with subtle
+# watercolor washes. Think Tony DiTerlizzi's Planescape work and
+# 2e Monster Manual — intricate crosshatching, delicate linework,
+# muted washes of sepia and ochre over ink. Figures have character
+# and weight but an otherworldly strangeness. Backgrounds fade into
+# sketched suggestion. The darkness comes from heavy ink, not from
+# digital post-processing.
+
+# ── Core Style ────────────────────────────────────────────────
+
+# Appended to every positive prompt. Sets the overall art direction.
+# NOTE: SDXL uses CLIP with a 77-token limit per encoder.
+# Style suffix must stay under ~40 tokens to leave room for
+# scene content. PromptComposer prepends scene subject + location
+# tags before appending this suffix.
+positive_suffix: >-
+  dark pen and ink etching, crosshatching, subtle watercolor wash,
+  sepia tones, parchment texture, TSR Planescape art,
+  Arthur Rackham and Tenniel, intaglio engraving
+
+# Always excluded from generation. Prevents the model from drifting
+# toward painterly, digital, or high-fantasy aesthetics.
+# Negative prompt also has 77-token limit. Keep to ~45 tokens.
+negative_prompt: >-
+  anime, cartoon, cel-shaded, oil painting, digital painting,
+  photorealistic, HDR, bright colors, 3D render, CGI,
+  glowing weapons, magical sparkles, modern clothing,
+  Alice in Wonderland, whimsical creatures
+
+# Default image model — SDXL for most tiers, Flux forced for
+# text_overlay and cartography tiers automatically.
+preferred_model: sdxl
+
+# Deterministic base seed — combined with scene content hash to
+# produce reproducible but varied images across sessions.
+base_seed: 42
+
+# ── Location Tag Overrides ────────────────────────────────────
+# Override the default location descriptors in PromptComposer
+# to match the etching/ink wash aesthetic. Descriptions emphasize
+# texture, shadow, and linework rather than color or light.
+
+# Location tags must stay under ~18 tokens each to fit the
+# 77-token CLIP budget alongside scene subject + style suffix.
+visual_tag_overrides:
+  tavern: "low timber beams, tallow candles, scarred tables, hearth shadow"
+  forest: "gnarled trees, twisted branches, mist, undergrowth, crows on dead boughs"
+  dungeon: "stone corridors, arched ceiling, torchlight, dripping water, iron fixtures"
+  castle: "weathered stone, tall windows, tattered banners, worn flagstones"
+  market: "crowded stalls, canvas awnings, cobblestones, overcast sky"
+  cave: "deep darkness, rock formations, single lantern glow, stalactites"
+  temple: "stone columns, cracked stained glass, incense smoke, worn benches"
+  battlefield: "churned ground, broken weapons, distant smoke, crows"
+  road: "rutted dirt track, hedgerows, distant farmsteads, grey drizzle"
+  camp: "dying campfire, bedrolls, dark treeline, stars through cloud"
+  swamp: "stagnant water, dead trees, pale moss, mist rising"
+  ruins: "crumbling walls, ivy, fallen columns, faded carvings"
+  village: "thatched cottages, smoke, muddy lane, church spire"
+  mine: "timber supports, ore cart, lantern glow, rough-hewn tunnel"
