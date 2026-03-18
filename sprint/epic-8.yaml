@@ -255,10 +255,11 @@ stories:
     title: Surface degraded-mode feedback when media deps missing
     points: 2
     priority: p1
-    status: in_review
+    status: done
     started: '2026-03-18'
     repos: .
     workflow: tdd
+    completed: '2026-03-18'
     type: chore
     branch: feat/8-27-surface-degraded-mode-feedback
   - id: 8-28
