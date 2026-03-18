@@ -52,9 +52,11 @@ stories:
     title: "Auto-save after each turn resolution"
     points: 1
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    assignee: keithavery
+    branch: feat/10-5-auto-save-after-turn
   - id: 10-6
     title: "Message splitting for Discord 2000-char limit"
     points: 1
