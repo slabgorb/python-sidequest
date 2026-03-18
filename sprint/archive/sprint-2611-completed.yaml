@@ -642,3 +642,8 @@ completed_stories:
     title: "Character portrait generation and posting on character creation"
     points: 2
     completed: '2026-03-18'
+  - id: 12-5
+    epic: ''
+    title: "NPC portrait and thumbnail embedding in narration DMs"
+    points: 2
+    completed: '2026-03-18'
