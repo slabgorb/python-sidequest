@@ -30,44 +30,29 @@ Architecture
 
 from __future__ import annotations
 
-import asyncio
 import enum
 import json
-import logging
 import subprocess
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any, TypedDict, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
-from sidequest.renderer.null import NullRenderer
-
-from sidequest.agents.narrator import (
-    NARRATOR_SYSTEM_PROMPT,
-    compose_prompt as narrator_compose,
-)
-from sidequest.agents.combat import (
-    COMBAT_SYSTEM_PROMPT,
-    compose_prompt as combat_compose,
-)
+from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
+from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
-from sidequest.agents.world_state import (
-    WORLD_STATE_SYSTEM_PROMPT,
-    compose_prompt as ws_compose,
-    validate_patch,
-)
+from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
 from sidequest.agents.music_director import MusicDirector
 from sidequest.audio.interpreter import AudioInterpreter
 from sidequest.audio.library_backend import LibraryBackend
-from sidequest.audio.mixer import AudioMixer
+from sidequest.audio.mixer import AudioMixer, create_mixer
 from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
 from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.renderer.queue import RenderQueue
-
 
 from collections.abc import Awaitable, Callable
 
@@ -76,17 +61,8 @@ if TYPE_CHECKING:
     from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
 
 
-log = logging.getLogger("sidequest")
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
-
-
-class ServiceInfo(TypedDict, total=False):
-    """Status of a single media service."""
-
-    available: bool
-    reason: str
-    configured: bool
 
 
 class AgentError(Exception):
@@ -125,67 +101,55 @@ class ClaudeAgent:
 
     # -- Headless mode --------------------------------------------------------
 
-    async def _send_headless(self, message: str) -> str:
+    def _send_headless(self, message: str) -> str:
         if self._send_count == 0:
             cmd = [
-                "claude",
-                "-p",
-                message,
-                "--system-prompt",
-                self.system_prompt,
-                "--session-id",
-                self.session_id,
-                "--output-format",
-                "json",
-                "--permission-mode",
-                "bypassPermissions",
+                "claude", "-p", message,
+                "--system-prompt", self.system_prompt,
+                "--session-id", self.session_id,
+                "--output-format", "json",
+                "--permission-mode", "bypassPermissions",
             ]
         else:
             cmd = [
-                "claude",
-                "-p",
-                message,
-                "--resume",
-                self.session_id,
-                "--output-format",
-                "json",
-                "--permission-mode",
-                "bypassPermissions",
+                "claude", "-p", message,
+                "--resume", self.session_id,
+                "--output-format", "json",
+                "--permission-mode", "bypassPermissions",
             ]
         if self.model:
             cmd.extend(["--model", self.model])
 
         try:
-            proc = await asyncio.create_subprocess_exec(
-                *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=RESPONSE_TIMEOUT,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=RESPONSE_TIMEOUT)
-        except asyncio.TimeoutError as exc:
+        except subprocess.TimeoutExpired as exc:
             raise AgentTimeoutError(
                 f"Agent '{self.name}' timed out after {RESPONSE_TIMEOUT}s"
             ) from exc
 
-        if proc.returncode != 0:
+        if result.returncode != 0:
             raise AgentError(
-                f"Agent '{self.name}' failed (exit {proc.returncode}): {stderr.decode()}"
+                f"Agent '{self.name}' failed (exit {result.returncode}): {result.stderr}"
             )
 
         self._send_count += 1
 
         # Parse JSON output, fall back to raw text
-        raw = stdout.decode()
         try:
-            data = json.loads(raw)
-            return data.get("result", raw)
+            data = json.loads(result.stdout)
+            return data.get("result", result.stdout)
         except (json.JSONDecodeError, AttributeError):
-            return raw
+            return result.stdout
 
     # -- Tmux mode ------------------------------------------------------------
 
     def start(self) -> None:
         """Start the agent in tmux mode — creates a named tmux session."""
-        if self.mode != ExecutionMode.TMUX:
-            return
         subprocess.run(
             ["tmux", "new-session", "-d", "-s", f"sidequest-{self.name}"],
             capture_output=True,
@@ -221,15 +185,15 @@ class ClaudeAgent:
 
     # -- Public API -----------------------------------------------------------
 
-    async def send(self, message: str) -> str:
+    def send(self, message: str) -> str:
         """Send a message to the agent and return its response."""
         if self.mode == ExecutionMode.HEADLESS:
-            return await self._send_headless(message)
+            return self._send_headless(message)
         return self._send_tmux(message)
 
 
 class Orchestrator:
-    """Manages the council of Claude agents that collectively act as Narrator."""
+    """Manages the council of Claude agents that collectively act as DM."""
 
     def __init__(
         self,
@@ -320,9 +284,7 @@ class Orchestrator:
 
         self.sessions: dict[str, ClaudeAgent] = {
             name: ClaudeAgent(
-                name,
-                prompt,
-                mode=mode,
+                name, prompt, mode=mode,
                 session_id=saved.get(name),
             )
             for name, prompt in prompts.items()
@@ -330,21 +292,18 @@ class Orchestrator:
 
         # Persist session IDs back to state for save/load
         state.agent_sessions = {
-            name: session.session_id for name, session in self.sessions.items()
+            name: session.session_id
+            for name, session in self.sessions.items()
         }
 
         # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
         self.scene_interpreter = SceneInterpreter(genre_pack)
         self._on_render_complete = on_render_complete
         if renderer is not None:
-
             async def _default_render_cb(result: Any) -> None:
                 if self._on_render_complete is not None:
                     await self._on_render_complete(result)
-
-            self.render_queue: RenderQueue | None = RenderQueue(
-                renderer, _default_render_cb
-            )
+            self.render_queue: RenderQueue | None = RenderQueue(renderer, _default_render_cb)
         else:
             self.render_queue = None
 
@@ -364,32 +323,27 @@ class Orchestrator:
             and (audio_config.mood_tracks or audio_config.sfx_library)
         )
 
-        self._audio_was_configured = has_audio
+        self.audio_disabled_reason: str | None = None
 
         if has_audio:
             assert audio_config is not None
             assert audio_base_path is not None
             mixer_settings = audio_config.mixer
-            try:
-                self.audio_mixer: AudioMixer | None = AudioMixer(
-                    duck_level=10 ** (mixer_settings.duck_amount_db / 20),
-                )
-            except Exception:
-                self.audio_mixer = None
+            mixer, reason = create_mixer(
+                return_reason=True,
+                duck_level=10 ** (mixer_settings.duck_amount_db / 20),
+            )
+            self.audio_mixer: AudioMixer | None = mixer
+            self.audio_disabled_reason = reason
             if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
                 self.audio_mixer.set_volume("music", mixer_settings.music_volume)
                 self.audio_mixer.set_volume("sfx", mixer_settings.sfx_volume)
-                self.audio_mixer.crossfade_duration_ms = (
-                    mixer_settings.crossfade_default_ms
-                )
-            self.audio_backend: LibraryBackend | None = LibraryBackend(
-                audio_config, audio_base_path
-            )
+                self.audio_mixer.crossfade_duration_ms = mixer_settings.crossfade_default_ms
+            self.audio_backend: LibraryBackend | None = LibraryBackend(audio_config, audio_base_path)
             self.audio_interpreter: AudioInterpreter | None = AudioInterpreter()
             self.music_director: MusicDirector | None = MusicDirector(audio_config)
             self.audio_queue: AudioQueue | None = AudioQueue(
-                backend=self.audio_backend,
-                mixer=self.audio_mixer,
+                backend=self.audio_backend, mixer=self.audio_mixer,
             )
             self.effects_library: EffectsPresetLibrary | None = EffectsPresetLibrary()
             if audio_config.creature_voice_presets:
@@ -417,46 +371,6 @@ class Orchestrator:
         """Return the genre theme if a genre pack is loaded."""
         return self._theme
 
-    @property
-    def service_status(self) -> dict[str, ServiceInfo]:
-        """Report availability of media services for UI consumption."""
-        status: dict[str, ServiceInfo] = {}
-
-        # Image service: degraded when renderer is NullRenderer or None
-        if self.renderer is None or isinstance(self.renderer, NullRenderer):
-            status["image"] = ServiceInfo(
-                available=False,
-                reason="No GPU detected — image generation unavailable",
-            )
-        else:
-            status["image"] = ServiceInfo(available=True, reason="")
-
-        # Audio service: unavailable when mixer is None
-        if self.audio_mixer is None:
-            reason = (
-                "Audio mixer initialization failed"
-                if self._audio_was_configured
-                else "Audio not configured"
-            )
-            status["audio"] = ServiceInfo(
-                available=False,
-                reason=reason,
-                configured=self._audio_was_configured,
-            )
-        else:
-            status["audio"] = ServiceInfo(available=True, reason="", configured=True)
-
-        return status
-
-    @property
-    def is_degraded(self) -> bool:
-        """True when any configured media service is unavailable."""
-        return any(
-            not svc["available"]
-            for svc in self.service_status.values()
-            if svc.get("configured", True)
-        )
-
     def audio_snapshot(self):
         """Return a MixerSnapshot composing mixer state + queue mood."""
         if self.audio_mixer is None:
@@ -469,12 +383,11 @@ class Orchestrator:
         state_file = self.workdir / "game_state.json"
         state_file.write_text(self.state.to_json())
 
+
     async def start(self) -> None:
         """Boot all agent sessions and start audio queue."""
         for session in self.sessions.values():
             session.start()
-        if self.render_queue is not None:
-            await self.render_queue.start()
         if self.audio_queue is not None:
             await self.audio_queue.start()
 
@@ -494,10 +407,7 @@ class Orchestrator:
         """Classify player input via IntentRouter and apply genre config."""
         try:
             route = self.intent_router.classify(player_input, self.state)
-        except Exception as exc:
-            log.warning(
-                "Intent classification failed, falling back to narrator: %s", exc
-            )
+        except Exception:
             return _fallback_route()
 
         # Determine confidence threshold
@@ -510,17 +420,11 @@ class Orchestrator:
             return _fallback_route()
 
         # Genre pack: disabled intents → narrator fallback
-        if (
-            self._routing_config
-            and route.intent.value in self._routing_config.disabled_intents
-        ):
+        if self._routing_config and route.intent.value in self._routing_config.disabled_intents:
             return _fallback_route()
 
         # Genre pack: agent overrides
-        if (
-            self._routing_config
-            and route.intent.value in self._routing_config.agent_overrides
-        ):
+        if self._routing_config and route.intent.value in self._routing_config.agent_overrides:
             override = self._routing_config.agent_overrides[route.intent.value]
             route = IntentRoute(
                 intent=route.intent,
@@ -533,15 +437,16 @@ class Orchestrator:
         return route
 
     async def handle_player_input(self, player_input: str) -> str:
-        """Route player input to the right agent and return the Narrator response."""
+        """Route player input to the right agent and return the DM response."""
         route = self._route(player_input)
         agent_name = route.primary_agent
         session = self.sessions[agent_name]
 
         context = (
-            f"[GAME STATE]\n{self.state.to_json()}\n\n[PLAYER ACTION]\n{player_input}"
+            f"[GAME STATE]\n{self.state.to_json()}\n\n"
+            f"[PLAYER ACTION]\n{player_input}"
         )
-        response = await session.send(context)
+        response = session.send(context)
 
         # Emit StageCues to render queue (non-blocking)
         if self.render_queue is not None:
@@ -549,8 +454,8 @@ class Orchestrator:
                 cues = self.scene_interpreter.interpret(response, self.state)
                 for cue in cues:
                     await self.render_queue.submit(cue)
-            except Exception as exc:
-                log.warning("Render queue submission failed: %s", exc)
+            except Exception:
+                pass  # Render failures must not block narration
 
         # Audio pipeline: MusicDirector (Claude-powered) with AudioInterpreter fallback
         if self.audio_queue is not None:
@@ -558,25 +463,28 @@ class Orchestrator:
             if self.music_director is not None:
                 try:
                     audio_cues = self.music_director.interpret(response, self.state)
-                except Exception as exc:
-                    log.warning("MusicDirector interpretation failed: %s", exc)
+                except Exception:
+                    pass  # Fall through to AudioInterpreter
             if not audio_cues and self.audio_interpreter is not None:
                 try:
                     audio_cues = self.audio_interpreter.interpret(
-                        response,
-                        self.genre_pack.audio,
+                        response, self.genre_pack.audio,
                     )
-                except Exception as exc:
-                    log.warning("AudioInterpreter failed: %s", exc)
+                except Exception:
+                    pass  # Audio failures must not block narration
             for cue in audio_cues:
                 try:
                     await self.audio_queue.enqueue(cue)
-                except Exception as exc:
-                    log.warning("Audio queue enqueue failed: %s", exc)
+                except Exception:
+                    pass
+
+        # Apply combat-specific state updates when combat agent responds
+        if agent_name == "combat":
+            self._apply_combat_update(response)
 
         # After each action, ask world_state to update state
-        state_update = await self.sessions["world_state"].send(
-            f"Given this player action and Narrator response, output ONLY a JSON "
+        state_update = self.sessions["world_state"].send(
+            f"Given this player action and DM response, output ONLY a JSON "
             f"patch to the game state. Action: {player_input} | "
             f"Response: {response}"
         )
@@ -604,13 +512,13 @@ class Orchestrator:
             self.state.apply_combat_patch(patch)
             if self.renderer and hasattr(self.renderer, "update_combat_ui"):
                 self.renderer.update_combat_ui()
-        except Exception as exc:
-            log.warning("Failed to apply combat update: %s", exc)
+        except Exception:
+            pass
 
     def _apply_state_update(self, raw_update: str) -> None:
         """Validate and apply a JSON state patch from the world_state agent."""
         try:
             validated = validate_patch(raw_update)
             self.state.apply_patch(validated.model_dump(exclude_none=True))
-        except Exception as exc:
-            log.warning("Failed to apply state update: %s", exc)
+        except Exception:
+            pass
