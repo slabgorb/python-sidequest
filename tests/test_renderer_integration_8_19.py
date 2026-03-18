@@ -232,7 +232,7 @@ class TestSceneTransitionRendering:
         from sidequest.orchestrator import Orchestrator
 
         mock_agent = MagicMock()
-        mock_agent.send.return_value = "You step into the ancient temple. Fog rolls across the stone floor."
+        mock_agent.send = AsyncMock(return_value="You step into the ancient temple. Fog rolls across the stone floor.")
         mock_agent.session_id = "test-session"
         mock_agent_cls.return_value = mock_agent
 
@@ -259,7 +259,7 @@ class TestSceneTransitionRendering:
         from sidequest.orchestrator import Orchestrator
 
         mock_agent = MagicMock()
-        mock_agent.send.return_value = '"Welcome to my shop," says the merchant. "What can I help you with?"'
+        mock_agent.send = AsyncMock(return_value='"Welcome to my shop," says the merchant. "What can I help you with?"')
         mock_agent.session_id = "test-session"
         mock_agent_cls.return_value = mock_agent
 

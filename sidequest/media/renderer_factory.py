@@ -30,7 +30,7 @@ async def create_renderer() -> Renderer:
             name="sdxl",
             command=[sys.executable, "-m", "sidequest.media.workers.sdxl_worker"],
             workdir=Path.cwd(),
-            default_timeout=300.0,
+            default_timeout=900.0,
         )
         await worker.start()
 

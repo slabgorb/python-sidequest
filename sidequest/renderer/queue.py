@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import Awaitable, Callable
+
+log = logging.getLogger(__name__)
 
 from sidequest.renderer.base import Renderer
 from sidequest.renderer.models import RenderResult, StageCue
@@ -51,8 +54,8 @@ class RenderQueue:
             try:
                 result = await self._renderer.render(cue)
                 await self._on_complete(result)
-            except Exception:
-                pass  # Log in future; don't crash the queue
+            except Exception as exc:
+                log.warning("Render failed for cue %s: %s", cue.tier, exc)
             finally:
                 self._queue.task_done()
 
@@ -96,7 +99,7 @@ class CachedRenderQueue:
                     result = await self._renderer.render(cue)
                     self._cache.put(cue, result)
                     await self._on_complete(result)
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("Render failed for cue %s: %s", cue.tier, exc)
             finally:
                 self._queue.task_done()
