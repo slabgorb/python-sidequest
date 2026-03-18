@@ -52,7 +52,7 @@ stories:
     title: "Auto-save after each turn resolution"
     points: 1
     priority: p1
-    status: in_progress
+    status: in_review
     repos: sidequest
     workflow: tdd
     assignee: keithavery
