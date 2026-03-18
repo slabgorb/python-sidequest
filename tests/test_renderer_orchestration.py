@@ -34,7 +34,9 @@ def make_game_state(**overrides) -> GameState:
     """Create a standard test game state."""
     defaults = dict(
         characters=[
-            Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12),
+            Character(
+                name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
+            ),
             Character(name="Elara", char_class="Wizard", race="Elf", hp=6, max_hp=6),
         ],
         location="The crossroads outside a small village",
@@ -44,7 +46,9 @@ def make_game_state(**overrides) -> GameState:
     return GameState(**defaults)
 
 
-def make_render_result(tier: RenderTier = RenderTier.PORTRAIT, subject: str = "A dwarf") -> RenderResult:
+def make_render_result(
+    tier: RenderTier = RenderTier.PORTRAIT, subject: str = "A dwarf"
+) -> RenderResult:
     """Create a test RenderResult."""
     cue = StageCue(tier=tier, subject=subject)
     return RenderResult(
@@ -72,7 +76,9 @@ class TestOrchestratorRendererIntegration:
 
         state = make_game_state()
         orch = Orchestrator(state=state)
-        assert getattr(orch, "renderer", "MISSING") is None or not hasattr(orch, "renderer")
+        assert getattr(orch, "renderer", "MISSING") is None or not hasattr(
+            orch, "renderer"
+        )
 
     def test_orchestrator_accepts_renderer_param(self):
         """Orchestrator constructor should accept a renderer keyword argument."""
@@ -356,21 +362,27 @@ class TestStaleResultDiscard:
         """Tactical sketch (tier-equivalent low priority) results should be discardable."""
         from sidequest.renderer.stale import is_discardable
 
-        result = make_render_result(tier=RenderTier.TACTICAL_SKETCH, subject="Quick sketch")
+        result = make_render_result(
+            tier=RenderTier.TACTICAL_SKETCH, subject="Quick sketch"
+        )
         assert is_discardable(result) is True
 
     def test_tier_scene_illustration_is_not_discardable(self):
         """Scene illustration (high priority) results should NOT be discardable."""
         from sidequest.renderer.stale import is_discardable
 
-        result = make_render_result(tier=RenderTier.SCENE_ILLUSTRATION, subject="Full scene")
+        result = make_render_result(
+            tier=RenderTier.SCENE_ILLUSTRATION, subject="Full scene"
+        )
         assert is_discardable(result) is False
 
     def test_portrait_is_not_discardable(self):
         """Portrait results should NOT be discardable."""
         from sidequest.renderer.stale import is_discardable
 
-        result = make_render_result(tier=RenderTier.PORTRAIT, subject="Character portrait")
+        result = make_render_result(
+            tier=RenderTier.PORTRAIT, subject="Character portrait"
+        )
         assert is_discardable(result) is False
 
     def test_landscape_is_not_discardable(self):
@@ -401,4 +413,6 @@ class TestStaleResultDiscard:
 
         sig = inspect.signature(is_discardable)
         params = list(sig.parameters.keys())
-        assert len(params) >= 1, "is_discardable must accept at least one argument (result)"
+        assert len(params) >= 1, (
+            "is_discardable must accept at least one argument (result)"
+        )

@@ -17,8 +17,6 @@ Acceptance criteria covered:
   AC5: Output is a string suitable for embedding in orchestrator prompts
 """
 
-import pytest
-
 from sidequest.game.message_composer import MessageComposer
 
 
@@ -96,7 +94,8 @@ class TestPartyActionsFormat:
         result = composer.compose(TWO_ACTIONS)
         # Count lines that contain player names (not the header)
         action_lines = [
-            line for line in result.strip().splitlines()
+            line
+            for line in result.strip().splitlines()
             if line.strip() and "[PARTY ACTIONS]" not in line
         ]
         assert len(action_lines) == 2
@@ -105,7 +104,8 @@ class TestPartyActionsFormat:
         composer = MessageComposer()
         result = composer.compose(THREE_ACTIONS)
         action_lines = [
-            line for line in result.strip().splitlines()
+            line
+            for line in result.strip().splitlines()
             if line.strip() and "[PARTY ACTIONS]" not in line
         ]
         assert len(action_lines) == 3
@@ -134,7 +134,8 @@ class TestEmptyActions:
         composer = MessageComposer()
         result = composer.compose({})
         action_lines = [
-            line for line in result.strip().splitlines()
+            line
+            for line in result.strip().splitlines()
             if line.strip() and "[PARTY ACTIONS]" not in line
         ]
         assert len(action_lines) == 0
@@ -174,7 +175,7 @@ class TestPreservesContent:
 
     def test_preserves_special_characters_in_action(self):
         composer = MessageComposer()
-        actions = {"O'Brien": "shout \"For glory!\" and charge"}
+        actions = {"O'Brien": 'shout "For glory!" and charge'}
         result = composer.compose(actions)
         assert "O'Brien" in result
         assert 'shout "For glory!" and charge' in result
@@ -250,14 +251,12 @@ class TestEdgeCases:
 
     def test_large_party(self):
         """Six players — stress test for formatting."""
-        actions = {
-            f"Player{i}": f"action {i}"
-            for i in range(1, 7)
-        }
+        actions = {f"Player{i}": f"action {i}" for i in range(1, 7)}
         composer = MessageComposer()
         result = composer.compose(actions)
         action_lines = [
-            line for line in result.strip().splitlines()
+            line
+            for line in result.strip().splitlines()
             if line.strip() and "[PARTY ACTIONS]" not in line
         ]
         assert len(action_lines) == 6

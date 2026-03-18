@@ -51,7 +51,9 @@ class TestStatusesDefault:
         char_a = Character(name="Alice")
         char_b = Character(name="Bob")
         char_a.statuses.append("blinded")
-        assert char_b.statuses == [], "Shared mutable default — statuses lists are aliased"
+        assert char_b.statuses == [], (
+            "Shared mutable default — statuses lists are aliased"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -171,22 +173,24 @@ class TestStatusesBackwardCompatibility:
 
     def test_json_string_without_statuses_key_uses_default(self):
         """Simulates a pre-11-1 JSON save file."""
-        old_json = json.dumps({
-            "name": "Elara",
-            "char_class": "Cleric",
-            "race": "Human",
-            "level": 1,
-            "hp": 8,
-            "max_hp": 8,
-            "ac": 10,
-            "description": "",
-            "backstory": "",
-            "personality": "",
-            "player_name": "",
-            "relationships": [],
-            "narrative_state": {},
-            "inventory": [],
-        })
+        old_json = json.dumps(
+            {
+                "name": "Elara",
+                "char_class": "Cleric",
+                "race": "Human",
+                "level": 1,
+                "hp": 8,
+                "max_hp": 8,
+                "ac": 10,
+                "description": "",
+                "backstory": "",
+                "personality": "",
+                "player_name": "",
+                "relationships": [],
+                "narrative_state": {},
+                "inventory": [],
+            }
+        )
         char = Character.model_validate_json(old_json)
         assert char.statuses == []
 
@@ -223,7 +227,10 @@ class TestGameStateStatusesPersistence:
         state = GameState(characters=[char])
         raw = state.to_json()
         restored = GameState.model_validate_json(raw)
-        assert restored.characters[0].statuses == ["blinded", "charmed by Lady Ashworth"]
+        assert restored.characters[0].statuses == [
+            "blinded",
+            "charmed by Lady Ashworth",
+        ]
 
     def test_gamestate_round_trip_empty_statuses(self):
         from sidequest.game.state import GameState

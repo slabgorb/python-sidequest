@@ -49,9 +49,7 @@ class GenrePackLoader:
         """Return names of available genre packs."""
         if not self.base_dir.is_dir():
             return []
-        return sorted(
-            d.name for d in self.base_dir.iterdir() if d.is_dir()
-        )
+        return sorted(d.name for d in self.base_dir.iterdir() if d.is_dir())
 
     def load(self, pack_name: str) -> GenrePack:
         """Load and validate a genre pack by name."""
@@ -62,9 +60,7 @@ class GenrePackLoader:
 
         pack_dir = self.base_dir / pack_name
         if not pack_dir.is_dir():
-            raise FileNotFoundError(
-                f"Genre pack '{pack_name}' not found at {pack_dir}"
-            )
+            raise FileNotFoundError(f"Genre pack '{pack_name}' not found at {pack_dir}")
 
         # Check required files exist
         for filename, (_, _, is_required, _, _) in _FILE_MAP.items():
@@ -75,7 +71,13 @@ class GenrePackLoader:
 
         # Load each file
         pack_data: dict = {}
-        for filename, (model_cls, field_name, _, is_list, item_cls) in _FILE_MAP.items():
+        for filename, (
+            model_cls,
+            field_name,
+            _,
+            is_list,
+            item_cls,
+        ) in _FILE_MAP.items():
             filepath = pack_dir / filename
             if not filepath.exists():
                 continue
@@ -93,7 +95,9 @@ class GenrePackLoader:
             try:
                 if is_list:
                     if isinstance(raw, list):
-                        pack_data[field_name] = [item_cls.model_validate(item) for item in raw]
+                        pack_data[field_name] = [
+                            item_cls.model_validate(item) for item in raw
+                        ]
                     else:
                         pack_data[field_name] = raw
                 else:

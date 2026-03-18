@@ -135,7 +135,9 @@ class TestEnqueuePlay:
 
         mock_library_backend.resolve.assert_called_with(cue)
         mock_mixer.play.assert_called_once_with(
-            channel="music", path=path, loop=True,
+            channel="music",
+            path=path,
+            loop=True,
         )
 
     @pytest.mark.asyncio
@@ -152,11 +154,15 @@ class TestEnqueuePlay:
 
         mock_library_backend.resolve.assert_called_with(cue)
         mock_mixer.play.assert_called_once_with(
-            channel="sfx", path=path, loop=False,
+            channel="sfx",
+            path=path,
+            loop=False,
         )
 
     @pytest.mark.asyncio
-    async def test_music_cue_loops_by_default(self, queue, mock_library_backend, mock_mixer):
+    async def test_music_cue_loops_by_default(
+        self, queue, mock_library_backend, mock_mixer
+    ):
         """Music cues should loop continuously (background music)."""
         path = Path("/fake/audio/tavern.ogg")
         mock_library_backend.resolve.return_value = path
@@ -201,7 +207,9 @@ class TestEnqueueCrossfade:
         mock_library_backend.resolve.return_value = path
 
         cue = AudioCue(
-            lane=AudioLane.MUSIC, mood=MoodCategory.COMBAT, crossfade_ms=2000,
+            lane=AudioLane.MUSIC,
+            mood=MoodCategory.COMBAT,
+            crossfade_ms=2000,
         )
         await queue.start()
         await queue.enqueue(cue)
@@ -209,7 +217,9 @@ class TestEnqueueCrossfade:
         await queue.stop()
 
         mock_mixer.crossfade.assert_called_once_with(
-            channel="music", path=path, duration_ms=2000,
+            channel="music",
+            path=path,
+            duration_ms=2000,
         )
 
     @pytest.mark.asyncio
@@ -222,7 +232,9 @@ class TestEnqueueCrossfade:
         mock_library_backend.resolve.return_value = path
 
         cue = AudioCue(
-            lane=AudioLane.MUSIC, mood=MoodCategory.MYSTERY, crossfade_ms=5000,
+            lane=AudioLane.MUSIC,
+            mood=MoodCategory.MYSTERY,
+            crossfade_ms=5000,
         )
         await queue.start()
         await queue.enqueue(cue)
@@ -387,7 +399,9 @@ class TestDuckingCoordination:
         # AudioQueue plays the SFX; mixer's play() handles ducking internally,
         # but AudioQueue should notify when the SFX is "done" to un-duck.
         mock_mixer.play.assert_called_once_with(
-            channel="sfx", path=path, loop=False,
+            channel="sfx",
+            path=path,
+            loop=False,
         )
 
     @pytest.mark.asyncio
@@ -511,10 +525,7 @@ class TestShutdownDraining:
         paths = [Path(f"/fake/audio/{i}.ogg") for i in range(3)]
         mock_library_backend.resolve.side_effect = paths
 
-        cues = [
-            AudioCue(lane=AudioLane.SFX, sfx_id=f"sfx_{i}")
-            for i in range(3)
-        ]
+        cues = [AudioCue(lane=AudioLane.SFX, sfx_id=f"sfx_{i}") for i in range(3)]
 
         await queue.start()
         for cue in cues:

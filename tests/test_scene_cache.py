@@ -36,6 +36,7 @@ from sidequest.media.cache import SceneCache, cache_key
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_cue(
     *,
     location: str = "dimly lit tavern",
@@ -585,8 +586,12 @@ class TestCacheQueueIntegration:
                 render_calls.append(cue)
                 return RenderResult(
                     image_path=tmp_path / "rendered.png",
-                    width=1024, height=1024, generation_time_ms=15000,
-                    tier=cue.tier, cue=cue, worker="spy",
+                    width=1024,
+                    height=1024,
+                    generation_time_ms=15000,
+                    tier=cue.tier,
+                    cue=cue,
+                    worker="spy",
                 )
 
             async def warm_up(self) -> None:
@@ -608,7 +613,9 @@ class TestCacheQueueIntegration:
             results.append(result)
 
         # Pre-populate cache
-        cache = SceneCache(cache_dir=tmp_path / "cache", max_size_bytes=500 * 1024 * 1024)
+        cache = SceneCache(
+            cache_dir=tmp_path / "cache", max_size_bytes=500 * 1024 * 1024
+        )
         cue = _make_cue()
         source_image = tmp_path / "source.png"
         source_image.write_bytes(b"\x89PNG" + b"\x00" * 100)
@@ -644,8 +651,12 @@ class TestCacheQueueIntegration:
             async def render(self, cue: StageCue) -> RenderResult:
                 return RenderResult(
                     image_path=rendered_image,
-                    width=1024, height=1024, generation_time_ms=15000,
-                    tier=cue.tier, cue=cue, worker="stub",
+                    width=1024,
+                    height=1024,
+                    generation_time_ms=15000,
+                    tier=cue.tier,
+                    cue=cue,
+                    worker="stub",
                 )
 
             async def warm_up(self) -> None:
@@ -666,7 +677,9 @@ class TestCacheQueueIntegration:
         async def on_complete(result: RenderResult) -> None:
             results.append(result)
 
-        cache = SceneCache(cache_dir=tmp_path / "cache", max_size_bytes=500 * 1024 * 1024)
+        cache = SceneCache(
+            cache_dir=tmp_path / "cache", max_size_bytes=500 * 1024 * 1024
+        )
         cue = _make_cue()
 
         queue = CachedRenderQueue(
@@ -712,7 +725,9 @@ class TestCacheQueueIntegration:
         async def on_complete(result: RenderResult) -> None:
             results.append(result)
 
-        cache = SceneCache(cache_dir=tmp_path / "cache", max_size_bytes=500 * 1024 * 1024)
+        cache = SceneCache(
+            cache_dir=tmp_path / "cache", max_size_bytes=500 * 1024 * 1024
+        )
         cue = _make_cue()
 
         queue = CachedRenderQueue(

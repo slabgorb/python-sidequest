@@ -63,7 +63,9 @@ CONTENT_SCENE_IDS = ["origins", "crucible", "companion", "the_road"]
 
 class TestSceneCount:
     def test_pack_has_five_scenes(self, scenes):
-        assert len(scenes) == 5, f"Expected 5 scenes, got {len(scenes)}: {[s.id for s in scenes]}"
+        assert len(scenes) == 5, (
+            f"Expected 5 scenes, got {len(scenes)}: {[s.id for s in scenes]}"
+        )
 
     def test_scene_ids_match_spec(self, scenes):
         actual_ids = [s.id for s in scenes]
@@ -133,9 +135,7 @@ class TestChoiceStructure:
     def test_choices_have_labels(self, scenes_by_id, scene_id):
         scene = scenes_by_id[scene_id]
         for i, choice in enumerate(scene.choices):
-            assert choice.label, (
-                f"Scene '{scene_id}', choice {i} has empty label"
-            )
+            assert choice.label, f"Scene '{scene_id}', choice {i} has empty label"
 
     @pytest.mark.parametrize("scene_id", CONTENT_SCENE_IDS)
     def test_choices_have_descriptions(self, scenes_by_id, scene_id):
@@ -229,7 +229,11 @@ class TestConfirmationScene:
         scene = scenes_by_id["confirmation"]
         assert scene.narration, "Confirmation scene has empty narration"
         # Should contain template placeholders like {name}, {race}, {class}
-        assert "{name}" in scene.narration or "{race}" in scene.narration or "{class}" in scene.narration, (
+        assert (
+            "{name}" in scene.narration
+            or "{race}" in scene.narration
+            or "{class}" in scene.narration
+        ), (
             "Confirmation narration should contain template placeholders ({name}, {race}, {class})"
         )
 
@@ -342,7 +346,9 @@ class TestBuilderIntegration:
 
         # Origins should have set race, crucible should have set class
         assert builder.race, "Builder should have race set from origins scene"
-        assert builder.char_class, "Builder should have char_class set from crucible scene"
+        assert builder.char_class, (
+            "Builder should have char_class set from crucible scene"
+        )
 
     def test_builder_freeform_through_all_scenes(self, genre_pack):
         """Using freeform input for every scene should also work."""

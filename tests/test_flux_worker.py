@@ -60,6 +60,7 @@ def worker_module(mock_gpu_modules):
     sys.modules.pop("sidequest.media.workers", None)
 
     from sidequest.media.workers import flux_worker
+
     return flux_worker
 
 
@@ -91,11 +92,13 @@ class TestPromptComposition:
 
     def test_compose_prompt_basic(self, worker):
         """Subject + mood + location composed correctly."""
-        prompt = worker._compose_prompt({
-            "subject": "A map of the northern kingdoms",
-            "mood": "ancient",
-            "location": "cartographer's study",
-        })
+        prompt = worker._compose_prompt(
+            {
+                "subject": "A map of the northern kingdoms",
+                "mood": "ancient",
+                "location": "cartographer's study",
+            }
+        )
         assert "A map of the northern kingdoms" in prompt
         assert "ancient" in prompt
         assert "cartographer's study" in prompt
@@ -118,10 +121,12 @@ class TestPromptComposition:
 
     def test_compose_prompt_with_tags(self, worker):
         """Tags appended to the prompt."""
-        prompt = worker._compose_prompt({
-            "subject": "A treasure map",
-            "tags": ["parchment", "ink stains"],
-        })
+        prompt = worker._compose_prompt(
+            {
+                "subject": "A treasure map",
+                "tags": ["parchment", "ink stains"],
+            }
+        )
         assert "parchment" in prompt
         assert "ink stains" in prompt
 
@@ -146,27 +151,33 @@ class TestTextOverlayAugmentation:
 
     def test_text_overlay_prepends_text_reading(self, worker):
         """TEXT_OVERLAY tier prepends 'text reading' to subject."""
-        prompt = worker._compose_prompt({
-            "subject": "Quest: Defeat the Dragon",
-            "tier": "text_overlay",
-        })
+        prompt = worker._compose_prompt(
+            {
+                "subject": "Quest: Defeat the Dragon",
+                "tier": "text_overlay",
+            }
+        )
         assert "text reading" in prompt.lower()
 
     def test_text_overlay_adds_typography_tags(self, worker):
         """TEXT_OVERLAY tier appends typography-related tags."""
-        prompt = worker._compose_prompt({
-            "subject": "Welcome to the Tavern",
-            "tier": "text_overlay",
-        })
+        prompt = worker._compose_prompt(
+            {
+                "subject": "Welcome to the Tavern",
+                "tier": "text_overlay",
+            }
+        )
         # Should include typography guidance
         assert "typography" in prompt.lower() or "lettering" in prompt.lower()
 
     def test_cartography_no_text_augmentation(self, worker):
         """CARTOGRAPHY tier does NOT get text-specific augmentation."""
-        prompt = worker._compose_prompt({
-            "subject": "Map of the Underdark",
-            "tier": "cartography",
-        })
+        prompt = worker._compose_prompt(
+            {
+                "subject": "Map of the Underdark",
+                "tier": "cartography",
+            }
+        )
         assert "text reading" not in prompt.lower()
 
 
@@ -216,7 +227,9 @@ class TestVariantSelection:
 class TestLazyLoading:
     """Flux worker lazy-loads model variants on demand."""
 
-    def test_ensure_variant_loads_schnell(self, worker_module, tmp_path, mock_gpu_modules):
+    def test_ensure_variant_loads_schnell(
+        self, worker_module, tmp_path, mock_gpu_modules
+    ):
         """_ensure_variant('schnell') loads schnell pipeline."""
         mock_torch, mock_diffusers = mock_gpu_modules
         w = worker_module.FluxWorker(output_dir=tmp_path)
@@ -252,21 +265,25 @@ class TestRender:
 
     def test_render_returns_image_path(self, worker):
         """Result contains a valid image path."""
-        result = worker.render({
-            "tier": "text_overlay",
-            "subject": "Quest Title",
-            "seed": 42,
-        })
+        result = worker.render(
+            {
+                "tier": "text_overlay",
+                "subject": "Quest Title",
+                "seed": 42,
+            }
+        )
         assert "image_path" in result
         assert result["image_path"].endswith(".png")
 
     def test_render_text_overlay_dimensions(self, worker):
         """TEXT_OVERLAY renders at 768x512."""
-        result = worker.render({
-            "tier": "text_overlay",
-            "subject": "Title Card",
-            "seed": 42,
-        })
+        result = worker.render(
+            {
+                "tier": "text_overlay",
+                "subject": "Title Card",
+                "seed": 42,
+            }
+        )
         assert result["width"] == 768
         assert result["height"] == 512
 
@@ -279,60 +296,72 @@ class TestRender:
         mock_pipe.return_value = MagicMock(images=[mock_image])
         worker.pipes["dev"] = mock_pipe
 
-        result = worker.render({
-            "tier": "cartography",
-            "subject": "Map of the realm",
-            "seed": 7,
-        })
+        result = worker.render(
+            {
+                "tier": "cartography",
+                "subject": "Map of the realm",
+                "seed": 7,
+            }
+        )
         assert result["width"] == 1024
         assert result["height"] == 1024
 
     def test_render_returns_elapsed_ms(self, worker):
         """Result includes elapsed_ms timing."""
-        result = worker.render({
-            "tier": "text_overlay",
-            "subject": "test",
-            "seed": 1,
-        })
+        result = worker.render(
+            {
+                "tier": "text_overlay",
+                "subject": "test",
+                "seed": 1,
+            }
+        )
         assert "elapsed_ms" in result
         assert isinstance(result["elapsed_ms"], int)
 
     def test_render_uses_seed(self, worker, mock_gpu_modules):
         """Generator seeded with provided seed value."""
         mock_torch, _ = mock_gpu_modules
-        worker.render({
-            "tier": "text_overlay",
-            "subject": "test",
-            "seed": 42,
-        })
+        worker.render(
+            {
+                "tier": "text_overlay",
+                "subject": "test",
+                "seed": 42,
+            }
+        )
         mock_torch.Generator.assert_called()
 
     def test_render_calls_empty_cache(self, worker, mock_gpu_modules):
         """torch.mps.empty_cache() called after generation."""
         mock_torch, _ = mock_gpu_modules
-        worker.render({
-            "tier": "text_overlay",
-            "subject": "test",
-            "seed": 1,
-        })
+        worker.render(
+            {
+                "tier": "text_overlay",
+                "subject": "test",
+                "seed": 1,
+            }
+        )
         mock_torch.mps.empty_cache.assert_called()
 
     def test_render_unknown_tier_errors(self, worker):
         """Unknown tier raises an error."""
         with pytest.raises((KeyError, ValueError)):
-            worker.render({
-                "tier": "portrait",
-                "subject": "test",
-                "seed": 1,
-            })
+            worker.render(
+                {
+                    "tier": "portrait",
+                    "subject": "test",
+                    "seed": 1,
+                }
+            )
 
     def test_render_saves_image_to_output_dir(self, worker, tmp_path):
         """Image saved to the worker's output directory."""
-        result = worker.render({
-            "tier": "text_overlay",
-            "subject": "test",
-            "seed": 1,
-        })
+        result = worker.render(
+            {
+                "tier": "text_overlay",
+                "subject": "test",
+                "seed": 1,
+            }
+        )
         image_path = Path(result["image_path"])
         assert str(tmp_path) in str(image_path)
 
@@ -427,10 +456,11 @@ class TestProtocolLoop:
         mock_stdin = io.StringIO(input_lines)
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", mock_stdin), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "FluxWorker") as MockWorkerClass:
-
+        with (
+            patch.object(sys, "stdin", mock_stdin),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "FluxWorker") as MockWorkerClass,
+        ):
             mock_worker = MagicMock()
             mock_worker.warm_up.return_value = {"warmup_ms": 100}
             mock_worker.render.return_value = {
@@ -455,41 +485,61 @@ class TestProtocolLoop:
 
     def test_ping_response(self, worker_module, tmp_path):
         """Ping returns {"status": "ok"}."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "1", "method": "ping", "params": {}},
-            {"id": "2", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {"id": "1", "method": "ping", "params": {}},
+                {"id": "2", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "1"
         assert responses[0]["result"]["status"] == "ok"
 
     def test_shutdown_exits(self, worker_module, tmp_path):
         """Shutdown responds with ok then exits loop."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "1", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {"id": "1", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "1"
         assert responses[0]["result"]["status"] == "ok"
 
     def test_render_request_response(self, worker_module, tmp_path):
         """Full render round-trip returns image_path."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "r1", "method": "render", "params": {
-                "tier": "text_overlay",
-                "subject": "Quest Title",
-                "seed": 42,
-            }},
-            {"id": "s1", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {
+                    "id": "r1",
+                    "method": "render",
+                    "params": {
+                        "tier": "text_overlay",
+                        "subject": "Quest Title",
+                        "seed": 42,
+                    },
+                },
+                {"id": "s1", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "r1"
         assert "result" in responses[0]
         assert "image_path" in responses[0]["result"]
 
     def test_unknown_method_error(self, worker_module, tmp_path):
         """Unknown method returns error response."""
-        responses = self._run_protocol(worker_module, [
-            {"id": "u1", "method": "nonexistent", "params": {}},
-            {"id": "s1", "method": "shutdown", "params": {}},
-        ], tmp_path)
+        responses = self._run_protocol(
+            worker_module,
+            [
+                {"id": "u1", "method": "nonexistent", "params": {}},
+                {"id": "s1", "method": "shutdown", "params": {}},
+            ],
+            tmp_path,
+        )
         assert responses[0]["id"] == "u1"
         assert "error" in responses[0]
         assert responses[0]["error"]["code"] == "UNKNOWN_METHOD"
@@ -499,17 +549,22 @@ class TestProtocolLoop:
         import io
 
         inputs = [
-            {"id": "r1", "method": "render", "params": {"tier": "text_overlay", "subject": "test"}},
+            {
+                "id": "r1",
+                "method": "render",
+                "params": {"tier": "text_overlay", "subject": "test"},
+            },
             {"id": "s1", "method": "shutdown", "params": {}},
         ]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
         mock_stdin = io.StringIO(input_lines)
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", mock_stdin), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "FluxWorker") as MockWorkerClass:
-
+        with (
+            patch.object(sys, "stdin", mock_stdin),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "FluxWorker") as MockWorkerClass,
+        ):
             mock_worker = MagicMock()
             mock_worker.warm_up.return_value = {"warmup_ms": 100}
             mock_worker.render.side_effect = RuntimeError("GPU exploded")
@@ -531,9 +586,11 @@ class TestProtocolLoop:
         inputs = [{"id": "1", "method": "shutdown", "params": {}}]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
 
-        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
-             patch.object(sys, "stdout", io.StringIO()), \
-             patch.object(worker_module, "FluxWorker") as MockClass:
+        with (
+            patch.object(sys, "stdin", io.StringIO(input_lines)),
+            patch.object(sys, "stdout", io.StringIO()),
+            patch.object(worker_module, "FluxWorker") as MockClass,
+        ):
             mock_w = MagicMock()
             mock_w.warm_up.return_value = {"warmup_ms": 0}
             MockClass.return_value = mock_w
@@ -546,20 +603,33 @@ class TestProtocolLoop:
         import io
 
         inputs = [
-            {"id": "r1", "method": "render", "params": {"tier": "text_overlay", "subject": "a"}},
-            {"id": "r2", "method": "render", "params": {"tier": "cartography", "subject": "b"}},
+            {
+                "id": "r1",
+                "method": "render",
+                "params": {"tier": "text_overlay", "subject": "a"},
+            },
+            {
+                "id": "r2",
+                "method": "render",
+                "params": {"tier": "cartography", "subject": "b"},
+            },
             {"id": "s1", "method": "shutdown", "params": {}},
         ]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "FluxWorker") as MockClass:
+        with (
+            patch.object(sys, "stdin", io.StringIO(input_lines)),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "FluxWorker") as MockClass,
+        ):
             mock_w = MagicMock()
             mock_w.warm_up.return_value = {"warmup_ms": 0}
             mock_w.render.return_value = {
-                "image_path": "/tmp/test.png", "width": 768, "height": 512, "elapsed_ms": 10,
+                "image_path": "/tmp/test.png",
+                "width": 768,
+                "height": 512,
+                "elapsed_ms": 10,
             }
             MockClass.return_value = mock_w
             worker_module.main()
@@ -576,16 +646,22 @@ class TestProtocolLoop:
         import io
 
         inputs = [
-            {"id": "r1", "method": "render", "params": {"tier": "text_overlay", "subject": "fail"}},
+            {
+                "id": "r1",
+                "method": "render",
+                "params": {"tier": "text_overlay", "subject": "fail"},
+            },
             {"id": "p1", "method": "ping", "params": {}},
             {"id": "s1", "method": "shutdown", "params": {}},
         ]
         input_lines = "\n".join(json.dumps(req) for req in inputs) + "\n"
         captured = io.StringIO()
 
-        with patch.object(sys, "stdin", io.StringIO(input_lines)), \
-             patch.object(sys, "stdout", captured), \
-             patch.object(worker_module, "FluxWorker") as MockClass:
+        with (
+            patch.object(sys, "stdin", io.StringIO(input_lines)),
+            patch.object(sys, "stdout", captured),
+            patch.object(worker_module, "FluxWorker") as MockClass,
+        ):
             mock_w = MagicMock()
             mock_w.warm_up.return_value = {"warmup_ms": 0}
             mock_w.render.side_effect = [RuntimeError("boom")]

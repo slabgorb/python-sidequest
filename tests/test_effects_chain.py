@@ -377,14 +377,16 @@ class TestPresetComposition:
         from sidequest.voice.presets import EffectsPresetLibrary
 
         lib = EffectsPresetLibrary()
-        lib.load_from_dict({
-            "base_reverb": {
-                "effects": [{"type": "reverb", "params": {"room_size": 0.3}}]
-            },
-            "extra_compression": {
-                "effects": [{"type": "compressor", "params": {"threshold_db": -15}}]
-            },
-        })
+        lib.load_from_dict(
+            {
+                "base_reverb": {
+                    "effects": [{"type": "reverb", "params": {"room_size": 0.3}}]
+                },
+                "extra_compression": {
+                    "effects": [{"type": "compressor", "params": {"threshold_db": -15}}]
+                },
+            }
+        )
         composed = lib.compose_presets(["base_reverb", "extra_compression"])
         assert len(composed["effects"]) == 2
 

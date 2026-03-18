@@ -46,7 +46,10 @@ class TestCoreIdentity:
             name="Elara",
             backstory="Raised in the marshlands, she learned herb-lore from her grandmother.",
         )
-        assert char.backstory == "Raised in the marshlands, she learned herb-lore from her grandmother."
+        assert (
+            char.backstory
+            == "Raised in the marshlands, she learned herb-lore from her grandmother."
+        )
 
     def test_description_defaults_to_empty_string(self):
         char = NarrativeCharacter(name="Elara")
@@ -137,7 +140,9 @@ class TestNarrativeState:
         assert state.emotional_state == "Anxious, expecting pursuit"
 
     def test_narrative_state_has_goals(self):
-        state = NarrativeState(goals=["Find the lost herb garden", "Avoid the baron's men"])
+        state = NarrativeState(
+            goals=["Find the lost herb garden", "Avoid the baron's men"]
+        )
         assert len(state.goals) == 2
 
     def test_narrative_state_defaults(self):

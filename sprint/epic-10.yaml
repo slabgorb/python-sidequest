@@ -40,9 +40,10 @@ stories:
     title: "Wire MultiplayerSession to DiscordBot — DM input collection and narration delivery"
     points: 3
     priority: p0
-    status: in_review
+    status: done
     repos: sidequest
-    workflow: 2party-tdd
+    workflow: tdd
+    completed: '2026-03-18'
     assignee: keithavery
     branch: feat/10-4-wire-multiplayer-discord
     review_verdict: approved

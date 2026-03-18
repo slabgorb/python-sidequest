@@ -43,10 +43,18 @@ class Character(BaseModel):
     def model_post_init(self, __context: object) -> None:
         # Rough HP defaults by class if not set explicitly
         hp_by_class = {
-            "Fighter": 10, "Barbarian": 12, "Wizard": 6,
-            "Rogue": 8, "Cleric": 8, "Ranger": 10,
-            "Paladin": 10, "Bard": 8, "Sorcerer": 6,
-            "Warlock": 8, "Druid": 8, "Monk": 8,
+            "Fighter": 10,
+            "Barbarian": 12,
+            "Wizard": 6,
+            "Rogue": 8,
+            "Cleric": 8,
+            "Ranger": 10,
+            "Paladin": 10,
+            "Bard": 8,
+            "Sorcerer": 6,
+            "Warlock": 8,
+            "Druid": 8,
+            "Monk": 8,
         }
         base = hp_by_class.get(self.char_class, 8)
         if self.hp == 10 and self.max_hp == 10:

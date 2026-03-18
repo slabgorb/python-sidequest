@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import asyncio
 
-from sidequest.voice.protocol import AudioSegment, SynthesisMode, VoicePreset, SynthesisEngine
+from sidequest.voice.protocol import (
+    AudioSegment,
+    SynthesisMode,
+    VoicePreset,
+    SynthesisEngine,
+)
 
 
 class FakeEngine(SynthesisEngine):

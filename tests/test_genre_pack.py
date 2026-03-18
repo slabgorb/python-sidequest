@@ -233,9 +233,7 @@ class TestGenrePackModel:
 
     def test_valid_genre_pack(self):
         pack = GenrePack(
-            meta=PackMeta(
-                name="Test", version="1.0.0", description="A test pack"
-            ),
+            meta=PackMeta(name="Test", version="1.0.0", description="A test pack"),
             lore=Lore(world_name="World"),
             rules=RulesConfig(),
             prompts=PromptExtensions(),
@@ -257,9 +255,7 @@ class TestGenrePackModel:
     def test_missing_lore_raises(self):
         with pytest.raises(Exception):
             GenrePack(
-                meta=PackMeta(
-                    name="T", version="1.0.0", description="D"
-                ),
+                meta=PackMeta(name="T", version="1.0.0", description="D"),
                 rules=RulesConfig(),
                 prompts=PromptExtensions(),
             )
@@ -267,9 +263,7 @@ class TestGenrePackModel:
     def test_extra_keys_preserved_on_genre_pack(self):
         """AC4: Extra keys at the top level are preserved."""
         pack = GenrePack(
-            meta=PackMeta(
-                name="Test", version="1.0.0", description="D"
-            ),
+            meta=PackMeta(name="Test", version="1.0.0", description="D"),
             lore=Lore(world_name="W"),
             rules=RulesConfig(),
             prompts=PromptExtensions(),
@@ -420,8 +414,7 @@ class TestExtraKeysPreserved:
         pack_dir = tmp_path / "extra_pack"
         pack_dir.mkdir()
         (pack_dir / "pack.yaml").write_text(
-            "name: Extra\nversion: '1.0.0'\ndescription: D\n"
-            "custom_block:\n  foo: bar\n"
+            "name: Extra\nversion: '1.0.0'\ndescription: D\ncustom_block:\n  foo: bar\n"
         )
         (pack_dir / "lore.yaml").write_text("world_name: W\n")
         (pack_dir / "rules.yaml").write_text("{}\n")
@@ -499,9 +492,7 @@ class TestGenrePackLoaderDiscovery:
         assert pack.meta.name == "Custom"
 
     def test_nonexistent_dir_raises(self):
-        loader = GenrePackLoader(
-            genre_packs_dir=Path("/nonexistent/path/nowhere")
-        )
+        loader = GenrePackLoader(genre_packs_dir=Path("/nonexistent/path/nowhere"))
         with pytest.raises(FileNotFoundError):
             loader.load("anything")
 

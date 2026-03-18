@@ -209,7 +209,10 @@ class TestAudioResultRequired:
         cue = AudioCue(lane=AudioLane.SFX)
         with pytest.raises(ValidationError):
             AudioResult(  # type: ignore[call-arg]
-                duration_ms=500, lane=AudioLane.SFX, cue=cue, source="library",
+                duration_ms=500,
+                lane=AudioLane.SFX,
+                cue=cue,
+                source="library",
             )
 
     def test_source_is_required(self):

@@ -12,12 +12,18 @@ from unittest.mock import patch
 import pytest
 
 from sidequest.voice.errors import ModelLoadError, SynthesisFailedError
-from sidequest.voice.protocol import AudioSegment, SynthesisEngine, SynthesisMode, VoicePreset
+from sidequest.voice.protocol import (
+    AudioSegment,
+    SynthesisEngine,
+    SynthesisMode,
+    VoicePreset,
+)
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def _wav_bytes(duration_samples: int = 1000) -> bytes:
     """Generate minimal valid PCM bytes for a reference audio sample."""
@@ -122,7 +128,9 @@ class TestXTTSEngineModelLoading:
         from sidequest.voice.xtts import XTTSEngine
 
         engine = XTTSEngine()
-        with patch.object(engine, "_load_model", side_effect=ModelLoadError("XTTS model not found")):
+        with patch.object(
+            engine, "_load_model", side_effect=ModelLoadError("XTTS model not found")
+        ):
             with pytest.raises(ModelLoadError, match="XTTS model not found"):
                 await engine.warm_up()
 
@@ -347,7 +355,9 @@ class TestXTTSEngineSynthesis:
         engine = XTTSEngine()
         with patch.object(engine, "_load_model"):
             await engine.warm_up()
-        with patch.object(engine, "_synthesize_cloned", side_effect=RuntimeError("TTS crash")):
+        with patch.object(
+            engine, "_synthesize_cloned", side_effect=RuntimeError("TTS crash")
+        ):
             preset = VoicePreset(name="test")
             with pytest.raises(SynthesisFailedError):
                 await engine.synthesize("This will fail", preset)
@@ -444,7 +454,9 @@ class TestXTTSPipelineIntegration:
         manager.load_reference("merchant", ref_file)
 
         registry = VoicePresetRegistry()
-        merchant_preset = VoicePreset(name="merchant_voice", model="merchant", pitch=0.9)
+        merchant_preset = VoicePreset(
+            name="merchant_voice", model="merchant", pitch=0.9
+        )
         registry.register("Merchant", merchant_preset)
 
         engine = XTTSEngine(voice_references=manager)

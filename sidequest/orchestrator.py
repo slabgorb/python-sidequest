@@ -39,12 +39,21 @@ import uuid
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
-log = logging.getLogger("sidequest")
 
-from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
-from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
+from sidequest.agents.narrator import (
+    NARRATOR_SYSTEM_PROMPT,
+    compose_prompt as narrator_compose,
+)
+from sidequest.agents.combat import (
+    COMBAT_SYSTEM_PROMPT,
+    compose_prompt as combat_compose,
+)
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
-from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose, validate_patch
+from sidequest.agents.world_state import (
+    WORLD_STATE_SYSTEM_PROMPT,
+    compose_prompt as ws_compose,
+    validate_patch,
+)
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
 from sidequest.agents.music_director import MusicDirector
 from sidequest.audio.interpreter import AudioInterpreter
@@ -57,6 +66,7 @@ from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.renderer.queue import RenderQueue
 
+
 from collections.abc import Awaitable, Callable
 
 if TYPE_CHECKING:
@@ -64,6 +74,7 @@ if TYPE_CHECKING:
     from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
 
 
+log = logging.getLogger("sidequest")
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
 
@@ -107,18 +118,29 @@ class ClaudeAgent:
     def _send_headless(self, message: str) -> str:
         if self._send_count == 0:
             cmd = [
-                "claude", "-p", message,
-                "--system-prompt", self.system_prompt,
-                "--session-id", self.session_id,
-                "--output-format", "json",
-                "--permission-mode", "bypassPermissions",
+                "claude",
+                "-p",
+                message,
+                "--system-prompt",
+                self.system_prompt,
+                "--session-id",
+                self.session_id,
+                "--output-format",
+                "json",
+                "--permission-mode",
+                "bypassPermissions",
             ]
         else:
             cmd = [
-                "claude", "-p", message,
-                "--resume", self.session_id,
-                "--output-format", "json",
-                "--permission-mode", "bypassPermissions",
+                "claude",
+                "-p",
+                message,
+                "--resume",
+                self.session_id,
+                "--output-format",
+                "json",
+                "--permission-mode",
+                "bypassPermissions",
             ]
         if self.model:
             cmd.extend(["--model", self.model])
@@ -289,7 +311,9 @@ class Orchestrator:
 
         self.sessions: dict[str, ClaudeAgent] = {
             name: ClaudeAgent(
-                name, prompt, mode=mode,
+                name,
+                prompt,
+                mode=mode,
                 session_id=saved.get(name),
             )
             for name, prompt in prompts.items()
@@ -297,18 +321,21 @@ class Orchestrator:
 
         # Persist session IDs back to state for save/load
         state.agent_sessions = {
-            name: session.session_id
-            for name, session in self.sessions.items()
+            name: session.session_id for name, session in self.sessions.items()
         }
 
         # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
         self.scene_interpreter = SceneInterpreter(genre_pack)
         self._on_render_complete = on_render_complete
         if renderer is not None:
+
             async def _default_render_cb(result: Any) -> None:
                 if self._on_render_complete is not None:
                     await self._on_render_complete(result)
-            self.render_queue: RenderQueue | None = RenderQueue(renderer, _default_render_cb)
+
+            self.render_queue: RenderQueue | None = RenderQueue(
+                renderer, _default_render_cb
+            )
         else:
             self.render_queue = None
 
@@ -341,12 +368,17 @@ class Orchestrator:
             if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
                 self.audio_mixer.set_volume("music", mixer_settings.music_volume)
                 self.audio_mixer.set_volume("sfx", mixer_settings.sfx_volume)
-                self.audio_mixer.crossfade_duration_ms = mixer_settings.crossfade_default_ms
-            self.audio_backend: LibraryBackend | None = LibraryBackend(audio_config, audio_base_path)
+                self.audio_mixer.crossfade_duration_ms = (
+                    mixer_settings.crossfade_default_ms
+                )
+            self.audio_backend: LibraryBackend | None = LibraryBackend(
+                audio_config, audio_base_path
+            )
             self.audio_interpreter: AudioInterpreter | None = AudioInterpreter()
             self.music_director: MusicDirector | None = MusicDirector(audio_config)
             self.audio_queue: AudioQueue | None = AudioQueue(
-                backend=self.audio_backend, mixer=self.audio_mixer,
+                backend=self.audio_backend,
+                mixer=self.audio_mixer,
             )
             self.effects_library: EffectsPresetLibrary | None = EffectsPresetLibrary()
             if audio_config.creature_voice_presets:
@@ -386,7 +418,6 @@ class Orchestrator:
         state_file = self.workdir / "game_state.json"
         state_file.write_text(self.state.to_json())
 
-
     async def start(self) -> None:
         """Boot all agent sessions and start audio queue."""
         for session in self.sessions.values():
@@ -411,7 +442,9 @@ class Orchestrator:
         try:
             route = self.intent_router.classify(player_input, self.state)
         except Exception as exc:
-            log.warning("Intent classification failed, falling back to narrator: %s", exc)
+            log.warning(
+                "Intent classification failed, falling back to narrator: %s", exc
+            )
             return _fallback_route()
 
         # Determine confidence threshold
@@ -424,11 +457,17 @@ class Orchestrator:
             return _fallback_route()
 
         # Genre pack: disabled intents → narrator fallback
-        if self._routing_config and route.intent.value in self._routing_config.disabled_intents:
+        if (
+            self._routing_config
+            and route.intent.value in self._routing_config.disabled_intents
+        ):
             return _fallback_route()
 
         # Genre pack: agent overrides
-        if self._routing_config and route.intent.value in self._routing_config.agent_overrides:
+        if (
+            self._routing_config
+            and route.intent.value in self._routing_config.agent_overrides
+        ):
             override = self._routing_config.agent_overrides[route.intent.value]
             route = IntentRoute(
                 intent=route.intent,
@@ -447,8 +486,7 @@ class Orchestrator:
         session = self.sessions[agent_name]
 
         context = (
-            f"[GAME STATE]\n{self.state.to_json()}\n\n"
-            f"[PLAYER ACTION]\n{player_input}"
+            f"[GAME STATE]\n{self.state.to_json()}\n\n[PLAYER ACTION]\n{player_input}"
         )
         response = session.send(context)
 
@@ -472,7 +510,8 @@ class Orchestrator:
             if not audio_cues and self.audio_interpreter is not None:
                 try:
                     audio_cues = self.audio_interpreter.interpret(
-                        response, self.genre_pack.audio,
+                        response,
+                        self.genre_pack.audio,
                     )
                 except Exception as exc:
                     log.warning("AudioInterpreter failed: %s", exc)

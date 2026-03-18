@@ -44,11 +44,13 @@ class TestClaudeAgentImport:
 
     def test_import_claude_agent(self):
         from sidequest.orchestrator import ClaudeAgent
+
         assert ClaudeAgent is not None
 
     def test_import_execution_mode_enum(self):
         """Execution mode should be an enum or literal type."""
         from sidequest.orchestrator import ExecutionMode
+
         assert hasattr(ExecutionMode, "HEADLESS")
         assert hasattr(ExecutionMode, "TMUX")
 
@@ -59,19 +61,25 @@ class TestClaudeAgentInit:
     def test_init_stores_name(self):
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         assert agent.name == "narrator"
 
     def test_init_stores_system_prompt(self):
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         assert agent.system_prompt == NARRATOR_SYSTEM_PROMPT
 
     def test_init_stores_mode(self):
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         assert agent.mode == ExecutionMode.HEADLESS
 
     def test_init_tmux_mode(self):
@@ -86,6 +94,7 @@ class TestClaudeAgentInit:
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT)
         from sidequest.orchestrator import ExecutionMode
+
         assert agent.mode == ExecutionMode.HEADLESS
 
     def test_init_accepts_model(self):
@@ -133,12 +142,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "The tavern is dimly lit."}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("I look around the tavern")
 
         mock_run.assert_called_once()
@@ -152,12 +164,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("test")
 
         cmd = mock_run.call_args[0][0]
@@ -169,12 +184,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("test")
 
         cmd = mock_run.call_args[0][0]
@@ -189,12 +207,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("test")
 
         cmd = mock_run.call_args[0][0]
@@ -208,14 +229,17 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
         agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT,
-            mode=ExecutionMode.HEADLESS, model="sonnet",
+            "narrator",
+            NARRATOR_SYSTEM_PROMPT,
+            mode=ExecutionMode.HEADLESS,
+            model="sonnet",
         )
         agent.send("test")
 
@@ -230,12 +254,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "The tavern door creaks open."}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         result = agent.send("I open the tavern door")
         assert "tavern door creaks open" in result
 
@@ -245,12 +272,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("I look around the room")
 
         cmd = mock_run.call_args[0][0]
@@ -263,12 +293,15 @@ class TestHeadlessMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("test")
 
         cmd = mock_run.call_args[0][0]
@@ -291,12 +324,15 @@ class TestSessionPersistence:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("first message")
         agent.send("second message")
 
@@ -322,12 +358,15 @@ class TestSessionPersistence:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("first message")
         agent.send("second message")
 
@@ -351,7 +390,10 @@ class TestTmuxMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="", stderr="",
+            args=[],
+            returncode=0,
+            stdout="",
+            stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -367,7 +409,10 @@ class TestTmuxMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="", stderr="",
+            args=[],
+            returncode=0,
+            stdout="",
+            stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -383,7 +428,10 @@ class TestTmuxMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="", stderr="",
+            args=[],
+            returncode=0,
+            stdout="",
+            stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -403,7 +451,10 @@ class TestTmuxMode:
 
         # start call
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="", stderr="",
+            args=[],
+            returncode=0,
+            stdout="",
+            stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -413,7 +464,8 @@ class TestTmuxMode:
         # For tmux mode, send needs a way to get the response back
         # The exact mechanism may vary (capture-pane, file-based, etc.)
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout="The tavern is quiet.",
             stderr="",
         )
@@ -458,10 +510,14 @@ class TestOrchestratorLifecycle:
         state = GameState()
         orch = Orchestrator(state)
 
-        assert orch.sessions["narrator"].system_prompt.startswith(NARRATOR_SYSTEM_PROMPT)
+        assert orch.sessions["narrator"].system_prompt.startswith(
+            NARRATOR_SYSTEM_PROMPT
+        )
         assert orch.sessions["combat"].system_prompt.startswith(COMBAT_SYSTEM_PROMPT)
         assert orch.sessions["npc"].system_prompt.startswith(NPC_SYSTEM_PROMPT)
-        assert orch.sessions["world_state"].system_prompt.startswith(WORLD_STATE_SYSTEM_PROMPT)
+        assert orch.sessions["world_state"].system_prompt.startswith(
+            WORLD_STATE_SYSTEM_PROMPT
+        )
 
     def test_orchestrator_accepts_mode(self):
         """Orchestrator accepts an execution mode for all agents."""
@@ -490,7 +546,10 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import ExecutionMode, Orchestrator
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="", stderr="",
+            args=[],
+            returncode=0,
+            stdout="",
+            stderr="",
         )
 
         state = GameState()
@@ -509,6 +568,7 @@ class TestOrchestratorLifecycle:
         state = GameState()
         orch = Orchestrator(state)
         import inspect
+
         assert inspect.iscoroutinefunction(orch.start)
 
     @pytest.mark.asyncio
@@ -536,7 +596,8 @@ class TestMessagePassing:
         from sidequest.orchestrator import Orchestrator
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "You see a dark forest."}),
             stderr="",
         )
@@ -553,7 +614,8 @@ class TestMessagePassing:
         from sidequest.orchestrator import Orchestrator
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "You swing your sword!"}),
             stderr="",
         )
@@ -570,7 +632,8 @@ class TestMessagePassing:
         from sidequest.orchestrator import Orchestrator
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
@@ -590,12 +653,14 @@ class TestMessagePassing:
         from sidequest.orchestrator import Orchestrator
 
         narrator_response = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "You enter the forest."}),
             stderr="",
         )
         state_response = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": '{"location": "Dark forest"}'}),
             stderr="",
         )
@@ -614,12 +679,14 @@ class TestMessagePassing:
         from sidequest.orchestrator import Orchestrator
 
         narrator_response = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "You enter the forest."}),
             stderr="",
         )
         state_response = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": '{"location": "Dark forest"}'}),
             stderr="",
         )
@@ -647,7 +714,9 @@ class TestErrorHandling:
 
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="claude", timeout=120)
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
 
         with pytest.raises(AgentTimeoutError):
             agent.send("test")
@@ -658,12 +727,15 @@ class TestErrorHandling:
         from sidequest.orchestrator import AgentError, ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=1,
+            args=[],
+            returncode=1,
             stdout="",
             stderr="Error: something went wrong",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
 
         with pytest.raises(AgentError):
             agent.send("test")
@@ -674,12 +746,15 @@ class TestErrorHandling:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout="This is plain text, not JSON",
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         # Should still return something useful, not crash
         result = agent.send("test")
         assert isinstance(result, str)
@@ -691,12 +766,14 @@ class TestErrorHandling:
         from sidequest.orchestrator import Orchestrator
 
         narrator_response = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "Narration."}),
             stderr="",
         )
         state_response = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "not valid json at all"}),
             stderr="",
         )
@@ -716,12 +793,15 @@ class TestErrorHandling:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0,
+            args=[],
+            returncode=0,
             stdout=json.dumps({"result": "response"}),
             stderr="",
         )
 
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        agent = ClaudeAgent(
+            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
+        )
         agent.send("test")
 
         call_kwargs = mock_run.call_args[1]
@@ -798,13 +878,16 @@ class TestExceptionTypes:
 
     def test_agent_error_importable(self):
         from sidequest.orchestrator import AgentError
+
         assert issubclass(AgentError, Exception)
 
     def test_agent_timeout_error_importable(self):
         from sidequest.orchestrator import AgentTimeoutError
+
         assert issubclass(AgentTimeoutError, Exception)
 
     def test_timeout_is_subclass_of_agent_error(self):
         """AgentTimeoutError should be a subclass of AgentError."""
         from sidequest.orchestrator import AgentError, AgentTimeoutError
+
         assert issubclass(AgentTimeoutError, AgentError)

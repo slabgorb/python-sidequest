@@ -8,7 +8,12 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from sidequest.voice.errors import ModelLoadError, SynthesisFailedError
-from sidequest.voice.protocol import AudioSegment, SynthesisEngine, SynthesisMode, VoicePreset
+from sidequest.voice.protocol import (
+    AudioSegment,
+    SynthesisEngine,
+    SynthesisMode,
+    VoicePreset,
+)
 
 
 class VoiceReference(BaseModel):

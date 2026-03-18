@@ -185,7 +185,9 @@ class TestGenerate:
             new_callable=AsyncMock,
             return_value=Path("/tmp/musicgen_out.wav"),
         ):
-            result = await backend.generate("epic battle orchestral", duration_seconds=10)
+            result = await backend.generate(
+                "epic battle orchestral", duration_seconds=10
+            )
             assert isinstance(result, Path)
 
     @pytest.mark.asyncio
@@ -220,7 +222,9 @@ class TestGenerate:
         with patch.object(backend, "_run_inference", side_effect=slow_inference):
             with pytest.raises((asyncio.TimeoutError, TimeoutError)):
                 await backend.generate(
-                    "test", duration_seconds=5, timeout_seconds=0.01,
+                    "test",
+                    duration_seconds=5,
+                    timeout_seconds=0.01,
                 )
 
 
@@ -234,7 +238,9 @@ class TestPlay:
 
     @pytest.mark.asyncio
     async def test_play_returns_audio_result(
-        self, backend: MusicGenBackend, music_cue: AudioCue,
+        self,
+        backend: MusicGenBackend,
+        music_cue: AudioCue,
     ):
         with patch.object(backend, "_load_model", new_callable=AsyncMock):
             await backend.warm_up()
@@ -249,7 +255,9 @@ class TestPlay:
 
     @pytest.mark.asyncio
     async def test_play_result_fields(
-        self, backend: MusicGenBackend, music_cue: AudioCue,
+        self,
+        backend: MusicGenBackend,
+        music_cue: AudioCue,
     ):
         with patch.object(backend, "_load_model", new_callable=AsyncMock):
             await backend.warm_up()
@@ -267,7 +275,9 @@ class TestPlay:
 
     @pytest.mark.asyncio
     async def test_play_builds_prompt_from_cue(
-        self, backend: MusicGenBackend, music_cue: AudioCue,
+        self,
+        backend: MusicGenBackend,
+        music_cue: AudioCue,
     ):
         """play() converts cue mood/subject into a text prompt for generation."""
         with patch.object(backend, "_load_model", new_callable=AsyncMock):
@@ -285,7 +295,9 @@ class TestPlay:
 
     @pytest.mark.asyncio
     async def test_play_tracks_generation_time(
-        self, backend: MusicGenBackend, music_cue: AudioCue,
+        self,
+        backend: MusicGenBackend,
+        music_cue: AudioCue,
     ):
         with patch.object(backend, "_load_model", new_callable=AsyncMock):
             await backend.warm_up()

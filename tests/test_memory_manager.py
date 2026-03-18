@@ -137,7 +137,9 @@ class TestInit:
 class TestRegister:
     """register(backend) adds a backend to management."""
 
-    def test_register_backend(self, manager: ModelMemoryManager, small_backend: FakeBackend):
+    def test_register_backend(
+        self, manager: ModelMemoryManager, small_backend: FakeBackend
+    ):
         manager.register(small_backend)
         names = [s["name"] for s in manager.status()]
         assert "small_model" in names
@@ -152,14 +154,18 @@ class TestRegister:
         assert "model_b" in names
 
     def test_register_same_backend_twice_is_idempotent(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         manager.register(small_backend)
         assert len(manager.status()) == 1
 
     def test_unregister_backend(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         manager.unregister(small_backend)
@@ -167,7 +173,9 @@ class TestRegister:
         assert "small_model" not in names
 
     def test_unregister_unknown_backend_is_noop(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         """Unregistering a backend that was never registered should not raise."""
         manager.unregister(small_backend)  # should not raise
@@ -183,7 +191,9 @@ class TestUsageTracking:
 
     @pytest.mark.asyncio
     async def test_total_usage_reflects_loaded_backends(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         await manager.ensure_loaded(small_backend)
@@ -191,7 +201,9 @@ class TestUsageTracking:
 
     @pytest.mark.asyncio
     async def test_available_decreases_after_load(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         await manager.ensure_loaded(small_backend)
@@ -200,7 +212,8 @@ class TestUsageTracking:
 
     @pytest.mark.asyncio
     async def test_total_usage_sums_multiple_backends(
-        self, manager: ModelMemoryManager,
+        self,
+        manager: ModelMemoryManager,
     ):
         b1 = FakeBackend("a", 10 * 1024 * 1024 * 1024)
         b2 = FakeBackend("b", 20 * 1024 * 1024 * 1024)
@@ -211,7 +224,9 @@ class TestUsageTracking:
         assert manager.total_usage == 30 * 1024 * 1024 * 1024
 
     def test_unloaded_backend_contributes_zero(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         """A registered-but-not-loaded backend reports 0 memory."""
         manager.register(small_backend)
@@ -228,7 +243,9 @@ class TestEnsureLoaded:
 
     @pytest.mark.asyncio
     async def test_ensure_loaded_warms_up_backend(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         assert small_backend.is_ready is False
@@ -237,7 +254,9 @@ class TestEnsureLoaded:
 
     @pytest.mark.asyncio
     async def test_ensure_loaded_already_ready_is_noop(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         await manager.ensure_loaded(small_backend)
@@ -247,7 +266,9 @@ class TestEnsureLoaded:
 
     @pytest.mark.asyncio
     async def test_ensure_loaded_updates_lru_timestamp(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         await manager.ensure_loaded(small_backend)
@@ -275,8 +296,8 @@ class TestEviction:
     async def test_evicts_lru_when_over_budget(self):
         """Loading a new backend when budget is full evicts the oldest."""
         mgr = ModelMemoryManager(budget_bytes=50 * 1024 * 1024 * 1024)  # 50GB budget
-        b1 = FakeBackend("old_model", 30 * 1024 * 1024 * 1024)   # 30GB
-        b2 = FakeBackend("new_model", 30 * 1024 * 1024 * 1024)   # 30GB
+        b1 = FakeBackend("old_model", 30 * 1024 * 1024 * 1024)  # 30GB
+        b2 = FakeBackend("new_model", 30 * 1024 * 1024 * 1024)  # 30GB
 
         mgr.register(b1)
         mgr.register(b2)
@@ -309,8 +330,8 @@ class TestEviction:
         # b1 should be evicted (oldest), not b2
         await mgr.ensure_loaded(b3)
         assert b1.is_ready is False  # evicted (LRU)
-        assert b2.is_ready is True   # kept (more recent)
-        assert b3.is_ready is True   # just loaded
+        assert b2.is_ready is True  # kept (more recent)
+        assert b3.is_ready is True  # just loaded
 
     @pytest.mark.asyncio
     async def test_multiple_evictions_to_fit(self):
@@ -374,9 +395,9 @@ class TestEviction:
 
         # Now b2 is LRU. Loading b3 should evict b2, not b1.
         await mgr.ensure_loaded(b3)
-        assert b1.is_ready is True   # refreshed, kept
+        assert b1.is_ready is True  # refreshed, kept
         assert b2.is_ready is False  # LRU, evicted
-        assert b3.is_ready is True   # just loaded
+        assert b3.is_ready is True  # just loaded
 
 
 # ---------------------------------------------------------------------------
@@ -389,7 +410,9 @@ class TestBudgetExceeded:
 
     @pytest.mark.asyncio
     async def test_single_model_exceeds_budget_raises(
-        self, manager: ModelMemoryManager, oversized_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        oversized_backend: FakeBackend,
     ):
         """A backend needing 100GB on an 80GB budget should raise."""
         manager.register(oversized_backend)
@@ -427,7 +450,9 @@ class TestStatus:
 
     @pytest.mark.asyncio
     async def test_status_entry_has_required_keys(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         await manager.ensure_loaded(small_backend)
@@ -441,7 +466,9 @@ class TestStatus:
 
     @pytest.mark.asyncio
     async def test_status_reflects_loaded_state(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         entry_before = [s for s in manager.status() if s["name"] == "small_model"][0]
@@ -454,7 +481,9 @@ class TestStatus:
 
     @pytest.mark.asyncio
     async def test_status_last_used_is_none_before_first_load(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         entry = [s for s in manager.status() if s["name"] == "small_model"][0]
@@ -462,7 +491,9 @@ class TestStatus:
 
     @pytest.mark.asyncio
     async def test_status_after_unregister(
-        self, manager: ModelMemoryManager, small_backend: FakeBackend,
+        self,
+        manager: ModelMemoryManager,
+        small_backend: FakeBackend,
     ):
         manager.register(small_backend)
         manager.unregister(small_backend)

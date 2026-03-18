@@ -19,6 +19,7 @@ from sidequest.audio.protocol import AudioBackend
 # Helpers: build a fake genre-pack audio tree on disk
 # ---------------------------------------------------------------------------
 
+
 def _build_audio_tree(tmp_path: Path) -> Path:
     """Create a minimal genre-pack audio directory with placeholder files."""
     audio_dir = tmp_path / "audio"
@@ -46,16 +47,25 @@ def _make_audio_config() -> dict:
     return {
         "mood_tracks": {
             "exploration": [
-                {"path": "audio/music/exploration_wanderers_path.ogg",
-                 "title": "Wanderer's Path", "bpm": 90},
+                {
+                    "path": "audio/music/exploration_wanderers_path.ogg",
+                    "title": "Wanderer's Path",
+                    "bpm": 90,
+                },
             ],
             "combat": [
-                {"path": "audio/music/combat_steel_and_mud.ogg",
-                 "title": "Steel and Mud", "bpm": 140},
+                {
+                    "path": "audio/music/combat_steel_and_mud.ogg",
+                    "title": "Steel and Mud",
+                    "bpm": 140,
+                },
             ],
             "tavern": [
-                {"path": "audio/music/tavern_merry_minstrel.ogg",
-                 "title": "The Merry Minstrel", "bpm": 120},
+                {
+                    "path": "audio/music/tavern_merry_minstrel.ogg",
+                    "title": "The Merry Minstrel",
+                    "bpm": 120,
+                },
             ],
         },
         "sfx_library": {
@@ -90,6 +100,7 @@ def audio_config():
 # Import guard — the class must exist
 # ---------------------------------------------------------------------------
 
+
 class TestLibraryBackendImport:
     def test_import(self):
         from sidequest.audio.library_backend import LibraryBackend  # noqa: F401
@@ -103,6 +114,7 @@ class TestLibraryBackendImport:
 # ---------------------------------------------------------------------------
 # Initialization
 # ---------------------------------------------------------------------------
+
 
 class TestLibraryBackendInit:
     def test_init_with_config_and_base_path(self, audio_dir, audio_config):
@@ -121,6 +133,7 @@ class TestLibraryBackendInit:
 # ---------------------------------------------------------------------------
 # Resolving music cues
 # ---------------------------------------------------------------------------
+
 
 class TestResolveMusicCue:
     def test_resolve_exploration_mood(self, audio_dir, audio_config):
@@ -160,6 +173,7 @@ class TestResolveMusicCue:
 # Resolving SFX cues
 # ---------------------------------------------------------------------------
 
+
 class TestResolveSfxCue:
     def test_resolve_sfx_by_id(self, audio_dir, audio_config):
         from sidequest.audio.library_backend import LibraryBackend
@@ -187,6 +201,7 @@ class TestResolveSfxCue:
 # ---------------------------------------------------------------------------
 # Missing file / graceful handling
 # ---------------------------------------------------------------------------
+
 
 class TestMissingFiles:
     def test_missing_mood_returns_none(self, audio_dir, audio_config):
@@ -242,6 +257,7 @@ class TestMissingFiles:
 # Genre pack constrains available tracks
 # ---------------------------------------------------------------------------
 
+
 class TestGenreConstraints:
     def test_only_configured_moods_resolve(self, audio_dir, audio_config):
         """Moods NOT in the genre pack config must not resolve."""
@@ -265,6 +281,7 @@ class TestGenreConstraints:
 # ---------------------------------------------------------------------------
 # Listing available tracks
 # ---------------------------------------------------------------------------
+
 
 class TestListAvailable:
     def test_list_music_tracks(self, audio_dir, audio_config):
@@ -304,6 +321,7 @@ class TestListAvailable:
 # ---------------------------------------------------------------------------
 # AudioBackend protocol: play() returns AudioResult
 # ---------------------------------------------------------------------------
+
 
 class TestPlayProtocol:
     @pytest.mark.asyncio
@@ -365,6 +383,7 @@ class TestPlayProtocol:
 # ---------------------------------------------------------------------------
 # Integration: resolved path suitable for AudioMixer.play()
 # ---------------------------------------------------------------------------
+
 
 class TestMixerIntegration:
     def test_resolved_path_is_absolute_and_exists(self, audio_dir, audio_config):

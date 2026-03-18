@@ -10,7 +10,6 @@ Acceptance criteria:
   AC4: Prompt instructs narrator to use backstory/personality/relationships
 """
 
-
 from sidequest.agents.narrator import (
     NARRATOR_SYSTEM_PROMPT,
     format_character_context,
@@ -108,7 +107,9 @@ class TestFormatCharacterContext:
         assert "Backstory:" not in ctx or "Backstory: \n" not in ctx
 
     def test_includes_mechanical_stats(self):
-        char = Character(name="Elara", char_class="Cleric", level=3, hp=24, max_hp=24, ac=14)
+        char = Character(
+            name="Elara", char_class="Cleric", level=3, hp=24, max_hp=24, ac=14
+        )
         ctx = format_character_context(char)
         assert "HP" in ctx or "hp" in ctx.lower()
         assert "AC" in ctx or "ac" in ctx.lower()

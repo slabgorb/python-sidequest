@@ -70,6 +70,8 @@ async def start_character_selection(bot, guild, state: GameState) -> None:
         lines = ["**Select your character:**\n"]
         for i, char in enumerate(available, 1):
             lines.append(f"{i}. **{char.name}** — {char.char_class} ({char.race})")
-        lines.append("\nType a number, a character name, or **new** to create a new character.")
+        lines.append(
+            "\nType a number, a character name, or **new** to create a new character."
+        )
 
         await user.send("\n".join(lines))

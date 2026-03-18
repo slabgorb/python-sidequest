@@ -70,7 +70,9 @@ def build_character_through_scenes(pack: GenrePack, name: str = "Aldric") -> Cha
     return builder.build()
 
 
-def create_npc_from_archetype(pack: GenrePack, archetype_name: str) -> tuple[NPC, NpcArchetype]:
+def create_npc_from_archetype(
+    pack: GenrePack, archetype_name: str
+) -> tuple[NPC, NpcArchetype]:
     """Find an archetype by name in the pack and instantiate an NPC from it."""
     matches = [a for a in pack.archetypes if a.name == archetype_name]
     assert matches, f"Archetype '{archetype_name}' not found in pack"
@@ -190,7 +192,12 @@ class TestFullPipeline:
         for npc, arch, etype, text in [
             (veteran, vet_arch, "social", "A scarred soldier blocks the road."),
             (merchant, merch_arch, "trade", "A trader waves you over."),
-            (inquisitor, inq_arch, "confrontation", "An inquisitor demands your papers."),
+            (
+                inquisitor,
+                inq_arch,
+                "confrontation",
+                "An inquisitor demands your papers.",
+            ),
             (veteran, vet_arch, "combat", "The soldier draws steel."),
         ]:
             entry = {"text": text, "turn": len(entries) + 1}
@@ -280,7 +287,9 @@ class TestGenrePackToCharacterCreation:
         builder.start()
 
         # Use freeform for scene 1 instead of structured choice
-        result = builder.apply_freeform("I grew up in a burned-out farmstead, orphaned by the war.")
+        result = builder.apply_freeform(
+            "I grew up in a burned-out farmstead, orphaned by the war."
+        )
         assert result["scene_id"] == "origins"
 
         # Continue with structured choices for remaining scenes
@@ -369,8 +378,14 @@ class TestGenrePackToNPCSystem:
 
         # Find by role — archetype role maps to NPC role
         registry.find_by_role("generic")
-        merchant_arch = next(a for a in pack.archetypes if a.name == "Traveling Merchant")
-        expected_role = merchant_arch.role if merchant_arch.role != "generic" else "traveling merchant"
+        merchant_arch = next(
+            a for a in pack.archetypes if a.name == "Traveling Merchant"
+        )
+        expected_role = (
+            merchant_arch.role
+            if merchant_arch.role != "generic"
+            else "traveling merchant"
+        )
         merchant_results = registry.find_by_role(expected_role)
         assert len(merchant_results) >= 1
 
@@ -418,12 +433,14 @@ class TestEncounterTaggingIntegration:
 
         log = []
         # Two entries with veteran, one with witch
-        for i, (npc, arch) in enumerate([
-            (veteran, vet_arch), (veteran, vet_arch), (witch, witch_arch)
-        ]):
+        for i, (npc, arch) in enumerate(
+            [(veteran, vet_arch), (veteran, vet_arch), (witch, witch_arch)]
+        ):
             entry = tag_narrative_entry(
                 {"text": f"Entry {i}", "turn": i},
-                EncounterTag(npc_id=npc.id, encounter_type="social", archetype_id=arch.id),
+                EncounterTag(
+                    npc_id=npc.id, encounter_type="social", archetype_id=arch.id
+                ),
             )
             log.append(entry)
 
@@ -441,7 +458,9 @@ class TestEncounterTaggingIntegration:
         state = GameState()
         tagged_entry = tag_narrative_entry(
             {"text": "The merchant offers a deal.", "turn": 1},
-            EncounterTag(npc_id=npc.id, encounter_type="trade", archetype_id=archetype.id),
+            EncounterTag(
+                npc_id=npc.id, encounter_type="trade", archetype_id=archetype.id
+            ),
         )
 
         # Apply patch with narrative_log_entry
@@ -530,7 +549,9 @@ class TestDialogueWithArchetypes:
         # Tag initial encounter
         entry = tag_narrative_entry(
             {"text": "The innkeeper eyes you from behind the bar.", "turn": 1},
-            EncounterTag(npc_id=npc.id, encounter_type="social", archetype_id=archetype.id),
+            EncounterTag(
+                npc_id=npc.id, encounter_type="social", archetype_id=archetype.id
+            ),
         )
         state.narrative_log.append(entry)
 
@@ -558,7 +579,10 @@ class TestPromptCompositionIntegration:
     """Genre pack prompts compose into agent system prompts (story 2-3)."""
 
     def test_narrator_prompt_includes_genre_context(self):
-        from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT, compose_prompt as narrator_compose
+        from sidequest.agents.narrator import (
+            NARRATOR_SYSTEM_PROMPT,
+            compose_prompt as narrator_compose,
+        )
 
         pack = load_low_fantasy()
         composed = narrator_compose(NARRATOR_SYSTEM_PROMPT, pack.prompts.narrator)
@@ -567,7 +591,10 @@ class TestPromptCompositionIntegration:
         assert "low-magic" in composed.lower()
 
     def test_combat_prompt_includes_genre_context(self):
-        from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT, compose_prompt as combat_compose
+        from sidequest.agents.combat import (
+            COMBAT_SYSTEM_PROMPT,
+            compose_prompt as combat_compose,
+        )
 
         pack = load_low_fantasy()
         composed = combat_compose(COMBAT_SYSTEM_PROMPT, pack.prompts.combat)
@@ -575,7 +602,10 @@ class TestPromptCompositionIntegration:
         assert "brutal" in composed.lower()
 
     def test_npc_prompt_includes_genre_context(self):
-        from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
+        from sidequest.agents.npc import (
+            NPC_SYSTEM_PROMPT,
+            compose_prompt as npc_compose,
+        )
 
         pack = load_low_fantasy()
         composed = npc_compose(NPC_SYSTEM_PROMPT, pack.prompts.npc)
@@ -583,7 +613,10 @@ class TestPromptCompositionIntegration:
         assert "hardship" in composed.lower()
 
     def test_world_state_prompt_includes_genre_context(self):
-        from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT, compose_prompt as ws_compose
+        from sidequest.agents.world_state import (
+            WORLD_STATE_SYSTEM_PROMPT,
+            compose_prompt as ws_compose,
+        )
 
         pack = load_low_fantasy()
         composed = ws_compose(WORLD_STATE_SYSTEM_PROMPT, pack.prompts.world_state)
@@ -626,7 +659,9 @@ class TestGameStateRoundTrip:
         # Add a tagged narrative entry
         entry = tag_narrative_entry(
             {"text": "You meet the hedge witch.", "turn": 1},
-            EncounterTag(npc_id=npc.id, encounter_type="social", archetype_id=archetype.id),
+            EncounterTag(
+                npc_id=npc.id, encounter_type="social", archetype_id=archetype.id
+            ),
         )
         state.narrative_log.append(entry)
 
@@ -687,10 +722,16 @@ class TestEdgeCases:
 
         entry = {"text": "The veteran and the fence argue over a price.", "turn": 5}
         entry = tag_narrative_entry(
-            entry, EncounterTag(npc_id=vet.id, encounter_type="social", archetype_id=vet_arch.id)
+            entry,
+            EncounterTag(
+                npc_id=vet.id, encounter_type="social", archetype_id=vet_arch.id
+            ),
         )
         entry = tag_narrative_entry(
-            entry, EncounterTag(npc_id=fence.id, encounter_type="trade", archetype_id=fence_arch.id)
+            entry,
+            EncounterTag(
+                npc_id=fence.id, encounter_type="trade", archetype_id=fence_arch.id
+            ),
         )
 
         assert len(entry["encounter_tags"]) == 2

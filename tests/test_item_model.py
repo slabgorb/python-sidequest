@@ -119,7 +119,15 @@ class TestItemCategory:
     """AC2: ItemCategory has all required values."""
 
     def test_category_values(self):
-        expected = {"weapon", "armor", "consumable", "tool", "treasure", "quest", "misc"}
+        expected = {
+            "weapon",
+            "armor",
+            "consumable",
+            "tool",
+            "treasure",
+            "quest",
+            "misc",
+        }
         actual = {c.value for c in ItemCategory}
         assert actual == expected
 

@@ -162,7 +162,11 @@ class TestNarrativeLogTagging:
         """Tagging must not destroy existing entry data."""
         from sidequest.game.encounter_tag import EncounterTag, tag_narrative_entry
 
-        entry = {"timestamp": "T1", "description": "Met the elder", "location": "village"}
+        entry = {
+            "timestamp": "T1",
+            "description": "Met the elder",
+            "location": "village",
+        }
         tag = EncounterTag(npc_id="npc-1", encounter_type="dialogue")
         tagged = tag_narrative_entry(entry, tag)
         assert tagged["timestamp"] == "T1"
@@ -196,7 +200,9 @@ class TestEncounterTagPersistence:
         log = NarrativeLog(log_path)
 
         entry = {"timestamp": "T1", "description": "Met the blacksmith"}
-        tag = EncounterTag(npc_id="npc-1", encounter_type="dialogue", archetype_id="arch-1")
+        tag = EncounterTag(
+            npc_id="npc-1", encounter_type="dialogue", archetype_id="arch-1"
+        )
         tagged = tag_narrative_entry(entry, tag)
 
         log.append(tagged)
@@ -237,7 +243,9 @@ class TestEncounterTagPersistence:
 
         assert len(restored.narrative_log) == 1
         assert restored.narrative_log[0]["encounter_tags"][0]["npc_id"] == "npc-1"
-        assert restored.narrative_log[0]["encounter_tags"][0]["encounter_type"] == "quest"
+        assert (
+            restored.narrative_log[0]["encounter_tags"][0]["encounter_type"] == "quest"
+        )
 
     def test_apply_patch_preserves_tags_on_existing_entries(self, tmp_path):
         """Applying a patch that adds a new log entry must not strip tags from existing ones."""
@@ -317,7 +325,11 @@ class TestEncounterTagNPCIntegration:
 
     def test_find_encounters_by_npc(self):
         """Can look up all narrative entries for a specific NPC."""
-        from sidequest.game.encounter_tag import EncounterTag, find_entries_by_npc, tag_narrative_entry
+        from sidequest.game.encounter_tag import (
+            EncounterTag,
+            find_entries_by_npc,
+            tag_narrative_entry,
+        )
 
         npc = _make_npc(name="Brynn")
         entries = [
@@ -389,11 +401,15 @@ class TestEncounterTagLookup:
         entries = [
             tag_narrative_entry(
                 {"timestamp": "T1", "description": "Consulted the elder"},
-                EncounterTag(npc_id="npc-1", encounter_type="dialogue", archetype_id="arch-elder"),
+                EncounterTag(
+                    npc_id="npc-1", encounter_type="dialogue", archetype_id="arch-elder"
+                ),
             ),
             tag_narrative_entry(
                 {"timestamp": "T2", "description": "Traded with merchant"},
-                EncounterTag(npc_id="npc-2", encounter_type="trade", archetype_id="arch-merchant"),
+                EncounterTag(
+                    npc_id="npc-2", encounter_type="trade", archetype_id="arch-merchant"
+                ),
             ),
         ]
         elders = find_entries_by_archetype(entries, "arch-elder")
@@ -416,7 +432,11 @@ class TestEncounterTagLookup:
 
     def test_get_all_encounter_tags_from_entry(self):
         """Can extract all tags from a single entry."""
-        from sidequest.game.encounter_tag import EncounterTag, get_encounter_tags, tag_narrative_entry
+        from sidequest.game.encounter_tag import (
+            EncounterTag,
+            get_encounter_tags,
+            tag_narrative_entry,
+        )
 
         entry = {"timestamp": "T1", "description": "Tavern scene"}
         tag1 = EncounterTag(npc_id="npc-1", encounter_type="dialogue")

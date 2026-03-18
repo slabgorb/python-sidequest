@@ -17,10 +17,16 @@ async def save_command(
     save_name: str = "latest",
 ) -> None:
     """Persist current game state to a save file."""
-    logger.debug("save command invoked by %s (save_name=%s)", getattr(interaction.user, "name", "?"), save_name)
+    logger.debug(
+        "save command invoked by %s (save_name=%s)",
+        getattr(interaction.user, "name", "?"),
+        save_name,
+    )
 
     if state is None:
-        await interaction.response.send_message("No active game session. Use /start to begin.")
+        await interaction.response.send_message(
+            "No active game session. Use /start to begin."
+        )
         return
 
     save_path = saves_dir / f"{save_name}.json"
