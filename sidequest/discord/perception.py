@@ -92,19 +92,59 @@ class PerceptionRewriter:
 
         return PartyResponse(narration=narration, true_narration=true_narration)
 
-    async def _rewrite(self, narration: str, character: Character) -> str:
-        """Rewrite narration for a single character based on their statuses."""
-        prompt = (
+    def _build_rewrite_prompt(self, narration: str, character: Character) -> str:
+        """Build the rewrite prompt for a single character.
+
+        Combines all of a character's statuses into a single prompt with the
+        original narration, length preservation instructions, and a directive
+        to avoid mentioning the condition itself.
+        """
+        statuses = ", ".join(character.statuses)
+        return (
             f"Rewrite this narration as perceived by {character.name}, "
-            f"who has the following active conditions: "
-            f"{', '.join(character.statuses)}.\n\n"
+            f"who has the following active conditions: {statuses}.\n\n"
             f"Keep the same length and style. Change only what their condition "
             f"would alter about their perception. Do not mention the condition "
             f"itself — write as if this is simply what {character.name} "
             f"experiences.\n\n"
             f"Original narration:\n{narration}"
         )
+
+    async def _rewrite(self, narration: str, character: Character) -> str:
+        """Rewrite narration for a single character based on their statuses."""
+        prompt = self._build_rewrite_prompt(narration, character)
         loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(
+        result = await loop.run_in_executor(
             None, self._rewrite_agent.send, prompt
         )
+
+        # Validate response — fallback to true narration on bad output
+        if result is None or not isinstance(result, str) or not result.strip():
+            logger.warning(
+                "Empty/invalid rewrite for %s, using true narration",
+                character.name,
+            )
+            return narration
+
+        stripped = result.strip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            logger.warning(
+                "JSON-like rewrite for %s, using true narration",
+                character.name,
+            )
+            return narration
+
+        # Length check: reject if outside 80-120% of original
+        original_len = len(narration)
+        rewrite_len = len(result)
+        if original_len > 0:
+            ratio = rewrite_len / original_len
+            if ratio < 0.8 or ratio > 1.2:
+                logger.warning(
+                    "Rewrite length %.0f%% of original for %s, using true narration",
+                    ratio * 100,
+                    character.name,
+                )
+                return narration
+
+        return result
