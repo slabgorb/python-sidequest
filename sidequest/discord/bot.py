@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import nextcord
@@ -21,6 +22,8 @@ DEFAULT_TIMEOUT_ACTION = "wait and observe"
 
 class SidequestBot(nextcord.Client):
     """Discord bot that runs Sidequest games in Discord channels."""
+
+    save_dir: Path | None = None
 
     def __init__(self, **kwargs):
         intents = nextcord.Intents.default()

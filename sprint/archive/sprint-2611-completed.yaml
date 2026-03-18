@@ -13,7 +13,6 @@ completed_epics:
   - '7'
   - '4'
   - '5'
-  - '9'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -554,29 +553,4 @@ completed_stories:
     epic: ''
     title: Surface degraded-mode feedback when media deps missing
     points: 2
-    completed: '2026-03-18'
-  - id: 8-25
-    epic: ''
-    title: Replace GenreTheme descriptor with dedicated attribute
-    points: 2
-    completed: '2026-03-18'
-  - id: 9-4
-    epic: '9'
-    title: "Slash commands — /start (load save), /save (persist state), /map"
-    points: 3
-    completed: '2026-03-18'
-  - id: 9-5
-    epic: '9'
-    title: "Character selection at session start via DM conversation"
-    points: 2
-    completed: '2026-03-17'
-  - id: 9-6
-    epic: '9'
-    title: "Character creation via DM — drive CharacterBuilder state machine"
-    points: 3
-    completed: '2026-03-17'
-  - id: 10-5
-    epic: ''
-    title: "Auto-save after each turn resolution"
-    points: 1
     completed: '2026-03-18'

@@ -428,7 +428,7 @@ class TestAppThemeApplication:
     """SidequestApp applies genre theme CSS when genre pack provides one."""
 
     async def test_app_accepts_genre_theme(self):
-        """SidequestApp constructor accepts a theme parameter."""
+        """SidequestApp constructor accepts a genre_theme parameter."""
         from sidequest.ui.app import SidequestApp
 
         theme = GenreTheme(
@@ -439,11 +439,11 @@ class TestAppThemeApplication:
             surface="#2d2d2d",
             text="#d4c5a9",
         )
-        app = SidequestApp(theme=theme)
-        assert app.theme == theme
+        app = SidequestApp(genre_theme=theme)
+        assert app.genre_theme == theme
 
     async def test_app_applies_theme_css(self):
-        """When theme is provided, app should inject theme CSS."""
+        """When genre_theme is provided, app should inject theme CSS."""
         from sidequest.ui.app import SidequestApp
 
         theme = GenreTheme(
@@ -455,7 +455,7 @@ class TestAppThemeApplication:
             text="#d4c5a9",
             border_style="heavy",
         )
-        app = SidequestApp(theme=theme)
+        app = SidequestApp(genre_theme=theme)
         async with app.run_test() as pilot:
             # The app should have applied theme CSS — verify narrative panel
             # has the themed border style

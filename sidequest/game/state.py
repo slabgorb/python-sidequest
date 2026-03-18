@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -10,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
+
+SCHEMA_VERSION = 1
 
 
 class CombatState(BaseModel):
@@ -29,6 +33,11 @@ class GameState(BaseModel):
 
     model_config = ConfigDict(validate_assignment=True, arbitrary_types_allowed=True)
 
+    schema_version: int = SCHEMA_VERSION
+    saved_at: str = ""
+    genre: str = ""
+    entry_point: str = ""
+
     characters: list[Character] = []
     npc_registry: NPCRegistry = NPCRegistry()
     location: str = "The crossroads outside a small village"
@@ -45,12 +54,19 @@ class GameState(BaseModel):
         if self.on_message is not None:
             self.on_message(msg)
 
+    def _stamp(self) -> dict:
+        """Return model dump with saved_at stamped to current time."""
+        data = json.loads(self.model_dump_json())
+        data["saved_at"] = datetime.now(timezone.utc).isoformat()
+        data["schema_version"] = SCHEMA_VERSION
+        return data
+
     def to_json(self) -> str:
-        return self.model_dump_json(indent=2)
+        return json.dumps(self._stamp(), indent=2)
 
     def save(self, path: Path) -> None:
         """Save game state to a JSON file."""
-        path.write_text(self.model_dump_json(indent=2))
+        path.write_text(json.dumps(self._stamp(), indent=2))
 
     @classmethod
     def load(cls, path: Path) -> GameState:
