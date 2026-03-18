@@ -14,6 +14,8 @@ completed_epics:
   - '4'
   - '5'
   - '9'
+  - '8'
+  - '10'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -588,5 +590,40 @@ completed_stories:
   - id: 10-7
     epic: ''
     title: "Previously on... recap on session load"
+    points: 2
+    completed: '2026-03-18'
+  - id: 11-3
+    epic: ''
+    title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
+    points: 2
+    completed: '2026-03-18'
+  - id: 8-23
+    epic: '8'
+    title: Standardize save file format across entry points
+    points: 3
+    completed: '2026-03-18'
+  - id: 8-24
+    epic: '8'
+    title: Audio pipeline pygame fallback and status messaging
+    points: 2
+    completed: '2026-03-18'
+  - id: 8-26
+    epic: '8'
+    title: Fix DEFAULT_CSS height on party-status and quest-log widgets
+    points: 1
+    completed: '2026-03-18'
+  - id: 8-28
+    epic: '8'
+    title: Replace silent except-pass patterns with user-visible error feedback
+    points: 3
+    completed: '2026-03-18'
+  - id: 10-1
+    epic: '10'
+    title: "TurnManager — barrier-sync state machine (submit, all_submitted, reset, pending)"
+    points: 2
+    completed: '2026-03-18'
+  - id: 10-2
+    epic: '10'
+    title: "MessageComposer — format party actions into [PARTY ACTIONS] prompt block"
     points: 2
     completed: '2026-03-18'

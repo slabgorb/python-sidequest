@@ -31,9 +31,13 @@ stories:
     title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
     points: 2
     priority: p0
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-18'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-18'
+    branch: feat/11-3-wire-perception-rewriter-multiplayer
   - id: 11-4
     title: "World state agent can add/remove statuses via JSON patch"
     points: 2

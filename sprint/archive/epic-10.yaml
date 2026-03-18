@@ -3,7 +3,7 @@ type: epic
 title: "Multiplayer Turn Engine"
 description: "Barrier-sync turn management — collect blind simultaneous actions from all players, compose party prompt, route through orchestrator, deliver narration to player DMs. PRD FRs: 11-15, 18, 27-28."
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 10-1
@@ -72,3 +72,4 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-18'
+completed: '2026-03-18'
