@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 
+from sidequest.discord.perception import PerceptionRewriter
 from sidequest.game.message_composer import MessageComposer
 from sidequest.game.turn_manager import TurnManager
 
@@ -41,9 +42,11 @@ class MultiplayerSession:
         self,
         orchestrator: Orchestrator,
         players: dict[str, Character],
+        perception: PerceptionRewriter | None = None,
     ) -> None:
         self.orchestrator = orchestrator
         self.players = players
+        self.perception: PerceptionRewriter = perception or PerceptionRewriter()
         self.turn_manager = TurnManager(player_ids=list(players.keys()))
         self.composer = MessageComposer()
         self.turn_number: int = 1
@@ -78,11 +81,11 @@ class MultiplayerSession:
             self.turn_manager.reset()
             raise
 
-        # Deliver same narration to all players (PerceptionRewriter is E11)
-        player_narrations = {pid: narration for pid in self.players}
+        # Perception rewrites (zero-cost if no statuses active)
+        result = await self.perception.rewrite_for_players(narration, self.players)
 
         # Reset for next turn
         self.turn_manager.reset()
         self.turn_number += 1
 
-        return TurnResult(status=TurnStatus.RESOLVED, narration=player_narrations)
+        return TurnResult(status=TurnStatus.RESOLVED, narration=result.narration)
