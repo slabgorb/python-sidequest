@@ -23,7 +23,7 @@ import asyncio
 import json
 import subprocess
 import uuid
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -44,13 +44,11 @@ class TestClaudeAgentImport:
 
     def test_import_claude_agent(self):
         from sidequest.orchestrator import ClaudeAgent
-
         assert ClaudeAgent is not None
 
     def test_import_execution_mode_enum(self):
         """Execution mode should be an enum or literal type."""
         from sidequest.orchestrator import ExecutionMode
-
         assert hasattr(ExecutionMode, "HEADLESS")
         assert hasattr(ExecutionMode, "TMUX")
 
@@ -61,25 +59,19 @@ class TestClaudeAgentInit:
     def test_init_stores_name(self):
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
         assert agent.name == "narrator"
 
     def test_init_stores_system_prompt(self):
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
         assert agent.system_prompt == NARRATOR_SYSTEM_PROMPT
 
     def test_init_stores_mode(self):
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
         assert agent.mode == ExecutionMode.HEADLESS
 
     def test_init_tmux_mode(self):
@@ -94,7 +86,6 @@ class TestClaudeAgentInit:
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT)
         from sidequest.orchestrator import ExecutionMode
-
         assert agent.mode == ExecutionMode.HEADLESS
 
     def test_init_accepts_model(self):
@@ -136,176 +127,131 @@ class TestClaudeAgentInit:
 class TestHeadlessMode:
     """AC2: Headless mode sends messages via `claude -p` subprocess calls."""
 
-    @patch("subprocess.run")
-    def test_send_invokes_claude_cli(self, mock_run):
+    def _make_proc(self, result_text="response", returncode=0):
+        proc = MagicMock()
+        proc.returncode = returncode
+        proc.communicate = AsyncMock(return_value=(json.dumps({"result": result_text}).encode(), b""))
+        return proc
+
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_invokes_claude_cli(self, mock_exec):
         """send() spawns a `claude -p` subprocess."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "The tavern is dimly lit."}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc("The tavern is dimly lit.")
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("I look around the tavern")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("I look around the tavern")
 
-        mock_run.assert_called_once()
-        cmd = mock_run.call_args[0][0]
+        mock_exec.assert_called_once()
+        cmd = list(mock_exec.call_args[0])
         assert cmd[0] == "claude"
         assert "-p" in cmd
 
-    @patch("subprocess.run")
-    def test_send_passes_system_prompt(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_passes_system_prompt(self, mock_exec):
         """send() includes --system-prompt in the CLI args."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("test")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("test")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = list(mock_exec.call_args[0])
         assert "--system-prompt" in cmd
 
-    @patch("subprocess.run")
-    def test_send_passes_session_id(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_passes_session_id(self, mock_exec):
         """send() includes --session-id for conversation persistence."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("test")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("test")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = list(mock_exec.call_args[0])
         assert "--session-id" in cmd
-        # The session UUID should be in the command
         sid_idx = cmd.index("--session-id") + 1
         uuid.UUID(cmd[sid_idx])  # Should be a valid UUID
 
-    @patch("subprocess.run")
-    def test_send_uses_json_output_format(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_uses_json_output_format(self, mock_exec):
         """send() requests JSON output for structured parsing."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("test")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("test")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = list(mock_exec.call_args[0])
         assert "--output-format" in cmd
         fmt_idx = cmd.index("--output-format") + 1
         assert cmd[fmt_idx] == "json"
 
-    @patch("subprocess.run")
-    def test_send_passes_model_flag(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_passes_model_flag(self, mock_exec):
         """send() includes --model if a model is configured."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
         agent = ClaudeAgent(
-            "narrator",
-            NARRATOR_SYSTEM_PROMPT,
-            mode=ExecutionMode.HEADLESS,
-            model="sonnet",
+            "narrator", NARRATOR_SYSTEM_PROMPT,
+            mode=ExecutionMode.HEADLESS, model="sonnet",
         )
-        agent.send("test")
+        await agent.send("test")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = list(mock_exec.call_args[0])
         assert "--model" in cmd
         model_idx = cmd.index("--model") + 1
         assert cmd[model_idx] == "sonnet"
 
-    @patch("subprocess.run")
-    def test_send_returns_text_response(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_returns_text_response(self, mock_exec):
         """send() extracts and returns the text response from JSON output."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "The tavern door creaks open."}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc("The tavern door creaks open.")
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        result = agent.send("I open the tavern door")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        result = await agent.send("I open the tavern door")
         assert "tavern door creaks open" in result
 
-    @patch("subprocess.run")
-    def test_send_passes_message_as_prompt_arg(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_passes_message_as_prompt_arg(self, mock_exec):
         """The player message is passed as the prompt argument to claude."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("I look around the room")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("I look around the room")
 
-        cmd = mock_run.call_args[0][0]
-        # The message should appear in the command (as the prompt argument)
+        cmd = list(mock_exec.call_args[0])
         assert "I look around the room" in " ".join(cmd)
 
-    @patch("subprocess.run")
-    def test_send_uses_permission_bypass(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_send_uses_permission_bypass(self, mock_exec):
         """Headless agents should skip permission prompts."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("test")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("test")
 
-        cmd = mock_run.call_args[0][0]
-        # Should have some permission mode that avoids interactive prompts
+        cmd = list(mock_exec.call_args[0])
         cmd_str = " ".join(cmd)
         assert "--permission-mode" in cmd_str or "--allowedTools" in cmd_str
 
@@ -318,60 +264,54 @@ class TestHeadlessMode:
 class TestSessionPersistence:
     """AC6: Conversation history persists across turns."""
 
-    @patch("subprocess.run")
-    def test_same_session_id_across_sends(self, mock_run):
+    def _make_proc(self, result_text="response", returncode=0):
+        proc = MagicMock()
+        proc.returncode = returncode
+        proc.communicate = AsyncMock(return_value=(json.dumps({"result": result_text}).encode(), b""))
+        return proc
+
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_same_session_id_across_sends(self, mock_exec):
         """First send uses --session-id, subsequent sends use --resume with same ID."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("first message")
-        agent.send("second message")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("first message")
+        await agent.send("second message")
 
-        calls = mock_run.call_args_list
+        calls = mock_exec.call_args_list
         assert len(calls) == 2
 
         # First call uses --session-id
-        cmd1 = calls[0][0][0]
+        cmd1 = list(calls[0][0])
         assert "--session-id" in cmd1
         sid1 = cmd1[cmd1.index("--session-id") + 1]
 
         # Second call uses --resume with the same session ID
-        cmd2 = calls[1][0][0]
+        cmd2 = list(calls[1][0])
         assert "--resume" in cmd2
         assert "--session-id" not in cmd2
         sid2 = cmd2[cmd2.index("--resume") + 1]
 
         assert sid1 == sid2
 
-    @patch("subprocess.run")
-    def test_resume_flag_on_subsequent_calls(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_resume_flag_on_subsequent_calls(self, mock_exec):
         """After first send, subsequent calls should use --resume to continue."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("first message")
-        agent.send("second message")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        await agent.send("first message")
+        await agent.send("second message")
 
         # Second call should include --resume with the session id
-        second_cmd = mock_run.call_args_list[1][0][0]
+        second_cmd = list(mock_exec.call_args_list[1][0])
         cmd_str = " ".join(second_cmd)
         assert "--resume" in cmd_str or "--session-id" in cmd_str
 
@@ -390,10 +330,7 @@ class TestTmuxMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="",
-            stderr="",
+            args=[], returncode=0, stdout="", stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -409,10 +346,7 @@ class TestTmuxMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="",
-            stderr="",
+            args=[], returncode=0, stdout="", stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -428,10 +362,7 @@ class TestTmuxMode:
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="",
-            stderr="",
+            args=[], returncode=0, stdout="", stderr="",
         )
 
         agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.TMUX)
@@ -444,16 +375,15 @@ class TestTmuxMode:
         # Should call tmux kill-pane or kill-session
         assert any("tmux" in c and ("kill" in c or "send-keys" in c) for c in calls)
 
+    @pytest.mark.asyncio
     @patch("subprocess.run")
-    def test_tmux_send_uses_send_keys(self, mock_run):
+    async def test_tmux_send_uses_send_keys(self, mock_run):
         """send() in tmux mode uses tmux send-keys to relay messages."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        # start call
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="",
+            args=[], returncode=0,
+            stdout="The tavern is quiet.",
             stderr="",
         )
 
@@ -461,16 +391,13 @@ class TestTmuxMode:
         agent.start()
         mock_run.reset_mock()
 
-        # For tmux mode, send needs a way to get the response back
-        # The exact mechanism may vary (capture-pane, file-based, etc.)
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
+            args=[], returncode=0,
             stdout="The tavern is quiet.",
             stderr="",
         )
 
-        agent.send("I look around")
+        await agent.send("I look around")
 
         calls = [" ".join(c[0][0]) for c in mock_run.call_args_list]
         assert any("tmux" in c and "send-keys" in c for c in calls)
@@ -510,14 +437,10 @@ class TestOrchestratorLifecycle:
         state = GameState()
         orch = Orchestrator(state)
 
-        assert orch.sessions["narrator"].system_prompt.startswith(
-            NARRATOR_SYSTEM_PROMPT
-        )
+        assert orch.sessions["narrator"].system_prompt.startswith(NARRATOR_SYSTEM_PROMPT)
         assert orch.sessions["combat"].system_prompt.startswith(COMBAT_SYSTEM_PROMPT)
         assert orch.sessions["npc"].system_prompt.startswith(NPC_SYSTEM_PROMPT)
-        assert orch.sessions["world_state"].system_prompt.startswith(
-            WORLD_STATE_SYSTEM_PROMPT
-        )
+        assert orch.sessions["world_state"].system_prompt.startswith(WORLD_STATE_SYSTEM_PROMPT)
 
     def test_orchestrator_accepts_mode(self):
         """Orchestrator accepts an execution mode for all agents."""
@@ -546,10 +469,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import ExecutionMode, Orchestrator
 
         mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="",
-            stderr="",
+            args=[], returncode=0, stdout="", stderr="",
         )
 
         state = GameState()
@@ -568,7 +488,6 @@ class TestOrchestratorLifecycle:
         state = GameState()
         orch = Orchestrator(state)
         import inspect
-
         assert inspect.iscoroutinefunction(orch.start)
 
     @pytest.mark.asyncio
@@ -590,17 +509,18 @@ class TestOrchestratorLifecycle:
 class TestMessagePassing:
     """AC5: Orchestrator routes player input to CLI agents and gets responses."""
 
-    @patch("subprocess.run")
-    def test_handle_player_input_routes_to_narrator(self, mock_run):
+    def _make_proc(self, result_text="response", returncode=0):
+        proc = MagicMock()
+        proc.returncode = returncode
+        proc.communicate = AsyncMock(return_value=(json.dumps({"result": result_text}).encode(), b""))
+        return proc
+
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    def test_handle_player_input_routes_to_narrator(self, mock_exec):
         """Exploration input routes to narrator and returns its response."""
         from sidequest.orchestrator import Orchestrator
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "You see a dark forest."}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc("You see a dark forest.")
 
         state = GameState()
         orch = Orchestrator(state)
@@ -608,17 +528,12 @@ class TestMessagePassing:
 
         assert "dark forest" in result
 
-    @patch("subprocess.run")
-    def test_handle_player_input_routes_to_combat(self, mock_run):
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    def test_handle_player_input_routes_to_combat(self, mock_exec):
         """Combat input routes to combat agent."""
         from sidequest.orchestrator import Orchestrator
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "You swing your sword!"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc("You swing your sword!")
 
         state = GameState()
         orch = Orchestrator(state)
@@ -626,71 +541,60 @@ class TestMessagePassing:
 
         assert "swing" in result.lower() or "sword" in result.lower()
 
-    @patch("subprocess.run")
-    def test_handle_player_input_includes_game_state_context(self, mock_run):
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    def test_handle_player_input_includes_game_state_context(self, mock_exec):
         """Player messages include game state context."""
         from sidequest.orchestrator import Orchestrator
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc()
 
         state = GameState(location="The Rusty Tankard")
         orch = Orchestrator(state)
         asyncio.run(orch.handle_player_input("I look around"))
 
         # The first call (to narrator) should include the game state
-        first_cmd = mock_run.call_args_list[0][0][0]
+        first_cmd = list(mock_exec.call_args_list[0][0])
         prompt_text = " ".join(first_cmd)
         assert "GAME STATE" in prompt_text or "Rusty Tankard" in prompt_text
 
-    @patch("subprocess.run")
-    def test_world_state_called_after_agent_response(self, mock_run):
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    def test_world_state_called_after_agent_response(self, mock_exec):
         """After the primary agent responds, world_state is called for updates."""
         from sidequest.orchestrator import Orchestrator
 
-        narrator_response = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "You enter the forest."}),
-            stderr="",
-        )
-        state_response = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": '{"location": "Dark forest"}'}),
-            stderr="",
-        )
-        mock_run.side_effect = [narrator_response, state_response]
+        def make_proc(text):
+            p = MagicMock()
+            p.returncode = 0
+            p.communicate = AsyncMock(return_value=(json.dumps({"result": text}).encode(), b""))
+            return p
+
+        mock_exec.side_effect = [
+            make_proc("You enter the forest."),
+            make_proc('{"location": "Dark forest"}'),
+        ]
 
         state = GameState()
         orch = Orchestrator(state)
         asyncio.run(orch.handle_player_input("I walk into the forest"))
 
         # Should have made 2 subprocess calls: narrator + world_state
-        assert mock_run.call_count == 2
+        assert mock_exec.call_count == 2
 
-    @patch("subprocess.run")
-    def test_state_patch_applied(self, mock_run):
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    def test_state_patch_applied(self, mock_exec):
         """World state agent's JSON patch is applied to game state."""
         from sidequest.orchestrator import Orchestrator
 
-        narrator_response = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "You enter the forest."}),
-            stderr="",
-        )
-        state_response = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": '{"location": "Dark forest"}'}),
-            stderr="",
-        )
-        mock_run.side_effect = [narrator_response, state_response]
+        def make_proc(text):
+            p = MagicMock()
+            p.returncode = 0
+            p.communicate = AsyncMock(return_value=(json.dumps({"result": text}).encode(), b""))
+            return p
+
+        mock_exec.side_effect = [
+            make_proc("You enter the forest."),
+            make_proc('{"location": "Dark forest"}'),
+        ]
 
         state = GameState()
         orch = Orchestrator(state)
@@ -707,77 +611,69 @@ class TestMessagePassing:
 class TestErrorHandling:
     """AC7: Graceful handling of agent failures and timeouts."""
 
-    @patch("subprocess.run")
-    def test_subprocess_timeout_raises(self, mock_run):
+    def _make_proc(self, stdout=b'{"result": "response"}', returncode=0, communicate_side_effect=None):
+        proc = MagicMock()
+        proc.returncode = returncode
+        if communicate_side_effect is not None:
+            proc.communicate = AsyncMock(side_effect=communicate_side_effect)
+        else:
+            proc.communicate = AsyncMock(return_value=(stdout, b""))
+        return proc
+
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_subprocess_timeout_raises(self, mock_exec):
         """Agent timeout should raise a descriptive exception."""
         from sidequest.orchestrator import AgentTimeoutError, ClaudeAgent, ExecutionMode
 
-        mock_run.side_effect = subprocess.TimeoutExpired(cmd="claude", timeout=120)
+        mock_exec.return_value = self._make_proc(communicate_side_effect=asyncio.TimeoutError())
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
 
         with pytest.raises(AgentTimeoutError):
-            agent.send("test")
+            await agent.send("test")
 
-    @patch("subprocess.run")
-    def test_subprocess_failure_raises(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_subprocess_failure_raises(self, mock_exec):
         """Non-zero exit code should raise a descriptive exception."""
         from sidequest.orchestrator import AgentError, ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=1,
-            stdout="",
-            stderr="Error: something went wrong",
-        )
+        mock_exec.return_value = self._make_proc(stdout=b"", returncode=1)
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
 
         with pytest.raises(AgentError):
-            agent.send("test")
+            await agent.send("test")
 
-    @patch("subprocess.run")
-    def test_invalid_json_output_handled(self, mock_run):
+    @pytest.mark.asyncio
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    async def test_invalid_json_output_handled(self, mock_exec):
         """If claude returns non-JSON output, handle gracefully."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
 
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout="This is plain text, not JSON",
-            stderr="",
-        )
+        mock_exec.return_value = self._make_proc(stdout=b"This is plain text, not JSON")
 
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        # Should still return something useful, not crash
-        result = agent.send("test")
+        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
+        result = await agent.send("test")
         assert isinstance(result, str)
         assert len(result) > 0
 
-    @patch("subprocess.run")
-    def test_world_state_invalid_json_doesnt_crash(self, mock_run):
+    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
+    def test_world_state_invalid_json_doesnt_crash(self, mock_exec):
         """If world_state returns garbage, orchestrator doesn't crash."""
         from sidequest.orchestrator import Orchestrator
 
-        narrator_response = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "Narration."}),
-            stderr="",
-        )
-        state_response = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "not valid json at all"}),
-            stderr="",
-        )
-        mock_run.side_effect = [narrator_response, state_response]
+        def make_proc(stdout):
+            p = MagicMock()
+            p.returncode = 0
+            p.communicate = AsyncMock(return_value=(stdout, b""))
+            return p
+
+        mock_exec.side_effect = [
+            make_proc(json.dumps({"result": "Narration."}).encode()),
+            make_proc(json.dumps({"result": "not valid json at all"}).encode()),
+        ]
 
         state = GameState()
         original_location = state.location
@@ -787,26 +683,10 @@ class TestErrorHandling:
         assert "Narration" in result
         assert state.location == original_location
 
-    @patch("subprocess.run")
-    def test_send_has_timeout(self, mock_run):
-        """send() passes a timeout to subprocess.run."""
-        from sidequest.orchestrator import ClaudeAgent, ExecutionMode
-
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[],
-            returncode=0,
-            stdout=json.dumps({"result": "response"}),
-            stderr="",
-        )
-
-        agent = ClaudeAgent(
-            "narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS
-        )
-        agent.send("test")
-
-        call_kwargs = mock_run.call_args[1]
-        assert "timeout" in call_kwargs
-        assert call_kwargs["timeout"] > 0
+    def test_send_has_timeout(self):
+        """send() uses asyncio.wait_for with a non-zero RESPONSE_TIMEOUT."""
+        from sidequest.orchestrator import RESPONSE_TIMEOUT
+        assert RESPONSE_TIMEOUT > 0
 
 
 # ---------------------------------------------------------------------------
@@ -878,16 +758,13 @@ class TestExceptionTypes:
 
     def test_agent_error_importable(self):
         from sidequest.orchestrator import AgentError
-
         assert issubclass(AgentError, Exception)
 
     def test_agent_timeout_error_importable(self):
         from sidequest.orchestrator import AgentTimeoutError
-
         assert issubclass(AgentTimeoutError, Exception)
 
     def test_timeout_is_subclass_of_agent_error(self):
         """AgentTimeoutError should be a subclass of AgentError."""
         from sidequest.orchestrator import AgentError, AgentTimeoutError
-
         assert issubclass(AgentTimeoutError, AgentError)

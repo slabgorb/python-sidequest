@@ -30,6 +30,7 @@ Architecture
 
 from __future__ import annotations
 
+import asyncio
 import enum
 import json
 import logging
@@ -115,7 +116,7 @@ class ClaudeAgent:
 
     # -- Headless mode --------------------------------------------------------
 
-    def _send_headless(self, message: str) -> str:
+    async def _send_headless(self, message: str) -> str:
         if self._send_count == 0:
             cmd = [
                 "claude",
@@ -146,30 +147,29 @@ class ClaudeAgent:
             cmd.extend(["--model", self.model])
 
         try:
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=RESPONSE_TIMEOUT,
+            proc = await asyncio.create_subprocess_exec(
+                *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
             )
-        except subprocess.TimeoutExpired as exc:
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=RESPONSE_TIMEOUT)
+        except asyncio.TimeoutError as exc:
             raise AgentTimeoutError(
                 f"Agent '{self.name}' timed out after {RESPONSE_TIMEOUT}s"
             ) from exc
 
-        if result.returncode != 0:
+        if proc.returncode != 0:
             raise AgentError(
-                f"Agent '{self.name}' failed (exit {result.returncode}): {result.stderr}"
+                f"Agent '{self.name}' failed (exit {proc.returncode}): {stderr.decode()}"
             )
 
         self._send_count += 1
 
         # Parse JSON output, fall back to raw text
+        raw = stdout.decode()
         try:
-            data = json.loads(result.stdout)
-            return data.get("result", result.stdout)
+            data = json.loads(raw)
+            return data.get("result", raw)
         except (json.JSONDecodeError, AttributeError):
-            return result.stdout
+            return raw
 
     # -- Tmux mode ------------------------------------------------------------
 
@@ -212,10 +212,10 @@ class ClaudeAgent:
 
     # -- Public API -----------------------------------------------------------
 
-    def send(self, message: str) -> str:
+    async def send(self, message: str) -> str:
         """Send a message to the agent and return its response."""
         if self.mode == ExecutionMode.HEADLESS:
-            return self._send_headless(message)
+            return await self._send_headless(message)
         return self._send_tmux(message)
 
 
@@ -422,6 +422,8 @@ class Orchestrator:
         """Boot all agent sessions and start audio queue."""
         for session in self.sessions.values():
             session.start()
+        if self.render_queue is not None:
+            await self.render_queue.start()
         if self.audio_queue is not None:
             await self.audio_queue.start()
 
@@ -488,7 +490,7 @@ class Orchestrator:
         context = (
             f"[GAME STATE]\n{self.state.to_json()}\n\n[PLAYER ACTION]\n{player_input}"
         )
-        response = session.send(context)
+        response = await session.send(context)
 
         # Emit StageCues to render queue (non-blocking)
         if self.render_queue is not None:
@@ -521,12 +523,8 @@ class Orchestrator:
                 except Exception as exc:
                     log.warning("Audio queue enqueue failed: %s", exc)
 
-        # Apply combat-specific state updates when combat agent responds
-        if agent_name == "combat":
-            self._apply_combat_update(response)
-
         # After each action, ask world_state to update state
-        state_update = self.sessions["world_state"].send(
+        state_update = await self.sessions["world_state"].send(
             f"Given this player action and Narrator response, output ONLY a JSON "
             f"patch to the game state. Action: {player_input} | "
             f"Response: {response}"

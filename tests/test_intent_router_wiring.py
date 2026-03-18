@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -138,8 +138,8 @@ class TestOrchestratorUsesIntentRouter:
         )
         with patch.object(orch.intent_router, "classify", return_value=route):
             # Mock the agent session send to avoid real CLI calls
-            orch.sessions["npc"].send = MagicMock(return_value="The barkeep smiles.")
-            orch.sessions["world_state"].send = MagicMock(return_value="{}")
+            orch.sessions["npc"].send = AsyncMock(return_value="The barkeep smiles.")
+            orch.sessions["world_state"].send = AsyncMock(return_value="{}")
             _result = asyncio.run(orch.handle_player_input("I talk to the barkeep"))
             orch.sessions["npc"].send.assert_called_once()
 
@@ -168,7 +168,9 @@ class TestExamineIntent:
 
     def test_examine_intent_exists(self):
         """Intent enum must include EXAMINE."""
-        assert hasattr(Intent, "EXAMINE"), "Intent enum must have an EXAMINE member"
+        assert hasattr(Intent, "EXAMINE"), (
+            "Intent enum must have an EXAMINE member"
+        )
         assert Intent.EXAMINE.value == "examine"
 
     def test_examine_routes_to_appropriate_agent(self):
@@ -185,17 +187,13 @@ class TestExamineIntent:
         """Router should classify 'examine' style input correctly."""
         router = IntentRouter()
         with patch.object(router, "_call_llm") as mock_llm:
-            mock_llm.return_value = json.dumps(
-                {
-                    "intent": "examine",
-                    "agents": ["narrator"],
-                    "confidence": 0.85,
-                    "reasoning": "Player wants to inspect something",
-                }
-            )
-            route = router.classify(
-                "I examine the strange artifact on the pedestal", game_state
-            )
+            mock_llm.return_value = json.dumps({
+                "intent": "examine",
+                "agents": ["narrator"],
+                "confidence": 0.85,
+                "reasoning": "Player wants to inspect something",
+            })
+            route = router.classify("I examine the strange artifact on the pedestal", game_state)
             assert route.intent == Intent.EXAMINE
 
     def test_all_required_intents_present(self):
@@ -224,9 +222,7 @@ class TestFallbackToNarrator:
             confidence=0.2,
             reasoning="very unclear",
         )
-        with patch.object(
-            orch.intent_router, "classify", return_value=low_confidence_route
-        ):
+        with patch.object(orch.intent_router, "classify", return_value=low_confidence_route):
             route = orch._route("hmm maybe something")
             # Low confidence should override to narrator fallback
             assert route.primary_agent == "narrator", (
@@ -257,10 +253,8 @@ class TestFallbackToNarrator:
             reasoning="Fallback",
         )
         with patch.object(orch.intent_router, "classify", return_value=fallback_route):
-            orch.sessions["narrator"].send = MagicMock(
-                return_value="You stand confused."
-            )
-            orch.sessions["world_state"].send = MagicMock(return_value="{}")
+            orch.sessions["narrator"].send = AsyncMock(return_value="You stand confused.")
+            orch.sessions["world_state"].send = AsyncMock(return_value="{}")
             _result = asyncio.run(orch.handle_player_input("zzzzz"))
             orch.sessions["narrator"].send.assert_called_once()
 
@@ -287,7 +281,9 @@ class TestGenrePackRoutingConfig:
         """Intent routing config should allow overriding which agent handles each intent."""
         from sidequest.genre.models import IntentRoutingConfig
 
-        config = IntentRoutingConfig(agent_overrides={"combat": "narrator"})
+        config = IntentRoutingConfig(
+            agent_overrides={"combat": "narrator"}
+        )
         assert config.agent_overrides["combat"] == "narrator"
 
     def test_intent_routing_config_has_confidence_threshold(self):
@@ -375,9 +371,7 @@ class TestGenrePackRoutingConfig:
             route = orch._route("I attack")
             assert route.primary_agent == "combat"
 
-    def test_default_config_when_genre_pack_has_no_routing(
-        self, game_state, genre_pack
-    ):
+    def test_default_config_when_genre_pack_has_no_routing(self, game_state, genre_pack):
         """Genre pack without intent_routing section uses defaults."""
         # genre_pack fixture has no intent_routing set
         orch = _make_orchestrator(game_state, genre_pack=genre_pack)

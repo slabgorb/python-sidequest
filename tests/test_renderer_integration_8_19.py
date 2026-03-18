@@ -73,9 +73,7 @@ class TestSubprocessRendererTimeout:
     async def test_render_timeout_raises_worker_timeout_error(self):
         """When worker times out, SubprocessRenderer should raise WorkerTimeoutError."""
         worker = make_mock_worker()
-        worker.send = AsyncMock(
-            side_effect=WorkerTimeoutError("Render timed out after 30s")
-        )
+        worker.send = AsyncMock(side_effect=WorkerTimeoutError("Render timed out after 30s"))
 
         renderer = SubprocessRenderer(
             worker=worker,
@@ -117,9 +115,7 @@ class TestSubprocessRendererTimeout:
         from sidequest.media.worker import WorkerCrashedError
 
         worker = make_mock_worker()
-        worker.send = AsyncMock(
-            side_effect=WorkerCrashedError("Process exited with code 1")
-        )
+        worker.send = AsyncMock(side_effect=WorkerCrashedError("Process exited with code 1"))
 
         renderer = SubprocessRenderer(
             worker=worker,
@@ -202,11 +198,7 @@ class TestSceneTransitionRendering:
         from sidequest.scene_interpreter import SceneInterpreter
 
         state = GameState(
-            characters=[
-                Character(
-                    name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
-                )
-            ],
+            characters=[Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12)],
             location="village square",
         )
         interpreter = SceneInterpreter()
@@ -223,11 +215,7 @@ class TestSceneTransitionRendering:
         from sidequest.scene_interpreter import SceneInterpreter
 
         state = GameState(
-            characters=[
-                Character(
-                    name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
-                )
-            ],
+            characters=[Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12)],
             location="dungeon corridor",
         )
         interpreter = SceneInterpreter()
@@ -244,18 +232,12 @@ class TestSceneTransitionRendering:
         from sidequest.orchestrator import Orchestrator
 
         mock_agent = MagicMock()
-        mock_agent.send.return_value = (
-            "You step into the ancient temple. Fog rolls across the stone floor."
-        )
+        mock_agent.send = AsyncMock(return_value="You step into the ancient temple. Fog rolls across the stone floor.")
         mock_agent.session_id = "test-session"
         mock_agent_cls.return_value = mock_agent
 
         state = GameState(
-            characters=[
-                Character(
-                    name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
-                )
-            ],
+            characters=[Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12)],
             location="outside temple",
         )
         renderer = NullRenderer()
@@ -277,18 +259,12 @@ class TestSceneTransitionRendering:
         from sidequest.orchestrator import Orchestrator
 
         mock_agent = MagicMock()
-        mock_agent.send.return_value = (
-            '"Welcome to my shop," says the merchant. "What can I help you with?"'
-        )
+        mock_agent.send = AsyncMock(return_value='"Welcome to my shop," says the merchant. "What can I help you with?"')
         mock_agent.session_id = "test-session"
         mock_agent_cls.return_value = mock_agent
 
         state = GameState(
-            characters=[
-                Character(
-                    name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
-                )
-            ],
+            characters=[Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12)],
             location="market stall",
         )
         renderer = NullRenderer()
@@ -384,8 +360,7 @@ class TestImagePanelDisplayModes:
                 panel = ImagePanel(id="image-panel")
                 result = RenderResult(
                     image_path=tmp_path,
-                    width=512,
-                    height=512,
+                    width=512, height=512,
                     generation_time_ms=1500,
                     tier=RenderTier.SCENE_ILLUSTRATION,
                     cue=cue,
@@ -495,8 +470,7 @@ class TestNonBlockingErrorHandling:
                 raise WorkerError("Transient GPU error")
             return RenderResult(
                 image_path=Path("/dev/null"),
-                width=0,
-                height=0,
+                width=0, height=0,
                 generation_time_ms=0,
                 tier=cue.tier,
                 cue=cue,
@@ -529,8 +503,7 @@ class TestNonBlockingErrorHandling:
         cue = make_cue(subject="Scene that failed to render")
         result = RenderResult(
             image_path=Path("/nonexistent/failed_render.png"),
-            width=512,
-            height=512,
+            width=512, height=512,
             generation_time_ms=0,
             tier=RenderTier.SCENE_ILLUSTRATION,
             cue=cue,
@@ -547,13 +520,10 @@ class TestNonBlockingErrorHandling:
         from sidequest.ui.image_panel import ImagePanel
 
         panel = ImagePanel(id="image-panel")
-        cue = make_cue(
-            subject="Dragon breathing fire", mood="intense", location="mountain peak"
-        )
+        cue = make_cue(subject="Dragon breathing fire", mood="intense", location="mountain peak")
         result = RenderResult(
             image_path=Path("/nonexistent/dragon.png"),
-            width=0,
-            height=0,
+            width=0, height=0,
             generation_time_ms=0,
             tier=RenderTier.SCENE_ILLUSTRATION,
             cue=cue,
@@ -573,11 +543,7 @@ class TestNonBlockingErrorHandling:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState(
-            characters=[
-                Character(
-                    name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12
-                )
-            ],
+            characters=[Character(name="Thrain", char_class="Fighter", race="Dwarf", hp=12, max_hp=12)],
         )
 
         # Create an orchestrator with a renderer that always fails

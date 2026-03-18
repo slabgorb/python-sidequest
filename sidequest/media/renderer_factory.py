@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 async def create_renderer() -> Renderer:
     """Create a renderer: SubprocessRenderer if GPU available, else NullRenderer."""
+    import sys
+
     gpu = detect_gpu()
 
     if not gpu.available:
@@ -28,8 +30,9 @@ async def create_renderer() -> Renderer:
     try:
         worker = MediaWorker(
             name="sdxl",
-            command=["python", "-m", "sidequest.media.workers.sdxl_worker"],
+            command=[sys.executable, "-m", "sidequest.media.workers.sdxl_worker"],
             workdir=Path.cwd(),
+            default_timeout=900.0,
         )
         await worker.start()
 

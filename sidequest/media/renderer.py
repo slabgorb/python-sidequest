@@ -42,6 +42,11 @@ class SubprocessRenderer(Renderer):
         await self._worker.stop()
 
     async def render(self, cue: StageCue) -> RenderResult:
+        from sidequest.media.protocol import WorkerStatus
+
+        if self._worker.status == WorkerStatus.ERROR:
+            await self._worker.start()
+
         request = WorkerRequest(
             method="render",
             params=cue.model_dump(),

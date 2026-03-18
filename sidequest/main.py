@@ -277,7 +277,7 @@ async def _async_main() -> None:
             player_input = await asyncio.get_event_loop().run_in_executor(
                 None, Prompt.ask, "\n[bold green]> What do you do?[/bold green]"
             )
-            if player_input.lower() in ("quit", "exit", "q"):
+            if player_input.lower().lstrip("/") in ("quit", "exit", "q"):
                 break
             try:
                 with console.status(

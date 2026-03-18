@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -92,7 +92,7 @@ class TestAutoSaveAfterTurn:
 
         # Mock the session to avoid actual claude calls
         mock_session = MagicMock()
-        mock_session.send = MagicMock(return_value="You see a dark cave.")
+        mock_session.send = AsyncMock(return_value="You see a dark cave.")
         orch.sessions = {"narrator": mock_session, "world_state": mock_session}
 
         asyncio.run(orch.handle_player_input("look around"))
@@ -112,7 +112,7 @@ class TestAutoSaveAfterTurn:
 
         # Mock sessions
         mock_session = MagicMock()
-        mock_session.send = MagicMock(return_value="{}")
+        mock_session.send = AsyncMock(return_value="{}")
         orch.sessions = {"narrator": mock_session, "world_state": mock_session}
 
         # Simulate a state change
