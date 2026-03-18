@@ -6,23 +6,38 @@ handling responses and adding completed characters to GameState.
 
 from __future__ import annotations
 
+import logging
+from typing import Any
+
 from sidequest.game.character_builder import (
     BuilderState,
     CharacterBuilder,
 )
 from sidequest.game.state import GameState
 from sidequest.genre.models import GenrePack
+from sidequest.renderer.models import RenderTier, StageCue
+
+logger = logging.getLogger(__name__)
 
 
 class CharacterCreationDM:
     """Drives character creation through DM conversation with a player."""
 
-    def __init__(self, user, genre_pack: GenrePack, state: GameState) -> None:
+    def __init__(
+        self,
+        user,
+        genre_pack: GenrePack,
+        state: GameState,
+        render_queue: Any | None = None,
+        game_channel: Any | None = None,
+    ) -> None:
         self.user = user
         self.genre_pack = genre_pack
         self.state = state
         self.builder = CharacterBuilder(genre_pack)
         self._awaiting_name = False
+        self._render_queue = render_queue
+        self._game_channel = game_channel
 
     async def start(self) -> None:
         """Begin the creation flow: start the builder and present the first scene."""
@@ -101,6 +116,29 @@ class CharacterCreationDM:
         await self.user.send(
             f"Character created: **{character.name}** the {character.race} {character.char_class}!"
         )
+
+        # Submit portrait render cue if a render queue is available
+        if self._render_queue is not None:
+            cue = StageCue(
+                tier=RenderTier.PORTRAIT,
+                subject=character.description or f"{character.race} {character.char_class}",
+                metadata={
+                    "source": "character_creation",
+                    "character_name": character.name,
+                    "player_id": self.user.id,
+                },
+            )
+            await self._render_queue.submit(cue)
+
+        # For NullRenderer / text-only mode: announce to game channel without image
+        if self._game_channel is not None and self._render_queue is not None:
+            from sidequest.renderer.null import NullRenderer
+
+            renderer = getattr(self._render_queue, "_renderer", None)
+            if isinstance(renderer, NullRenderer):
+                await self._game_channel.send(
+                    content=f"**{character.name}** the {character.race} {character.char_class} has entered the world!"
+                )
 
     async def _present_scene(self) -> None:
         """Send the current scene's narration and choices as a DM."""

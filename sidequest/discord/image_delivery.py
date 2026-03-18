@@ -53,16 +53,46 @@ class DiscordImageCallback:
                     exc_info=True,
                 )
 
+        # Post portrait to game channel with character name announcement
+        metadata = result.cue.metadata
+        if (
+            metadata.get("source") == "character_creation"
+            and result.cue.tier.value == "portrait"
+        ):
+            await self._post_portrait_to_game_channel(result)
+
     def _get_recipients(self, result: RenderResult) -> list[int]:
         """Determine which players should receive this image.
 
         If the cue has map_command metadata with a requester, deliver only
-        to that player. Otherwise, deliver to all players.
+        to that player. For character_creation portraits, deliver only to
+        the creating player. Otherwise, deliver to all players.
         """
         metadata = result.cue.metadata
         if metadata.get("source") == "map_command" and "requester" in metadata:
             return [metadata["requester"]]
+        if metadata.get("source") == "character_creation" and "player_id" in metadata:
+            return [metadata["player_id"]]
         return list(self._bot.players)
+
+    async def _post_portrait_to_game_channel(self, result: RenderResult) -> None:
+        """Post a character portrait announcement to the game channel."""
+        game_channel = getattr(self._bot, "game_channel", None)
+        if game_channel is None:
+            return
+        metadata = result.cue.metadata
+        character_name = metadata.get("character_name", "A new character")
+        try:
+            file = nextcord.File(str(result.image_path))
+            await game_channel.send(
+                content=f"**{character_name}** has entered the world!",
+                file=file,
+            )
+        except Exception:
+            logger.warning(
+                "Failed to post portrait to game channel",
+                exc_info=True,
+            )
 
     @staticmethod
     def _build_embed(result: RenderResult) -> nextcord.Embed:

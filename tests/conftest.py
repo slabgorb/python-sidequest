@@ -73,11 +73,17 @@ def saves_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture(autouse=True, scope="session")
 def _test_image_file():
-    """Ensure /tmp/test_image.png exists for Discord image delivery tests."""
-    p = Path("/tmp/test_image.png")
-    created = not p.exists()
-    if created:
-        p.write_bytes(b"\x89PNG\r\n\x1a\n")
+    """Ensure test image files exist for Discord image delivery tests."""
+    paths = [
+        Path("/tmp/test_image.png"),
+        Path("/tmp/test_portrait.png"),
+        Path("/tmp/test_scene.png"),
+    ]
+    created = []
+    for p in paths:
+        if not p.exists():
+            p.write_bytes(b"\x89PNG\r\n\x1a\n")
+            created.append(p)
     yield
-    if created:
+    for p in created:
         p.unlink(missing_ok=True)
