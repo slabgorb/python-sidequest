@@ -627,3 +627,8 @@ completed_stories:
     title: "Wire PerceptionRewriter into MultiplayerSession turn resolution"
     points: 2
     completed: '2026-03-18'
+  - id: 12-2
+    epic: ''
+    title: "Scene illustrations embedded inline with narration in DMs"
+    points: 2
+    completed: '2026-03-18'
