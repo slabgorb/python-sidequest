@@ -32,7 +32,7 @@ class DiscordImageCallback:
             )
             return
 
-        for player_id in self._bot.players:
+        for player_id in list(self._bot.players):
             try:
                 user = self._bot.get_user(player_id)
                 if user is None:
@@ -45,5 +45,7 @@ class DiscordImageCallback:
                 await dm_channel.send(file=file)
             except Exception:
                 logger.warning(
-                    "Failed to deliver image to player %s", player_id
+                    "Failed to deliver image to player %s",
+                    player_id,
+                    exc_info=True,
                 )

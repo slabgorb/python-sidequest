@@ -181,7 +181,7 @@ class SidequestBot(nextcord.Client):
         turn_number = self.multiplayer_session.turn_number - 1  # Already incremented
 
         # Deliver to each player's DM
-        for player_id, narration_text in result.narration.items():
+        for player_id, narration_text in list(result.narration.items()):
             try:
                 user = self.get_user(int(player_id))
                 if user is None:
@@ -196,6 +196,7 @@ class SidequestBot(nextcord.Client):
                 logger.warning(
                     "Failed to deliver DM narration to player %s",
                     player_id,
+                    exc_info=True,
                 )
 
         # Deliver to party channel
@@ -210,7 +211,10 @@ class SidequestBot(nextcord.Client):
                 )
                 await self.party_channel.send(content=narration_text, embed=embed)
             except Exception:
-                logger.warning("Failed to deliver narration to party channel")
+                logger.warning(
+                    "Failed to deliver narration to party channel",
+                    exc_info=True,
+                )
 
     async def check_turn_timeout(self) -> None:
         """Check if the turn has timed out and resolve with available actions."""
@@ -228,7 +232,7 @@ class SidequestBot(nextcord.Client):
             return
 
         # Notify timed-out players
-        for player_id in pending:
+        for player_id in list(pending):
             try:
                 user = self.get_user(int(player_id))
                 if user is not None:
@@ -237,7 +241,11 @@ class SidequestBot(nextcord.Client):
                         "Your turn timed out. A default action was used."
                     )
             except Exception:
-                logger.warning("Failed to notify timed-out player %s", player_id)
+                logger.warning(
+                    "Failed to notify timed-out player %s",
+                    player_id,
+                    exc_info=True,
+                )
 
         # Submit default actions for missing players to trigger barrier
         for player_id in list(pending):
@@ -251,6 +259,7 @@ class SidequestBot(nextcord.Client):
                 logger.warning(
                     "Failed to submit timeout action for player %s",
                     player_id,
+                    exc_info=True,
                 )
 
 
