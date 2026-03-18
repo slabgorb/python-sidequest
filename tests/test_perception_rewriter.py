@@ -23,7 +23,7 @@ Acceptance criteria covered:
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -64,6 +64,12 @@ def _make_players(**statuses: list[str]) -> dict[str, Character]:
     for pid, status_list in statuses.items():
         result[pid] = Character(name=pid.title(), statuses=status_list)
     return result
+
+
+@pytest.fixture()
+def rewriter():
+    """Shared PerceptionRewriter instance for all test classes."""
+    return PerceptionRewriter()
 
 
 # ---------------------------------------------------------------------------
@@ -109,10 +115,6 @@ class TestPartyResponse:
 
 class TestNoStatuses:
     """AC1: Players without statuses get true narration verbatim."""
-
-    @pytest.fixture()
-    def rewriter(self):
-        return PerceptionRewriter()
 
     @pytest.mark.asyncio()
     async def test_no_statuses_returns_true_narration(self, rewriter):
@@ -164,11 +166,6 @@ class TestNoStatuses:
 
 class TestWithStatuses:
     """AC2: Players with statuses get rewritten narration from LLM."""
-
-    @pytest.fixture()
-    def rewriter(self):
-        rw = PerceptionRewriter()
-        return rw
 
     @pytest.mark.asyncio()
     async def test_single_status_triggers_rewrite(self, rewriter):
@@ -236,10 +233,6 @@ class TestWithStatuses:
 
 class TestParallelRewrites:
     """AC3: Multiple affected players trigger parallel rewrites via asyncio.gather."""
-
-    @pytest.fixture()
-    def rewriter(self):
-        return PerceptionRewriter()
 
     @pytest.mark.asyncio()
     async def test_multiple_affected_players_all_get_rewrites(self, rewriter):
@@ -330,10 +323,6 @@ class TestParallelRewrites:
 
 class TestGracefulDegradation:
     """AC4: LLM failure falls back to true narration without raising."""
-
-    @pytest.fixture()
-    def rewriter(self):
-        return PerceptionRewriter()
 
     @pytest.mark.asyncio()
     async def test_agent_error_falls_back(self, rewriter):
@@ -431,10 +420,6 @@ class TestGracefulDegradation:
 class TestPromptComposition:
     """The rewrite prompt includes narration text and character statuses."""
 
-    @pytest.fixture()
-    def rewriter(self):
-        return PerceptionRewriter()
-
     def test_rewriter_has_rewrite_agent(self, rewriter):
         """PerceptionRewriter owns a dedicated ClaudeAgent for rewrites."""
         assert hasattr(rewriter, "_rewrite_agent")
@@ -462,10 +447,6 @@ class TestPromptComposition:
 
 class TestEdgeCases:
     """Edge cases a good Igor would never leave untethted."""
-
-    @pytest.fixture()
-    def rewriter(self):
-        return PerceptionRewriter()
 
     @pytest.mark.asyncio()
     async def test_empty_narration_string(self, rewriter):
