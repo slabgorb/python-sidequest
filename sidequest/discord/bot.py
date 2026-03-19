@@ -216,14 +216,14 @@ class SidequestBot(nextcord.Client):
                         "Failed to initialize the game session. Check logs and restart."
                     )
                     return
-                # Full welcome on first connect, slim reconnect notice on restarts
+                # Full welcome on first connect, log-only notice on restarts
                 recent = [
                     m
                     async for m in self.game_channel.history(limit=5)
                     if m.author.id == self.user.id
                 ]
                 if recent:
-                    await self.game_channel.send("_Sidequest reconnected._")
+                    log.info("Reconnected to #%s (suppressing player-visible message)", self.game_channel.name)
                 else:
                     genre_name = ""
                     if self.orchestrator and hasattr(self.orchestrator, "genre_pack"):
