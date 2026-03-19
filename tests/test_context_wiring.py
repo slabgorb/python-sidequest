@@ -10,6 +10,7 @@ import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import NarrativeState, Relationship
+from sidequest.game.npc import NPC
 from sidequest.game.state import GameState
 
 
@@ -41,6 +42,28 @@ def _make_character(**overrides) -> Character:
     return Character(**defaults)
 
 
+def _make_npc(**overrides) -> NPC:
+    defaults = dict(
+        name="Barkeep Marta",
+        role="barkeep",
+        description="A scarred mercenary with a limp.",
+        personality="Cautious and pragmatic",
+        backstory="Former soldier who deserted after the Siege of Ashenmoor.",
+        relationships=[Relationship(target="Sera", description="trusted ally")],
+        narrative_state=NarrativeState(
+            situation="Camped outside the village",
+            emotional_state="wary",
+            goals=["find the missing courier", "earn coin"],
+        ),
+        level=3,
+        hp=25,
+        max_hp=30,
+        ac=16,
+    )
+    defaults.update(overrides)
+    return NPC(**defaults)
+
+
 def _make_state(**overrides) -> GameState:
     char = overrides.pop("character", _make_character())
     defaults = dict(
@@ -51,7 +74,10 @@ def _make_state(**overrides) -> GameState:
         notes=["The innkeeper mentioned bandits on the north road."],
     )
     defaults.update(overrides)
-    return GameState(**defaults)
+    state = GameState(**defaults)
+    # Add a default NPC so NPC context routing works correctly
+    state.npc_registry.add(_make_npc())
+    return state
 
 
 def _make_orchestrator(state=None):
@@ -85,19 +111,19 @@ class TestNpcContextUsesFormatFunction:
     def test_npc_context_has_character_header(self):
         """NPC context should contain a markdown header from format_npc_context."""
         orch = _make_orchestrator()
-        ctx = orch._build_agent_context("npc", "I greet them")
-        assert "## Kael" in ctx
+        ctx = orch._build_agent_context("npc", "I talk to the barkeep")
+        assert "## Barkeep Marta" in ctx
 
     def test_npc_context_includes_personality(self):
         """NPC context should include personality from the formatter."""
         orch = _make_orchestrator()
-        ctx = orch._build_agent_context("npc", "I ask about the weather")
+        ctx = orch._build_agent_context("npc", "I talk to the barkeep")
         assert "Personality: Cautious and pragmatic" in ctx
 
     def test_npc_context_includes_narrative_state(self):
         """NPC context should include emotional state from the formatter."""
         orch = _make_orchestrator()
-        ctx = orch._build_agent_context("npc", "Hello there")
+        ctx = orch._build_agent_context("npc", "I talk to the barkeep")
         assert "Emotional state: wary" in ctx
 
 
@@ -122,7 +148,7 @@ class TestAllAgentsGetFormattedContext:
 
     def test_npc_has_npc_boundary_markers(self):
         orch = _make_orchestrator()
-        ctx = orch._build_agent_context("npc", "I talk")
+        ctx = orch._build_agent_context("npc", "I talk to the barkeep")
         assert "<!-- START: npc -->" in ctx
         assert "<!-- END: npc -->" in ctx
 
@@ -135,8 +161,15 @@ class TestAllAgentsGetFormattedContext:
     def test_no_agent_returns_raw_json_when_character_exists(self):
         """When a character exists, no agent should get raw JSON fallback."""
         orch = _make_orchestrator()
-        for agent in ["narrator", "combat", "npc", "world_state"]:
-            ctx = orch._build_agent_context(agent, "test input")
+        # NPC agent needs a name/role match in the input to use format_npc_context
+        inputs = {
+            "narrator": "test input",
+            "combat": "test input",
+            "npc": "I talk to the barkeep",
+            "world_state": "test input",
+        }
+        for agent, inp in inputs.items():
+            ctx = orch._build_agent_context(agent, inp)
             state_block = ctx.split("<context>\n")[1].split("\n</context>")[0]
             assert not state_block.strip().startswith("{"), (
                 f"{agent} should use its format function, not state.to_json()"
@@ -168,7 +201,7 @@ class TestContextStructure:
     def test_npc_context_boundary_inside_context_tags(self):
         """NPC boundary markers must appear inside <context> tags."""
         orch = _make_orchestrator()
-        ctx = orch._build_agent_context("npc", "I speak")
+        ctx = orch._build_agent_context("npc", "I talk to the barkeep")
         context_block = ctx.split("<context>\n")[1].split("\n</context>")[0]
         assert "<!-- START: npc -->" in context_block
         assert "<!-- END: npc -->" in context_block
