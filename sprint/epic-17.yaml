@@ -85,9 +85,12 @@ stories:
     title: Merchant shopping flow
     points: 5
     priority: p1
-    status: backlog
+    status: in-progress
+    assigned_to: peloton
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    branch: feat/17-8-merchant-shopping-flow
   - id: 17-9
     title: Inventory philosophy enforcement
     points: 2
