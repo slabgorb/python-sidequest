@@ -226,9 +226,10 @@ stories:
     title: Wire /inventory Discord command — show character items, gold as embed
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     branch: feat/19-21-wire-inventory-discord-command
     assignee: keithavery
   - id: 19-22
@@ -270,6 +271,13 @@ stories:
     title: Wire /equip /use /drop item commands for Discord
     points: 3
     priority: p3
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-17
+    title: Tier-specific prompt framing in PromptComposer — tactical sketch as top-down battle map
+    points: 2
+    priority: p1
     status: backlog
     repos: pennyfarthing
     workflow: tdd
