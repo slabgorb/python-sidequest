@@ -743,3 +743,8 @@ completed_stories:
     title: Wire /equip /use /drop item commands for Discord
     points: 3
     completed: '2026-03-19'
+  - id: 19-33
+    epic: ''
+    title: "Harden narrator agency — eliminate fabricated player dialogue"
+    points: 3
+    completed: '2026-03-19'
