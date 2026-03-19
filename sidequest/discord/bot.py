@@ -252,6 +252,12 @@ class SidequestBot(nextcord.Client):
 
         self.voice_adapter = DiscordVoiceAdapter(**kwargs)
 
+    def wire_voice_to_orchestrator(self) -> None:
+        """Wire the voice adapter into the orchestrator for TTS streaming."""
+        if self.orchestrator is None or self.voice_adapter is None:
+            return
+        self.orchestrator.voice_adapter = self.voice_adapter
+
     # -- Voice channel lifecycle -----------------------------------------------
 
     async def join_voice_channel(
@@ -286,7 +292,10 @@ class SidequestBot(nextcord.Client):
 
     async def end_session(self) -> None:
         """End the game session, cleaning up voice resources."""
-        await self.shutdown_voice()
+        try:
+            await self.shutdown_voice()
+        except Exception:
+            logger.exception("Voice shutdown failed during end_session")
 
     def find_voice_channel(self) -> _nextcord_typing.VoiceChannel | None:
         """Find the first voice channel in the bot's guilds."""
@@ -324,6 +333,14 @@ class SidequestBot(nextcord.Client):
                     self.game_channel_name,
                 )
             elif self.orchestrator:
+                # Auto-initialize voice adapter if not already set
+                if self.voice_adapter is None:
+                    try:
+                        self.init_voice()
+                    except Exception:
+                        logger.exception("Voice init failed — continuing without voice")
+                self.wire_voice_to_orchestrator()
+
                 # Auto-join voice channel for audio pipeline
                 voice_channel = self.find_voice_channel()
                 if voice_channel is not None:
