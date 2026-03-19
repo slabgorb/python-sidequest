@@ -77,6 +77,7 @@ from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
+from sidequest.slash_commands.router import SlashCommandRouter
 
 
 from collections.abc import Awaitable, Callable
@@ -275,6 +276,7 @@ class Orchestrator:
         self.audio_base_path = audio_base_path
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
+        self.slash_command_router: SlashCommandRouter | None = None
 
         # Write initial game state so agents can read it
         self._sync_state()
@@ -629,6 +631,13 @@ class Orchestrator:
 
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""
+        # Short-circuit: slash commands bypass IntentRouter entirely
+        if self.slash_command_router is not None:
+            matched = self.slash_command_router.match(player_input)
+            if matched is not None:
+                cmd_name, args = matched
+                return self.slash_command_router.dispatch(cmd_name, args, self.state)
+
         route = self._route(player_input)
         agent_name = route.primary_agent
         session = self.sessions[agent_name]

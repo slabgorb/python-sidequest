@@ -715,3 +715,8 @@ completed_stories:
     title: Low fantasy trope pack — curate initial tropes.yaml
     points: 2
     completed: '2026-03-19'
+  - id: 19-13
+    epic: ''
+    title: Pass player input + intent route to SlashCommandRouter
+    points: 2
+    completed: '2026-03-19'
