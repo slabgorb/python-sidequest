@@ -45,10 +45,13 @@ stories:
     title: Per-character inventory targeting
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
     type: bug
+    assigned_to: peloton
+    started: '2026-03-19'
+    branch: feat/17-4-per-character-inventory-targeting
   - id: 17-5
     title: Item catalog and NPC archetype integration
     points: 3
