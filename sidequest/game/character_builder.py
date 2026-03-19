@@ -9,6 +9,7 @@ from enum import Enum
 from typing import Any
 
 from sidequest.game.character import Character
+from sidequest.game.item import Inventory
 from sidequest.genre.models import CharCreationScene, GenrePack, StatGenMethod
 
 
@@ -269,6 +270,25 @@ class CharacterBuilder:
         race = self.race or "Human"
         char_class = self.char_class or "Fighter"
 
+        # Build starting inventory from genre pack config
+        inv = Inventory()
+        inv_config = self.genre_pack.inventory
+        if inv_config is not None:
+            # Resolve starting equipment for this class
+            for item_id in inv_config.starting_equipment.get(char_class, []):
+                entry = inv_config.get_catalog_item(item_id)
+                if entry is not None:
+                    inv.add_item(entry.to_item())
+                else:
+                    inv.unstructured.append(item_id)
+            # Apply starting gold
+            inv.gold = inv_config.starting_gold.get(char_class, 0)
+
+        # Collect equipment_hints from scene choices
+        for effects in self.choices_made:
+            for hint in effects.get("equipment_hints", []):
+                inv.unstructured.append(hint)
+
         character = Character(
             name=self.name,
             race=race,
@@ -279,6 +299,7 @@ class CharacterBuilder:
             personality=", ".join(self.personality_fragments)
             if self.personality_fragments
             else "",
+            inventory=inv,
         )
 
         self.state = BuilderState.COMPLETE

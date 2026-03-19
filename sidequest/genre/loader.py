@@ -114,4 +114,15 @@ class GenrePackLoader:
                     f"Validation error in '{filename}' of genre pack '{pack_name}': {e}"
                 ) from e
 
-        return GenrePack.model_validate(pack_data)
+        pack = GenrePack.model_validate(pack_data)
+
+        # Cross-validate inventory references after full pack is assembled
+        if pack.inventory is not None:
+            try:
+                pack.inventory.validate_references()
+            except ValueError as e:
+                raise ValueError(
+                    f"Validation error in 'inventory.yaml' of genre pack '{pack_name}': {e}"
+                ) from e
+
+        return pack

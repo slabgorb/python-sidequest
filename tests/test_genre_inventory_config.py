@@ -296,29 +296,30 @@ class TestInventoryConfigModel:
 
     def test_starting_equipment_references_validated(self):
         """AC5: starting_equipment item IDs must exist in item_catalog."""
-        with pytest.raises(Exception, match="nonexistent_item"):
-            InventoryConfig(
-                currency=CurrencyConfig(
-                    name="gold", denominations=["gold"]
+        config = InventoryConfig(
+            currency=CurrencyConfig(
+                name="gold", denominations=["gold"]
+            ),
+            item_catalog=[
+                ItemCatalogEntry(
+                    id="dagger_iron",
+                    name="Iron Dagger",
+                    description="A dagger",
+                    category="weapon",
+                    value=10,
+                    weight=0.5,
+                    rarity="common",
+                    power_level=1,
+                    tags=[],
+                    lore="",
+                    narrative_weight=0.0,
                 ),
-                item_catalog=[
-                    ItemCatalogEntry(
-                        id="dagger_iron",
-                        name="Iron Dagger",
-                        description="A dagger",
-                        category="weapon",
-                        value=10,
-                        weight=0.5,
-                        rarity="common",
-                        power_level=1,
-                        tags=[],
-                        lore="",
-                        narrative_weight=0.0,
-                    ),
-                ],
-                starting_equipment={"fighter": ["nonexistent_item"]},
-                philosophy=InventoryPhilosophy(),
-            )
+            ],
+            starting_equipment={"fighter": ["nonexistent_item"]},
+            philosophy=InventoryPhilosophy(),
+        )
+        with pytest.raises(Exception, match="nonexistent_item"):
+            config.validate_references()
 
     def test_catalog_lookup_by_id(self):
         """InventoryConfig should support looking up items by ID."""
