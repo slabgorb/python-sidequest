@@ -74,3 +74,4 @@ Reads recent messages and provides a summary of activity, bot responses, errors,
 - The Discord MCP bot must be running and connected to your server
 - If the bot is only in one server, the `server` parameter is optional
 - Messages sent via MCP appear as the Discord MCP bot user, not the Sidequest bot
+- Bot narration uses embeds — MCP `read-messages` shows empty `content`. Use `screencapture` to see embeds (see `/pf-discord-debug` for full instructions)

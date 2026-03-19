@@ -145,7 +145,53 @@ Once file logging is active: `~/.sidequest/logs/discord.log`
 ### MCP limitation
 The Discord MCP `read-messages` tool reads `content` only, not embed descriptions.
 Bot narration is exclusively in embeds, so you can confirm *that* it responded but not
-*what* it said. Use logs + user observation for content validation.
+*what* it said. Use **Discord screenshots** (see below) + logs for content validation.
+
+### Discord Window Screenshots (macOS)
+
+The MCP can't read embeds, but you can screenshot the Discord window directly to see
+rendered images, embed text, and the full player experience. This is critical for
+verifying image delivery, scene subjects, and embed formatting.
+
+**Step 1 — Get the Discord window ID:**
+```bash
+swift -e '
+import Cocoa
+let options = CGWindowListOption(arrayLiteral: .optionOnScreenOnly)
+if let windowList = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] {
+    for window in windowList {
+        if let owner = window["kCGWindowOwnerName"] as? String, owner == "Discord" {
+            let id = window["kCGWindowNumber"] as? Int ?? 0
+            let name = window["kCGWindowName"] as? String ?? "N/A"
+            print("ID: \(id), Name: \(name)")
+        }
+    }
+}
+'
+```
+
+**Step 2 — Capture the window:**
+```bash
+screencapture -l<WINDOW_ID> -o /tmp/discord-sidequest.png
+```
+Note: no space between `-l` and the window ID. The `-o` flag omits the window shadow.
+
+**Step 3 — View the screenshot:**
+```
+Read /tmp/discord-sidequest.png
+```
+Claude Code can read images directly — the screenshot will show embeds, rendered images,
+captions, and the full Discord UI.
+
+**When to use screenshots:**
+- Verifying image delivery (embeds show as empty `content` via MCP)
+- Checking embed formatting (titles, descriptions, footers)
+- Confirming render subject matches the action
+- Debugging NullRenderer fallback behavior
+- Before/after comparisons when fixing image pipeline issues
+
+**Tip:** Take a screenshot before and after sending a test message to create a visual diff
+of the bot's response.
 
 ## Debugging Patterns
 

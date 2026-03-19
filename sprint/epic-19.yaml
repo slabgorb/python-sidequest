@@ -125,3 +125,31 @@ stories:
       a separate log file, or disable file logging in test fixtures.
     points: 1
     status: backlog
+  - id: 19-13
+    title: Pass player input + intent route to SceneInterpreter
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-14
+    title: LLM-based subject extraction for render pipeline
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-15
+    title: NullRenderer UX — placeholder text when no GPU
+    points: 1
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-16
+    title: Embed render tier labels and titles in image delivery
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
