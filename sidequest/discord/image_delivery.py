@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _TIER_LABELS: dict[str, str] = {
-    "tactical_sketch": "Combat",
+    "tactical_sketch": "Battlefield",
     "scene_illustration": "Scene",
     "portrait": "Portrait",
     "landscape": "Landscape",
@@ -105,6 +105,15 @@ class DiscordImageCallback:
                 color=0x2ECC71,
             )
             embed.set_thumbnail(url=f"attachment://{filename}")
+        elif cue.tier == RenderTier.TACTICAL_SKETCH:
+            embed = nextcord.Embed(
+                title=title,
+                color=0x2C2F33,
+            )
+            embed.set_image(url=f"attachment://{filename}")
+            if cue.location:
+                embed.set_footer(text=cue.location)
+            return embed
         else:
             embed = nextcord.Embed(
                 title=title,

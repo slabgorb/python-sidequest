@@ -498,7 +498,7 @@ class TestNullRendererPlaceholder:
         await callback(result)
 
         content = bot.game_channel.send.call_args.kwargs.get("content", "")
-        assert "Combat" in content
+        assert "Battlefield" in content
 
     @pytest.mark.asyncio
     async def test_placeholder_contains_subject(self):

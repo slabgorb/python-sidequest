@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING
 
 import nextcord
@@ -10,6 +11,7 @@ import nextcord
 from sidequest.discord.commands import map_command, save_command, start_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
+from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
 
 if TYPE_CHECKING:
     import nextcord as _nextcord_typing
@@ -19,6 +21,50 @@ if TYPE_CHECKING:
     from sidequest.orchestrator import Orchestrator
 
 logger = logging.getLogger(__name__)
+
+# Patterns for extracting combat status from narrator response
+_BRACKET_CONTENT = re.compile(r'\[([^\]]+)\]')
+_TURN_MARKER = re.compile(r"([A-Z]+(?:'S)?)\s+TURN", re.IGNORECASE)
+_HP_FIELD = re.compile(r'(\w+):\s*(\d+)\s*→\s*(\d+)\s*HP', re.IGNORECASE)
+
+
+def _is_combat_response(text: str) -> bool:
+    """Detect if a narrator response contains combat mechanics."""
+    return bool(_BRACKET_CONTENT.search(text) and _HP_FIELD.search(text))
+
+
+def _extract_combat_fields(text: str) -> tuple[list[tuple[str, str]], str | None]:
+    """Extract HP/status fields and turn marker from combat response.
+
+    Returns (fields, turn_footer) where fields are (name, value) pairs
+    for embed inline fields and turn_footer is the turn prompt or None.
+    """
+    fields: list[tuple[str, str]] = []
+    seen_names: set[str] = set()
+
+    # Extract HP changes from brackets
+    for bracket in _BRACKET_CONTENT.findall(text):
+        for match in _HP_FIELD.finditer(bracket):
+            name = match.group(1)
+            if name not in seen_names:
+                old_hp, new_hp = int(match.group(2)), int(match.group(3))
+                delta = new_hp - old_hp
+                arrow = f"{old_hp} → {new_hp} HP"
+                if delta < 0:
+                    arrow += f" ({delta})"
+                elif delta > 0:
+                    arrow += f" (+{delta})"
+                fields.append((name, arrow))
+                seen_names.add(name)
+
+    # Extract turn marker
+    turn_footer = None
+    turn_match = _TURN_MARKER.search(text)
+    if turn_match:
+        whose = turn_match.group(1)
+        turn_footer = f"{whose} TURN — Your move."
+
+    return fields, turn_footer
 
 DEFAULT_TIMEOUT_ACTION = "wait and observe"
 EMBED_DESCRIPTION_LIMIT = 4096
@@ -310,18 +356,41 @@ class SidequestBot(nextcord.Client):
                         message.content
                     )
                     text = str(response).strip()
-                    # Split long responses to stay within Discord embed limits
-                    chunks = [
-                        text[i : i + EMBED_DESCRIPTION_LIMIT]
-                        for i in range(0, len(text), EMBED_DESCRIPTION_LIMIT)
-                    ]
-                    for chunk in chunks:
-                        embed = nextcord.Embed(
-                            title="Narrator",
-                            description=chunk,
-                            color=0x9B59B6,
-                        )
-                        await message.channel.send(embed=embed)
+
+                    if _is_combat_response(text):
+                        # Combat: narrative embed with status fields + turn footer
+                        clean_text = _strip_mechanics(text)
+                        chunks = [
+                            clean_text[i : i + EMBED_DESCRIPTION_LIMIT]
+                            for i in range(0, len(clean_text), EMBED_DESCRIPTION_LIMIT)
+                        ]
+                        fields, turn_footer = _extract_combat_fields(text)
+                        for idx, chunk in enumerate(chunks):
+                            embed = nextcord.Embed(
+                                title="Combat",
+                                description=chunk,
+                                color=0xE74C3C,
+                            )
+                            # Add HP/status fields on the last chunk
+                            if idx == len(chunks) - 1:
+                                for name, value in fields:
+                                    embed.add_field(name=name, value=value, inline=True)
+                                if turn_footer:
+                                    embed.set_footer(text=turn_footer)
+                            await message.channel.send(embed=embed)
+                    else:
+                        # Normal narrative embed
+                        chunks = [
+                            text[i : i + EMBED_DESCRIPTION_LIMIT]
+                            for i in range(0, len(text), EMBED_DESCRIPTION_LIMIT)
+                        ]
+                        for chunk in chunks:
+                            embed = nextcord.Embed(
+                                title="Narrator",
+                                description=chunk,
+                                color=0x9B59B6,
+                            )
+                            await message.channel.send(embed=embed)
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()
