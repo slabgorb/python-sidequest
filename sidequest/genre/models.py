@@ -13,6 +13,33 @@ if TYPE_CHECKING:
     from sidequest.game.npc import NPC
 
 
+class TropeCategory(str, Enum):
+    ORIGIN = "origin"
+    CONFLICT = "conflict"
+    REVELATION = "revelation"
+    CLIMAX = "climax"
+    RESOLUTION = "resolution"
+    RECURRING = "recurring"
+
+
+class TropeDefinition(BaseModel):
+    model_config = ConfigDict(extra="allow", use_enum_values=True)
+
+    id: str = ""
+    name: str
+    description: str
+    category: TropeCategory
+    triggers: list[str] = []
+    narrative_hints: list[str] = []
+    tension_level: float = Field(default=0.5, ge=0.0, le=1.0)
+    resolution_hints: list[str] = []
+    tags: list[str] = []
+
+    def model_post_init(self, __context: object) -> None:
+        if not self.id:
+            self.id = str(uuid.uuid4())
+
+
 class Faction(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -240,3 +267,4 @@ class GenrePack(BaseModel):
     theme: GenreTheme = GenreTheme()
     intent_routing: IntentRoutingConfig = IntentRoutingConfig()
     audio: AudioConfig = AudioConfig()
+    tropes: list[TropeDefinition] = []
