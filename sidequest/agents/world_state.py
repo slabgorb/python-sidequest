@@ -8,6 +8,8 @@ from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
+from sidequest.genre.models import TropeDefinition
+
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
 
@@ -134,6 +136,13 @@ To add or remove statuses, use character_updates with statuses_add and statuses_
 - statuses_add: appends new statuses, skipping duplicates
 - statuses_remove: removes statuses, no-op if not present
 
+[TROPE AWARENESS]
+Evaluate narrative trope triggers against game events. When a player action or
+narrative development matches a trope trigger, activate the trope in game state.
+Track trope progression as the narrative evolves — advance active tropes toward
+resolution based on story developments. Trope activation and progression inform
+the narrative tone and help maintain dramatic coherence.
+
 You will receive a summary of the player action and Narrator response.
 Respond ONLY with the JSON object. No prose, no markdown fences, no explanation.
 """
@@ -144,6 +153,38 @@ def compose_prompt(base: str, genre_extension: str) -> str:
     if not genre_extension or not genre_extension.strip():
         return base
     return f"{base}\n\n[GENRE CONTEXT]\n{genre_extension}"
+
+
+def evaluate_trope_triggers(
+    tropes: list[TropeDefinition],
+    events: list[str],
+    game_state: GameState,
+) -> list[TropeDefinition]:
+    """Match game events against trope triggers, filtering already-active tropes.
+
+    Returns trope definitions whose triggers match at least one event and
+    are not already active/progressing in the game state.
+    """
+    from sidequest.game.state import TropeStatus
+
+    if not tropes or not events:
+        return []
+
+    event_set = set(events)
+    matched: list[TropeDefinition] = []
+
+    for trope in tropes:
+        if not trope.triggers:
+            continue
+        # Skip tropes already active or progressing
+        existing = game_state._find_trope(trope.id)
+        if existing is not None:
+            continue
+        # OR logic: any trigger match is sufficient
+        if event_set & set(trope.triggers):
+            matched.append(trope)
+
+    return matched
 
 
 def format_world_state_context(state: GameState) -> str:
@@ -213,5 +254,18 @@ def format_world_state_context(state: GameState) -> str:
             lines.append(
                 f"- [{entry.get('timestamp', '')}] {entry.get('description', '')}"
             )
+
+    active_tropes = state.get_active_tropes()
+    if active_tropes:
+        lines.append("\n### Active Tropes")
+        for t in active_tropes:
+            status_str = t.status.value
+            line = f"- {t.trope_definition_id} ({status_str}"
+            if t.progression > 0:
+                line += f", progression: {t.progression}"
+            line += ")"
+            lines.append(line)
+            for note in t.notes:
+                lines.append(f"  - {note}")
 
     return "\n".join(lines)
