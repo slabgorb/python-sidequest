@@ -728,3 +728,8 @@ completed_stories:
     title: Wire merchant shopping flow to Discord — /buy /sell via NPC dialogue
     points: 5
     completed: '2026-03-19'
+  - id: 19-25
+    epic: ''
+    title: Port character sheet to Discord embed — /character command
+    points: 2
+    completed: '2026-03-19'
