@@ -50,9 +50,12 @@ stories:
     title: Discord /help command — slash command listing, gameplay tips, and session info
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
+    assigned_to: peloton
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    branch: feat/14-5-discord-help-command
   - id: 14-6
     title: Discord /stats command — session statistics, player highlights, and fun game metrics
     points: 2
