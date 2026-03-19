@@ -1,0 +1,139 @@
+id: '20'
+type: epic
+title: Thematic Audio Variations
+description: >-
+  Eliminate music repetition and volume inconsistency. Replace random.choice()
+  with cooldown-based ThemeRotator with intensity weighting. Add build-time
+  loudnorm. Introduce theme families — named musical identities with typed
+  variations (full, ambient, sparse, tension_build, resolution, overture).
+  Extend generation script for variation families. Wire theme-aware playback
+  into LibraryBackend. Add /volume Discord command.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: '20-1'
+    title: ThemeRotator with cooldown shuffle and intensity weighting
+    description: >-
+      Replace random.choice() in LibraryBackend with ThemeRotator class in
+      sidequest/audio/rotator.py. Cooldown-based shuffle (default window 3)
+      prevents same-track repeats. Intensity-weighted selection favors
+      ambient/sparse at low intensity, full/overture at high intensity.
+      Reset cooldown on mood change. Prefer resolution type on combat exit.
+      Works with existing flat mood_tracks — no new schema needed.
+    points: 5
+    priority: p1
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-19'
+    workflow: tdd
+    subtasks:
+      - Implement ThemeRotator class with configurable cooldown window
+      - Add intensity-weighted selection using type_intensity mapping
+      - Add mood change detection and cooldown reset
+      - Add resolution trigger on combat-to-other mood transition
+      - Integrate into LibraryBackend._resolve_music() replacing random.choice()
+      - Ensure backward compatibility with flat mood_tracks lists
+  - id: '20-2'
+    title: Build-time volume normalization
+    description: >-
+      Add two-pass EBU R128 loudnorm (-16 LUFS) to generate_sidequest_tracks.py
+      as post-processing step. Add --loudnorm flag (default on). Re-normalize
+      existing 16 low_fantasy tracks. Add loudnorm_target_lufs to MixerSettings
+      model for per-pack override.
+    points: 2
+    priority: p1
+    status: backlog
+    workflow: tdd
+    subtasks:
+      - Add --loudnorm flag to generation script (default on)
+      - Implement two-pass FFmpeg EBU R128 normalization post-processing
+      - Add loudnorm_target_lufs field to MixerSettings model
+      - Re-normalize existing low_fantasy audio/music/ tracks
+  - id: '20-3'
+    title: Theme family data model and loader
+    description: >-
+      Add ThemeFamily and Variation Pydantic models to sidequest/genre/models.py.
+      ThemeFamily has name, base_prompt, mood, and list of Variation objects.
+      Variation has type (full/ambient/sparse/tension_build/resolution/overture)
+      and path. Add themes key to AudioConfig. Extend GenrePackLoader to read
+      themes block from audio.yaml. Add variation_types list. Validate variation
+      paths exist at load time. Backward compatible — no themes key works fine.
+    points: 3
+    priority: p2
+    status: backlog
+    workflow: tdd
+    subtasks:
+      - Add ThemeFamily and Variation Pydantic models
+      - Add themes and variation_types fields to AudioConfig
+      - Extend GenrePackLoader to read themes block
+      - Add path validation for variation files at load time
+      - Verify backward compatibility with no themes key
+  - id: '20-4'
+    title: Variation generation in ACE-Step
+    description: >-
+      Extend generate_sidequest_tracks.py with --variations flag. When set,
+      generate all variation types per mood using prompt suffix table (ambient
+      adds "ambient, reverb, pads, stripped"; tension_build adds "building
+      tension, rising, crescendo" etc). Deterministic seeding from
+      hash(theme_name + variation_type). Apply loudnorm post-processing.
+      Existing single-track behavior unchanged without flag.
+    points: 3
+    priority: p2
+    status: backlog
+    workflow: tdd
+    subtasks:
+      - Add --variations flag to generation script
+      - Define prompt suffix table for all 6 variation types
+      - Implement deterministic seeding from theme_name + variation_type
+      - Integrate with existing --loudnorm post-processing
+      - Preserve existing single-track-per-mood behavior without flag
+  - id: '20-5'
+    title: LibraryBackend theme resolution
+    description: >-
+      Extend LibraryBackend._resolve_music() to check themes before falling
+      back to mood_tracks. When themes exist for the requested mood, delegate
+      to ThemeRotator for intensity-weighted selection from theme family
+      variations. When no themes defined, fall back to mood_tracks with
+      ThemeRotator anti-repetition. Graceful degradation when neither exists.
+    points: 3
+    priority: p2
+    status: backlog
+    workflow: tdd
+    subtasks:
+      - Extend _resolve_music() to check themes first
+      - Delegate theme variation selection to ThemeRotator
+      - Fall back to mood_tracks with anti-repetition when no themes
+      - Return None gracefully when neither themes nor mood_tracks exist
+  - id: '20-6'
+    title: Runtime loudnorm and configurable target
+    description: >-
+      Add loudnorm filter to DiscordVoiceAdapter._encode_opus() FFmpeg pipeline
+      as runtime safety net for un-normalized tracks. Use loudnorm_target_lufs
+      from MixerSettings (default -16 LUFS). Configurable per genre pack.
+    points: 1
+    priority: p2
+    status: backlog
+    workflow: trivial
+    subtasks:
+      - Add -af loudnorm filter to _encode_opus() FFmpeg pipeline
+      - Read loudnorm_target_lufs from genre pack MixerSettings
+      - Default to -16 LUFS when not configured
+  - id: '20-7'
+    title: Discord /volume command with guild persistence
+    description: >-
+      Add /volume Discord slash command. Accepts channel (music/sfx/voice) and
+      value (0-100). Maps to AudioMixer per-channel volume (0.0-1.0). Display
+      current levels when called with no args. Persist per-guild in session
+      state. Restore on session start. Validate input range.
+    points: 2
+    priority: p3
+    status: backlog
+    workflow: tdd
+    subtasks:
+      - Add /volume slash command with channel and value parameters
+      - Map 0-100 input to 0.0-1.0 AudioMixer volume
+      - Display current levels when called with no args
+      - Persist volume settings per guild in session state
+      - Restore persisted volume on session start
+prd: sprint/planning/prd.md
