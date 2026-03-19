@@ -834,3 +834,8 @@ completed_stories:
     title: "Fix geography duplication in narrator prompt"
     points: 1
     completed: '2026-03-19'
+  - id: 19-28
+    epic: ''
+    title: "SceneInterpreter render dedup — location-aware cooldown"
+    points: 3
+    completed: '2026-03-19'

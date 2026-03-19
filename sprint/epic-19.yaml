@@ -273,9 +273,13 @@ stories:
       SceneInterpreter fires LANDSCAPE cues on every narrator response with location keywords, even when the player hasn't moved. Add location-aware cooldown: track last_rendered_location and suppress LANDSCAPE cues when location unchanged within N turns. Optionally add word-token similarity check to catch near-duplicate subjects.
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-19'
     workflow: tdd
+    completed: '2026-03-19'
     type: enhancement
+    assignee: keithavery
+    branch: feat/19-28-scene-interpreter-render-dedup
   - id: '19-29'
     title: "Wire /volume slash command registration on Discord bot"
     description: >-
