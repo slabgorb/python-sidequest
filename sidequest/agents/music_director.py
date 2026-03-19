@@ -6,8 +6,10 @@ decisions (mood music + SFX), constrained to available AudioConfig entries.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import uuid
 
 from sidequest.audio.models import AudioCue, AudioLane, MoodCategory
 from sidequest.game.state import GameState
@@ -18,6 +20,15 @@ logger = logging.getLogger(__name__)
 # Valid mood strings that map to MoodCategory
 _VALID_MOODS = {m.value for m in MoodCategory}
 
+_RESPONSE_TIMEOUT = 30
+
+_SYSTEM_PROMPT = (
+    "You are a music director for a tabletop RPG. Analyze the narrative and "
+    "return a JSON object with audio decisions.\n\n"
+    'Return ONLY valid JSON: {"mood": str|null, "intensity": float, '
+    '"crossfade_ms": int, "sfx": [{"sfx_id": str}]}'
+)
+
 
 class MusicDirector:
     """Claude-powered agent that interprets narrative into audio cues."""
@@ -25,16 +36,18 @@ class MusicDirector:
     def __init__(self, audio_config: AudioConfig) -> None:
         self.audio_config = audio_config
         self.mood_history: list[MoodCategory] = []
+        self.session_id: str = str(uuid.uuid4())
+        self._session_started: bool = False
 
-    def interpret(self, narrative: str, game_state: GameState) -> list[AudioCue]:
+    async def interpret(self, narrative: str, game_state: GameState) -> list[AudioCue]:
         """Analyze narrative text and return audio cues for the mixer."""
         if not narrative or not narrative.strip():
             return []
 
         try:
-            raw = self._call_claude(narrative, game_state)
+            raw = await self._call_claude(narrative, game_state)
         except Exception:
-            logger.exception("Claude API error in MusicDirector")
+            logger.exception("Claude subprocess error in MusicDirector")
             return []
 
         try:
@@ -87,10 +100,8 @@ class MusicDirector:
 
         return cues
 
-    def _call_claude(self, narrative: str, game_state: GameState) -> str:
-        """Call Claude API with narrative context. Returns raw JSON string."""
-        import anthropic
-
+    async def _call_claude(self, narrative: str, game_state: GameState) -> str:
+        """Call claude -p subprocess with narrative context. Returns raw JSON string."""
         history_str = (
             ", ".join(m.value for m in self.mood_history)
             if self.mood_history
@@ -109,10 +120,54 @@ class MusicDirector:
             f'"crossfade_ms": int, "sfx": [{{"sfx_id": str}}]}}'
         )
 
-        client = anthropic.Anthropic()
-        message = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=256,
-            messages=[{"role": "user", "content": prompt}],
+        if not self._session_started:
+            cmd = [
+                "claude",
+                "-p",
+                prompt,
+                "--system-prompt",
+                _SYSTEM_PROMPT,
+                "--session-id",
+                self.session_id,
+                "--output-format",
+                "json",
+                "--permission-mode",
+                "bypassPermissions",
+            ]
+            is_first_call = True
+        else:
+            cmd = [
+                "claude",
+                "-p",
+                prompt,
+                "--resume",
+                self.session_id,
+                "--output-format",
+                "json",
+                "--permission-mode",
+                "bypassPermissions",
+            ]
+            is_first_call = False
+
+        proc = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
         )
-        return message.content[0].text
+        stdout, stderr = await asyncio.wait_for(
+            proc.communicate(), timeout=_RESPONSE_TIMEOUT
+        )
+
+        if is_first_call:
+            self._session_started = True
+
+        if proc.returncode != 0:
+            logger.warning(
+                "claude -p exited with code %d: %s",
+                proc.returncode,
+                stderr.decode(errors="replace"),
+            )
+            raise RuntimeError(f"claude -p failed with exit code {proc.returncode}")
+
+        envelope = json.loads(stdout)
+        return envelope["result"]

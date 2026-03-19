@@ -153,7 +153,10 @@ stories:
       error on missing key.
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-19'
+    branch: feat/20-8-migrate-music-director-claude-p
     workflow: tdd
     type: refactor
   - id: '20-9'
