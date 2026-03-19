@@ -96,7 +96,9 @@ stories:
       Import and connect character_create.py and character_select.py to the
       Discord bot. These DM-based flows are fully built but never imported.
     points: 3
-    status: backlog
+    status: in-progress
+    assignee: keithavery
+    branch: feat/19-8-wire-discord-character-creation
   - id: '19-9'
     title: Clean up dead code stubs
     description: >-
