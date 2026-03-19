@@ -10,6 +10,7 @@ from pathlib import Path
 
 from sidequest.audio.models import AudioCue, AudioLane, AudioResult
 from sidequest.audio.protocol import AudioBackend
+from sidequest.audio.rotator import ThemeRotator
 from sidequest.genre.models import AudioConfig
 
 
@@ -19,6 +20,7 @@ class LibraryBackend(AudioBackend):
     def __init__(self, audio_config: AudioConfig, base_path: Path) -> None:
         self._config = audio_config
         self._base_path = base_path
+        self._rotator = ThemeRotator()
 
     @property
     def name(self) -> str:
@@ -39,11 +41,32 @@ class LibraryBackend(AudioBackend):
     def _resolve_music(self, cue: AudioCue) -> Path | None:
         if cue.mood is None:
             return None
+
+        # Check theme families first
+        theme_variations = []
+        for theme in self._config.themes:
+            if theme.mood == cue.mood.value:
+                theme_variations.extend(theme.variations)
+
+        if theme_variations:
+            chosen_path = self._rotator.pick(
+                theme_variations, intensity=cue.intensity, mood=cue.mood,
+            )
+            if chosen_path is None:
+                return None
+            path = (self._base_path / chosen_path).resolve()
+            if not path.exists():
+                return None
+            return path
+
+        # Fall back to mood_tracks
         tracks = self._config.mood_tracks.get(cue.mood.value, [])
         if not tracks:
             return None
-        track = random.choice(tracks)
-        path = (self._base_path / track.path).resolve()
+        chosen_path = self._rotator.pick(tracks, intensity=cue.intensity, mood=cue.mood)
+        if chosen_path is None:
+            return None
+        path = (self._base_path / chosen_path).resolve()
         if not path.exists():
             return None
         return path

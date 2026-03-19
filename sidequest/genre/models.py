@@ -350,6 +350,7 @@ class MixerSettings(BaseModel):
     duck_music_for_voice: bool = True
     duck_amount_db: float = -12.0
     crossfade_default_ms: int = 3000
+    loudnorm_target_lufs: float = -16.0
 
 
 class AIGenerationConfig(BaseModel):
@@ -371,6 +372,22 @@ class CreatureVoicePreset(BaseModel):
     effects: list[dict[str, Any]] = []
 
 
+class Variation(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    type: str
+    path: str
+
+
+class ThemeFamily(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    base_prompt: str
+    mood: str
+    variations: list[Variation] = []
+
+
 class AudioConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -379,6 +396,8 @@ class AudioConfig(BaseModel):
     creature_voice_presets: dict[str, CreatureVoicePreset] = {}
     mixer: MixerSettings = MixerSettings()
     ai_generation: AIGenerationConfig = AIGenerationConfig()
+    themes: list[ThemeFamily] = []
+    variation_types: list[str] = []
 
     def get_voice_preset(self, creature_type: str) -> CreatureVoicePreset:
         """Look up a voice preset by creature type (case-insensitive). Returns default for unknown."""
