@@ -2,14 +2,38 @@
 
 from __future__ import annotations
 
+import enum
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
+
+
+class TropeStatus(str, enum.Enum):
+    """Lifecycle states of a trope instance."""
+
+    DORMANT = "dormant"
+    ACTIVE = "active"
+    PROGRESSING = "progressing"
+    RESOLVED = "resolved"
+
+
+class TropeState(BaseModel):
+    """Runtime instance of a trope — tracks status, progression, and notes."""
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    trope_definition_id: str
+    status: TropeStatus = TropeStatus.DORMANT
+    progression: float = Field(default=0.0, ge=0.0, le=1.0)
+    activated_at: datetime | None = None
+    resolved_at: datetime | None = None
+    notes: list[str] = Field(default_factory=list)
 
 
 class CombatState(BaseModel):
@@ -42,7 +66,61 @@ class GameState(BaseModel):
     points_of_interest: list[dict[str, Any]] = []
     active_stakes: str = ""
     lore_established: list[str] = []
+    active_tropes: list[TropeState] = Field(default_factory=list)
     on_message: Callable | None = Field(default=None, exclude=True)
+
+    def _find_trope(self, trope_definition_id: str) -> TropeState | None:
+        """Find a non-resolved trope by definition id."""
+        for t in self.active_tropes:
+            if t.trope_definition_id == trope_definition_id and t.status != TropeStatus.RESOLVED:
+                return t
+        return None
+
+    def activate_trope(self, trope_definition_id: str, *, notes: list[str] | None = None) -> TropeState:
+        """Activate a trope, creating a new TropeState in active_tropes."""
+        if self._find_trope(trope_definition_id) is not None:
+            raise ValueError(f"Trope '{trope_definition_id}' is already active")
+        ts = TropeState(
+            trope_definition_id=trope_definition_id,
+            status=TropeStatus.ACTIVE,
+            activated_at=datetime.now(tz=timezone.utc),
+            notes=notes or [],
+        )
+        self.active_tropes.append(ts)
+        return ts
+
+    def progress_trope(self, trope_definition_id: str, progression: float, *, note: str | None = None) -> TropeState:
+        """Update a trope's progression value."""
+        trope = self._find_trope(trope_definition_id)
+        if trope is None:
+            raise ValueError(f"Trope '{trope_definition_id}' is not active")
+        if progression < 0.0 or progression > 1.0:
+            raise ValueError(f"Progression must be between 0.0 and 1.0, got {progression}")
+        trope.progression = progression
+        trope.status = TropeStatus.PROGRESSING
+        if note:
+            trope.notes.append(note)
+        return trope
+
+    def resolve_trope(self, trope_definition_id: str, *, note: str | None = None) -> TropeState:
+        """Mark a trope as resolved."""
+        trope = self._find_trope(trope_definition_id)
+        if trope is None:
+            raise ValueError(f"Trope '{trope_definition_id}' is not active")
+        trope.status = TropeStatus.RESOLVED
+        trope.progression = 1.0
+        trope.resolved_at = datetime.now(tz=timezone.utc)
+        if note:
+            trope.notes.append(note)
+        return trope
+
+    def get_active_tropes(self) -> list[TropeState]:
+        """Return non-resolved, non-dormant tropes."""
+        return [t for t in self.active_tropes if t.status not in (TropeStatus.RESOLVED, TropeStatus.DORMANT)]
+
+    def get_tropes_by_status(self, status: TropeStatus) -> list[TropeState]:
+        """Return tropes matching the given status."""
+        return [t for t in self.active_tropes if t.status == status]
 
     def _emit(self, msg: Any) -> None:
         """Send a message via the on_message callback if set."""
