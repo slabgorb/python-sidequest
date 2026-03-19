@@ -197,6 +197,17 @@ class SidequestBot(nextcord.Client):
                     self.game_channel_name,
                 )
             elif self.orchestrator:
+                # Auto-join voice channel for audio pipeline
+                voice_channel = self.find_voice_channel()
+                if voice_channel is not None:
+                    joined = await self.join_voice_channel(voice_channel)
+                    if joined:
+                        logger.info("Joined voice channel: %s", voice_channel.name)
+                    else:
+                        logger.warning("Failed to join voice channel: %s", voice_channel.name)
+                else:
+                    logger.info("No voice channel found — audio will be text-only")
+
                 try:
                     await self.orchestrator.start()
                 except Exception:

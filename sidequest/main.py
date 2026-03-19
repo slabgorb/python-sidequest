@@ -153,12 +153,20 @@ def run_discord() -> None:
         bot = SidequestBot(game_channel_name=channel_name)
         image_callback = DiscordImageCallback(bot)
 
+        # Initialize voice adapter for audio pipeline
+        mixer_settings = genre_pack.audio.mixer if genre_pack and genre_pack.audio else None
+        bot.init_voice(mixer_settings)
+        log.info("Voice adapter initialized: %s", bot.voice_adapter is not None)
+
+        audio_base_path = loader.base_dir / genre_name
+
         orchestrator = Orchestrator(
             state=state,
             genre_pack=genre_pack,
             save_dir=save_dir,
             renderer=renderer,
             on_render_complete=image_callback,
+            audio_base_path=audio_base_path,
         )
 
         bot.orchestrator = orchestrator
@@ -167,6 +175,7 @@ def run_discord() -> None:
         try:
             await bot.start(token)
         finally:
+            await bot.end_session()
             await bot.close()
             await orchestrator.stop()
 
