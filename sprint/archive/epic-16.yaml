@@ -3,7 +3,7 @@ type: epic
 title: Narrative Trope Engine
 description: Trope system that bends the overarching story — trope definitions in genre packs, dynamic activation/progression via world state agent, narrative pressure injection into narrator responses
 priority: p1
-status: backlog
+status: done
 repos: .
 stories:
   - id: 16-1
@@ -45,7 +45,9 @@ stories:
     title: Low fantasy trope pack — curate initial tropes.yaml
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: .
     workflow: trivial
     depends_on: 16-1
+    completed: '2026-03-19'
+completed: '2026-03-19'
