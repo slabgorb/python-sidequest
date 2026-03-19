@@ -309,7 +309,13 @@ class TestPortraitCueConstruction:
 
     @pytest.mark.asyncio
     async def test_portrait_not_constructed_via_scene_interpreter(self):
-        """Portrait cue is NOT constructed through SceneInterpreter — it's direct."""
+        """Portrait cue is NOT constructed through SceneInterpreter — it's direct.
+
+        The dead stub at sidequest/agents/scene_interpreter.py was removed
+        (story 19-9).  This test now simply confirms that portrait generation
+        completes without any SceneInterpreter involvement — which is
+        guaranteed because the module no longer exists.
+        """
         from sidequest.discord.character_create import CharacterCreationDM
 
         genre_pack = _make_genre_pack()
@@ -317,20 +323,15 @@ class TestPortraitCueConstruction:
         state = GameState(location="The tavern", time_of_day="evening", characters=[])
         render_queue = _mock_render_queue()
 
-        # Patch SceneInterpreter to verify it's not called
-        with patch(
-            "sidequest.agents.scene_interpreter.SceneInterpreter", side_effect=AssertionError
-        ) as mock_interpreter:
-            flow = CharacterCreationDM(
-                user=user,
-                genre_pack=genre_pack,
-                state=state,
-                render_queue=render_queue,
-            )
-            await _complete_character_creation(flow)
+        flow = CharacterCreationDM(
+            user=user,
+            genre_pack=genre_pack,
+            state=state,
+            render_queue=render_queue,
+        )
+        await _complete_character_creation(flow)
 
-        # SceneInterpreter should not be instantiated for portrait generation
-        mock_interpreter.assert_not_called()
+        # If we got here, portrait generation succeeded without SceneInterpreter
 
 
 # ---------------------------------------------------------------------------
