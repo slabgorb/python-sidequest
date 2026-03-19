@@ -703,3 +703,8 @@ completed_stories:
     title: Wire NPC archetype instantiation at session start
     points: 3
     completed: '2026-03-19'
+  - id: 19-7
+    epic: ''
+    title: Logging cleanup and source labeling
+    points: 2
+    completed: '2026-03-19'
