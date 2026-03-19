@@ -53,6 +53,23 @@ _MAGIC_PATTERNS = re.compile(
 
 _MAX_SUBJECT_LEN = 200  # ~40 tokens, leaves room for template framing in CLIP's 77-token limit
 
+_MECHANICS_PATTERN = re.compile(
+    r'\[.*?\]|'              # [bracketed content]
+    r'\d+\s*→\s*\d+\s*HP|'  # HP changes
+    r'd\d+:\s*\d+|'         # dice rolls
+    r"[A-Z]+(?:'S)?\s+TURN|"  # TURN markers
+    r'^#+\s+',              # markdown headers
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _strip_mechanics(text: str) -> str:
+    """Remove game mechanics notation (HP, dice, turns, brackets) from text."""
+    cleaned = _MECHANICS_PATTERN.sub('', text)
+    # Collapse leftover whitespace
+    cleaned = re.sub(r'[ \t]+', ' ', cleaned).strip(' \t\n—')
+    return cleaned
+
 
 def _truncate(text: str, max_len: int = _MAX_SUBJECT_LEN) -> str:
     """Truncate text at a word boundary, avoiding mid-word splits."""
@@ -99,15 +116,15 @@ def _extract_combat_subject(narrative: str, character_names: list[str]) -> str:
             re.IGNORECASE,
         )
         if match:
-            return _truncate(f"{name} {match.group(1)} {match.group(2)}")
+            return _truncate(_strip_mechanics(f"{name} {match.group(1)} {match.group(2)}"))
     # Fallback: find the sentence containing combat keywords
     for sentence in _split_sentences(clean):
         if _COMBAT_PATTERNS.search(sentence):
-            return _truncate(sentence)
+            return _truncate(_strip_mechanics(sentence))
     # Last resort: character names + "in combat"
     if character_names:
         return _truncate(", ".join(character_names) + " in combat")
-    return _truncate(clean)
+    return _truncate(_strip_mechanics(clean))
 
 
 def _extract_portrait_subject(narrative: str) -> str:
@@ -115,8 +132,8 @@ def _extract_portrait_subject(narrative: str) -> str:
     clean = re.sub(r'\*+|—|_', '', narrative).strip()
     for sentence in _split_sentences(clean):
         if _PORTRAIT_INDICATORS.search(sentence):
-            return _truncate(sentence)
-    return _truncate(clean)
+            return _truncate(_strip_mechanics(sentence))
+    return _truncate(_strip_mechanics(clean))
 
 
 def _extract_scene_subject(narrative: str, pattern: re.Pattern) -> str:

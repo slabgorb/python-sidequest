@@ -167,6 +167,7 @@ def run_discord() -> None:
             renderer=renderer,
             on_render_complete=image_callback,
             audio_base_path=audio_base_path,
+            voice_adapter=bot.voice_adapter,
         )
 
         bot.orchestrator = orchestrator
