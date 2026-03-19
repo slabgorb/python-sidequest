@@ -253,7 +253,7 @@ class SidequestApp(App):
         import asyncio
         import logging
 
-        log = logging.getLogger("sidequest")
+        log = logging.getLogger(__name__)
         try:
             log.info("Sending command to orchestrator: %s", command)
             response = await asyncio.to_thread(
@@ -288,7 +288,7 @@ class SidequestApp(App):
         """
         import logging
 
-        log = logging.getLogger("sidequest")
+        log = logging.getLogger(__name__)
         if self.orchestrator is None or self.game_state is None:
             return
         renderer = self.orchestrator.renderer
@@ -352,7 +352,7 @@ class SidequestApp(App):
         try:
             self.query_one("#thinking").remove()
         except Exception as exc:
-            logging.getLogger("sidequest").warning(
+            logging.getLogger(__name__).warning(
                 "Failed to hide thinking indicator: %s", exc
             )
 
@@ -423,7 +423,7 @@ class SidequestApp(App):
         import asyncio
         import logging
 
-        log = logging.getLogger("sidequest")
+        log = logging.getLogger(__name__)
         try:
             # Replace placeholder NullRenderer with real renderer (async-safe)
             from sidequest.media.renderer_factory import create_renderer

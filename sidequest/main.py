@@ -22,7 +22,7 @@ from sidequest.orchestrator import Orchestrator
 from sidequest.scene_interpreter import SceneInterpreter
 
 console = Console()
-log = logging.getLogger("sidequest")
+log = logging.getLogger(__name__)
 
 
 def display_scene_cues(
@@ -78,24 +78,12 @@ def get_discord_token() -> str | None:
 
 def run_discord() -> None:
     """Launch the Discord bot with a full game session."""
-    import logging
-
     from dotenv import load_dotenv
 
-    load_dotenv()
+    from sidequest.logging_config import setup_logging
 
-    # File-based logging for long-lived Discord process
-    log_dir = Path.home() / ".sidequest" / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    sq_logger = logging.getLogger("sidequest")
-    if not any(isinstance(h, logging.FileHandler) for h in sq_logger.handlers):
-        file_handler = logging.FileHandler(log_dir / "discord.log")
-        file_handler.setFormatter(
-            logging.Formatter("%(asctime)s [%(name)s] %(levelname)s %(message)s")
-        )
-        file_handler.setLevel(logging.WARNING)
-        sq_logger.addHandler(file_handler)
-    sq_logger.setLevel(logging.INFO)
+    load_dotenv()
+    setup_logging()
 
     # Startup banner with commit hash for staleness detection
     import subprocess as _sp
