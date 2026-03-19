@@ -1,0 +1,276 @@
+id: '19'
+type: epic
+title: Integration Wiring Catch-Up
+description: >-
+  Connect built-but-disconnected subsystems to live entry points. Audit found 20+
+  complete, tested components that were never wired into the running application.
+  Each story connects one subsystem with minimal new code.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: '19-1'
+    title: Wire PromptComposer rule taxonomy into agent prompts
+    description: >-
+      Implement the three-tier rule enforcement taxonomy (critical/firm/coherence)
+      with XML tags in agent system prompts. Add <before-you-respond> self-check
+      blocks. Wire through PromptComposer so genre packs can override/extend rules.
+    points: 5
+    status: backlog
+    subtasks:
+      - Define rule schema in prompts.yaml
+      - Add critical rules for all agents (agency, output-format, no-metagame)
+      - Add firm rules per agent (living-world, genre-truth, mechanical-grounding)
+      - Add coherence guidelines (detail-weight, brevity, sensory-grounding)
+      - Implement <before-you-respond> self-check block assembly
+  - id: '19-2'
+    title: Wire format_* context functions into orchestrator
+    description: >-
+      Replace raw state.to_json() in orchestrator.handle_player_input with
+      role-specific format functions: format_character_context (narrator),
+      format_combat_context (combat), format_npc_context (npc),
+      format_world_state_context (world_state). All four functions exist and
+      are tested — just need calling in the orchestrator.
+    points: 3
+    status: backlog
+  - id: '19-3'
+    title: Wire SceneCache into render pipeline
+    description: >-
+      Replace RenderQueue with CachedRenderQueue in the orchestrator. SceneCache
+      and CachedRenderQueue are built and tested — just need instantiation.
+      Eliminates redundant GPU renders for repeated scene descriptions.
+    points: 2
+    status: done
+    completed: '2026-03-19'
+  - id: '19-4'
+    title: Register Discord slash commands
+    description: >-
+      Register /start, /save, /map slash commands on the Discord bot. All three
+      are built in discord/commands/ and exported from __init__.py — just never
+      registered on the bot instance.
+    points: 2
+    status: done
+    completed: '2026-03-19'
+    note: Already implemented — commands registered in bot.__init__()
+  - id: '19-5'
+    title: Wire audio pipeline for Discord mode
+    description: >-
+      Pass audio_base_path to Orchestrator in run_discord_async(). Instantiate
+      DiscordVoiceAdapter and assign to bot.voice_adapter. This connects the
+      existing AudioMixer/AudioQueue/MusicDirector chain to Discord.
+    points: 3
+    status: done
+    completed: '2026-03-19'
+    assignee: keithavery
+  - id: '19-6'
+    title: Wire NPC archetype instantiation at session start
+    description: >-
+      Use genre pack NpcArchetype.instantiate() to seed the world with
+      genre-appropriate NPCs when a new session begins. Archetypes are loaded
+      from YAML but never used to populate the initial game state.
+    points: 3
+    status: backlog
+  - id: '19-7'
+    title: Logging cleanup and source labeling
+    description: >-
+      Fix duplicate log handler attachment on restart. Ensure all modules use
+      __name__-based loggers for source identification. Update formatter to
+      bracket logger names for readability. Prevent test runs from polluting
+      the discord.log file.
+    points: 2
+    status: backlog
+    subtasks:
+      - Guard against duplicate FileHandler attachment
+      - Verify all modules use logging.getLogger(__name__)
+      - Update log format to show bracketed source names
+      - Separate test logging from production logging
+  - id: '19-8'
+    title: Wire Discord character creation and selection flows
+    description: >-
+      Import and connect character_create.py and character_select.py to the
+      Discord bot. These DM-based flows are fully built but never imported.
+    points: 3
+    status: backlog
+  - id: '19-9'
+    title: Clean up dead code stubs
+    description: >-
+      Remove dead stubs: agents/scene_interpreter.py (real impl elsewhere),
+      game/encounter_tag.py (unused module), unused DC constants. Reduces
+      confusion and import surface.
+    points: 1
+    status: done
+    completed: '2026-03-19'
+  - id: '19-10'
+    title: Add agency rules to all agent prompts
+    description: >-
+      The agency and self-check rules from SOUL.md were added to the narrator
+      prompt but not combat, NPC, or world_state. All agents need these rules
+      to prevent puppeting player characters. Add <rule name="agency"> and
+      <rule name="self-check"> to combat, npc, and world_state sections in
+      prompts.yaml.
+    points: 1
+    status: done
+    completed: '2026-03-19'
+    branch: feat/19-10-agency-rules-all-agents
+    assignee: keithavery
+  - id: '19-11'
+    title: Fix NPC agent context routing
+    description: >-
+      _build_agent_context("npc") passes the player character to
+      format_npc_context when it should pass the NPC being interacted with.
+      Short-term: fall back to state.to_json() for NPC route. Long-term:
+      have the intent router identify which NPC is being addressed and pass
+      that NPC's data to format_npc_context.
+    points: 3
+    status: backlog
+  - id: '19-12'
+    title: Isolate test logging from production discord.log
+    description: >-
+      Test runs write to ~/.sidequest/logs/discord.log, polluting it with
+      mock tracebacks and voice adapter spam. Either configure tests to use
+      a separate log file, or disable file logging in test fixtures.
+    points: 1
+    status: done
+    completed: '2026-03-19'
+  - id: 19-13
+    title: Pass player input + intent route to SlashCommandRouter
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/19-13-slash-command-routing
+    assignee: keithavery
+    review_verdict: approved
+  - id: 19-14
+    title: LLM-based subject extraction for render pipeline
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 19-15
+    title: NullRenderer UX — placeholder text when no GPU
+    points: 1
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+  - id: 19-16
+    title: Embed render tier labels and titles in image delivery
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+  - id: 19-17
+    title: Tier-specific prompt framing in PromptComposer — tactical sketch as top-down battle map
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+  - id: 19-18
+    title: Background-first pipeline — move render, audio, and voice off critical path
+    description: >-
+      Refactor handle_player_input() per ADR docs/adr-background-first-pipeline.md.
+      Extract inline render pipeline (SceneInterpreter → RenderQueue), audio pipeline
+      (MusicDirector → AudioInterpreter → AudioQueue), and TTS voice narration
+      (VoiceRouter → SynthesisStream) into named _bg_render(), _bg_audio(), _bg_voice()
+      methods. Fire each as asyncio.create_task(). Promote existing _bg_state_update
+      closure to a named method for consistency. Only IntentRouter + primary agent call
+      + voice digest remain on the critical path. Add --sync-pipeline flag for debugging.
+    points: 5
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/19-18-background-first-pipeline
+    assignee: keithavery
+    subtasks:
+      - Extract _bg_render() from inline render block
+      - Extract _bg_audio() from inline audio block
+      - Extract _bg_voice() from inline TTS block
+      - Promote _bg_state_update closure to named method
+      - Add --sync-pipeline / SIDEQUEST_SYNC_PIPELINE flag
+      - Verify error isolation — each background task logs but never crashes
+    review_verdict: approved
+  - id: 19-19
+    title: Harden agent system prompts against prompt injection and context contamination
+    points: 3
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    type: bug
+    branch: feat/19-19-harden-system-prompts
+    assignee: keithavery
+  - id: 19-20
+    title: Sanitize all player-facing error messages — no Python internals to Discord
+    points: 3
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    type: refactor
+    branch: feat/19-20-sanitize-player-errors
+    assignee: keithavery
+  - id: 19-21
+    title: Wire /inventory Discord command — show character items, gold as embed
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/19-21-wire-inventory-discord-command
+    assignee: keithavery
+  - id: 19-22
+    title: Starting equipment confirmation in Discord character creation DM
+    points: 1
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+  - id: 19-23
+    title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-24
+    title: Wire merchant shopping flow to Discord — /buy /sell via NPC dialogue
+    points: 5
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-25
+    title: Port character sheet to Discord embed — /character command
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-26
+    title: Wire inventory carry limits into Discord — validation feedback on item add
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-27
+    title: Wire /equip /use /drop item commands for Discord
+    points: 3
+    priority: p3
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
