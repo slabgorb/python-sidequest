@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2.0",
     "textual>=1.0",
     "nextcord>=2.0",
+    "PyNaCl>=1.5",
     "python-dotenv>=1.0",
     "torch>=2.0",
     "diffusers>=0.30",
