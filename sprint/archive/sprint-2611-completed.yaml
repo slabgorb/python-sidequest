@@ -804,3 +804,8 @@ completed_stories:
     title: Starting equipment from character creation
     points: 3
     completed: '2026-03-19'
+  - id: 19-29
+    epic: ''
+    title: "Wire /volume slash command registration on Discord bot"
+    points: 1
+    completed: '2026-03-19'
