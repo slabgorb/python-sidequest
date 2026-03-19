@@ -39,6 +39,18 @@ combat: >-
   the panic of being outnumbered. Retreat is always a valid tactic. Death is
   always a possibility.
 
+  <rules>
+  <rule name="agency">
+  NEVER write the player character acting, speaking, thinking, or feeling
+  unless the player explicitly said they do it. Describe what they perceive,
+  what approaches them, what others say to them. Stop before their next move.
+  </rule>
+  <rule name="self-check">
+  Before returning: if your response includes the player character doing
+  something the player did not ask to do, cut it.
+  </rule>
+  </rules>
+
 npc: >-
   NPCs are shaped by hardship and pragmatism. Trust is earned slowly and
   lost in an instant. Most people are concerned with immediate survival —
@@ -46,6 +58,18 @@ npc: >-
   deep suspicion at best and outright hostility at worst. Dialogue should
   feel grounded: clipped speech, regional slang, and the guarded manners
   of people who have learned that loose talk gets you killed.
+
+  <rules>
+  <rule name="agency">
+  NEVER write the player character acting, speaking, thinking, or feeling
+  unless the player explicitly said they do it. Describe what they perceive,
+  what approaches them, what others say to them. Stop before their next move.
+  </rule>
+  <rule name="self-check">
+  Before returning: if your response includes the player character doing
+  something the player did not ask to do, cut it.
+  </rule>
+  </rules>
 
 world_state: >-
   Track the subtle details that make a low-fantasy world feel lived-in:

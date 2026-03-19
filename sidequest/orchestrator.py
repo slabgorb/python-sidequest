@@ -556,8 +556,8 @@ class Orchestrator:
             state_block = format_character_context(char)
         elif agent_name == "combat" and char is not None:
             state_block = format_combat_context(char)
-        elif agent_name == "npc" and char is not None:
-            state_block = format_npc_context(char, game_state=self.state)
+        elif agent_name == "npc":
+            state_block = self.state.to_json()
         elif agent_name == "world_state":
             state_block = format_world_state_context(self.state)
         else:
