@@ -90,6 +90,7 @@ class ThemeRotator:
         if vtype is None:
             return 1.0
 
+        intensity = max(0.0, min(1.0, intensity))  # clamp to valid range
         if vtype in _QUIET_TYPES:
             return 1.0 + 3.0 * (1.0 - intensity)
         if vtype in _LOUD_TYPES:
@@ -103,4 +104,5 @@ class ThemeRotator:
 
     @staticmethod
     def _get_variation_type(candidate: Any) -> str | None:
-        return getattr(candidate, "variation_type", None)
+        # Variation model exposes .type; fall back to .variation_type for compatibility
+        return getattr(candidate, "variation_type", getattr(candidate, "type", None))

@@ -110,4 +110,16 @@ class GenrePackLoader:
                     f"Validation error in '{filename}' of genre pack '{pack_name}': {e}"
                 ) from e
 
-        return GenrePack.model_validate(pack_data)
+        pack = GenrePack.model_validate(pack_data)
+
+        # Validate variation file paths exist on disk
+        for theme in pack.audio.themes:
+            for variation in theme.variations:
+                variation_path = pack_dir / variation.path
+                if not variation_path.exists():
+                    raise FileNotFoundError(
+                        f"Variation path '{variation.path}' in theme '{theme.name}' "
+                        f"not found at {variation_path}"
+                    )
+
+        return pack
