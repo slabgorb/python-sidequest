@@ -141,31 +141,19 @@ class TestMapDeliveryToRequester:
     """AC2: The map image goes to the requester, not all players."""
 
     @pytest.mark.asyncio
-    async def test_callback_delivers_to_requester_only(self):
-        """When a CARTOGRAPHY render completes with map_command metadata,
-        the image is sent only to the requester's DM, not all players."""
+    async def test_callback_delivers_to_game_channel(self):
+        """When a CARTOGRAPHY render completes, the image is posted to the game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
         from sidequest.discord.bot import SidequestBot
 
         bot = SidequestBot()
         bot.players = {111, 222, 333}
+        game_channel = AsyncMock()
+        game_channel.send = AsyncMock()
+        bot.game_channel = game_channel
 
-        # Set up mock users
-        users = {}
-        dm_channels = {}
-        for pid in bot.players:
-            user = MagicMock()
-            user.id = pid
-            dm_channel = AsyncMock()
-            dm_channel.send = AsyncMock()
-            user.create_dm = AsyncMock(return_value=dm_channel)
-            users[pid] = user
-            dm_channels[pid] = dm_channel
-
-        bot.get_user = MagicMock(side_effect=lambda uid: users.get(uid))
         callback = DiscordImageCallback(bot)
 
-        # Create a render result with map_command metadata
         result = RenderResult(
             image_path=Path("/tmp/test_image.png"),
             width=1024,
@@ -183,36 +171,23 @@ class TestMapDeliveryToRequester:
 
         await callback(result)
 
-        # Only player 222 should receive the map
-        dm_channels[222].send.assert_called_once()
-        dm_channels[111].send.assert_not_called()
-        dm_channels[333].send.assert_not_called()
+        # Map goes to game channel
+        game_channel.send.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_non_map_cartography_goes_to_all_players(self):
-        """A CARTOGRAPHY render without map_command metadata (e.g., auto-triggered)
-        should still go to all players as before."""
+    async def test_non_map_cartography_goes_to_game_channel(self):
+        """A CARTOGRAPHY render without map_command metadata also goes to game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
         from sidequest.discord.bot import SidequestBot
 
         bot = SidequestBot()
         bot.players = {111, 222}
+        game_channel = AsyncMock()
+        game_channel.send = AsyncMock()
+        bot.game_channel = game_channel
 
-        users = {}
-        dm_channels = {}
-        for pid in bot.players:
-            user = MagicMock()
-            user.id = pid
-            dm_channel = AsyncMock()
-            dm_channel.send = AsyncMock()
-            user.create_dm = AsyncMock(return_value=dm_channel)
-            users[pid] = user
-            dm_channels[pid] = dm_channel
-
-        bot.get_user = MagicMock(side_effect=lambda uid: users.get(uid))
         callback = DiscordImageCallback(bot)
 
-        # No map_command metadata — standard auto-triggered render
         result = RenderResult(
             image_path=Path("/tmp/test_image.png"),
             width=1024,
@@ -229,9 +204,7 @@ class TestMapDeliveryToRequester:
 
         await callback(result)
 
-        # Both players should receive the map
-        dm_channels[111].send.assert_called_once()
-        dm_channels[222].send.assert_called_once()
+        game_channel.send.assert_called_once()
 
 
 # ---------------------------------------------------------------------------

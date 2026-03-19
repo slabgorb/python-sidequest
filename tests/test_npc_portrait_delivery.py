@@ -65,13 +65,17 @@ def _make_render_result(
 
 
 def _mock_bot_with_players(player_ids: list[int] | None = None):
-    """Create a mock SidequestBot with player tracking."""
+    """Create a mock SidequestBot with player tracking and game channel."""
     from sidequest.discord.bot import SidequestBot
 
     bot = SidequestBot()
     if player_ids is None:
         player_ids = [12345, 67890]
     bot.players = set(player_ids)
+
+    game_channel = AsyncMock()
+    game_channel.send = AsyncMock()
+    bot.game_channel = game_channel
 
     users = {}
     dm_channels = {}
@@ -119,11 +123,11 @@ class TestPortraitCueDelivery:
         result = _make_render_result(tier=RenderTier.PORTRAIT)
         await callback(result)
 
-        dm_channels[12345].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_portrait_cue_delivered_to_all_players(self):
-        """All active players receive the NPC portrait in their DMs."""
+    async def test_portrait_cue_delivered_to_game_channel(self):
+        """Portrait is posted to the game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         player_ids = [11111, 22222, 33333]
@@ -133,8 +137,7 @@ class TestPortraitCueDelivery:
         result = _make_render_result(tier=RenderTier.PORTRAIT)
         await callback(result)
 
-        for pid in player_ids:
-            dm_channels[pid].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_portrait_from_scene_interpreter_produces_cue(self):
@@ -177,7 +180,7 @@ class TestPortraitCueDelivery:
         await asyncio.sleep(0.2)
         await queue.stop()
 
-        dm_channels[12345].send.assert_called()
+        bot.game_channel.send.assert_called()
 
 
 # ---------------------------------------------------------------------------
@@ -201,7 +204,7 @@ class TestPortraitCompactEmbed:
         result = _make_render_result(tier=RenderTier.PORTRAIT)
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs.get("embed")
         assert embed is not None, "Portrait must include an embed"
 
@@ -226,7 +229,7 @@ class TestPortraitCompactEmbed:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs.get("embed")
         assert embed is not None, "Landscape must include an embed"
 
@@ -250,10 +253,10 @@ class TestPortraitCompactEmbed:
         # Send portrait
         portrait_result = _make_render_result(tier=RenderTier.PORTRAIT)
         await callback(portrait_result)
-        portrait_kwargs = dm_channels[12345].send.call_args.kwargs
+        portrait_kwargs = bot.game_channel.send.call_args.kwargs
         portrait_embed = portrait_kwargs["embed"]
 
-        dm_channels[12345].send.reset_mock()
+        bot.game_channel.send.reset_mock()
 
         # Send landscape
         landscape_result = _make_render_result(
@@ -261,7 +264,7 @@ class TestPortraitCompactEmbed:
             subject="Rolling hills under storm clouds",
         )
         await callback(landscape_result)
-        landscape_kwargs = dm_channels[12345].send.call_args.kwargs
+        landscape_kwargs = bot.game_channel.send.call_args.kwargs
         landscape_embed = landscape_kwargs["embed"]
 
         # They must differ in image placement
@@ -293,7 +296,7 @@ class TestPortraitCompactEmbed:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs.get("embed")
         assert embed is not None
 
@@ -340,7 +343,7 @@ class TestMultiImageTypesPerTurn:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        assert dm_channels[12345].send.call_count == 2, (
+        assert bot.game_channel.send.call_count == 2, (
             "Both landscape and portrait must be delivered"
         )
 
@@ -371,7 +374,7 @@ class TestMultiImageTypesPerTurn:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        calls = dm_channels[12345].send.call_args_list
+        calls = bot.game_channel.send.call_args_list
         assert len(calls) == 2
 
         embeds = [c.kwargs["embed"] for c in calls]
@@ -407,10 +410,9 @@ class TestMultiImageTypesPerTurn:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        for pid in player_ids:
-            assert dm_channels[pid].send.call_count == 2, (
-                f"Player {pid} should receive both landscape and portrait"
-            )
+        assert bot.game_channel.send.call_count == 2, (
+            "Game channel should receive both landscape and portrait"
+        )
 
     @pytest.mark.asyncio
     async def test_scene_interpreter_produces_both_landscape_and_portrait(self):
@@ -459,7 +461,7 @@ class TestPortraitEmbedContent:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
 
         # The embed should reference the character name
@@ -485,7 +487,7 @@ class TestPortraitEmbedContent:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
 
         embed_text = f"{embed.title or ''} {embed.description or ''}".lower()
@@ -509,7 +511,7 @@ class TestPortraitEmbedContent:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
 
         assert embed.title is not None and len(embed.title) > 0, (
@@ -532,7 +534,7 @@ class TestPortraitEmbedContent:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
 
         # Landscape may or may not have a title — but it should NOT

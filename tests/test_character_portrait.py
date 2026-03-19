@@ -342,16 +342,14 @@ class TestPortraitDMDelivery:
     """AC3: When the portrait renders, it is delivered to the creating player's DM."""
 
     @pytest.mark.asyncio
-    async def test_on_complete_delivers_portrait_to_player_dm(self):
-        """The on_complete callback sends the portrait to the creating player's DM."""
+    async def test_on_complete_delivers_portrait_to_game_channel(self):
+        """The on_complete callback sends the portrait to the game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot = MagicMock()
-        user = _mock_discord_user("Alice", 1001)
-        dm_channel = AsyncMock()
-        dm_channel.send = AsyncMock()
-        user.create_dm = AsyncMock(return_value=dm_channel)
-        bot.get_user = MagicMock(return_value=user)
+        game_channel = AsyncMock()
+        game_channel.send = AsyncMock()
+        bot.game_channel = game_channel
         bot.players = {1001}
 
         cue = StageCue(
@@ -377,33 +375,19 @@ class TestPortraitDMDelivery:
         with patch.object(Path, "exists", return_value=True):
             await callback(result)
 
-        # The creating player should receive the portrait in their DM
-        dm_channel.send.assert_called()
-        call_kwargs = dm_channel.send.call_args
-        assert call_kwargs is not None, "DM send should have been called with file"
+        game_channel.send.assert_called()
+        call_kwargs = game_channel.send.call_args
+        assert call_kwargs is not None, "Game channel send should have been called"
 
     @pytest.mark.asyncio
-    async def test_portrait_delivered_only_to_creating_player(self):
-        """Character portrait is sent only to the creating player, not all players."""
+    async def test_portrait_announcement_includes_character_name(self):
+        """Character portrait includes character name announcement."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot = MagicMock()
-
-        # Two players: Alice (creator) and Bob
-        alice = _mock_discord_user("Alice", 1001)
-        alice_dm = AsyncMock()
-        alice_dm.send = AsyncMock()
-        alice.create_dm = AsyncMock(return_value=alice_dm)
-
-        bob = _mock_discord_user("Bob", 1002)
-        bob_dm = AsyncMock()
-        bob_dm.send = AsyncMock()
-        bob.create_dm = AsyncMock(return_value=bob_dm)
-
-        def get_user(uid):
-            return {1001: alice, 1002: bob}.get(uid)
-
-        bot.get_user = get_user
+        game_channel = AsyncMock()
+        game_channel.send = AsyncMock()
+        bot.game_channel = game_channel
         bot.players = {1001, 1002}
 
         cue = StageCue(
@@ -429,9 +413,10 @@ class TestPortraitDMDelivery:
         with patch.object(Path, "exists", return_value=True):
             await callback(result)
 
-        # Only Alice (creator) should receive the DM, not Bob
-        alice_dm.send.assert_called()
-        bob_dm.send.assert_not_called()
+        game_channel.send.assert_called_once()
+        call_kwargs = game_channel.send.call_args
+        content = call_kwargs.kwargs.get("content", "")
+        assert "Aldric" in content
 
 
 # ---------------------------------------------------------------------------
@@ -533,8 +518,8 @@ class TestPortraitGameChannelAnnouncement:
         )
 
     @pytest.mark.asyncio
-    async def test_non_portrait_cue_does_not_post_to_game_channel(self):
-        """Scene illustrations and other cues do NOT post to the game channel."""
+    async def test_non_portrait_cue_also_posts_to_game_channel(self):
+        """All images (including scene illustrations) post to the game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot = MagicMock()
@@ -542,11 +527,6 @@ class TestPortraitGameChannelAnnouncement:
         game_channel.send = AsyncMock()
         bot.game_channel = game_channel
 
-        user = _mock_discord_user("Alice", 1001)
-        dm_channel = AsyncMock()
-        dm_channel.send = AsyncMock()
-        user.create_dm = AsyncMock(return_value=dm_channel)
-        bot.get_user = MagicMock(return_value=user)
         bot.players = {1001}
 
         cue = StageCue(
@@ -567,8 +547,8 @@ class TestPortraitGameChannelAnnouncement:
         with patch.object(Path, "exists", return_value=True):
             await callback(result)
 
-        # Game channel should NOT receive scene illustrations
-        game_channel.send.assert_not_called()
+        # All images go to game channel
+        game_channel.send.assert_called_once()
 
 
 # ---------------------------------------------------------------------------
