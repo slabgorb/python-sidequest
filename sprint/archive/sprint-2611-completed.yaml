@@ -19,6 +19,7 @@ completed_epics:
   - '12'
   - '13'
   - '16'
+  - '14'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -804,4 +805,9 @@ completed_stories:
     epic: ''
     title: Discord /stats command — session statistics, player highlights, and fun game metrics
     points: 2
+    completed: '2026-03-19'
+  - id: 14-7
+    epic: ''
+    title: Trope-based achievements — unlock achievements on trope stage progression or subversion
+    points: 3
     completed: '2026-03-19'
