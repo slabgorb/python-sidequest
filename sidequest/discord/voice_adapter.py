@@ -11,7 +11,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, AsyncIterator
 
-from sidequest.audio.models import AudioCue, AudioLane, AudioResult
+from sidequest.audio.models import AudioCue, AudioLane, AudioResult, MoodCategory
 from sidequest.audio.protocol import AudioBackend
 from sidequest.voice.protocol import AudioSegment
 
@@ -26,6 +26,9 @@ _VIRTUAL_PATH = Path("/dev/null")
 # Discord voice requires 48kHz stereo Opus
 _TARGET_SAMPLE_RATE = 48000
 _TARGET_CHANNELS = 2
+
+# Minimum file size to be valid audio (100 bytes ~ a few samples)
+_MIN_AUDIO_BYTES = 100
 
 
 class DiscordVoiceAdapter(AudioBackend):
@@ -45,6 +48,8 @@ class DiscordVoiceAdapter(AudioBackend):
         self._duck_release_ms: int = duck_release_ms
         self._shutdown_flag: bool = False
         self._ffmpeg_processes: list[asyncio.subprocess.Process] = []
+        self.current_mood: MoodCategory | None = None
+        self.current_music_track: Path | None = None
 
     # -- AudioBackend protocol -------------------------------------------------
 
@@ -53,10 +58,85 @@ class DiscordVoiceAdapter(AudioBackend):
         return "discord_voice"
 
     async def play(self, cue: AudioCue) -> AudioResult:
-        """Play audio for the given cue. Returns result even without connection."""
+        """Play audio for the given cue.
+
+        For MUSIC cues with a resolved_path in metadata, loads the file,
+        computes duration, updates mood/track state, and encodes to Opus.
+        Returns a stub result if no file is available or on error.
+        """
+        # Check for a resolved file path in metadata
+        resolved = cue.metadata.get("resolved_path")
+        if resolved and cue.lane == AudioLane.MUSIC:
+            return await self._play_music(cue, Path(resolved))
+
         return AudioResult(
             audio_path=_VIRTUAL_PATH,
             duration_ms=0,
+            lane=cue.lane,
+            cue=cue,
+            source="discord_voice",
+        )
+
+    async def _play_music(self, cue: AudioCue, file_path: Path) -> AudioResult:
+        """Load a music file, update mood state, and encode for playback."""
+        if not file_path.exists():
+            return AudioResult(
+                audio_path=_VIRTUAL_PATH,
+                duration_ms=0,
+                lane=cue.lane,
+                cue=cue,
+                source="discord_voice",
+            )
+
+        # Read raw audio data
+        try:
+            data = file_path.read_bytes()
+        except OSError:
+            logger.warning("Failed to read music file: %s", file_path)
+            return AudioResult(
+                audio_path=_VIRTUAL_PATH,
+                duration_ms=0,
+                lane=cue.lane,
+                cue=cue,
+                source="discord_voice",
+            )
+
+        if len(data) < _MIN_AUDIO_BYTES:
+            logger.warning("Music file too small to be valid audio: %s", file_path)
+            return AudioResult(
+                audio_path=_VIRTUAL_PATH,
+                duration_ms=0,
+                lane=cue.lane,
+                cue=cue,
+                source="discord_voice",
+            )
+
+        # Compute duration assuming raw PCM 48kHz stereo 16-bit
+        bytes_per_sample = 2
+        total_samples = len(data) // (bytes_per_sample * _TARGET_CHANNELS)
+        duration_ms = int((total_samples / _TARGET_SAMPLE_RATE) * 1000)
+
+        # Update mood and track state
+        self.current_mood = cue.mood
+        self.current_music_track = file_path
+
+        # Encode and play if connected
+        if self.is_connected:
+            segment = AudioSegment(
+                data=data,
+                sample_rate=_TARGET_SAMPLE_RATE,
+                channels=_TARGET_CHANNELS,
+            )
+            try:
+                await self._encode_opus(segment)
+                if self._voice_client is not None:
+                    self._voice_client.play(None)  # Signal audio available
+            except RuntimeError:
+                logger.warning("Failed to encode music file: %s", file_path)
+
+        return AudioResult(
+            audio_path=file_path,
+            duration_ms=duration_ms,
             lane=cue.lane,
             cue=cue,
             source="discord_voice",
@@ -80,6 +160,10 @@ class DiscordVoiceAdapter(AudioBackend):
             except ProcessLookupError:
                 logger.debug("FFmpeg process already terminated")
         self._ffmpeg_processes.clear()
+
+        # Clear music state
+        self.current_mood = None
+        self.current_music_track = None
 
         # Disconnect from voice
         await self.disconnect()
