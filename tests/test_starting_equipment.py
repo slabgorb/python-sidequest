@@ -21,7 +21,6 @@ import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
-    BuilderState,
     CharacterBuilder,
 )
 from sidequest.game.item import Inventory, Item, ItemCategory, ItemRarity
@@ -514,3 +513,151 @@ class TestBackwardCompatibility:
 
         assert char.name == "Thorin"
         assert "family sword" in char.inventory
+
+
+# ---------------------------------------------------------------------------
+# RED: Case-insensitive class matching for starting_equipment
+# ---------------------------------------------------------------------------
+
+
+class TestCaseInsensitiveClassMatching:
+    """starting_equipment keys in YAML use lowercase (fighter, wizard),
+    but char_class uses title case (Fighter, Wizard). Lookup must be
+    case-insensitive to match correctly."""
+
+    def test_lowercase_keys_match_titlecase_class(self):
+        """Genre pack YAML uses lowercase class keys; builder uses title case."""
+        catalog = _make_catalog()
+        # Simulate real YAML: lowercase keys
+        catalog.starting_equipment = {
+            "fighter": ["iron_sword", "leather_armor"],
+            "wizard": ["oak_staff", "spellbook_basic"],
+        }
+        pack = _make_genre_pack(inventory=catalog)
+        char = _build_character(pack, choice_index=0, name="Thorin")  # Fighter
+        assert char.char_class == "Fighter"
+        # Should still get equipment despite case mismatch
+        assert len(char.inventory.items) >= 2
+        assert "Iron Sword" in char.inventory
+
+    def test_lowercase_gold_keys_match_titlecase_class(self):
+        """starting_gold keys may also be lowercase in YAML."""
+        catalog = _make_catalog()
+        catalog.starting_gold = {"fighter": 50, "wizard": 30}
+        pack = _make_genre_pack(inventory=catalog)
+        char = _build_character(pack, choice_index=0, name="Thorin")  # Fighter
+        assert char.inventory.gold == 50
+
+
+# ---------------------------------------------------------------------------
+# RED: Real genre pack integration
+# ---------------------------------------------------------------------------
+
+
+class TestRealGenrePackIntegration:
+    """Integration tests against the actual low_fantasy genre pack YAML.
+    These validate that the wiring works end-to-end with real config data."""
+
+    @pytest.fixture
+    def low_fantasy_pack(self) -> GenrePack:
+        from sidequest.genre.loader import GenrePackLoader
+        return GenrePackLoader().load("low_fantasy")
+
+    def test_fighter_gets_starting_equipment_from_yaml(self, low_fantasy_pack):
+        """Fighter should get sword, armor, poultice from actual YAML config."""
+        # Override scenes for test control (real scenes need LLM interpretation)
+        low_fantasy_pack.char_creation = [
+            CharCreationScene(
+                id="crucible",
+                title="What Forged You?",
+                narration="Choose.",
+                choices=[
+                    CharCreationChoice(
+                        label="The Blade",
+                        description="Fighter path",
+                        mechanical_effects={"class_hint": "Fighter"},
+                    ),
+                ],
+            ),
+        ]
+        char = _build_character(low_fantasy_pack, choice_index=0, name="Gareth")
+        assert char.char_class == "Fighter"
+        assert "Iron Sword" in char.inventory
+        assert "Worn Leather Armor" in char.inventory
+        assert "Healing Poultice" in char.inventory
+
+    def test_wizard_gets_starting_equipment_from_yaml(self, low_fantasy_pack):
+        """Wizard should get staff, spellbook, torch from actual YAML config."""
+        low_fantasy_pack.char_creation = [
+            CharCreationScene(
+                id="crucible",
+                title="What Forged You?",
+                narration="Choose.",
+                choices=[
+                    CharCreationChoice(
+                        label="The Arcane",
+                        description="Wizard path",
+                        mechanical_effects={"class_hint": "Wizard"},
+                    ),
+                ],
+            ),
+        ]
+        char = _build_character(low_fantasy_pack, choice_index=0, name="Elara")
+        assert char.char_class == "Wizard"
+        assert "Oak Staff" in char.inventory
+        assert "Apprentice Spellbook" in char.inventory
+        assert "Torch" in char.inventory
+
+    def test_rogue_gets_starting_equipment_from_yaml(self, low_fantasy_pack):
+        """Rogue should get dagger, armor, rope from actual YAML config."""
+        low_fantasy_pack.char_creation = [
+            CharCreationScene(
+                id="crucible",
+                title="What Forged You?",
+                narration="Choose.",
+                choices=[
+                    CharCreationChoice(
+                        label="The Shadow",
+                        description="Rogue path",
+                        mechanical_effects={"class_hint": "Rogue"},
+                    ),
+                ],
+            ),
+        ]
+        char = _build_character(low_fantasy_pack, choice_index=0, name="Vex")
+        assert char.char_class == "Rogue"
+        assert "Iron Dagger" in char.inventory
+        assert "Worn Leather Armor" in char.inventory
+        assert "Hemp Rope" in char.inventory
+
+    def test_ranger_gets_starting_equipment_from_yaml(self, low_fantasy_pack):
+        """Ranger should get sword, armor, rope, torch from actual YAML config."""
+        low_fantasy_pack.char_creation = [
+            CharCreationScene(
+                id="crucible",
+                title="What Forged You?",
+                narration="Choose.",
+                choices=[
+                    CharCreationChoice(
+                        label="The Wild",
+                        description="Ranger path",
+                        mechanical_effects={"class_hint": "Ranger"},
+                    ),
+                ],
+            ),
+        ]
+        char = _build_character(low_fantasy_pack, choice_index=0, name="Hawk")
+        assert char.char_class == "Ranger"
+        assert "Iron Sword" in char.inventory
+        assert "Worn Leather Armor" in char.inventory
+        assert "Hemp Rope" in char.inventory
+        assert "Torch" in char.inventory
+
+    def test_yaml_starting_gold_defined_for_classes(self, low_fantasy_pack):
+        """The YAML should define starting gold for at least the four main classes."""
+        inv = low_fantasy_pack.inventory
+        assert inv is not None
+        for class_name in ["fighter", "wizard", "rogue", "ranger"]:
+            assert class_name in inv.starting_gold, (
+                f"starting_gold missing for {class_name} in inventory.yaml"
+            )
