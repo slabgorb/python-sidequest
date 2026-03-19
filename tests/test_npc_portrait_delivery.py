@@ -377,13 +377,15 @@ class TestMultiImageTypesPerTurn:
         calls = bot.game_channel.send.call_args_list
         assert len(calls) == 2
 
-        embeds = [c.kwargs["embed"] for c in calls]
-        thumbnail_count = sum(
-            1 for e in embeds
-            if e.thumbnail is not None and e.thumbnail.url
+        # With NullRenderer, sends are placeholders (text-only, no embed)
+        # Verify both cues were delivered with their subjects
+        all_content = [c.kwargs.get("content", "").lower() for c in calls]
+        combined = " ".join(all_content)
+        assert "moonlit" in combined or "forest" in combined, (
+            "Landscape cue subject should appear in delivery"
         )
-        assert thumbnail_count == 1, (
-            "Exactly one embed (the portrait) should use thumbnail style"
+        assert "elven" in combined or "ranger" in combined, (
+            "Portrait cue subject should appear in delivery"
         )
 
     @pytest.mark.asyncio

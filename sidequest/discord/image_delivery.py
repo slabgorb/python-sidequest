@@ -7,7 +7,7 @@ to the game channel.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 import nextcord
 
@@ -36,13 +36,15 @@ class DiscordImageCallback:
     async def __call__(self, result: RenderResult) -> None:
         """Upload the rendered image to the game channel."""
         path = result.image_path
-        if not path.exists() or (path.is_file() and path.stat().st_size == 0):
-            logger.warning("No renderable image (path=%s) — skipping upload", path)
-            return
+        renderable = path.is_file() and path.stat().st_size > 0
 
         game_channel = getattr(self._bot, "game_channel", None)
         if game_channel is None:
             logger.warning("No game channel set — cannot deliver image")
+            return
+
+        if not renderable:
+            await self._send_placeholder(game_channel, result)
             return
 
         embed = self._build_embed(result)
@@ -71,6 +73,20 @@ class DiscordImageCallback:
                 "Failed to post image to game channel",
                 exc_info=True,
             )
+
+    @staticmethod
+    async def _send_placeholder(channel: Any, result: RenderResult) -> None:
+        """Send a text-only placeholder when no renderable image is available."""
+        cue = result.cue
+        tier_label = _TIER_LABELS.get(cue.tier.value, "Scene")
+        subject = cue.subject or "untitled"
+        logger.warning("No renderable image (path=%s) — sending placeholder", result.image_path)
+        try:
+            await channel.send(
+                content=f"*[{tier_label}: {subject}]*\n_Image unavailable — no renderer active_"
+            )
+        except Exception:
+            logger.warning("Failed to send placeholder to game channel", exc_info=True)
 
     @staticmethod
     def _build_embed(result: RenderResult) -> nextcord.Embed:

@@ -459,6 +459,136 @@ class TestIntegrationPipeline:
 
 
 # ---------------------------------------------------------------------------
+# AC5: NullRenderer placeholder — text fallback when no GPU
+# ---------------------------------------------------------------------------
+
+
+class TestNullRendererPlaceholder:
+    """When NullRenderer produces a non-renderable image, a text placeholder
+    is sent to the game channel so players see what would have been rendered."""
+
+    @pytest.mark.asyncio
+    async def test_null_renderer_sends_placeholder(self):
+        """NullRenderer's /dev/null path triggers placeholder text, not silence."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        result = _make_render_result(image_path=Path("/dev/null"))
+        await callback(result)
+
+        bot.game_channel.send.assert_called_once()
+        content = bot.game_channel.send.call_args.kwargs.get("content", "")
+        assert "no renderer active" in content.lower()
+
+    @pytest.mark.asyncio
+    async def test_placeholder_contains_tier_label(self):
+        """Placeholder includes human-readable tier label (e.g. 'Combat')."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        result = _make_render_result(
+            tier=RenderTier.TACTICAL_SKETCH,
+            subject="Knight vs Dragon",
+            image_path=Path("/dev/null"),
+        )
+        await callback(result)
+
+        content = bot.game_channel.send.call_args.kwargs.get("content", "")
+        assert "Combat" in content
+
+    @pytest.mark.asyncio
+    async def test_placeholder_contains_subject(self):
+        """Placeholder includes the cue subject text."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        result = _make_render_result(
+            subject="A mysterious portal",
+            image_path=Path("/dev/null"),
+        )
+        await callback(result)
+
+        content = bot.game_channel.send.call_args.kwargs.get("content", "")
+        assert "A mysterious portal" in content
+
+    @pytest.mark.asyncio
+    async def test_placeholder_for_missing_file(self):
+        """Nonexistent image path also triggers placeholder."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        result = _make_render_result(image_path=Path("/nonexistent/image.png"))
+        await callback(result)
+
+        bot.game_channel.send.assert_called_once()
+        content = bot.game_channel.send.call_args.kwargs.get("content", "")
+        assert "no renderer active" in content.lower()
+
+    @pytest.mark.asyncio
+    async def test_placeholder_for_empty_file(self, tmp_path):
+        """Zero-byte image file triggers placeholder."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        empty_file = tmp_path / "empty.png"
+        empty_file.write_bytes(b"")
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        result = _make_render_result(image_path=empty_file)
+        await callback(result)
+
+        bot.game_channel.send.assert_called_once()
+        content = bot.game_channel.send.call_args.kwargs.get("content", "")
+        assert "no renderer active" in content.lower()
+
+    @pytest.mark.asyncio
+    async def test_placeholder_no_file_kwarg(self):
+        """Placeholder sends text only — no file attachment."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        result = _make_render_result(image_path=Path("/dev/null"))
+        await callback(result)
+
+        call_kwargs = bot.game_channel.send.call_args.kwargs
+        assert "file" not in call_kwargs, "Placeholder should not include a file"
+
+    @pytest.mark.asyncio
+    async def test_placeholder_via_render_queue(self):
+        """NullRenderer through RenderQueue sends placeholder to channel."""
+        from sidequest.discord.image_delivery import DiscordImageCallback
+
+        bot, _, _ = _mock_bot_with_players([12345])
+        callback = DiscordImageCallback(bot)
+
+        queue = RenderQueue(NullRenderer(), on_complete=callback)
+        await queue.start()
+
+        await queue.submit(
+            StageCue(tier=RenderTier.LANDSCAPE, subject="A foggy moor")
+        )
+
+        await asyncio.sleep(0.2)
+        await queue.stop()
+
+        bot.game_channel.send.assert_called_once()
+        content = bot.game_channel.send.call_args.kwargs.get("content", "")
+        assert "Landscape" in content
+        assert "A foggy moor" in content
+
+
+# ---------------------------------------------------------------------------
 # Rule enforcement: Python lang-review checklist
 # ---------------------------------------------------------------------------
 
