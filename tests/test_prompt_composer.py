@@ -381,3 +381,70 @@ class TestEdgeCases:
         r2 = composer.compose(cue, style)
         assert r1.seed == r2.seed
         assert r1.seed >= 0
+
+
+# ---------------------------------------------------------------------------
+# Tier-specific prompt prefixes
+# ---------------------------------------------------------------------------
+
+
+class TestTierPromptPrefix:
+    """Tier-specific prefixes give each render tier a distinct visual identity."""
+
+    def test_tactical_sketch_has_battle_map_prefix(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Goblins vs party")
+        result = composer.compose(cue, VisualStyle())
+        assert "top-down" in result.positive_prompt
+        assert "tactical battle map" in result.positive_prompt
+
+    def test_landscape_has_establishing_shot_prefix(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.LANDSCAPE, subject="Mountain pass at dawn")
+        result = composer.compose(cue, VisualStyle())
+        assert "wide establishing shot" in result.positive_prompt
+
+    def test_portrait_has_character_portrait_prefix(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.PORTRAIT, subject="A scarred warrior")
+        result = composer.compose(cue, VisualStyle())
+        assert "character portrait" in result.positive_prompt
+
+    def test_scene_illustration_has_no_prefix(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.SCENE_ILLUSTRATION, subject="A tavern brawl")
+        result = composer.compose(cue, VisualStyle())
+        assert result.positive_prompt.startswith("A tavern brawl")
+
+    def test_prefix_comes_before_subject(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Ambush in the forest")
+        result = composer.compose(cue, VisualStyle())
+        prefix_pos = result.positive_prompt.index("top-down")
+        subject_pos = result.positive_prompt.index("Ambush in the forest")
+        assert prefix_pos < subject_pos
+
+
+# ---------------------------------------------------------------------------
+# Tier-specific negative prompts
+# ---------------------------------------------------------------------------
+
+
+class TestTierNegativePrompts:
+    """Clutter negatives for TACTICAL_SKETCH and SCENE_ILLUSTRATION."""
+
+    def test_tactical_sketch_has_clutter_negative(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Battle positions")
+        result = composer.compose(cue, VisualStyle())
+        assert "cluttered" in result.negative_prompt
+        assert "messy composition" in result.negative_prompt
+
+    def test_scene_illustration_has_clutter_negative(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.SCENE_ILLUSTRATION, subject="Tavern interior")
+        result = composer.compose(cue, VisualStyle())
+        assert "cluttered" in result.negative_prompt
+
+    def test_portrait_no_clutter_negative(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.PORTRAIT, subject="A wizard")
+        result = composer.compose(cue, VisualStyle())
+        assert "cluttered" not in result.negative_prompt
+
+    def test_landscape_no_clutter_negative(self, composer: PromptComposer):
+        cue = StageCue(tier=RenderTier.LANDSCAPE, subject="A valley")
+        result = composer.compose(cue, VisualStyle())
+        assert "cluttered" not in result.negative_prompt

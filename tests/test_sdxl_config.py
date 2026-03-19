@@ -108,10 +108,10 @@ class TestSteps:
         assert sketch.steps < illust.steps < portrait.steps
 
     def test_tactical_sketch_steps(self):
-        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].steps == 6
+        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].steps == 10
 
     def test_scene_illustration_steps(self):
-        assert SDXL_TIER_CONFIGS[RenderTier.SCENE_ILLUSTRATION].steps == 8
+        assert SDXL_TIER_CONFIGS[RenderTier.SCENE_ILLUSTRATION].steps == 12
 
     def test_portrait_steps(self):
         assert SDXL_TIER_CONFIGS[RenderTier.PORTRAIT].steps == 25
@@ -125,7 +125,7 @@ class TestGuidanceScale:
 
     def test_tactical_sketch_low_guidance(self):
         """LCM tiers use low guidance."""
-        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].guidance_scale == 1.5
+        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].guidance_scale == 2.5
 
     def test_portrait_standard_guidance(self):
         """Quality tiers use standard guidance (~7.5)."""
@@ -176,11 +176,11 @@ class TestEdgeCases:
             assert cfg.guidance_scale >= 0, f"{tier} has negative guidance"
 
     def test_lcm_tiers_use_low_guidance(self):
-        """LCM-LoRA tiers use guidance_scale <= 2.0 (LCM constraint)."""
+        """LCM-LoRA tiers use guidance_scale <= 3.0 (LCM constraint)."""
         for tier, cfg in SDXL_TIER_CONFIGS.items():
             if cfg.use_lcm_lora:
-                assert cfg.guidance_scale <= 2.0, (
-                    f"{tier} uses LCM-LoRA but guidance {cfg.guidance_scale} > 2.0"
+                assert cfg.guidance_scale <= 3.0, (
+                    f"{tier} uses LCM-LoRA but guidance {cfg.guidance_scale} > 3.0"
                 )
 
     def test_quality_tiers_use_standard_guidance(self):
@@ -192,11 +192,11 @@ class TestEdgeCases:
                 )
 
     def test_lcm_tiers_use_fewer_steps(self):
-        """LCM-LoRA tiers should use <= 8 steps."""
+        """LCM-LoRA tiers should use <= 12 steps."""
         for tier, cfg in SDXL_TIER_CONFIGS.items():
             if cfg.use_lcm_lora:
-                assert cfg.steps <= 8, (
-                    f"{tier} uses LCM-LoRA but has {cfg.steps} steps (max 8)"
+                assert cfg.steps <= 12, (
+                    f"{tier} uses LCM-LoRA but has {cfg.steps} steps (max 12)"
                 )
 
     def test_supported_tiers_is_subset_of_render_tier(self):

@@ -21,15 +21,15 @@ class SDXLWorker:
     # Tier config duplicated from sdxl_config.py (worker cannot import sidequest)
     TIER_CONFIGS = {
         "tactical_sketch": {
-            "steps": 6,
-            "guidance": 1.5,
+            "steps": 10,
+            "guidance": 2.5,
             "w": 512,
             "h": 512,
             "lcm": True,
         },
         "scene_illustration": {
-            "steps": 8,
-            "guidance": 2.0,
+            "steps": 12,
+            "guidance": 3.0,
             "w": 768,
             "h": 768,
             "lcm": True,

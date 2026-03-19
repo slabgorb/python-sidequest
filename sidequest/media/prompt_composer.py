@@ -13,6 +13,13 @@ from pydantic import BaseModel
 from sidequest.genre.models import VisualStyle
 from sidequest.renderer.models import RenderTier, StageCue
 
+_TIER_PROMPT_PREFIX: dict[RenderTier, str] = {
+    RenderTier.TACTICAL_SKETCH: "top-down overhead tactical battle map, tabletop RPG style, positions marked, clean composition",
+    RenderTier.LANDSCAPE: "wide establishing shot, scenic vista, atmospheric",
+    RenderTier.PORTRAIT: "character portrait, detailed face and attire, centered subject",
+    RenderTier.SCENE_ILLUSTRATION: "",
+}
+
 # Default visual tags for common location keywords.
 _DEFAULT_LOCATION_TAGS: dict[str, str] = {
     "tavern": "wooden beams, hearth fire, ale-stained tables, smoky interior",
@@ -60,7 +67,8 @@ class PromptComposer:
         )
 
     def _build_positive(self, cue: StageCue, style: VisualStyle) -> str:
-        parts: list[str] = [cue.subject]
+        prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
+        parts: list[str] = [prefix, cue.subject] if prefix else [cue.subject]
 
         if cue.mood:
             parts.append(cue.mood)
@@ -101,6 +109,9 @@ class PromptComposer:
 
         if style.negative_prompt:
             parts.append(style.negative_prompt)
+
+        if cue.tier in (RenderTier.TACTICAL_SKETCH, RenderTier.SCENE_ILLUSTRATION):
+            parts.append("cluttered, messy composition")
 
         return ", ".join(parts)
 
