@@ -318,7 +318,7 @@ class Orchestrator:
         self.audio_base_path = audio_base_path
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
-        self.slash_command_router: SlashCommandRouter | None = None
+        self.slash_command_router = self._init_slash_commands()
         self.sync_pipeline: bool = False
 
         # Write initial game state so agents can read it
@@ -528,6 +528,49 @@ class Orchestrator:
         from sidequest.voice.digest import DigestProcessor
 
         self.digest_processor: DigestProcessor | None = DigestProcessor()
+
+    def _init_slash_commands(self) -> SlashCommandRouter:
+        """Create and populate the slash command router with built-in commands."""
+        router = SlashCommandRouter()
+
+        def _cmd_start(state: GameState, args: str) -> str:
+            return "Game started."
+
+        def _cmd_save(state: GameState, args: str) -> str:
+            if self.save_dir is not None:
+                self._auto_save()
+                return "Game saved."
+            return "Save directory not configured."
+
+        def _cmd_map(state: GameState, args: str) -> str:
+            return f"Current location: {state.location}"
+
+        def _cmd_help(state: GameState, args: str) -> str:
+            return "Available commands: /start, /save, /map, /help, /inventory, /stats"
+
+        def _cmd_inventory(state: GameState, args: str) -> str:
+            if state.characters:
+                char = state.characters[0]
+                items = getattr(char, "inventory", [])
+                if items:
+                    return "Inventory: " + ", ".join(str(i) for i in items)
+                return "Inventory is empty."
+            return "No active character."
+
+        def _cmd_stats(state: GameState, args: str) -> str:
+            if state.characters:
+                char = state.characters[0]
+                return f"{char.name} — {char.race} {char.char_class} | HP: {char.hp}/{char.max_hp}"
+            return "No active character."
+
+        router.register("start", _cmd_start)
+        router.register("save", _cmd_save)
+        router.register("map", _cmd_map)
+        router.register("help", _cmd_help)
+        router.register("inventory", _cmd_inventory)
+        router.register("stats", _cmd_stats)
+
+        return router
 
     def _lore_enabled(self, agent_name: str) -> bool:
         """Check if lore injection is enabled for the given agent."""

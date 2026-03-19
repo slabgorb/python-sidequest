@@ -243,9 +243,11 @@ stories:
     title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: in_progress
+    repos: sidequest
     workflow: tdd
+    branch: feat/19-23-wire-slash-command-router
+    assignee: keithavery
   - id: 19-24
     title: Wire merchant shopping flow to Discord — /buy /sell via NPC dialogue
     points: 5
