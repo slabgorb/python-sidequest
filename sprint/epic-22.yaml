@@ -52,6 +52,7 @@ stories:
     status: backlog
     workflow: tdd
     type: wiring
+    review_verdict: approved
   - id: 22-5
     title: "Voice WebSocket connection cleanup"
     description: |
