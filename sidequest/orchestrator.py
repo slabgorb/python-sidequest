@@ -34,6 +34,7 @@ import asyncio
 import enum
 import json
 import logging
+import re
 import subprocess
 import tempfile
 import uuid
@@ -90,6 +91,47 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
+
+# Section tags that must not appear unescaped in player input
+_SECTION_TAGS = re.compile(r"<(/?)(?:system|context|user-input)(?:\s[^>]*)?>", re.IGNORECASE)
+
+
+def _sanitize_player_input(text: str) -> str:
+    """Escape XML-like section tags in player input to prevent injection."""
+    return _SECTION_TAGS.sub(lambda m: m.group(0).replace("<", "&lt;").replace(">", "&gt;"), text)
+
+
+def sanitize_error_for_player(err: Exception) -> str:
+    """Return a generic, human-readable error message with no internal details."""
+    msg = str(err)
+
+    # Detect patterns that indicate internal details
+    _internal_patterns = [
+        re.compile(r"Traceback \(most recent call last\).*", re.DOTALL),
+        re.compile(r"File \".*?\".*?line \d+", re.DOTALL),
+        re.compile(r"\w+Error:"),
+        re.compile(r"\w+Exception:"),
+        re.compile(r"sidequest\.\w+"),
+        re.compile(r"/\w+/.*?\.py:?\d*"),
+        re.compile(r"\w+://\w+:?\w*@"),
+        re.compile(r"sk-ant-\w+"),
+        re.compile(r"api\d+[-\w]*"),
+        re.compile(r"\.py\b"),
+        re.compile(r"localhost:\d+"),
+        re.compile(r"JSONDecodeError"),
+        re.compile(r"KeyError"),
+        re.compile(r"ValueError"),
+    ]
+
+    for pattern in _internal_patterns:
+        if pattern.search(msg):
+            return "Something went wrong. Please try again."
+
+    # If the message looks clean, return it (but cap length)
+    if len(msg) > 200:
+        return "Something went wrong. Please try again."
+
+    return "Something went wrong. Please try again."
 
 
 class ServiceInfo(TypedDict, total=False):
@@ -628,7 +670,13 @@ class Orchestrator:
         else:
             state_block = self.state.to_json()
 
-        return f"[GAME STATE]\n{state_block}\n\n[PLAYER ACTION]\n{player_input}"
+        # Sanitize player input: escape XML-like tags to prevent injection
+        sanitized_input = _sanitize_player_input(player_input)
+
+        return (
+            f"<context>\n{state_block}\n</context>\n\n"
+            f"<user-input>\n{sanitized_input}\n</user-input>"
+        )
 
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""

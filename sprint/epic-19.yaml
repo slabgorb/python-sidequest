@@ -204,10 +204,12 @@ stories:
     title: Harden agent system prompts against prompt injection and context contamination
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: in_progress
+    repos: sidequest
     workflow: tdd
     type: bug
+    branch: feat/19-19-harden-system-prompts
+    assignee: keithavery
   - id: 19-20
     title: Sanitize all player-facing error messages — no Python internals to Discord
     points: 3
