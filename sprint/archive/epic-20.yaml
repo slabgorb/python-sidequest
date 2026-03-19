@@ -9,7 +9,7 @@ description: >-
   Extend generation script for variation families. Wire theme-aware playback
   into LibraryBackend. Add /volume Discord command.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: '20-1'
@@ -189,7 +189,11 @@ stories:
       composer, not a jukebox. SOUL.md: "Cost Scales with Drama."
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-19'
     workflow: tdd
+    completed: '2026-03-19'
     type: feature
 prd: sprint/planning/prd.md
+completed: '2026-03-19'
