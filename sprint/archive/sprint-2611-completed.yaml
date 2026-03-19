@@ -735,3 +735,8 @@ completed_stories:
     title: Per-character inventory targeting
     points: 2
     completed: '2026-03-19'
+  - id: 17-5
+    epic: ''
+    title: Item catalog and NPC archetype integration
+    points: 3
+    completed: '2026-03-19'
