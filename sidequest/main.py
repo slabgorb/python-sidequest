@@ -92,6 +92,7 @@ def run_discord() -> None:
         file_handler.setFormatter(
             logging.Formatter("%(asctime)s [%(name)s] %(levelname)s %(message)s")
         )
+        file_handler.setLevel(logging.WARNING)
         sq_logger.addHandler(file_handler)
     sq_logger.setLevel(logging.INFO)
 
