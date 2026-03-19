@@ -819,3 +819,8 @@ completed_stories:
     title: "Rename /start command or add /load alias"
     points: 1
     completed: '2026-03-19'
+  - id: 19-30
+    epic: ''
+    title: "Update /help text with all registered commands"
+    points: 1
+    completed: '2026-03-19'

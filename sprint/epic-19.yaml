@@ -291,10 +291,11 @@ stories:
       The /help command lists only original commands. Missing: /inventory, /character, /shop, /volume, /stats. Either hardcode full list or dynamically enumerate registered slash commands.
     points: 1
     priority: p2
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-19'
     workflow: trivial
+    completed: '2026-03-19'
     type: bug
   - id: '19-31'
     title: "Rename /start command or add /load alias"
