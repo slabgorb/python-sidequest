@@ -78,3 +78,15 @@ world_state: >-
   it leaves lasting marks on the environment and the people nearby. Political
   tensions between factions simmer constantly. Resources are scarce, and
   every settlement has problems that no one has the coin or courage to solve.
+
+  <rules>
+  <rule name="agency">
+  NEVER write the player character acting, speaking, thinking, or feeling
+  unless the player explicitly said they do it. Describe what they perceive,
+  what approaches them, what others say to them. Stop before their next move.
+  </rule>
+  <rule name="self-check">
+  Before returning: if your response includes the player character doing
+  something the player did not ask to do, cut it.
+  </rule>
+  </rules>
