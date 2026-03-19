@@ -17,6 +17,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_TIER_LABELS: dict[str, str] = {
+    "tactical_sketch": "Combat",
+    "scene_illustration": "Scene",
+    "portrait": "Portrait",
+    "landscape": "Landscape",
+    "text_overlay": "Text",
+    "cartography": "Map",
+}
+
 
 class DiscordImageCallback:
     """RenderQueue on_complete callback that uploads images to the game channel."""
@@ -26,10 +35,9 @@ class DiscordImageCallback:
 
     async def __call__(self, result: RenderResult) -> None:
         """Upload the rendered image to the game channel."""
-        if not result.image_path.exists():
-            logger.warning(
-                "Image file does not exist: %s", result.image_path
-            )
+        path = result.image_path
+        if not path.exists() or (path.is_file() and path.stat().st_size == 0):
+            logger.warning("No renderable image (path=%s) — skipping upload", path)
             return
 
         game_channel = getattr(self._bot, "game_channel", None)
@@ -56,7 +64,8 @@ class DiscordImageCallback:
                     embed=embed,
                 )
             else:
-                await game_channel.send(file=file, embed=embed)
+                content = f"*{result.cue.subject}*" if result.cue.subject else None
+                await game_channel.send(content=content, file=file, embed=embed)
         except Exception:
             logger.warning(
                 "Failed to post image to game channel",
@@ -71,15 +80,18 @@ class DiscordImageCallback:
         cue = result.cue
         filename = result.image_path.name
 
+        title = _TIER_LABELS.get(cue.tier.value, "Scene")
+
         if cue.tier == RenderTier.PORTRAIT:
             embed = nextcord.Embed(
-                title=cue.subject,
+                title=title,
                 description=cue.subject,
                 color=0x2ECC71,
             )
             embed.set_thumbnail(url=f"attachment://{filename}")
         else:
             embed = nextcord.Embed(
+                title=title,
                 description=cue.subject,
                 color=0x2ECC71,
             )
