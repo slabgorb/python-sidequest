@@ -83,11 +83,11 @@ def _make_merchant(
     gold: int = 500,
 ) -> NPC:
     """Create a merchant NPC with inventory."""
-    inv_items = items or [
+    inv_items = [
         Item(name="Iron Sword", category=ItemCategory.WEAPON, value=50),
         Item(name="Leather Armor", category=ItemCategory.ARMOR, value=30),
         Item(name="Healing Potion", category=ItemCategory.CONSUMABLE, value=10),
-    ]
+    ] if items is None else items
     return NPC(
         name=name,
         role=role,

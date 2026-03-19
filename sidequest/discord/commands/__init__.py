@@ -5,6 +5,7 @@ from sidequest.discord.commands.inventory import inventory_command
 from sidequest.discord.commands.map import map_command
 from sidequest.discord.commands.save import save_command
 from sidequest.discord.commands.start import start_command
+from sidequest.discord.commands.shop import handle_buy, handle_sell, shop_command
 from sidequest.discord.commands.stats import stats_command
 
-__all__ = ["help_command", "inventory_command", "map_command", "save_command", "start_command", "stats_command"]
+__all__ = ["handle_buy", "handle_sell", "help_command", "inventory_command", "map_command", "save_command", "shop_command", "start_command", "stats_command"]

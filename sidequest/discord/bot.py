@@ -11,7 +11,7 @@ import nextcord
 from sidequest.discord.character_create import CharacterCreationDM
 from sidequest.game.character_builder import BuilderState
 from sidequest.discord.character_select import CharacterSelector  # noqa: F401 — wired import, used by tests
-from sidequest.discord.commands import help_command, inventory_command, map_command, save_command, start_command, stats_command
+from sidequest.discord.commands import help_command, inventory_command, map_command, save_command, shop_command, start_command, stats_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
@@ -111,7 +111,7 @@ class SidequestBot(nextcord.Client):
         self._add_decorated_application_commands()
 
     def _register_slash_commands(self) -> None:
-        """Register /start, /save, /map, /help, /inventory, /stats slash commands."""
+        """Register /start, /save, /map, /help, /inventory, /stats, /shop slash commands."""
 
         @self.slash_command(name="start", description="Load a saved game session")
         async def _start(interaction, save_name: str = "latest"):
@@ -160,6 +160,11 @@ class SidequestBot(nextcord.Client):
         async def _inventory(interaction):
             state = self.orchestrator.state if self.orchestrator else None
             await inventory_command(interaction, state=state)
+
+        @self.slash_command(name="shop", description="Browse a merchant's wares")
+        async def _shop(interaction, merchant_name: str):
+            state = self.orchestrator.state if self.orchestrator else None
+            await shop_command(interaction, state=state, merchant_name=merchant_name)
 
         @self.slash_command(name="stats", description="Show session statistics")
         async def _stats(interaction):
