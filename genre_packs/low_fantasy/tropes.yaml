@@ -1,0 +1,271 @@
+- name: The Reluctant Blade
+  description: >-
+    A character drawn back into violence after swearing it off. They left the
+    fighting life for good reasons — a dead friend, a promise to a lover, a
+    village that needed a farmer more than a killer. Now circumstances have
+    conspired to put a sword back in their hand.
+  category: origin
+  triggers:
+    - player mentions a peaceful past or retired life
+    - NPC recognizes the character from a past conflict
+    - a threat emerges that only the character's old skills can address
+  narrative_hints:
+    - emphasize the weight of picking up the weapon again
+    - show the character's hands remembering what the mind tried to forget
+    - contrast the quiet life they built with the violence closing in
+  tension_level: 0.4
+  resolution_hints:
+    - the character accepts they cannot outrun what they are
+    - they find a way to protect what matters without becoming what they were
+  tags:
+    - violence
+    - identity
+    - reluctance
+
+- name: Debts Come Due
+  description: >-
+    Everyone in the Reach owes someone. A character's past obligations — money,
+    favors, blood oaths — surface at the worst possible moment. The creditor
+    does not care about the character's current troubles.
+  category: origin
+  triggers:
+    - character enters a new settlement
+    - character gains sudden wealth or notoriety
+    - a faction learns the character's real name
+  narrative_hints:
+    - the creditor is not a villain, just someone who was promised something
+    - make the debt feel specific and personal, not abstract
+    - show how debts in the Reach cascade — one unpaid favor poisons three relationships
+  tension_level: 0.5
+  resolution_hints:
+    - pay the debt at a cost that changes the character's situation
+    - renegotiate the terms, creating a new and different obligation
+    - the creditor becomes an unlikely ally when shown a bigger threat
+  tags:
+    - obligation
+    - reputation
+    - consequence
+
+- name: Shifting Allegiances
+  description: >-
+    An ally reveals they have been working for another faction, or a trusted
+    NPC changes sides when the wind shifts. In the Reach, loyalty is a luxury
+    most cannot afford.
+  category: conflict
+  triggers:
+    - the party gains or loses significant leverage over a faction
+    - an NPC is placed in a position where loyalty conflicts with survival
+    - a faction offers better terms than the party can match
+  narrative_hints:
+    - the betrayer should have understandable reasons, not cartoon villainy
+    - foreshadow with small inconsistencies — a message delivered late, a question asked twice
+    - show the cost of the betrayal on the betrayer, not just the betrayed
+  tension_level: 0.7
+  resolution_hints:
+    - confront the betrayer and force a choice with real stakes
+    - accept the betrayal pragmatically and adjust alliances accordingly
+    - turn the betrayal into leverage against the faction that bought it
+  tags:
+    - betrayal
+    - loyalty
+    - faction politics
+
+- name: The Iron Accord Frays
+  description: >-
+    The fragile peace that holds the Reach together begins to crack. Border
+    skirmishes escalate, tolls double, and the Merchant Consortium's enforcers
+    grow nervous. War is not coming — it never really left.
+  category: conflict
+  triggers:
+    - a faction leader is killed or incapacitated
+    - trade routes are disrupted by bandits or rival lords
+    - the party's actions destabilize the balance between major factions
+  narrative_hints:
+    - show the peace unraveling through small details — empty market stalls, refugees on the road
+    - make it clear that no one wants war but everyone is preparing for it
+    - the common folk are the first to suffer and the last to be consulted
+  tension_level: 0.8
+  resolution_hints:
+    - broker a new accord, but at a price that benefits one faction over others
+    - let the accord collapse and navigate the chaos that follows
+    - expose the party or person deliberately undermining the peace
+  tags:
+    - politics
+    - war
+    - faction politics
+    - escalation
+
+- name: Nothing Is What It Seems
+  description: >-
+    A situation the party accepted at face value turns out to be a cover for
+    something else entirely. The bandit raid was a distraction. The missing
+    merchant was never kidnapped. The grateful villagers have their own agenda.
+  category: revelation
+  triggers:
+    - the party completes a quest too easily
+    - an NPC's story has details that do not add up
+    - the party discovers evidence that contradicts what they were told
+  narrative_hints:
+    - layer the deception — the first truth they uncover should hide a deeper one
+    - make the real situation morally messier than the cover story
+    - the deceiver had reasons that make uncomfortable sense
+  tension_level: 0.6
+  resolution_hints:
+    - confront the deceiver with the truth and force a reckoning
+    - use the knowledge quietly for leverage
+    - realize the deception actually served a greater good, complicating simple justice
+  tags:
+    - deception
+    - investigation
+    - moral ambiguity
+
+- name: The Price of Magic
+  description: >-
+    Someone has been using magic, and the consequences are catching up. In a
+    world where the Ashen Veil hunts practitioners and sorcery itself is
+    unreliable, every spell leaves a mark — on the caster, on the land, or
+    on the people nearby.
+  category: revelation
+  triggers:
+    - unexplained phenomena in the local area — crops rotting, animals behaving strangely
+    - an NPC shows signs of magical corruption or concealment
+    - the Ashen Veil arrives asking questions
+  narrative_hints:
+    - magic should feel wrong and costly, never convenient
+    - show the practitioner as desperate, not powerful — they used magic because nothing else worked
+    - the Veil's response is disproportionate but not entirely unjustified
+  tension_level: 0.7
+  resolution_hints:
+    - help the practitioner hide or escape, accepting the risk
+    - hand them over to the Veil and live with the consequences
+    - find a way to contain the magical fallout without involving the Veil
+  tags:
+    - magic
+    - consequence
+    - religion
+    - moral ambiguity
+
+- name: Last Stand at the Threshold
+  description: >-
+    The party is cornered — outnumbered, outmatched, with no clean way out.
+    This is not a heroic charge into glory. This is backs to the wall, counting
+    arrows, and deciding what they are willing to lose to survive.
+  category: climax
+  triggers:
+    - the party is trapped by superior forces
+    - a critical negotiation collapses into violence
+    - the consequences of multiple earlier choices converge at once
+  narrative_hints:
+    - make the odds feel genuinely bad, not dramatic-bad
+    - force hard choices about who to protect and what to sacrifice
+    - the environment should be as much an enemy as the opposition — mud, darkness, collapsing structures
+  tension_level: 0.9
+  resolution_hints:
+    - survive through sacrifice — someone or something is lost
+    - find a desperate gambit that works but creates new problems
+    - an unexpected intervention from a faction the party previously helped
+  tags:
+    - survival
+    - sacrifice
+    - violence
+    - desperation
+
+- name: The Reckoning
+  description: >-
+    The central antagonist — whether a person, a faction, or a situation — must
+    finally be faced. Not with armies and banners, but in a room, across a table,
+    or in a dark alley. Low fantasy climaxes are personal.
+  category: climax
+  triggers:
+    - the party has gathered enough leverage or evidence to force a confrontation
+    - the antagonist makes a move that cannot be ignored
+    - allies demand resolution and threaten to act on their own
+  narrative_hints:
+    - the antagonist should have a point, even if their methods are unforgivable
+    - make the confrontation feel like a negotiation that might turn violent, not a boss fight
+    - the stakes are concrete — a town, a trade route, a person's life — not abstract
+  tension_level: 0.95
+  resolution_hints:
+    - defeat the antagonist but inherit their problems
+    - strike a deal that solves the immediate crisis but plants seeds for the next one
+    - the antagonist escapes or dies, but the system that created them remains
+  tags:
+    - confrontation
+    - personal stakes
+    - moral ambiguity
+
+- name: Ashes and Foundations
+  description: >-
+    The crisis is over, but the Reach is not healed — it never is. What the
+    party has won is breathing room, not paradise. The question now is what
+    they choose to build, protect, or walk away from.
+  category: resolution
+  triggers:
+    - the central conflict has been resolved or contained
+    - the party must decide what to do with their newfound influence
+    - NPCs look to the party for direction on what comes next
+  narrative_hints:
+    - show the cost of what was spent to get here — empty chairs, burned fields, changed relationships
+    - let the party shape the aftermath through specific, concrete choices
+    - not everything broken can be fixed, and fixing one thing may break another
+  tension_level: 0.3
+  resolution_hints:
+    - the party settles into a new role in the Reach's power structure
+    - they leave, knowing the Reach will muddle on as it always has
+    - they plant something — an alliance, a trade route, a school — that might matter in a generation
+  tags:
+    - aftermath
+    - choice
+    - consequence
+    - rebuilding
+
+- name: The Cost of Power
+  description: >-
+    Power in the Reach is never free. Every title comes with enemies, every
+    alliance with obligations, every victory with someone who remembers losing.
+    This trope recurs whenever a character gains influence and discovers what
+    it actually costs to keep it.
+  category: recurring
+  triggers:
+    - a character gains a leadership role or significant authority
+    - the party acquires territory, wealth, or political leverage
+    - an NPC warns them about what they are getting into
+  narrative_hints:
+    - show power as a burden, not a reward — sleepless nights, impossible choices, former friends growing distant
+    - the maintenance of power requires compromises the character would not have made before
+    - others start treating the character differently, and not always for the better
+  tension_level: 0.6
+  resolution_hints:
+    - accept the cost and become something harder
+    - abdicate or delegate, paying a different kind of price
+    - find a way to hold power without being consumed by it, at least for now
+  tags:
+    - power
+    - corruption
+    - leadership
+    - recurring theme
+
+- name: No Good Choices
+  description: >-
+    The party faces a decision where every option has a real and painful
+    downside. There is no clever third path, no hidden solution that makes
+    everyone happy. Someone will suffer regardless of what they choose.
+  category: recurring
+  triggers:
+    - two sympathetic NPCs or factions need mutually exclusive help
+    - the party must choose between personal loyalty and the greater good
+    - resources are scarce and allocation means someone goes without
+  narrative_hints:
+    - present all sides fairly — the narrator should not signal a "correct" answer
+    - make the consequences of each choice visible and specific
+    - let the party sit with the decision; do not rush them past it
+  tension_level: 0.7
+  resolution_hints:
+    - the party chooses and lives with the fallout
+    - they find a compromise that partially satisfies everyone but fully satisfies no one
+    - they refuse to choose and let circumstances decide, which is itself a choice
+  tags:
+    - moral ambiguity
+    - choice
+    - consequence
+    - recurring theme
