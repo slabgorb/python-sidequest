@@ -366,9 +366,6 @@ class Orchestrator:
                     factions_text = format_factions_context(lore.factions)
                     prompts[agent_name] += f"\n\n{factions_text}"
 
-                # All agents get [GEOGRAPHY] if available
-                if lore.geography:
-                    prompts[agent_name] += f"\n\n[GEOGRAPHY]\n{lore.geography}"
 
         # Pacing tracker: count quiet turns and inject escalation hints
         self.quiet_turn_count: int = 0

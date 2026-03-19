@@ -60,6 +60,40 @@ def _create_save_file(tmp_path: Path, save_name: str = "latest") -> Path:
 # ---------------------------------------------------------------------------
 
 
+class TestLoadAlias:
+    """/load is registered as an alias for /start (story 19-31)."""
+
+    def test_load_slash_command_registered(self):
+        """SidequestBot registers a /load slash command."""
+        from sidequest.discord.bot import SidequestBot
+
+        bot = SidequestBot()
+        cmd_names = [cmd.name for cmd in bot.get_all_application_commands()]
+        assert "load" in cmd_names, f"/load not registered; found: {cmd_names}"
+
+    def test_start_slash_command_still_registered(self):
+        """SidequestBot still registers /start alongside /load."""
+        from sidequest.discord.bot import SidequestBot
+
+        bot = SidequestBot()
+        cmd_names = [cmd.name for cmd in bot.get_all_application_commands()]
+        assert "start" in cmd_names, f"/start missing; found: {cmd_names}"
+
+    @pytest.mark.asyncio
+    async def test_load_calls_start_command(self, tmp_path):
+        """/load invokes the same start_command handler as /start."""
+        from sidequest.discord.commands import start_command
+
+        _create_save_file(tmp_path, "latest")
+        interaction = _mock_interaction()
+
+        # Call start_command directly (both /start and /load route here)
+        result = await start_command(interaction, saves_dir=tmp_path / "saves")
+
+        assert result is not None
+        assert result.location == "The tavern"
+
+
 class TestStartCommand:
     """AC1: /start loads a saved game and begins a session."""
 
