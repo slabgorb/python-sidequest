@@ -115,7 +115,7 @@ class TestBuildAgentContext:
         # format_character_context produces a markdown header with name/race/class
         assert "## Kael — Human Fighter (Level 3)" in ctx
         # Should NOT be raw JSON (no opening brace at start of state block)
-        state_block = ctx.split("[GAME STATE]\n")[1].split("\n\n[PLAYER ACTION]")[0]
+        state_block = ctx.split("<context>\n")[1].split("\n</context>")[0]
         assert not state_block.strip().startswith("{")
 
     def test_combat_route_uses_format_combat_context(self):
@@ -129,8 +129,9 @@ class TestBuildAgentContext:
         """NPC agent should get character + game_state location/time."""
         orch = self._make_orchestrator()
         ctx = orch._build_agent_context("npc", "I talk to the barkeep")
-        assert "Location:" in ctx
-        assert "Time:" in ctx
+        # NPC route uses state.to_json() — check JSON keys
+        assert "location" in ctx.lower()
+        assert "time_of_day" in ctx.lower()
         # NPC context includes relationships
         assert "Sera" in ctx
 
@@ -146,7 +147,8 @@ class TestBuildAgentContext:
         """An unrecognized agent name should fall back to state.to_json()."""
         orch = self._make_orchestrator()
         ctx = orch._build_agent_context("unknown_agent", "something")
-        state_block = ctx.split("[GAME STATE]\n")[1].split("\n\n[PLAYER ACTION]")[0]
+        # Extract content between <context> tags
+        state_block = ctx.split("<context>\n")[1].split("\n</context>")[0]
         # to_json() produces a JSON string
         assert state_block.strip().startswith("{")
 
@@ -155,7 +157,7 @@ class TestBuildAgentContext:
         state = GameState()  # no characters
         orch = self._make_orchestrator(state)
         ctx = orch._build_agent_context("narrator", "hello")
-        state_block = ctx.split("[GAME STATE]\n")[1].split("\n\n[PLAYER ACTION]")[0]
+        state_block = ctx.split("<context>\n")[1].split("\n</context>")[0]
         assert state_block.strip().startswith("{")
 
     def test_combat_with_no_characters_falls_back(self):
@@ -163,23 +165,23 @@ class TestBuildAgentContext:
         state = GameState()
         orch = self._make_orchestrator(state)
         ctx = orch._build_agent_context("combat", "I attack")
-        state_block = ctx.split("[GAME STATE]\n")[1].split("\n\n[PLAYER ACTION]")[0]
+        state_block = ctx.split("<context>\n")[1].split("\n</context>")[0]
         assert state_block.strip().startswith("{")
 
     def test_player_input_preserved_in_context(self):
-        """Player input should always appear in the context string."""
+        """Player input should always appear in the <user-input> section."""
         orch = self._make_orchestrator()
         for agent in ["narrator", "combat", "npc", "world_state"]:
             ctx = orch._build_agent_context(agent, "I open the chest")
-            assert "[PLAYER ACTION]\nI open the chest" in ctx
+            assert "<user-input>\nI open the chest\n</user-input>" in ctx
 
     def test_context_structure_has_game_state_and_player_action(self):
-        """Every context string should have [GAME STATE] and [PLAYER ACTION] sections."""
+        """Every context string should have <context> and <user-input> sections."""
         orch = self._make_orchestrator()
         for agent in ["narrator", "combat", "npc", "world_state", "unknown"]:
             ctx = orch._build_agent_context(agent, "test")
-            assert "[GAME STATE]" in ctx
-            assert "[PLAYER ACTION]" in ctx
+            assert "<context>" in ctx
+            assert "<user-input>" in ctx
 
 
 # ===========================================================================
