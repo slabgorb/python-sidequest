@@ -15,7 +15,7 @@ import pytest
 from sidequest.game.character import Character
 from sidequest.game.state import GameState
 from sidequest.media.subject_extractor import SubjectExtractor
-from sidequest.renderer.models import RenderTier, StageCue
+from sidequest.renderer.models import RenderTier
 from sidequest.scene_interpreter import SceneInterpreter
 
 

@@ -6,7 +6,6 @@ producing richer StageCue data than regex rules alone.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import re
 from typing import Any
