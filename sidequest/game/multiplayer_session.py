@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from sidequest.discord.perception import PerceptionRewriter
 from sidequest.game.message_composer import MessageComposer
 from sidequest.game.turn_manager import TurnManager
 
 if TYPE_CHECKING:
+    from sidequest.discord.perception import PerceptionRewriter
     from sidequest.game.character import Character
     from sidequest.orchestrator import Orchestrator
 
@@ -44,9 +44,14 @@ class MultiplayerSession:
         players: dict[str, Character],
         perception: PerceptionRewriter | None = None,
     ) -> None:
+        # Lazy import to avoid circular dependency
+        if perception is None:
+            from sidequest.discord.perception import PerceptionRewriter
+            perception = PerceptionRewriter()
+        
         self.orchestrator = orchestrator
         self.players = players
-        self.perception: PerceptionRewriter = perception or PerceptionRewriter()
+        self.perception = perception
         self.turn_manager = TurnManager(player_ids=list(players.keys()))
         self.composer = MessageComposer()
         self.turn_number: int = 1
