@@ -1,0 +1,214 @@
+"""PromptComposer — three-tier rule taxonomy for agent system prompts.
+
+Assembles structured system prompts with critical/firm/coherence rule tiers
+and <before-you-respond> self-check blocks. Supports genre pack overrides.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from sidequest.genre.models import GenrePack, RuleDefinition, RuleTierConfig
+
+
+# ---------------------------------------------------------------------------
+# Base rule definitions (built-in defaults)
+# ---------------------------------------------------------------------------
+
+_BASE_CRITICAL = [
+    RuleDefinition(
+        name="agency",
+        text="NEVER write the player character acting, speaking, thinking, or feeling. The player controls their character.",
+    ),
+    RuleDefinition(
+        name="output-format",
+        text="Follow the expected response structure. Do not include system metadata, debug info, or out-of-character commentary.",
+    ),
+    RuleDefinition(
+        name="no-metagame",
+        text="Never reference the system, game mechanics, dice rolls, or testing state to the player.",
+    ),
+]
+
+_BASE_FIRM: dict[str, list[RuleDefinition]] = {
+    "narrator": [
+        RuleDefinition(name="living-world", text="NPCs act independently between scenes; the world moves even when the player is absent."),
+        RuleDefinition(name="genre-truth", text="Match consequences and tone to the genre. Low-fantasy means real danger and grounded outcomes."),
+    ],
+    "combat": [
+        RuleDefinition(name="genre-truth", text="Match consequences and tone to the genre. Low-fantasy means real danger and grounded outcomes."),
+        RuleDefinition(name="mechanical-grounding", text="All mechanical references (stats, items, abilities) must be valid and consistent with game state."),
+    ],
+    "npc": [
+        RuleDefinition(name="mechanical-grounding", text="All mechanical references (stats, items, abilities) must be valid and consistent with game state."),
+    ],
+    "world_state": [
+        RuleDefinition(name="living-world", text="NPCs act independently between scenes; the world moves even when the player is absent."),
+    ],
+}
+
+_BASE_COHERENCE: dict[str, list[RuleDefinition]] = {
+    "narrator": [
+        RuleDefinition(name="detail-weight", text="Match description depth to narrative significance. Important moments get rich detail; routine actions stay brief."),
+        RuleDefinition(name="brevity", text="Keep responses concise unless drama demands otherwise."),
+        RuleDefinition(name="sensory-grounding", text="Ground descriptions in sensory detail — sight, sound, smell, touch, taste."),
+    ],
+    "combat": [
+        RuleDefinition(name="brevity", text="Keep responses concise unless drama demands otherwise."),
+        RuleDefinition(name="sensory-grounding", text="Ground descriptions in sensory detail — sight, sound, smell, touch, taste."),
+    ],
+    "npc": [
+        RuleDefinition(name="detail-weight", text="Match description depth to narrative significance. Important moments get rich detail; routine actions stay brief."),
+        RuleDefinition(name="brevity", text="Keep responses concise unless drama demands otherwise."),
+    ],
+    "world_state": [
+        RuleDefinition(name="brevity", text="Keep responses concise unless drama demands otherwise."),
+    ],
+}
+
+_VALID_AGENTS = {"narrator", "combat", "npc", "world_state"}
+
+
+# ---------------------------------------------------------------------------
+# Public types
+# ---------------------------------------------------------------------------
+
+class RuleTier:
+    """Enum-like constants for the three rule tiers."""
+    CRITICAL = "critical"
+    FIRM = "firm"
+    COHERENCE = "coherence"
+
+
+@dataclass
+class RuleTaxonomy:
+    """The full set of base rules across all tiers."""
+    critical: list[RuleDefinition] = field(default_factory=list)
+    firm: dict[str, list[RuleDefinition]] = field(default_factory=dict)
+    coherence: dict[str, list[RuleDefinition]] = field(default_factory=dict)
+
+
+# ---------------------------------------------------------------------------
+# PromptComposer
+# ---------------------------------------------------------------------------
+
+class PromptComposer:
+    """Assembles agent system prompts with three-tier rule taxonomy."""
+
+    def __init__(self, genre_pack: GenrePack | None = None) -> None:
+        self._genre_pack = genre_pack
+        self._taxonomy = self._build_taxonomy()
+
+    def _build_taxonomy(self) -> RuleTaxonomy:
+        """Build merged taxonomy from base rules + genre pack overrides."""
+        # Start with copies of base rules
+        critical = list(_BASE_CRITICAL)
+        firm = {agent: list(rules) for agent, rules in _BASE_FIRM.items()}
+        coherence = {agent: list(rules) for agent, rules in _BASE_COHERENCE.items()}
+
+        # Merge genre pack rule_tiers
+        if self._genre_pack is not None:
+            pack_tiers = self._genre_pack.prompts.rule_tiers
+            for agent_name, tier_config in pack_tiers.items():
+                # Merge critical (applied per-agent but stored globally)
+                for rule in tier_config.critical:
+                    self._merge_rule(critical, rule)
+
+                # Merge firm
+                if agent_name not in firm:
+                    firm[agent_name] = []
+                for rule in tier_config.firm:
+                    self._merge_rule(firm[agent_name], rule)
+
+                # Merge coherence
+                if agent_name not in coherence:
+                    coherence[agent_name] = []
+                for rule in tier_config.coherence:
+                    self._merge_rule(coherence[agent_name], rule)
+
+        return RuleTaxonomy(critical=critical, firm=firm, coherence=coherence)
+
+    @staticmethod
+    def _merge_rule(target: list[RuleDefinition], rule: RuleDefinition) -> None:
+        """Merge a rule into a list: override by name, or append if new."""
+        for i, existing in enumerate(target):
+            if existing.name == rule.name:
+                target[i] = rule
+                return
+        target.append(rule)
+
+    def get_taxonomy(self) -> RuleTaxonomy:
+        """Return the full merged rule taxonomy."""
+        return self._taxonomy
+
+    def get_agent_rules(self, agent_name: str) -> RuleTierConfig:
+        """Return the merged RuleTierConfig for a specific agent."""
+        if agent_name not in _VALID_AGENTS:
+            raise ValueError(f"unknown agent: {agent_name}")
+        return RuleTierConfig(
+            critical=list(self._taxonomy.critical),
+            firm=list(self._taxonomy.firm.get(agent_name, [])),
+            coherence=list(self._taxonomy.coherence.get(agent_name, [])),
+        )
+
+    def assemble_system_prompt(
+        self,
+        agent_name: str,
+        base_prompt: str,
+        genre_context: str | None = None,
+    ) -> str:
+        """Assemble a full system prompt with rule taxonomy sections."""
+        if agent_name not in _VALID_AGENTS:
+            raise ValueError(f"unknown agent: {agent_name}")
+
+        rules = self.get_agent_rules(agent_name)
+        parts: list[str] = [base_prompt]
+
+        # Genre context (tone text from PromptExtensions)
+        if genre_context:
+            parts.append(f"\n\n[GENRE CONTEXT]\n{genre_context}")
+        elif self._genre_pack is not None:
+            tone = getattr(self._genre_pack.prompts, agent_name, "")
+            if tone and tone.strip():
+                parts.append(f"\n\n[GENRE CONTEXT]\n{tone}")
+
+        # Critical rules (always present)
+        parts.append(self._format_section("critical-rules", rules.critical, "rule"))
+
+        # Firm rules (omit if empty)
+        if rules.firm:
+            parts.append(self._format_section("firm-rules", rules.firm, "rule"))
+
+        # Coherence guidelines (omit if empty)
+        if rules.coherence:
+            parts.append(self._format_section("coherence-guidelines", rules.coherence, "guideline"))
+
+        # <before-you-respond> self-check block
+        parts.append(self._format_before_you_respond(rules.critical))
+
+        return "\n".join(parts)
+
+    @staticmethod
+    def _format_section(
+        section_tag: str,
+        rules: list[RuleDefinition],
+        item_tag: str,
+    ) -> str:
+        """Format a list of rules into an XML section."""
+        lines = [f"\n<{section_tag}>"]
+        for rule in rules:
+            lines.append(f'<{item_tag} name="{rule.name}">')
+            lines.append(rule.text)
+            lines.append(f"</{item_tag}>")
+        lines.append(f"</{section_tag}>")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _format_before_you_respond(critical_rules: list[RuleDefinition]) -> str:
+        """Build the <before-you-respond> self-check block from critical rules."""
+        lines = ["\n<before-you-respond>"]
+        lines.append("Before returning your response, verify each critical rule:")
+        for rule in critical_rules:
+            lines.append(f"- Check {rule.name}: does your response comply? Ensure {rule.text.rstrip('.')}")
+        lines.append("</before-you-respond>")
+        return "\n".join(lines)

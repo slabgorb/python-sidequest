@@ -16,7 +16,9 @@ stories:
       with XML tags in agent system prompts. Add <before-you-respond> self-check
       blocks. Wire through PromptComposer so genre packs can override/extend rules.
     points: 5
-    status: backlog
+    status: in_progress
+    branch: feat/19-1-wire-prompt-composer-taxonomy
+    assignee: keithavery
     subtasks:
       - Define rule schema in prompts.yaml
       - Add critical rules for all agents (agency, output-format, no-metagame)
