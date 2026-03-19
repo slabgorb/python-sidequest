@@ -189,8 +189,8 @@ class TestLowFantasyRules:
     def test_allowed_class_present(self, rules, cls):
         assert cls in rules.allowed_classes, f"Expected '{cls}' in allowed_classes"
 
-    # Banned classes: Wizard, Sorcerer, Warlock
-    @pytest.mark.parametrize("cls", ["Wizard", "Sorcerer", "Warlock"])
+    # Banned classes: Sorcerer, Warlock (Wizard allowed with restricted spells)
+    @pytest.mark.parametrize("cls", ["Sorcerer", "Warlock"])
     def test_high_magic_class_excluded(self, rules, cls):
         assert cls not in rules.allowed_classes, (
             f"'{cls}' should NOT be in allowed_classes for low fantasy"
