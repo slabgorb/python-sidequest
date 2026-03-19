@@ -187,3 +187,11 @@ stories:
       - Promote _bg_state_update closure to named method
       - Add --sync-pipeline / SIDEQUEST_SYNC_PIPELINE flag
       - Verify error isolation — each background task logs but never crashes
+  - id: 19-19
+    title: Harden agent system prompts against prompt injection and context contamination
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: bug
