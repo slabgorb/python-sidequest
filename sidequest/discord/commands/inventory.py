@@ -89,6 +89,28 @@ async def inventory_command(
             inline=False,
         )
 
+    # Carry Weight (before currency)
+    carry_limit = state.inventory_philosophy.carry_limit
+    if carry_limit is not None:
+        current_weight = inv.total_weight()
+        embed.add_field(
+            name="Carry Weight",
+            value=f"{current_weight:g} / {carry_limit} kg",
+            inline=False,
+        )
+        # Warning when approaching limit (>80% but not already over)
+        if current_weight > 0 and current_weight <= carry_limit:
+            percentage = int(current_weight / carry_limit * 100)
+            if percentage > 80:
+                embed.add_field(
+                    name="\u26a0\ufe0f Encumbered",
+                    value=(
+                        f"\u26a0\ufe0f You're carrying {percentage}% of your "
+                        f"maximum. Consider dropping items."
+                    ),
+                    inline=False,
+                )
+
     # Currency
     if inv.gold > 0:
         embed.add_field(

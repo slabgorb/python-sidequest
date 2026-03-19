@@ -281,9 +281,11 @@ stories:
     title: Wire inventory carry limits into Discord — validation feedback on item add
     points: 2
     priority: p2
-    status: backlog
-    repos: pennyfarthing
+    status: in-progress
+    repos: sidequest
     workflow: tdd
+    assignee: keithavery
+    branch: feat/19-26-wire-inventory-carry-limits
   - id: 19-27
     title: Wire /equip /use /drop item commands for Discord
     points: 3
