@@ -253,9 +253,11 @@ stories:
     title: Starting equipment confirmation in Discord character creation DM
     points: 1
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: in_review
+    repos: sidequest
     workflow: trivial
+    assignee: keithavery
+    branch: feat/19-22-starting-equipment-discord-confirm
   - id: 19-23
     title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
     points: 2
