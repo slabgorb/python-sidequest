@@ -95,9 +95,12 @@ stories:
     title: Inventory philosophy enforcement
     points: 2
     priority: p2
-    status: backlog
+    status: in-progress
+    assigned_to: peloton
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    branch: feat/17-9-inventory-philosophy-enforcement
   - id: 17-10
     title: Ad-hoc item promotion
     points: 3
