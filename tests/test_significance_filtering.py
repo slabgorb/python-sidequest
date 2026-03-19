@@ -583,3 +583,34 @@ class TestSilenceIntegration:
                 assert len(music) == 1, (
                     f"Different mood '{mood}' should always play"
                 )
+
+
+# ===========================================================================
+# AudioQueue FADE_OUT routing
+# ===========================================================================
+
+
+class TestAudioQueueFadeOutRouting:
+    """AudioQueue must route FADE_OUT cues to mixer.stop() instead of dropping them."""
+
+    def test_fade_out_cue_routes_to_mixer_stop(self):
+        """FADE_OUT cue should call mixer.stop(channel, fade_out_ms=...) not resolve()."""
+        from sidequest.audio.queue import AudioQueue
+
+        mock_mixer = MagicMock()
+        mock_backend = MagicMock()
+
+        queue = AudioQueue(backend=mock_backend, mixer=mock_mixer)
+
+        fade_cue = AudioCue(
+            lane=AudioLane.MUSIC,
+            mood=None,
+            fade_out_ms=1500,
+            metadata={"fade_out": True},
+        )
+        queue._process_cue(fade_cue)
+
+        # Backend.resolve should NOT be called for FADE_OUT cues
+        mock_backend.resolve.assert_not_called()
+        # Mixer.stop should be called with fade_out_ms
+        mock_mixer.stop.assert_called_once_with("music", fade_out_ms=1500)
