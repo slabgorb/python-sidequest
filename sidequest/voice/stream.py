@@ -25,6 +25,10 @@ class SynthesisStream:
         self._tasks: list[asyncio.Task[AudioSegment]] = []
         self._segmenter = SentenceSegmenter()
 
+    async def warm_up(self) -> None:
+        """Warm up the underlying synthesis engine."""
+        await self._engine.warm_up()
+
     def cancel(self) -> None:
         """Cancel in-flight synthesis. Idempotent."""
         self._cancelled = True

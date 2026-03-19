@@ -118,6 +118,9 @@ class AudioQueue:
             except Exception:
                 logger.debug("Voice backend error for cue %s", cue, exc_info=True)
 
+        if self._mixer is None:
+            return
+
         try:
             if cue.lane == AudioLane.MUSIC and self._mixer.is_playing("music"):
                 self._mixer.crossfade(
@@ -128,8 +131,8 @@ class AudioQueue:
             else:
                 loop = cue.lane == AudioLane.MUSIC
                 self._mixer.play(channel=channel, path=path, loop=loop)
+
+            if cue.lane == AudioLane.SFX:
+                self._mixer.notify_channel_done("sfx")
         except Exception:
             logger.debug("Mixer error for cue %s", cue, exc_info=True)
-
-        if cue.lane == AudioLane.SFX:
-            self._mixer.notify_channel_done("sfx")

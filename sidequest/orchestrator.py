@@ -646,6 +646,12 @@ class Orchestrator:
             await self.render_queue.start()
         if self.audio_queue is not None:
             await self.audio_queue.start()
+        if self._synthesis_stream is not None:
+            try:
+                await self._synthesis_stream.warm_up()
+            except Exception as exc:
+                log.warning("TTS engine warm-up failed: %s", exc)
+                self._synthesis_stream = None
 
     async def stop(self) -> None:
         """Stop audio queue, shut down mixer, and release renderer resources."""
