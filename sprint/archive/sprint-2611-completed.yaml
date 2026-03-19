@@ -708,3 +708,8 @@ completed_stories:
     title: Logging cleanup and source labeling
     points: 2
     completed: '2026-03-19'
+  - id: 19-8
+    epic: ''
+    title: Wire Discord character creation and selection flows
+    points: 3
+    completed: '2026-03-19'
