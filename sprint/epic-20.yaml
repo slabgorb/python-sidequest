@@ -136,4 +136,46 @@ stories:
       - Display current levels when called with no args
       - Persist volume settings per guild in session state
       - Restore persisted volume on session start
+  - id: '20-8'
+    title: "MusicDirector — migrate from Anthropic SDK to claude -p"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: refactor
+    description: >-
+      MusicDirector uses anthropic.Anthropic() SDK directly, requiring an API key.
+      All other agents use claude -p (Claude Max subscription). Refactor _call_claude()
+      to use the same ClaudeAgent headless subprocess pattern, or keep SDK but add
+      anthropic to pyproject.toml dependencies and pass API key from env with clear
+      error on missing key.
+  - id: '20-9'
+    title: "Music crossfade and fade-in/out between tracks"
+    points: 3
+    priority: p2
+    status: backlog
+    workflow: tdd
+    type: enhancement
+    description: >-
+      Track transitions are hard cuts. AudioMixer has crossfade() method and
+      crossfade_duration_ms setting, but crossfade may not work in Discord mode
+      (voice adapter plays directly). Audit the full chain. Ensure crossfade works
+      for both local mixer and Discord voice adapter paths. Support partial track
+      playback with fade-out on mood transition instead of play-to-completion.
+  - id: '20-10'
+    title: "Music cue significance filtering — silence as first-class output"
+    points: 5
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    description: >-
+      Music should not play on every turn. Add significance filtering so music
+      only plays during dramatic beats. Silence is part of the soundtrack.
+      Changes: (1) Add play:bool to MusicDirector response schema — instruct
+      Claude to return play:false when narrative is mundane. (2) Raise
+      AudioInterpreter minimum keyword score from 1 to 2. (3) Add FADE_OUT cue
+      type for drama-drop transitions. (4) Add same-mood cooldown to suppress
+      re-trigger within N turns. The MusicDirector should think like a film
+      composer, not a jukebox. SOUL.md: "Cost Scales with Drama."
 prd: sprint/planning/prd.md
