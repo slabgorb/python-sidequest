@@ -800,3 +800,8 @@ completed_stories:
     title: Discord /help command — slash command listing, gameplay tips, and session info
     points: 2
     completed: '2026-03-19'
+  - id: 14-6
+    epic: ''
+    title: Discord /stats command — session statistics, player highlights, and fun game metrics
+    points: 2
+    completed: '2026-03-19'

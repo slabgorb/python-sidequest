@@ -61,9 +61,13 @@ stories:
     title: Discord /stats command — session statistics, player highlights, and fun game metrics
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/14-6-discord-stats-command
   - id: 14-7
     title: Trope-based achievements — unlock achievements on trope stage progression or subversion
     points: 3
