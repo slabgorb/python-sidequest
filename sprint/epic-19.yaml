@@ -391,6 +391,10 @@ stories:
       battle map — verify this matches the new TACTICAL_MAP tier).
       Playtest finding: tactical maps look cool but are hard to read. Text
       labels and top-down clarity are the priority for the map tier.
+      Key advantage: Flux uses T5-XXL (512 token limit) vs SDXL's CLIP
+      (77 tokens). Geography renders can include detailed layout descriptions.
+      For SDXL scene tiers, add Compel long-prompt weighting to handle
+      prompts that exceed 77 tokens gracefully.
   - id: '19-34'
     title: "Narrator pacing — active hook injection and escalation"
     points: 5
