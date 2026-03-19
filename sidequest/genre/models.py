@@ -286,10 +286,15 @@ class InventoryConfig(BaseModel):
     currency: CurrencyConfig
     item_catalog: list[ItemCatalogEntry] = []
     starting_equipment: dict[str, list[str]] = {}
+    starting_gold: dict[str, int] = {}
     philosophy: InventoryPhilosophy = InventoryPhilosophy()
 
-    @model_validator(mode="after")
-    def _validate_starting_equipment_refs(self) -> InventoryConfig:
+    def validate_references(self) -> None:
+        """Validate that all starting_equipment item IDs exist in item_catalog.
+
+        Called by GenrePackLoader after loading, not at model construction time,
+        so that runtime mutation (e.g., CharacterBuilder) can handle unknown IDs gracefully.
+        """
         catalog_ids = {entry.id for entry in self.item_catalog}
         for class_name, item_ids in self.starting_equipment.items():
             for item_id in item_ids:
@@ -299,7 +304,6 @@ class InventoryConfig(BaseModel):
                         f"unknown item '{item_id}'"
                     )
                     raise ValueError(msg)
-        return self
 
     def get_catalog_item(self, item_id: str) -> ItemCatalogEntry | None:
         """Look up an item catalog entry by ID."""
