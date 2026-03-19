@@ -733,3 +733,8 @@ completed_stories:
     title: Port character sheet to Discord embed — /character command
     points: 2
     completed: '2026-03-19'
+  - id: 19-26
+    epic: ''
+    title: Wire inventory carry limits into Discord — validation feedback on item add
+    points: 2
+    completed: '2026-03-19'
