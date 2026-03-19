@@ -40,7 +40,8 @@ stories:
       and CachedRenderQueue are built and tested — just need instantiation.
       Eliminates redundant GPU renders for repeated scene descriptions.
     points: 2
-    status: backlog
+    status: done
+    completed: '2026-03-19'
   - id: '19-4'
     title: Register Discord slash commands
     description: >-
@@ -48,7 +49,9 @@ stories:
       are built in discord/commands/ and exported from __init__.py — just never
       registered on the bot instance.
     points: 2
-    status: backlog
+    status: done
+    completed: '2026-03-19'
+    note: Already implemented — commands registered in bot.__init__()
   - id: '19-5'
     title: Wire audio pipeline for Discord mode
     description: >-
@@ -95,7 +98,8 @@ stories:
       game/encounter_tag.py (unused module), unused DC constants. Reduces
       confusion and import surface.
     points: 1
-    status: backlog
+    status: done
+    completed: '2026-03-19'
   - id: '19-10'
     title: Add agency rules to all agent prompts
     description: >-
@@ -126,7 +130,8 @@ stories:
       mock tracebacks and voice adapter spam. Either configure tests to use
       a separate log file, or disable file logging in test fixtures.
     points: 1
-    status: backlog
+    status: done
+    completed: '2026-03-19'
   - id: 19-13
     title: Pass player input + intent route to SceneInterpreter
     points: 2
