@@ -713,3 +713,8 @@ completed_stories:
     title: Wire Discord character creation and selection flows
     points: 3
     completed: '2026-03-19'
+  - id: 19-11
+    epic: ''
+    title: Fix NPC agent context routing
+    points: 3
+    completed: '2026-03-19'
