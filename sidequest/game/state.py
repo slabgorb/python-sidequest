@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
+from sidequest.genre.models import InventoryPhilosophy
 
 
 class TropeStatus(str, enum.Enum):
@@ -67,6 +68,9 @@ class GameState(BaseModel):
     active_stakes: str = ""
     lore_established: list[str] = []
     active_tropes: list[TropeState] = Field(default_factory=list)
+    inventory_philosophy: InventoryPhilosophy = Field(
+        default_factory=lambda: InventoryPhilosophy(carry_limit=30)
+    )
     on_message: Callable | None = Field(default=None, exclude=True)
 
     def _find_trope(self, trope_definition_id: str) -> TropeState | None:

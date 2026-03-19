@@ -6,6 +6,7 @@ import logging
 
 import nextcord
 
+from sidequest.game.inventory_rules import CarryLimitExceededError, InventoryRules
 from sidequest.game.shopping import (
     InsufficientGoldError,
     ItemNotFoundError,
@@ -170,6 +171,30 @@ async def handle_buy(
             ephemeral=True,
         )
         return
+
+    # Check carry limit (only for structured items when player is under limit)
+    philosophy = state.inventory_philosophy
+    if (
+        structured_item is not None
+        and philosophy.carry_limit is not None
+    ):
+        current_weight = player.inventory.total_weight()
+        if current_weight <= philosophy.carry_limit:
+            rules = InventoryRules(philosophy)
+            try:
+                rules.validate_add(player.inventory, structured_item)
+            except CarryLimitExceededError:
+                remaining = philosophy.carry_limit - current_weight
+                await interaction.response.send_message(
+                    f"\u26a0\ufe0f **Too heavy!** You're carrying "
+                    f"{current_weight:g} kg out of your "
+                    f"{philosophy.carry_limit} kg limit. "
+                    f"The {item_name} weighs {structured_item.weight:g} kg, "
+                    f"but you only have {remaining:g} kg of capacity remaining. "
+                    f"Try selling or dropping items to lighten your load.",
+                    ephemeral=True,
+                )
+                return
 
     tx = MerchantTransaction(
         type=TransactionType.BUY,
