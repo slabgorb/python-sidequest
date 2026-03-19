@@ -18,6 +18,7 @@ completed_epics:
   - '11'
   - '12'
   - '13'
+  - '16'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -697,6 +698,21 @@ completed_stories:
   - id: 16-2
     epic: ''
     title: Trope state tracking in GameState
+    points: 2
+    completed: '2026-03-19'
+  - id: 16-3
+    epic: ''
+    title: World state agent trope awareness — trigger detection and stage progression
+    points: 3
+    completed: '2026-03-19'
+  - id: 16-4
+    epic: ''
+    title: Narrator trope integration — narrative pressure from active tropes
+    points: 2
+    completed: '2026-03-19'
+  - id: 16-5
+    epic: ''
+    title: Low fantasy trope pack — curate initial tropes.yaml
     points: 2
     completed: '2026-03-19'
   - id: 19-13
