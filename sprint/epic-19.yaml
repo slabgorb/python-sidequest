@@ -56,9 +56,9 @@ stories:
       DiscordVoiceAdapter and assign to bot.voice_adapter. This connects the
       existing AudioMixer/AudioQueue/MusicDirector chain to Discord.
     points: 3
-    status: in_progress
+    status: done
+    completed: '2026-03-19'
     assignee: keithavery
-    branch: develop
   - id: '19-6'
     title: Wire NPC archetype instantiation at session start
     description: >-
