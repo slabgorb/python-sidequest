@@ -1,0 +1,82 @@
+id: "14"
+type: epic
+title: "Discord Session Quality of Life"
+description: "Phase 2 — Turn reminders for slow players, shared channel mirror for spectators/recap, drop-in/drop-out mid-session. PRD: sprint/planning/prd-discord-multiplayer.md FRs 38-40."
+priority: p2
+status: done
+repos: sidequest
+stories:
+  - id: 14-1
+    title: "Gentle turn reminders for players who haven't submitted"
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+  - id: 14-2
+    title: "Shared channel mirror — post shared narration block to #slabgorb"
+    points: 2
+    priority: p1
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+  - id: 14-3
+    title: "Drop-in mid-session — new player joins without restarting"
+    points: 3
+    priority: p1
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/14-3-drop-in-mid-session
+  - id: 14-4
+    title: "Drop-out mid-session — player leaves, game continues"
+    points: 2
+    priority: p1
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/14-4-drop-out-mid-session
+  - id: 14-5
+    title: Discord /help command — slash command listing, gameplay tips, and session info
+    points: 2
+    priority: p1
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/14-5-discord-help-command
+  - id: 14-6
+    title: Discord /stats command — session statistics, player highlights, and fun game metrics
+    points: 2
+    priority: p2
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/14-6-discord-stats-command
+  - id: 14-7
+    title: Trope-based achievements — unlock achievements on trope stage progression or subversion
+    points: 3
+    priority: p2
+    status: done
+    assigned_to: peloton
+    started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/14-7-trope-based-achievements
+completed: '2026-03-19'

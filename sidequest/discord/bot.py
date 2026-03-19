@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import nextcord
 
-from sidequest.discord.commands import inventory_command, map_command, save_command, start_command
+from sidequest.discord.commands import help_command, inventory_command, map_command, save_command, start_command, stats_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
@@ -95,10 +95,10 @@ class SidequestBot(nextcord.Client):
         self.voice_adapter: DiscordVoiceAdapter | None = None
         self._guilds_override: list | None = None
         self._register_slash_commands()
-        self.add_all_application_commands()
+        self._add_decorated_application_commands()
 
     def _register_slash_commands(self) -> None:
-        """Register /start, /save, /map, /inventory slash commands."""
+        """Register /start, /save, /map, /help, /inventory, /stats slash commands."""
 
         @self.slash_command(name="start", description="Load a saved game session")
         async def _start(interaction, save_name: str = "latest"):
@@ -134,10 +134,30 @@ class SidequestBot(nextcord.Client):
                 render_queue=self.orchestrator.render_queue,
             )
 
+        @self.slash_command(name="help", description="Show help and game info")
+        async def _help(interaction):
+            session_active = self.multiplayer_session is not None
+            kwargs = {"session_active": session_active}
+            if session_active:
+                kwargs["player_count"] = len(self.multiplayer_session.players)
+                kwargs["turn_number"] = self.multiplayer_session.turn_number
+            await help_command(interaction, **kwargs)
+
         @self.slash_command(name="inventory", description="Show your character inventory")
         async def _inventory(interaction):
             state = self.orchestrator.state if self.orchestrator else None
             await inventory_command(interaction, state=state)
+
+        @self.slash_command(name="stats", description="Show session statistics")
+        async def _stats(interaction):
+            if self.multiplayer_session is None:
+                await stats_command(interaction, stats=None)
+                return
+            await stats_command(
+                interaction,
+                stats=getattr(self.multiplayer_session, "stats", None),
+                players=self.multiplayer_session.players,
+            )
 
     @property
     def user(self):

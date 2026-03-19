@@ -19,6 +19,7 @@ completed_epics:
   - '12'
   - '13'
   - '16'
+  - '14'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -773,5 +774,40 @@ completed_stories:
   - id: 19-20
     epic: ''
     title: Sanitize all player-facing error messages — no Python internals to Discord
+    points: 3
+    completed: '2026-03-19'
+  - id: 14-1
+    epic: ''
+    title: "Gentle turn reminders for players who haven't submitted"
+    points: 2
+    completed: '2026-03-19'
+  - id: 14-2
+    epic: ''
+    title: "Shared channel mirror — post shared narration block to #slabgorb"
+    points: 2
+    completed: '2026-03-19'
+  - id: 14-3
+    epic: ''
+    title: "Drop-in mid-session — new player joins without restarting"
+    points: 3
+    completed: '2026-03-19'
+  - id: 14-4
+    epic: ''
+    title: "Drop-out mid-session — player leaves, game continues"
+    points: 2
+    completed: '2026-03-19'
+  - id: 14-5
+    epic: ''
+    title: Discord /help command — slash command listing, gameplay tips, and session info
+    points: 2
+    completed: '2026-03-19'
+  - id: 14-6
+    epic: ''
+    title: Discord /stats command — session statistics, player highlights, and fun game metrics
+    points: 2
+    completed: '2026-03-19'
+  - id: 14-7
+    epic: ''
+    title: Trope-based achievements — unlock achievements on trope stage progression or subversion
     points: 3
     completed: '2026-03-19'
