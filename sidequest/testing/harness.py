@@ -144,7 +144,7 @@ class SidequestTestHarness:
         """Return the set of currently visible panel IDs."""
         import logging
 
-        logger = logging.getLogger("sidequest")
+        logger = logging.getLogger(__name__)
         panel_ids = (
             "narrative",
             "party-status",

@@ -9,7 +9,7 @@ from sidequest.game.npc import NPC
 from sidequest.game.state import GameState
 from sidequest.genre.models import GenrePack, NpcArchetype
 
-log = logging.getLogger("sidequest")
+log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
