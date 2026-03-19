@@ -42,6 +42,8 @@ _BASE_FIRM: dict[str, list[RuleDefinition]] = {
     "narrator": [
         RuleDefinition(name="living-world", text="NPCs act independently between scenes; the world moves even when the player is absent."),
         RuleDefinition(name="genre-truth", text="Match consequences and tone to the genre. Low-fantasy means real danger and grounded outcomes."),
+        RuleDefinition(name="hook-injection", text="End each response with a compelling choice or unresolved tension that hooks the player into the next scene. Plant adventure hooks through environmental details, NPC behavior, or emerging threats."),
+        RuleDefinition(name="forward-momentum", text="NPCs take initiative and the world acts on its own. Don't wait for the player to drive every interaction — introduce complications, NPC agendas, and momentum that pull the story forward."),
     ],
     "combat": [
         RuleDefinition(name="genre-truth", text="Match consequences and tone to the genre. Low-fantasy means real danger and grounded outcomes."),
