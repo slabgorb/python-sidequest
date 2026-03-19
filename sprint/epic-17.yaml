@@ -34,11 +34,12 @@ stories:
     title: Genre pack inventory configuration
     points: 3
     priority: p1
-    status: in_progress
-    repos: sidequest
-    workflow: tdd
+    status: done
     assigned_to: keithavery
     started: '2026-03-19'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-19'
     branch: feat/17-3-genre-pack-inventory-config
   - id: 17-4
     title: Per-character inventory targeting
