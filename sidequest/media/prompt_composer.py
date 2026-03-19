@@ -14,7 +14,7 @@ from sidequest.genre.models import VisualStyle
 from sidequest.renderer.models import RenderTier, StageCue
 
 _TIER_PROMPT_PREFIX: dict[RenderTier, str] = {
-    RenderTier.TACTICAL_SKETCH: "top-down overhead tactical battle map, tabletop RPG style, positions marked, clean composition",
+    RenderTier.TACTICAL_SKETCH: "simple top-down tactical map on grid paper, flat minimalist style, labeled position markers, square grid, token markers for characters, clean line art, boardgame diagram, no perspective, no shading, no detail",
     RenderTier.LANDSCAPE: "wide establishing shot, scenic vista, atmospheric",
     RenderTier.PORTRAIT: "character portrait, detailed face and attire, centered subject, fantasy clothing and armor",
     RenderTier.SCENE_ILLUSTRATION: "",
@@ -36,7 +36,7 @@ _DEFAULT_LOCATION_TAGS: dict[str, str] = {
 _BASE_NEGATIVES = "watermark, signature, text, blurry, deformed, extra limbs, modern clothing, contemporary, t-shirt, collared shirt, photograph"
 
 # Tiers that force the Flux worker (text rendering / cartography).
-_FLUX_FORCED_TIERS = {RenderTier.TEXT_OVERLAY, RenderTier.CARTOGRAPHY}
+_FLUX_FORCED_TIERS = {RenderTier.TEXT_OVERLAY, RenderTier.CARTOGRAPHY, RenderTier.TACTICAL_SKETCH}
 
 
 class ComposedPrompt(BaseModel):

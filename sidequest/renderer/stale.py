@@ -5,10 +5,9 @@ from __future__ import annotations
 from sidequest.renderer.models import RenderResult, RenderTier
 
 # Tiers that are low-priority enough to discard if the player has already acted.
-# Tactical sketches and text overlays are ephemeral; everything else is kept.
+# Text overlays are ephemeral; tactical sketches are kept (combat context matters).
 _DISCARDABLE_TIERS: frozenset[RenderTier] = frozenset(
     {
-        RenderTier.TACTICAL_SKETCH,
         RenderTier.TEXT_OVERLAY,
     }
 )

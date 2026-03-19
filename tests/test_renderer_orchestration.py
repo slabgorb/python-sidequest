@@ -358,14 +358,14 @@ class TestBeatFiltering:
 class TestStaleResultDiscard:
     """When the player acts before an image is ready, behavior depends on tier."""
 
-    def test_tier_1_result_is_discardable(self):
-        """Tactical sketch (tier-equivalent low priority) results should be discardable."""
+    def test_tactical_sketch_is_not_discardable(self):
+        """Tactical sketch results are kept (combat context matters)."""
         from sidequest.renderer.stale import is_discardable
 
         result = make_render_result(
             tier=RenderTier.TACTICAL_SKETCH, subject="Quick sketch"
         )
-        assert is_discardable(result) is True
+        assert is_discardable(result) is False
 
     def test_tier_scene_illustration_is_not_discardable(self):
         """Scene illustration (high priority) results should NOT be discardable."""

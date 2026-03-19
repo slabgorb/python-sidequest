@@ -297,7 +297,7 @@ class TestEdgeCases:
         style = VisualStyle()
         result = composer.compose(cue, style)
         assert "A battle grid" in result.positive_prompt
-        assert result.worker_type == "sdxl"  # default preferred_model
+        assert result.worker_type == "flux"  # TACTICAL_SKETCH forces Flux
         assert isinstance(result.seed, int)
 
     def test_empty_location_omits_location_tags(self, composer: PromptComposer):
@@ -395,7 +395,7 @@ class TestTierPromptPrefix:
         cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Goblins vs party")
         result = composer.compose(cue, VisualStyle())
         assert "top-down" in result.positive_prompt
-        assert "tactical battle map" in result.positive_prompt
+        assert "tactical map" in result.positive_prompt
 
     def test_landscape_has_establishing_shot_prefix(self, composer: PromptComposer):
         cue = StageCue(tier=RenderTier.LANDSCAPE, subject="Mountain pass at dawn")

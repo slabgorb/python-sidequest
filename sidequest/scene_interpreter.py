@@ -212,7 +212,8 @@ class SceneInterpreter:
             ))
 
         # Rule 2: Combat → TACTICAL_SKETCH
-        if _COMBAT_PATTERNS.search(narrative):
+        has_combat = _COMBAT_PATTERNS.search(narrative)
+        if has_combat:
             combat_subject = _extract_combat_subject(narrative, character_names)
             cues.append(StageCue(
                 tier=RenderTier.TACTICAL_SKETCH,
@@ -222,8 +223,8 @@ class SceneInterpreter:
                 location=state.location,
             ))
 
-        # Rule 3: Character introduction → PORTRAIT
-        if _PORTRAIT_INDICATORS.search(narrative) and len(narrative) > 60:
+        # Rule 3: Character introduction → PORTRAIT (skip when combat already detected)
+        if not has_combat and _PORTRAIT_INDICATORS.search(narrative) and len(narrative) > 60:
             portrait_subject = _extract_portrait_subject(narrative)
             cues.append(StageCue(
                 tier=RenderTier.PORTRAIT,

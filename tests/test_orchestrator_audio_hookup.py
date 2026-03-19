@@ -17,6 +17,7 @@ Acceptance criteria:
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -521,6 +522,9 @@ class TestAudioErrorIsolation:
 
         await orch.handle_player_input("go north")
 
+        # world_state now runs as a background task — let it complete
+        await asyncio.sleep(0)
+
         # world_state agent should still have been called despite audio failure
         ws_send.assert_called_once()
 
@@ -645,5 +649,7 @@ class TestGameLoopAudioWiring:
         # and app should wire it to AudioStatus.update_state().
         response = await orch.handle_player_input("look around")
         assert response == "The cave echoes."
+        # world_state + audio_snapshot now run as background task — let it complete
+        await asyncio.sleep(0)
         # The orchestrator should have audio_snapshot available
         orch.audio_snapshot.assert_called()

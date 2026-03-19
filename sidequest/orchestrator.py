@@ -677,18 +677,22 @@ class Orchestrator:
         # TTS pipeline: route narration through voice synthesis to Discord
         await self._process_voice_narration(response)
 
-        # After each action, ask world_state to update state
-        state_update = await self.sessions["world_state"].send(
-            f"Given this player action and Narrator response, output ONLY a JSON "
-            f"patch to the game state. Action: {player_input} | "
-            f"Response: {response}"
-        )
-        self._apply_state_update(state_update)
-        self._sync_state()
-        self._auto_save()
+        # Fire world_state update as background task — don't block the response
+        async def _bg_state_update() -> None:
+            try:
+                state_update = await self.sessions["world_state"].send(
+                    f"Given this player action and Narrator response, output ONLY a JSON "
+                    f"patch to the game state. Action: {player_input} | "
+                    f"Response: {response}"
+                )
+                self._apply_state_update(state_update)
+                self._sync_state()
+                self._auto_save()
+                self.audio_snapshot()
+            except Exception as exc:
+                log.warning("Background world_state update failed: %s", exc)
 
-        # Refresh audio snapshot for UI consumption
-        self.audio_snapshot()
+        asyncio.create_task(_bg_state_update())
 
         return response
 

@@ -218,10 +218,15 @@ class TestVariantSelection:
     def test_sdxl_tiers_not_in_worker(self, worker_module):
         """SDXL-owned tiers are NOT in Flux worker configs."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
-        assert "tactical_sketch" not in configs
         assert "scene_illustration" not in configs
         assert "portrait" not in configs
         assert "landscape" not in configs
+
+    def test_tactical_sketch_in_flux(self, worker_module):
+        """TACTICAL_SKETCH is handled by Flux (schnell, fast render)."""
+        configs = worker_module.FluxWorker.TIER_CONFIGS
+        assert "tactical_sketch" in configs
+        assert configs["tactical_sketch"]["model"] == "schnell"
 
 
 class TestLazyLoading:
@@ -701,7 +706,6 @@ class TestWorkerTierConfig:
     def test_sdxl_tiers_not_in_worker_config(self, worker_module):
         """Worker config does not include SDXL-owned tiers."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
-        assert "tactical_sketch" not in configs
         assert "portrait" not in configs
 
 
