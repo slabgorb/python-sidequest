@@ -89,7 +89,12 @@ class DiscordVoiceAdapter(AudioBackend):
         return self._stub_result(cue)
 
     async def _load_and_encode_audio(
-        self, cue: AudioCue, file_path: Path, label: str,
+        self,
+        cue: AudioCue,
+        file_path: Path,
+        label: str,
+        fade_in_ms: int = 0,
+        fade_out_ms: int = 0,
     ) -> AudioResult:
         """Shared file-load, validate, encode pipeline for music and SFX."""
         if not file_path.exists():
@@ -104,6 +109,10 @@ class DiscordVoiceAdapter(AudioBackend):
         if len(data) < _MIN_AUDIO_BYTES:
             logger.warning("%s file too small to be valid audio: %s", label, file_path)
             return self._stub_result(cue)
+
+        # Apply fade envelope before encoding
+        if fade_in_ms > 0 or fade_out_ms > 0:
+            data = self._apply_fade_envelope(data, fade_in_ms, fade_out_ms)
 
         total_samples = len(data) // (_BYTES_PER_SAMPLE * _TARGET_CHANNELS)
         duration_ms = int((total_samples / _TARGET_SAMPLE_RATE) * 1000)
@@ -129,7 +138,15 @@ class DiscordVoiceAdapter(AudioBackend):
 
     async def _play_music(self, cue: AudioCue, file_path: Path) -> AudioResult:
         """Load a music file, update mood state, and encode for playback."""
-        result = await self._load_and_encode_audio(cue, file_path, "music")
+        # Handle crossfade from previous track
+        if self.current_music_track is not None and cue.crossfade_ms > 0:
+            await self.crossfade(new_track=file_path, duration_ms=cue.crossfade_ms)
+
+        result = await self._load_and_encode_audio(
+            cue, file_path, "music",
+            fade_in_ms=cue.fade_in_ms,
+            fade_out_ms=cue.fade_out_ms,
+        )
         if result.duration_ms > 0:
             self.current_mood = cue.mood
             self.current_music_track = file_path
@@ -254,10 +271,31 @@ class DiscordVoiceAdapter(AudioBackend):
     def _apply_fade_envelope(
         self, data: bytes, fade_in_ms: int = 0, fade_out_ms: int = 0
     ) -> bytes:
-        """Apply volume fade envelope to raw PCM audio data."""
+        """Apply volume fade envelope to raw PCM 16-bit audio data."""
         if not data or (fade_in_ms <= 0 and fade_out_ms <= 0):
             return data
-        return data
+
+        import struct
+
+        sample_count = len(data) // _BYTES_PER_SAMPLE
+        samples = list(struct.unpack(f"<{sample_count}h", data))
+        samples_per_ms = (_TARGET_SAMPLE_RATE * _TARGET_CHANNELS) / 1000
+
+        if fade_in_ms > 0:
+            fade_in_samples = int(samples_per_ms * fade_in_ms)
+            for i in range(min(fade_in_samples, sample_count)):
+                factor = i / fade_in_samples
+                samples[i] = int(samples[i] * factor)
+
+        if fade_out_ms > 0:
+            fade_out_samples = int(samples_per_ms * fade_out_ms)
+            start = max(0, sample_count - fade_out_samples)
+            for i in range(start, sample_count):
+                remaining = sample_count - i
+                factor = remaining / fade_out_samples
+                samples[i] = int(samples[i] * factor)
+
+        return struct.pack(f"<{sample_count}h", *samples)
 
     # -- FFmpeg encoding -------------------------------------------------------
 
