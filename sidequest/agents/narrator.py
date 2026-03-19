@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
+    from sidequest.game.item import Inventory
     from sidequest.game.state import GameState
     from sidequest.genre.models import TropeDefinition
 
@@ -56,6 +57,43 @@ def compose_prompt(base: str, genre_extension: str) -> str:
     return f"{base}\n\n[GENRE CONTEXT]\n{genre_extension}"
 
 
+def format_item_context(inventory: Inventory) -> str:
+    """Format inventory with narrative-weight-tiered item descriptions.
+
+    High narrative_weight items (>= 0.3) get full detail: name, description, lore, rarity.
+    Low narrative_weight items (< 0.3) get name only.
+    Items are sorted by narrative_weight descending.
+    Unstructured items are listed as-is.
+    """
+    if not inventory.items and not inventory.unstructured and inventory.gold == 0:
+        return ""
+
+    sections: list[str] = []
+
+    # Structured items sorted by narrative weight (high first)
+    sorted_items = sorted(inventory.items, key=lambda i: i.narrative_weight, reverse=True)
+    for item in sorted_items:
+        if item.narrative_weight >= 0.3:
+            parts = [f"- **{item.name}** ({item.rarity.value} {item.category.value})"]
+            if item.description:
+                parts.append(f"  {item.description}")
+            if item.lore:
+                parts.append(f"  Lore: {item.lore}")
+            sections.append("\n".join(parts))
+        else:
+            sections.append(f"- {item.name}")
+
+    # Unstructured items
+    if inventory.unstructured:
+        sections.append(f"- Other: {', '.join(inventory.unstructured)}")
+
+    # Gold
+    if inventory.gold > 0:
+        sections.append(f"- Gold: {inventory.gold}")
+
+    return "\n".join(sections)
+
+
 def format_character_context(character: Character) -> str:
     """Format a character's narrative and mechanical data for agent context."""
     lines = [
@@ -87,8 +125,9 @@ def format_character_context(character: Character) -> str:
 
     lines.append(f"HP: {character.hp}/{character.max_hp} | AC: {character.ac}")
 
-    if character.inventory:
-        lines.append(f"Inventory: {', '.join(character.inventory)}")
+    item_context = format_item_context(character.inventory)
+    if item_context:
+        lines.append(f"\n### Equipment & Inventory\n{item_context}")
 
     return "\n".join(lines)
 
