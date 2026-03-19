@@ -799,3 +799,8 @@ completed_stories:
     title: Discord /volume command with guild persistence
     points: 2
     completed: '2026-03-19'
+  - id: 17-6
+    epic: ''
+    title: Starting equipment from character creation
+    points: 3
+    completed: '2026-03-19'
