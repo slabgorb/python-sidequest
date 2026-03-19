@@ -748,3 +748,8 @@ completed_stories:
     title: "Harden narrator agency — eliminate fabricated player dialogue"
     points: 3
     completed: '2026-03-19'
+  - id: 20-8
+    epic: ''
+    title: "MusicDirector — migrate from Anthropic SDK to claude -p"
+    points: 3
+    completed: '2026-03-19'
