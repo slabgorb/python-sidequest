@@ -10,8 +10,15 @@ COMMANDS_TEXT = (
     "**/start** — Load a saved game session\n"
     "**/save** — Save the current game\n"
     "**/map** — Show current area map\n"
-    "**/turn** — Submit your action for the current turn\n"
-    "**/help** — Show this help message"
+    "**/help** — Show this help message\n"
+    "**/inventory** — Show your character inventory\n"
+    "**/character** — Show your character sheet\n"
+    "**/shop** *merchant* — Browse a merchant's wares\n"
+    "**/stats** — Show session statistics\n"
+    "**/equip** *item* — Equip a weapon or armor\n"
+    "**/use** *item* — Use or consume an item\n"
+    "**/drop** *item* — Drop an item from your inventory\n"
+    "**/volume** — Set background music volume"
 )
 
 TIPS_TEXT = (
