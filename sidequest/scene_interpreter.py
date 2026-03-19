@@ -54,7 +54,7 @@ _MAGIC_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-_MAX_SUBJECT_LEN = 200  # ~40 tokens, leaves room for template framing in CLIP's 77-token limit
+_MAX_SUBJECT_LEN = 350  # ~70 tokens, uses most of CLIP's 77-token budget (Compel handles overflow)
 
 _MECHANICS_PATTERN = re.compile(
     r'\[[^\]]*(?:\d+\s*→\s*\d+|\d+\s*HP|d\d+:\s*\d+|vs\s+AC\s+\d+|HIT|MISS|Attack|Damage)[^\]]*\]|'  # brackets with mechanics
