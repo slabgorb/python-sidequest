@@ -354,9 +354,11 @@ stories:
     title: "Harden narrator agency — eliminate fabricated player dialogue"
     points: 3
     priority: p0
-    status: backlog
+    status: in-progress
     workflow: tdd
     type: bug
+    assignee: keithavery
+    branch: feat/19-33-harden-narrator-agency
     description: >-
       Agency rules exist in narrator prompt but are structurally buried and
       compete with narrative instructions. The narrator invents player dialogue
