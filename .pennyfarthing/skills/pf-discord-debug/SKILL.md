@@ -4,7 +4,7 @@ description: |
   Interactive debugging session with the Sidequest Discord bot. Use when testing bot behavior,
   monitoring game sessions, sending test inputs, or diagnosing issues with the Discord integration.
   Opens a live debug loop where you can observe and interact with the bot through Discord.
-args: "[start|status|test-turn|inject|tail]"
+args: "[start|status|test-turn|inject|tail|webui]"
 ---
 
 # /pf-discord-debug - Interactive Discord Debug Session
@@ -34,6 +34,38 @@ running separately (e.g., `sidequest --discord` or `just discord`). This skill o
 interacts with the bot through Discord — it does not start the bot.
 </critical>
 
+## Two-Bot Architecture
+
+Two Discord bots, one channel:
+
+```
+┌─────────────────┐         ┌──────────────────┐
+│  Sidequest Bot   │◄────────│   Debug Bot       │
+│  (game server)   │  sends  │  (MCP / Claude)   │
+│                  │ messages │                   │
+│  DISCORD_TOKEN   │         │ DISCORD_DEBUG_TOKEN│
+└────────┬─────────┘         └───────────────────┘
+         │                            ▲
+         │ writes                     │ reads
+         ▼                            │
+  ~/.sidequest/logs/          Discord channel
+    discord.log               + screenshots
+```
+
+- **Sidequest Bot** — the game server, running `sidequest --discord`. Uses `DISCORD_TOKEN`.
+- **Debug Bot** — connected via Discord MCP, controlled by Claude Code. Uses `DISCORD_DEBUG_TOKEN`. Appears as a different user in Discord so it can interact with the game bot like a player would.
+
+### Environment Variables
+
+| Variable | Purpose |
+|----------|---------|
+| `DISCORD_TOKEN` | Game bot token |
+| `DISCORD_APP_TOKEN` | Game bot application token |
+| `DISCORD_SIDEQUEST_BOT_ID` | Game bot user ID |
+| `DISCORD_DEBUG_TOKEN` | Debug bot token |
+| `DISCORD_DEBUG_APP_TOKEN` | Debug bot application token |
+| `DISCORD_SIDEQUEST_DEBUG_BOT_ID` | Debug bot user ID |
+
 ## Commands
 
 | Command | Purpose |
@@ -43,6 +75,10 @@ interacts with the bot through Discord — it does not start the bot.
 | `/pf-discord-debug test-turn` | Send a test `/turn` action via a channel and watch for response |
 | `/pf-discord-debug inject <channel> <message>` | Send arbitrary message to a channel |
 | `/pf-discord-debug tail <channel> [count]` | Tail recent messages from a channel (like `tail -f`) |
+| `/pf-discord-debug webui snapshot` | Accessibility snapshot of Discord tab (reads embed text from DOM) |
+| `/pf-discord-debug webui screenshot` | Screenshot the Discord browser tab |
+| `/pf-discord-debug webui send <message>` | Type and send a message via the web UI |
+| `/pf-discord-debug webui read-embeds` | Extract embed content from the last N messages using DOM queries |
 
 ## Debug Session Workflow
 
@@ -192,6 +228,103 @@ captions, and the full Discord UI.
 
 **Tip:** Take a screenshot before and after sending a test message to create a visual diff
 of the bot's response.
+
+## Playwright Web UI
+
+An alternative to screenshots: use the Playwright MCP to drive the Discord web app directly. This
+lets you read rendered embeds, interact with buttons, and observe the full player experience
+programmatically — solving the core MCP limitation of not being able to read embed content.
+
+### Prerequisites
+
+- Discord must be open in a **browser tab** (not the desktop app), logged in
+- Navigate to `https://discord.com/channels/<guild-id>/<channel-id>`
+- The Playwright MCP must be available in your Claude Code session
+
+### Playwright MCP Tools
+
+| Tool | Purpose |
+|------|---------|
+| `browser_navigate` | Open the Discord channel URL |
+| `browser_snapshot` | Get the accessibility tree — includes embed text, image alt text |
+| `browser_take_screenshot` | Full visual capture of the browser tab |
+| `browser_click` | Click buttons, reactions, slash command options |
+| `browser_evaluate` | Run JS to extract specific DOM content |
+
+### Subcommands
+
+#### `/pf-discord-debug webui snapshot`
+
+Takes an accessibility snapshot of the Discord browser tab. The accessibility tree includes
+embed descriptions, image alt text, button labels, and message content that Discord MCP's
+`read-messages` cannot see.
+
+```
+1. browser_snapshot → read the accessibility tree
+2. Look for embed text, image descriptions, and button labels in the output
+```
+
+#### `/pf-discord-debug webui screenshot`
+
+Screenshots the Discord browser tab via Playwright. Unlike macOS `screencapture`, this does
+not require finding a window ID — it captures whatever tab Playwright is driving.
+
+```
+1. browser_take_screenshot → saves a visual capture
+2. Read the screenshot to see rendered embeds, images, formatting
+```
+
+#### `/pf-discord-debug webui send <message>`
+
+Types and sends a message through the Discord web UI input box. Useful when you want to
+send as the logged-in user (not the debug bot).
+
+```
+1. browser_click → focus the message input box
+2. browser_type → type the message
+3. browser_press_key → Enter to send
+```
+
+#### `/pf-discord-debug webui read-embeds`
+
+Extracts embed content from the last N messages using DOM queries. This is the primary
+reason to use Playwright — it reads embed text that MCP cannot access.
+
+```
+1. browser_snapshot → find the last embed in the accessibility tree
+2. browser_evaluate → document.querySelectorAll('[class*="embed"]') to extract text
+3. Return embed titles, descriptions, footers, and image URLs
+```
+
+### Example: Reading Embeds That MCP Cannot See
+
+```
+1. Send a test message via MCP:
+   mcp__discord__send-message channel=sidequest message="I search the room"
+
+2. Wait for the bot to respond (~30-45s)
+
+3. Take a Playwright snapshot to read the embed:
+   browser_snapshot → look for embed content in the accessibility tree
+
+4. If more detail needed, extract DOM content:
+   browser_evaluate → document.querySelectorAll('[class*="embedDescription"]')
+
+5. Take a screenshot for visual confirmation:
+   browser_take_screenshot
+```
+
+### When to Use: MCP vs Screenshots vs Playwright
+
+| Method | Reads embeds | Sees images | Interacts | Speed |
+|--------|-------------|-------------|-----------|-------|
+| Discord MCP `read-messages` | No (content only) | No | Send only | Fast |
+| macOS screenshot | Yes (visual) | Yes | No | Fast |
+| Playwright snapshot | Yes (DOM text) | Alt text | Yes | Medium |
+| Playwright screenshot | Yes (visual) | Yes | Yes | Medium |
+
+Use MCP for quick send/receive loops. Use screenshots for visual spot checks. Use Playwright
+when you need to read embed content programmatically or interact with the UI.
 
 ## Debugging Patterns
 

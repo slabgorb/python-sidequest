@@ -153,11 +153,12 @@ stories:
       error on missing key.
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-19'
-    branch: feat/20-8-migrate-music-director-claude-p
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/20-8-migrate-music-director-claude-p
     type: refactor
   - id: '20-9'
     title: "Music crossfade and fade-in/out between tracks"

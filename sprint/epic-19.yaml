@@ -361,14 +361,6 @@ stories:
     type: bug
   - id: '19-33'
     title: "Harden narrator agency — eliminate fabricated player dialogue"
-    points: 3
-    priority: p0
-    status: done
-    workflow: tdd
-    type: bug
-    assignee: keithavery
-    branch: feat/19-33-harden-narrator-agency
-    completed: '2026-03-19'
     description: >-
       Agency rules exist in narrator prompt but are structurally buried and
       compete with narrative instructions. The narrator invents player dialogue
@@ -378,6 +370,14 @@ stories:
       (3) Add "end at the decision point" structural instruction.
       (4) Add "don't invent character history the player didn't establish."
       Apply to ALL agents, not just narrator.
+    points: 3
+    priority: p0
+    status: done
+    workflow: tdd
+    completed: '2026-03-19'
+    type: bug
+    assignee: keithavery
+    branch: feat/19-33-harden-narrator-agency
   - id: '19-35'
     title: "Split tactical_sketch tier into tactical_map and scene_thumbnail"
     description: |-
