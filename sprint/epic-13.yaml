@@ -31,9 +31,14 @@ stories:
     title: "Mood-appropriate background music via voice channel"
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/13-3-mood-music-voice-channel
+    review_verdict: approved
   - id: 13-4
     title: "SFX playback via voice channel (combat, environment)"
     points: 2
