@@ -9,15 +9,81 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import nextcord
+
+from sidequest.game.character import Character
 from sidequest.game.character_builder import (
     BuilderState,
     CharacterBuilder,
 )
+from sidequest.game.item import ItemCategory
 from sidequest.game.state import GameState
 from sidequest.genre.models import GenrePack
 from sidequest.renderer.models import RenderTier, StageCue
 
 logger = logging.getLogger(__name__)
+
+
+def format_starting_equipment_embed(character: Character) -> nextcord.Embed:
+    """Build a Discord embed showing a character's starting equipment."""
+    embed = nextcord.Embed(
+        title=f"{character.name}'s Starting Equipment",
+        description=(
+            f"**{character.name}** the {character.race} "
+            f"{character.char_class} is ready for adventure!"
+        ),
+        color=0x2ECC71,
+    )
+
+    inv = character.inventory
+
+    # Equipment — weapons and armor
+    weapons = inv.items_by_category(ItemCategory.WEAPON)
+    armor = inv.items_by_category(ItemCategory.ARMOR)
+    if weapons or armor:
+        equip_lines: list[str] = []
+        for item in weapons:
+            equip_lines.append(f"Weapon: {item.name}")
+        for item in armor:
+            equip_lines.append(f"Armor: {item.name}")
+        embed.add_field(
+            name="Equipment", value="\n".join(equip_lines), inline=False
+        )
+
+    # Other structured items
+    other_items = [
+        item
+        for item in inv.items
+        if item.category not in (ItemCategory.WEAPON, ItemCategory.ARMOR)
+    ]
+    if other_items:
+        embed.add_field(
+            name="Items",
+            value="\n".join(item.name for item in other_items),
+            inline=False,
+        )
+
+    # Unstructured items
+    if inv.unstructured:
+        embed.add_field(
+            name="Other", value="\n".join(inv.unstructured), inline=False
+        )
+
+    # Currency
+    if inv.gold > 0:
+        embed.add_field(
+            name="Currency", value=f"{inv.gold} gold", inline=False
+        )
+
+    # Completely empty
+    if not inv.items and not inv.unstructured and inv.gold == 0:
+        embed.add_field(
+            name="Pack",
+            value="You travel light — your pack is empty.",
+            inline=False,
+        )
+
+    return embed
 
 
 class CharacterCreationDM:
@@ -116,6 +182,10 @@ class CharacterCreationDM:
         await self.user.send(
             f"Character created: **{character.name}** the {character.race} {character.char_class}!"
         )
+
+        # Show starting equipment confirmation
+        equipment_embed = format_starting_equipment_embed(character)
+        await self.user.send(embed=equipment_embed)
 
         # Submit portrait render cue if a render queue is available
         if self._render_queue is not None:
