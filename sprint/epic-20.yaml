@@ -23,10 +23,11 @@ stories:
       Works with existing flat mood_tracks — no new schema needed.
     points: 5
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-19'
     workflow: tdd
+    completed: '2026-03-19'
     subtasks:
       - Implement ThemeRotator class with configurable cooldown window
       - Add intensity-weighted selection using type_intensity mapping
@@ -43,8 +44,9 @@ stories:
       model for per-pack override.
     points: 2
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     subtasks:
       - Add --loudnorm flag to generation script (default on)
       - Implement two-pass FFmpeg EBU R128 normalization post-processing
@@ -61,8 +63,9 @@ stories:
       paths exist at load time. Backward compatible — no themes key works fine.
     points: 3
     priority: p2
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     subtasks:
       - Add ThemeFamily and Variation Pydantic models
       - Add themes and variation_types fields to AudioConfig
@@ -80,8 +83,9 @@ stories:
       Existing single-track behavior unchanged without flag.
     points: 3
     priority: p2
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     subtasks:
       - Add --variations flag to generation script
       - Define prompt suffix table for all 6 variation types
@@ -98,8 +102,9 @@ stories:
       ThemeRotator anti-repetition. Graceful degradation when neither exists.
     points: 3
     priority: p2
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     subtasks:
       - Extend _resolve_music() to check themes first
       - Delegate theme variation selection to ThemeRotator
@@ -113,8 +118,9 @@ stories:
       from MixerSettings (default -16 LUFS). Configurable per genre pack.
     points: 1
     priority: p2
-    status: backlog
+    status: done
     workflow: trivial
+    completed: '2026-03-19'
     subtasks:
       - Add -af loudnorm filter to _encode_opus() FFmpeg pipeline
       - Read loudnorm_target_lufs from genre pack MixerSettings
@@ -128,8 +134,9 @@ stories:
       state. Restore on session start. Validate input range.
     points: 2
     priority: p3
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     subtasks:
       - Add /volume slash command with channel and value parameters
       - Map 0-100 input to 0.0-1.0 AudioMixer volume
@@ -138,37 +145,32 @@ stories:
       - Restore persisted volume on session start
   - id: '20-8'
     title: "MusicDirector — migrate from Anthropic SDK to claude -p"
-    points: 3
-    priority: p1
-    status: backlog
-    workflow: tdd
-    type: refactor
     description: >-
       MusicDirector uses anthropic.Anthropic() SDK directly, requiring an API key.
       All other agents use claude -p (Claude Max subscription). Refactor _call_claude()
       to use the same ClaudeAgent headless subprocess pattern, or keep SDK but add
       anthropic to pyproject.toml dependencies and pass API key from env with clear
       error on missing key.
-  - id: '20-9'
-    title: "Music crossfade and fade-in/out between tracks"
     points: 3
-    priority: p2
+    priority: p1
     status: backlog
     workflow: tdd
-    type: enhancement
+    type: refactor
+  - id: '20-9'
+    title: "Music crossfade and fade-in/out between tracks"
     description: >-
       Track transitions are hard cuts. AudioMixer has crossfade() method and
       crossfade_duration_ms setting, but crossfade may not work in Discord mode
       (voice adapter plays directly). Audit the full chain. Ensure crossfade works
       for both local mixer and Discord voice adapter paths. Support partial track
       playback with fade-out on mood transition instead of play-to-completion.
-  - id: '20-10'
-    title: "Music cue significance filtering — silence as first-class output"
-    points: 5
-    priority: p1
+    points: 3
+    priority: p2
     status: backlog
     workflow: tdd
-    type: feature
+    type: enhancement
+  - id: '20-10'
+    title: "Music cue significance filtering — silence as first-class output"
     description: >-
       Music should not play on every turn. Add significance filtering so music
       only plays during dramatic beats. Silence is part of the soundtrack.
@@ -178,4 +180,9 @@ stories:
       type for drama-drop transitions. (4) Add same-mood cooldown to suppress
       re-trigger within N turns. The MusicDirector should think like a film
       composer, not a jukebox. SOUL.md: "Cost Scales with Drama."
+    points: 5
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
 prd: sprint/planning/prd.md

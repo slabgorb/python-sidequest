@@ -1,87 +1,63 @@
-epic:
-  id: 22
-  title: "Voice Pipeline Activation"
-  description: >
-    The entire voice pipeline scaffolding is built and well-designed — VoiceRouter,
-    NarrativeSegmentParser, VoicePresetRegistry, SynthesisStream, DigestProcessor,
-    EffectsPresetLibrary, DiscordVoiceAdapter — but PiperEngine and XTTSEngine are
-    stubs returning empty bytes. Install Piper TTS, wire it to the real engine, and
-    light up the full pipeline. Defer XTTS (voice cloning) to a later epic.
-  status: planning
-  priority: p2
-
-  stories:
-    - id: 22-1
-      title: "Install Piper TTS and implement PiperEngine"
-      points: 5
-      priority: p1
-      status: backlog
-      type: feature
-      workflow: tdd
-      description: >
-        Wire real Piper TTS into the stub engine. This is the critical path —
-        everything above PiperEngine is built and waiting.
-        Subtasks:
-        - Install piper-tts and verify ARM/M3 Max compatibility (ONNX Runtime)
-        - Download voice models: en_US-lessac-high, en_US-ryan-high,
-          en_US-amy-medium, en_GB-alan-medium (per voice_presets.yaml)
-        - Define model storage (~/.sidequest/models/piper/)
-        - Implement _load_model() via piper Python API
-        - Implement _synthesize_raw() — call piper.synthesize(), return PCM s16le
-        - Verify end-to-end: narrator → VoiceRouter → SynthesisStream → PiperEngine
-          → AudioSegment → DiscordVoiceAdapter
-        Notes: Piper outputs 22050Hz mono; DiscordVoiceAdapter expects 48000Hz stereo.
-        FFmpeg _encode_opus() handles resampling. ~50ms per sentence on M3 Max.
-
-    - id: 22-2
-      title: "Piper model auto-download and management"
-      points: 2
-      priority: p2
-      status: backlog
-      type: feature
-      workflow: tdd
-      description: >
-        On first warm_up(), check if the requested model exists locally. If not,
-        download from Piper GitHub releases or HuggingFace. Cache in
-        ~/.sidequest/models/piper/. Show download progress in logs. Genre packs
-        declare which models they need; the loader verifies at load time.
-
-    - id: 22-3
-      title: "Wire pedalboard effects chain to voice pipeline"
-      points: 3
-      priority: p2
-      status: backlog
-      type: feature
-      workflow: tdd
-      description: >
-        voice_presets.yaml defines per-character effects (reverb, compressor,
-        highpass, lowpass, gain). Verify if EffectsPresetLibrary applies them
-        or is another stub. If stub, implement the pedalboard processing step
-        between PiperEngine output and DiscordVoiceAdapter input. This makes
-        the Grizzled Veteran sound different from the Nervous Fence.
-
-    - id: 22-4
-      title: "Wire DiscordVoiceAdapter to bot voice channel"
-      points: 3
-      priority: p1
-      status: backlog
-      type: wiring
-      workflow: tdd
-      description: >
-        DiscordVoiceAdapter was built in story 20-6 but never imported or called
-        from discord/bot.py or orchestrator. The bot needs to join the user's
-        voice channel and stream TTS audio through it. Wire the adapter into
-        the bot lifecycle — join on game start, stream narration, leave on
-        game end.
-
-    - id: 22-5
-      title: "Voice WebSocket connection cleanup"
-      points: 1
-      priority: p2
-      status: backlog
-      type: bug
-      workflow: trivial
-      description: >
-        Bot leaks Discord media WebSocket connections — 10 unclosed connections
-        observed during a 20-minute playtest. shutdown_voice() doesn't clean up
-        all connections. Long sessions will accumulate these and degrade the process.
+id: '22'
+type: epic
+title: Voice Pipeline Activation
+description: >-
+  The entire voice pipeline scaffolding is built and well-designed — VoiceRouter,
+  NarrativeSegmentParser, VoicePresetRegistry, SynthesisStream, DigestProcessor,
+  EffectsPresetLibrary, DiscordVoiceAdapter — but PiperEngine and XTTSEngine are
+  stubs returning empty bytes. Install Piper TTS, wire it to the real engine, and
+  light up the full pipeline. Defer XTTS (voice cloning) to a later epic.
+priority: p2
+status: planning
+stories:
+  - id: 22-1
+    title: "Install Piper TTS and implement PiperEngine"
+    description: |
+      Wire real Piper TTS into the stub engine. This is the critical path — everything above PiperEngine is built and waiting. Subtasks: - Install piper-tts and verify ARM/M3 Max compatibility (ONNX Runtime) - Download voice models: en_US-lessac-high, en_US-ryan-high,
+        en_US-amy-medium, en_GB-alan-medium (per voice_presets.yaml)
+      - Define model storage (~/.sidequest/models/piper/) - Implement _load_model() via piper Python API - Implement _synthesize_raw() — call piper.synthesize(), return PCM s16le - Verify end-to-end: narrator → VoiceRouter → SynthesisStream → PiperEngine
+        → AudioSegment → DiscordVoiceAdapter
+      Notes: Piper outputs 22050Hz mono; DiscordVoiceAdapter expects 48000Hz stereo. FFmpeg _encode_opus() handles resampling. ~50ms per sentence on M3 Max.
+    points: 5
+    priority: p1
+    status: done
+    workflow: tdd
+    completed: '2026-03-19'
+    type: feature
+  - id: 22-2
+    title: "Piper model auto-download and management"
+    description: |
+      On first warm_up(), check if the requested model exists locally. If not, download from Piper GitHub releases or HuggingFace. Cache in ~/.sidequest/models/piper/. Show download progress in logs. Genre packs declare which models they need; the loader verifies at load time.
+    points: 2
+    priority: p2
+    status: backlog
+    workflow: tdd
+    type: feature
+  - id: 22-3
+    title: "Wire pedalboard effects chain to voice pipeline"
+    description: |
+      voice_presets.yaml defines per-character effects (reverb, compressor, highpass, lowpass, gain). Verify if EffectsPresetLibrary applies them or is another stub. If stub, implement the pedalboard processing step between PiperEngine output and DiscordVoiceAdapter input. This makes the Grizzled Veteran sound different from the Nervous Fence.
+    points: 3
+    priority: p2
+    status: done
+    workflow: tdd
+    completed: '2026-03-19'
+    type: feature
+  - id: 22-4
+    title: "Wire DiscordVoiceAdapter to bot voice channel"
+    description: |
+      DiscordVoiceAdapter was built in story 20-6 but never imported or called from discord/bot.py or orchestrator. The bot needs to join the user's voice channel and stream TTS audio through it. Wire the adapter into the bot lifecycle — join on game start, stream narration, leave on game end.
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: wiring
+  - id: 22-5
+    title: "Voice WebSocket connection cleanup"
+    description: |
+      Bot leaks Discord media WebSocket connections — 10 unclosed connections observed during a 20-minute playtest. shutdown_voice() doesn't clean up all connections. Long sessions will accumulate these and degrade the process.
+    points: 1
+    priority: p2
+    status: backlog
+    workflow: trivial
+    type: bug
