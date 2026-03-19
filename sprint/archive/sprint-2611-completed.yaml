@@ -688,3 +688,8 @@ completed_stories:
     title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
     points: 2
     completed: '2026-03-19'
+  - id: 19-1
+    epic: ''
+    title: Wire PromptComposer rule taxonomy into agent prompts
+    points: 5
+    completed: '2026-03-19'

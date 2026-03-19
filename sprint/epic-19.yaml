@@ -16,7 +16,8 @@ stories:
       with XML tags in agent system prompts. Add <before-you-respond> self-check
       blocks. Wire through PromptComposer so genre packs can override/extend rules.
     points: 5
-    status: in_progress
+    status: done
+    completed: '2026-03-19'
     branch: feat/19-1-wire-prompt-composer-taxonomy
     assignee: keithavery
     subtasks:
