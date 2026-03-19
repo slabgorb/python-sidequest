@@ -204,3 +204,11 @@ stories:
     repos: pennyfarthing
     workflow: tdd
     type: bug
+  - id: 19-20
+    title: Sanitize all player-facing error messages — no Python internals to Discord
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: refactor
