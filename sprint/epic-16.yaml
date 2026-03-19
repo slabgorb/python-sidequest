@@ -27,10 +27,11 @@ stories:
     title: World state agent trope awareness — trigger detection and stage progression
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: .
     workflow: tdd
     depends_on: 16-2
+    completed: '2026-03-19'
   - id: 16-4
     title: Narrator trope integration — narrative pressure from active tropes
     points: 2
