@@ -58,7 +58,7 @@ async def equip_command(
         )
         return
 
-    logger.info("Player %s equipped %s", interaction.user.name, item_name)
+    logger.debug("Player %s equipped %s", getattr(interaction.user, "name", "?"), item_name)
     await interaction.response.send_message(
         f"Equipped **{item_name}**.",
         ephemeral=True,
@@ -104,13 +104,13 @@ async def use_command(
 
     if item.category == ItemCategory.CONSUMABLE:
         player.inventory.remove_item(item_name)
-        logger.info("Player %s consumed %s", interaction.user.name, item_name)
+        logger.debug("Player %s consumed %s", getattr(interaction.user, "name", "?"), item_name)
         await interaction.response.send_message(
             f"Used **{item_name}**. It has been consumed.",
             ephemeral=True,
         )
     else:
-        logger.info("Player %s used %s", interaction.user.name, item_name)
+        logger.debug("Player %s used %s", getattr(interaction.user, "name", "?"), item_name)
         await interaction.response.send_message(
             f"Used **{item_name}**.",
             ephemeral=True,
@@ -142,7 +142,7 @@ async def drop_command(
     # Try structured items first
     removed = player.inventory.remove_item(item_name)
     if removed is not None:
-        logger.info("Player %s dropped %s", interaction.user.name, item_name)
+        logger.debug("Player %s dropped %s", getattr(interaction.user, "name", "?"), item_name)
         await interaction.response.send_message(
             f"Dropped **{item_name}**.",
             ephemeral=True,
@@ -152,7 +152,7 @@ async def drop_command(
     # Try unstructured items
     if item_name in player.inventory.unstructured:
         player.inventory.unstructured.remove(item_name)
-        logger.info("Player %s dropped %s", interaction.user.name, item_name)
+        logger.debug("Player %s dropped %s", getattr(interaction.user, "name", "?"), item_name)
         await interaction.response.send_message(
             f"Dropped **{item_name}**.",
             ephemeral=True,
