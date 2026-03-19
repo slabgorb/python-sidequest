@@ -11,16 +11,13 @@ Acceptance criteria:
   AC-5: Each NPC has unique id, correct role, personality, stats within ranges.
 """
 
-import json
 import random
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 
 from sidequest.agents.npc import instantiate_npcs_from_genre_pack
 from sidequest.game.character import Character
-from sidequest.game.npc import NPC, NPCRegistry
 from sidequest.game.state import GameState
 from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import GenrePack, NpcArchetype
