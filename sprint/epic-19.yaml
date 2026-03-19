@@ -408,6 +408,9 @@ stories:
       and prompt injection.
     points: 5
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     type: feature
+    assignee: keithavery
+    branch: feat/19-34-narrator-pacing-hook-injection

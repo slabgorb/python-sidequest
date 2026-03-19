@@ -809,3 +809,8 @@ completed_stories:
     title: "Wire /volume slash command registration on Discord bot"
     points: 1
     completed: '2026-03-19'
+  - id: 19-34
+    epic: ''
+    title: "Narrator pacing — active hook injection and escalation"
+    points: 5
+    completed: '2026-03-19'
