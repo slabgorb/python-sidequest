@@ -683,3 +683,8 @@ completed_stories:
     title: Starting equipment confirmation in Discord character creation DM
     points: 1
     completed: '2026-03-19'
+  - id: 19-23
+    epic: ''
+    title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
+    points: 2
+    completed: '2026-03-19'
