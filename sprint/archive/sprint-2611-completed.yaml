@@ -699,3 +699,8 @@ completed_stories:
     title: Trope state tracking in GameState
     points: 2
     completed: '2026-03-19'
+  - id: 19-13
+    epic: ''
+    title: Pass player input + intent route to SlashCommandRouter
+    points: 2
+    completed: '2026-03-19'
