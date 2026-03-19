@@ -131,6 +131,14 @@ def format_npc_context(
     if npc.backstory:
         lines.append(f"Backstory: {npc.backstory}")
 
+    # Disposition and attitude (NPC-specific fields)
+    disposition = getattr(npc, "disposition", None)
+    attitude = getattr(npc, "attitude", None)
+    if attitude:
+        lines.append(f"Attitude: {attitude}")
+    if disposition is not None and disposition != 0:
+        lines.append(f"Disposition: {disposition}")
+
     if npc.relationships:
         rels = ", ".join(f"{r.target} ({r.description})" for r in npc.relationships)
         lines.append(f"Relationships: {rels}")

@@ -46,6 +46,7 @@ class IntentRoute(BaseModel):
     confidence: float
     reasoning: str
     trigger_art: bool = False
+    target_npc: str | None = None
 
     @property
     def primary_agent(self) -> str:
@@ -115,13 +116,44 @@ class IntentRouter:
                 reasoning=f"Combat keyword detected in: {player_input}",
             )
 
+        # Identify target NPC from player input
+        target_npc = self._extract_target_npc(player_input, game_state)
+
         # Fall through to LLM classification (or fallback)
         try:
             prompt = self.build_classification_prompt(player_input, game_state)
             raw = self._call_llm(prompt)
-            return self._parse_response(raw)
+            route = self._parse_response(raw)
         except NotImplementedError:
-            return _fallback_route()
+            route = _fallback_route()
+
+        # Attach target NPC if identified
+        if target_npc is not None:
+            route = route.model_copy(update={"target_npc": target_npc})
+
+        return route
+
+    def _extract_target_npc(
+        self, player_input: str, game_state: GameState
+    ) -> str | None:
+        """Match NPC names or roles from player input against the NPC registry."""
+        if not hasattr(game_state, "npc_registry"):
+            return None
+
+        lower_input = player_input.lower()
+        npcs = game_state.npc_registry.npcs
+
+        # Try exact name match (case-insensitive)
+        for npc in npcs:
+            if npc.name.lower() in lower_input:
+                return npc.name
+
+        # Try role match (e.g. "the merchant")
+        for npc in npcs:
+            if npc.role and npc.role.lower() in lower_input:
+                return npc.name
+
+        return None
 
     def build_classification_prompt(
         self, player_input: str, game_state: GameState

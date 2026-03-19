@@ -706,8 +706,25 @@ class Orchestrator:
             state_block = format_character_context(char)
         elif agent_name == "combat" and char is not None:
             state_block = format_combat_context(char)
-        elif agent_name == "npc" and char is not None:
-            state_block = format_npc_context(char)
+        elif agent_name == "npc":
+            # Identify target NPC from player input
+            target_npc = self.intent_router._extract_target_npc(
+                player_input, self.state
+            )
+            if target_npc is not None:
+                # Find the NPC object and format its context
+                npc_obj = next(
+                    (n for n in self.state.npc_registry.npcs
+                     if n.name == target_npc),
+                    None,
+                )
+                if npc_obj is not None:
+                    state_block = format_npc_context(npc_obj, game_state=self.state)
+                else:
+                    state_block = self.state.to_json()
+            else:
+                # Fallback: full state when no specific NPC identified
+                state_block = self.state.to_json()
         elif agent_name == "world_state":
             state_block = format_world_state_context(self.state)
         else:

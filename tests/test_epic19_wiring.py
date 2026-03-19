@@ -19,6 +19,7 @@ import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import NarrativeState, Relationship
+from sidequest.game.npc import NPC
 from sidequest.game.state import GameState
 from sidequest.renderer.models import RenderResult, RenderTier, StageCue
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
@@ -64,7 +65,26 @@ def _make_state(**overrides) -> GameState:
         notes=["The innkeeper mentioned bandits on the north road."],
     )
     defaults.update(overrides)
-    return GameState(**defaults)
+    state = GameState(**defaults)
+    # Add a default NPC (barkeep) so NPC context routing works correctly
+    state.npc_registry.add(NPC(
+        name="Kael",
+        role="barkeep",
+        personality="Cautious and pragmatic",
+        backstory="Former soldier who deserted after the Siege of Ashenmoor.",
+        description="A scarred mercenary with a limp.",
+        relationships=[Relationship(target="Sera", description="trusted ally")],
+        narrative_state=NarrativeState(
+            situation="Camped outside the village",
+            emotional_state="wary",
+            goals=["find the missing courier", "earn coin"],
+        ),
+        level=3,
+        hp=25,
+        max_hp=30,
+        ac=16,
+    ))
+    return state
 
 
 def _make_cue(**overrides) -> StageCue:
