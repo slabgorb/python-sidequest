@@ -18,8 +18,8 @@ stories:
       red hair"), that correction overrides the auto-captured description. The visual
       description feeds back into future PromptComposer prompts for that character,
       creating a convergent loop: render → capture → describe → render.
-    status: backlog
     points: 5
+    status: backlog
   - id: '18-2'
     title: Personality extraction from creation conversation
     description: >-
@@ -28,5 +28,5 @@ stories:
       alongside the mechanical character data (name, race, class, stats). Include
       personality context in narrator prompts so the AI writes narration that matches
       the character the player actually created.
-    status: backlog
     points: 5
+    status: backlog

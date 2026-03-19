@@ -663,3 +663,8 @@ completed_stories:
     title: "Mood-appropriate background music via voice channel"
     points: 2
     completed: '2026-03-19'
+  - id: 13-4
+    epic: ''
+    title: "SFX playback via voice channel (combat, environment)"
+    points: 2
+    completed: '2026-03-19'

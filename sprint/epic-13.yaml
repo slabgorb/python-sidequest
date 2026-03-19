@@ -43,9 +43,13 @@ stories:
     title: "SFX playback via voice channel (combat, environment)"
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/13-4-sfx-voice-channel
   - id: 13-5
     title: "TTS narration via voice channel with per-NPC voice presets"
     points: 3
