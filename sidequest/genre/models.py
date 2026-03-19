@@ -87,6 +87,25 @@ class PackMeta(BaseModel):
     min_sidequest_version: str = "0.1.0"
 
 
+class RuleDefinition(BaseModel):
+    """A single rule with a name identifier and text body."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    text: str
+
+
+class RuleTierConfig(BaseModel):
+    """Holds lists of RuleDefinition for critical/firm/coherence tiers."""
+
+    model_config = ConfigDict(extra="allow")
+
+    critical: list[RuleDefinition] = []
+    firm: list[RuleDefinition] = []
+    coherence: list[RuleDefinition] = []
+
+
 class PromptExtensions(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -94,6 +113,7 @@ class PromptExtensions(BaseModel):
     combat: str = ""
     npc: str = ""
     world_state: str = ""
+    rule_tiers: dict[str, RuleTierConfig] = {}
 
 
 class NpcArchetype(BaseModel):
