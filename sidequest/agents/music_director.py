@@ -25,24 +25,36 @@ _RESPONSE_TIMEOUT = 30
 _SYSTEM_PROMPT = (
     "You are a music director for a tabletop RPG. Analyze the narrative and "
     "return a JSON object with audio decisions.\n\n"
-    'Return ONLY valid JSON: {"mood": str|null, "intensity": float, '
+    "Set play:false for mundane narrative (routine exploration, skill checks, "
+    "casual NPC banter). Set play:true only for dramatic moments (combat, "
+    "major revelations, emotional beats, danger, discovery).\n\n"
+    'Return ONLY valid JSON: {"play": bool, "mood": str|null, "intensity": float, '
     '"crossfade_ms": int, "sfx": [{"sfx_id": str}]}'
 )
+
+_DEFAULT_FADE_OUT_MS = 1500
 
 
 class MusicDirector:
     """Claude-powered agent that interprets narrative into audio cues."""
 
-    def __init__(self, audio_config: AudioConfig) -> None:
+    def __init__(
+        self, audio_config: AudioConfig, *, mood_cooldown_turns: int = 3
+    ) -> None:
         self.audio_config = audio_config
         self.mood_history: list[MoodCategory] = []
         self.session_id: str = str(uuid.uuid4())
         self._session_started: bool = False
+        self.mood_cooldown_turns: int = mood_cooldown_turns
+        self.mood_last_played: dict[str, int] = {}
+        self.turn_count: int = 0
 
     async def interpret(self, narrative: str, game_state: GameState) -> list[AudioCue]:
         """Analyze narrative text and return audio cues for the mixer."""
         if not narrative or not narrative.strip():
             return []
+
+        self.turn_count += 1
 
         try:
             raw = await self._call_claude(narrative, game_state)
@@ -64,30 +76,55 @@ class MusicDirector:
             return []
 
         cues: list[AudioCue] = []
+        should_play = data.get("play", True)
 
         # Parse mood / music cue
         mood_str = data.get("mood")
         if (
-            mood_str
+            should_play
+            and mood_str
             and mood_str in _VALID_MOODS
             and mood_str in self.audio_config.mood_tracks
         ):
-            intensity = max(0.0, min(1.0, float(data.get("intensity", 0.5))))
-            crossfade_ms = max(0, int(data.get("crossfade_ms", 3000)))
             mood = MoodCategory(mood_str)
+
+            # Per-mood cooldown check
+            last_turn = self.mood_last_played.get(mood_str)
+            if last_turn is not None and (self.turn_count - last_turn) <= self.mood_cooldown_turns:
+                # Same mood within cooldown window — suppress
+                pass
+            else:
+                intensity = max(0.0, min(1.0, float(data.get("intensity", 0.5))))
+                crossfade_ms = max(0, int(data.get("crossfade_ms", 3000)))
+                cues.append(
+                    AudioCue(
+                        lane=AudioLane.MUSIC,
+                        mood=mood,
+                        intensity=intensity,
+                        crossfade_ms=crossfade_ms,
+                    )
+                )
+                # Reset cooldown for all other moods on mood change
+                if self.mood_history and self.mood_history[-1] != mood:
+                    self.mood_last_played.clear()
+                self.mood_last_played[mood_str] = self.turn_count
+
+                self.mood_history.append(mood)
+                if len(self.mood_history) > 10:
+                    self.mood_history = self.mood_history[-10:]
+
+        elif not should_play and self.mood_history:
+            # Music is playing but Claude says don't play — emit FADE_OUT
             cues.append(
                 AudioCue(
                     lane=AudioLane.MUSIC,
-                    mood=mood,
-                    intensity=intensity,
-                    crossfade_ms=crossfade_ms,
+                    mood=None,
+                    fade_out_ms=_DEFAULT_FADE_OUT_MS,
+                    metadata={"fade_out": True},
                 )
             )
-            self.mood_history.append(mood)
-            if len(self.mood_history) > 10:
-                self.mood_history = self.mood_history[-10:]
 
-        # Parse SFX cues
+        # Parse SFX cues (unaffected by play:false)
         for sfx_entry in data.get("sfx", []):
             sfx_id = sfx_entry.get("sfx_id") if isinstance(sfx_entry, dict) else None
             if sfx_id and sfx_id in self.audio_config.sfx_library:
