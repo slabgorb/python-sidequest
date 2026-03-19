@@ -243,9 +243,10 @@ stories:
     title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     branch: feat/19-23-wire-slash-command-router
     assignee: keithavery
   - id: 19-24
