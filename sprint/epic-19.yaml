@@ -56,7 +56,9 @@ stories:
       DiscordVoiceAdapter and assign to bot.voice_adapter. This connects the
       existing AudioMixer/AudioQueue/MusicDirector chain to Discord.
     points: 3
-    status: backlog
+    status: in_progress
+    assignee: keithavery
+    branch: develop
   - id: '19-6'
     title: Wire NPC archetype instantiation at session start
     description: >-
@@ -130,33 +132,36 @@ stories:
     points: 2
     priority: p1
     status: backlog
-    repos: pennyfarthing
+    repos: sidequest
     workflow: tdd
   - id: 19-14
     title: LLM-based subject extraction for render pipeline
     points: 3
     priority: p2
     status: backlog
-    repos: pennyfarthing
+    repos: sidequest
     workflow: tdd
   - id: 19-15
     title: NullRenderer UX — placeholder text when no GPU
     points: 1
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    completed: '2026-03-19'
+    repos: sidequest
     workflow: tdd
   - id: 19-16
     title: Embed render tier labels and titles in image delivery
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    completed: '2026-03-19'
+    repos: sidequest
     workflow: tdd
   - id: 19-17
     title: Tier-specific prompt framing in PromptComposer — tactical sketch as top-down battle map
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    completed: '2026-03-19'
+    repos: sidequest
     workflow: tdd
