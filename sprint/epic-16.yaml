@@ -18,10 +18,11 @@ stories:
     title: Trope state tracking in GameState
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: .
     workflow: tdd
     depends_on: 16-1
+    completed: '2026-03-19'
   - id: 16-3
     title: World state agent trope awareness — trigger detection and stage progression
     points: 3

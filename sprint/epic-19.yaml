@@ -146,25 +146,25 @@ stories:
     points: 1
     priority: p1
     status: done
-    completed: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
   - id: 19-16
     title: Embed render tier labels and titles in image delivery
     points: 2
     priority: p1
     status: done
-    completed: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
   - id: 19-17
     title: Tier-specific prompt framing in PromptComposer — tactical sketch as top-down battle map
     points: 2
     priority: p1
     status: done
-    completed: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
   - id: 19-18
     title: Background-first pipeline — move render, audio, and voice off critical path
     description: >-

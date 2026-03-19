@@ -694,3 +694,8 @@ completed_stories:
     title: "Voice digest mode — condensed TTS if full narration too long"
     points: 3
     completed: '2026-03-19'
+  - id: 16-2
+    epic: ''
+    title: Trope state tracking in GameState
+    points: 2
+    completed: '2026-03-19'
