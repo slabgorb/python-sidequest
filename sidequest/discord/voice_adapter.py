@@ -78,7 +78,7 @@ class DiscordVoiceAdapter(AudioBackend):
                 proc.kill()
                 await proc.wait()
             except ProcessLookupError:
-                pass
+                logger.debug("FFmpeg process already terminated")
         self._ffmpeg_processes.clear()
 
         # Disconnect from voice
