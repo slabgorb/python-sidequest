@@ -414,6 +414,51 @@ class SidequestBot(nextcord.Client):
             and self.orchestrator is not None
         ):
             self.players.add(message.author.id)
+            author_id = message.author.id
+
+            # Mid-creation: route channel responses to active flow
+            if author_id in self._creation_flows:
+                flow = self._creation_flows[author_id]
+                await flow.handle_response(message.content)
+                if flow.builder.state == BuilderState.COMPLETE:
+                    del self._creation_flows[author_id]
+                    await message.channel.send(
+                        f"{message.author.mention} Character created! Type something to begin your adventure."
+                    )
+                return
+
+            # First-time player: start character creation in DMs
+            if (
+                hasattr(self.orchestrator, "genre_pack")
+                and hasattr(self.orchestrator, "state")
+                and author_id not in self._creation_flows
+            ):
+                state = self.orchestrator.state
+                player_name = message.author.display_name
+                has_character = any(
+                    c.player_name == player_name for c in state.characters
+                )
+                if not has_character:
+                    try:
+                        dm_channel = await message.author.create_dm()
+                        user_proxy = _ChannelUser(dm_channel, message.author)
+                        dm = CharacterCreationDM(
+                            user=user_proxy,
+                            genre_pack=self.orchestrator.genre_pack,
+                            state=state,
+                        )
+                        self._creation_flows[author_id] = dm
+                        await dm.start()
+                        await message.channel.send(
+                            f"{message.author.mention} Check your DMs to create your character!"
+                        )
+                    except Exception:
+                        logger.exception("Failed to start character creation for %s", message.author)
+                        await message.channel.send(
+                            "Couldn't start character creation — make sure your DMs are open!"
+                        )
+                    return
+
             async with message.channel.typing():
                 try:
                     response = await self.orchestrator.handle_player_input(

@@ -212,6 +212,8 @@ class DiscordVoiceAdapter(AudioBackend):
             async for segment in segments:
                 if self._shutdown_flag:
                     break
+                if not segment.data:
+                    continue
                 await self._encode_opus(segment)
         finally:
             self.set_ducking(False)
