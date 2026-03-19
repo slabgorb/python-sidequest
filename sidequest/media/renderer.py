@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from sidequest.media.prompt_composer import PromptComposer
 from sidequest.media.protocol import WorkerRequest, WorkerResponse
 from sidequest.media.worker import MediaWorker, WorkerError
 from sidequest.renderer.base import Renderer
 from sidequest.renderer.models import RenderResult, RenderTier, StageCue
+
+if TYPE_CHECKING:
+    from sidequest.genre.models import VisualStyle
 
 
 class SubprocessRenderer(Renderer):
@@ -19,10 +24,17 @@ class SubprocessRenderer(Renderer):
         worker: MediaWorker,
         renderer_name: str,
         supported_tiers: frozenset[RenderTier],
+        visual_style: VisualStyle | None = None,
     ) -> None:
         self._worker = worker
         self._renderer_name = renderer_name
         self._supported_tiers = supported_tiers
+        self._composer: PromptComposer | None = None
+        self._visual_style = visual_style
+        if visual_style is not None:
+            self._composer = PromptComposer(
+                visual_tag_overrides=visual_style.visual_tag_overrides,
+            )
 
     @property
     def name(self) -> str:
@@ -47,9 +59,18 @@ class SubprocessRenderer(Renderer):
         if self._worker.status == WorkerStatus.ERROR:
             await self._worker.start()
 
+        params = cue.model_dump()
+
+        # Compose prompts via PromptComposer if visual style is configured
+        if self._composer is not None and self._visual_style is not None:
+            composed = self._composer.compose(cue, self._visual_style)
+            params["positive_prompt"] = composed.positive_prompt
+            params["negative_prompt"] = composed.negative_prompt
+            params["seed"] = composed.seed
+
         request = WorkerRequest(
             method="render",
-            params=cue.model_dump(),
+            params=params,
         )
         response: WorkerResponse = await self._worker.send(request)
 

@@ -145,7 +145,8 @@ def run_discord() -> None:
     from sidequest.discord.image_delivery import DiscordImageCallback
 
     async def run_discord_async() -> None:
-        renderer = await create_renderer()
+        visual_style = genre_pack.visual_style if genre_pack else None
+        renderer = await create_renderer(visual_style=visual_style)
         log.info("Renderer type: %s", type(renderer).__name__)
 
         bot = SidequestBot(game_channel_name=channel_name)

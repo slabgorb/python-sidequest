@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sidequest.media.gpu_detect import detect_gpu
 from sidequest.media.renderer import SubprocessRenderer
@@ -12,10 +13,15 @@ from sidequest.media.worker import MediaWorker
 from sidequest.renderer.base import Renderer
 from sidequest.renderer.null import NullRenderer
 
+if TYPE_CHECKING:
+    from sidequest.genre.models import VisualStyle
+
 logger = logging.getLogger(__name__)
 
 
-async def create_renderer() -> Renderer:
+async def create_renderer(
+    visual_style: VisualStyle | None = None,
+) -> Renderer:
     """Create a renderer: SubprocessRenderer if GPU available, else NullRenderer."""
     import sys
 
@@ -40,6 +46,7 @@ async def create_renderer() -> Renderer:
             worker=worker,
             renderer_name="sdxl",
             supported_tiers=SDXL_SUPPORTED_TIERS,
+            visual_style=visual_style,
         )
     except Exception as exc:
         logger.warning(
