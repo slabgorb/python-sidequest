@@ -204,9 +204,10 @@ stories:
     title: Harden agent system prompts against prompt injection and context contamination
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     type: bug
     branch: feat/19-19-harden-system-prompts
     assignee: keithavery

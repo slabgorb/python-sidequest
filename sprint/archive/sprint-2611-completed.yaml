@@ -765,3 +765,8 @@ completed_stories:
     title: Ad-hoc item promotion
     points: 3
     completed: '2026-03-19'
+  - id: 19-19
+    epic: ''
+    title: Harden agent system prompts against prompt injection and context contamination
+    points: 3
+    completed: '2026-03-19'
