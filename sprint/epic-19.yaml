@@ -216,3 +216,52 @@ stories:
     repos: pennyfarthing
     workflow: tdd
     type: refactor
+  - id: 19-21
+    title: Wire /inventory Discord command — show character items, gold as embed
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-22
+    title: Starting equipment confirmation in Discord character creation DM
+    points: 1
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+  - id: 19-23
+    title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-24
+    title: Wire merchant shopping flow to Discord — /buy /sell via NPC dialogue
+    points: 5
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-25
+    title: Port character sheet to Discord embed — /character command
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-26
+    title: Wire inventory carry limits into Discord — validation feedback on item add
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 19-27
+    title: Wire /equip /use /drop item commands for Discord
+    points: 3
+    priority: p3
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
