@@ -153,3 +153,10 @@ stories:
     status: backlog
     repos: pennyfarthing
     workflow: tdd
+  - id: 19-17
+    title: Tier-specific prompt framing in PromptComposer — tactical sketch as top-down battle map
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd

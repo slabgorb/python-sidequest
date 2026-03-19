@@ -668,3 +668,8 @@ completed_stories:
     title: "SFX playback via voice channel (combat, environment)"
     points: 2
     completed: '2026-03-19'
+  - id: 19-10
+    epic: ''
+    title: Add agency rules to all agent prompts
+    points: 1
+    completed: '2026-03-19'
