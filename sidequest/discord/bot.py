@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT_ACTION = "wait and observe"
+EMBED_DESCRIPTION_LIMIT = 4096
 
 
 class SidequestBot(nextcord.Client):
@@ -82,10 +83,30 @@ class SidequestBot(nextcord.Client):
                     self.game_channel_name,
                 )
             elif self.orchestrator:
-                await self.orchestrator.start()
-                await self.game_channel.send(
-                    "⚔️ **Sidequest is online.** Type a message to begin your adventure."
+                try:
+                    await self.orchestrator.start()
+                except Exception:
+                    logger.exception("Failed to start orchestrator")
+                    await self.game_channel.send(
+                        "Failed to initialize the game session. Check logs and restart."
+                    )
+                    return
+                genre_name = ""
+                if self.orchestrator and hasattr(self.orchestrator, "genre_pack"):
+                    genre_name = getattr(
+                        self.orchestrator.genre_pack, "name", ""
+                    )
+                welcome = nextcord.Embed(
+                    title="Sidequest",
+                    description=(
+                        "An AI Dungeon Master — so everyone gets to play.\n\n"
+                        "Type a message to begin your adventure."
+                    ),
+                    color=0x9B59B6,
                 )
+                if genre_name:
+                    welcome.set_footer(text=f"Genre: {genre_name}")
+                await self.game_channel.send(embed=welcome)
 
     async def post_join_message(self, channel):
         """Post a join message to the channel and add reaction emojis."""
@@ -153,16 +174,35 @@ class SidequestBot(nextcord.Client):
                     response = await self.orchestrator.handle_player_input(
                         message.content
                     )
-                    embed = nextcord.Embed(
-                        description=str(response).strip(),
-                        color=0x9B59B6,
-                    )
-                    await message.channel.send(embed=embed)
-                except Exception:
+                    text = str(response).strip()
+                    # Split long responses to stay within Discord embed limits
+                    chunks = [
+                        text[i : i + EMBED_DESCRIPTION_LIMIT]
+                        for i in range(0, len(text), EMBED_DESCRIPTION_LIMIT)
+                    ]
+                    for chunk in chunks:
+                        embed = nextcord.Embed(
+                            title="Narrator",
+                            description=chunk,
+                            color=0x9B59B6,
+                        )
+                        await message.channel.send(embed=embed)
+                except Exception as exc:
                     logger.exception("Failed to handle channel message")
-                    await message.channel.send(
-                        "The Narrator council hit a snag. Try again."
-                    )
+                    exc_msg = str(exc).lower()
+                    if any(
+                        word in exc_msg
+                        for word in ("timeout", "rate", "overloaded", "503")
+                    ):
+                        await message.channel.send(
+                            "The Narrator council is momentarily overwhelmed. "
+                            "Try again in a moment."
+                        )
+                    else:
+                        await message.channel.send(
+                            "The Narrator council couldn't interpret that. "
+                            "Try rephrasing your action."
+                        )
             return
 
         # Only handle DM messages with /turn prefix
@@ -256,7 +296,7 @@ class SidequestBot(nextcord.Client):
                     description=narration_text,
                     color=0x9B59B6,
                 )
-                await self.party_channel.send(content=narration_text, embed=embed)
+                await self.party_channel.send(embed=embed)
             except Exception:
                 logger.warning(
                     "Failed to deliver narration to party channel",

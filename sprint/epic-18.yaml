@@ -1,0 +1,8 @@
+id: '18'
+type: epic
+title: Character Personality Capture
+description: Extract and persist character personality, backstory, and tone from creation conversations. Feed personality context into narrator prompts so AI narration matches the character the player actually created. Without this, richly-created characters get generic murder-hobo narration.
+priority: p1
+status: backlog
+repos: sidequest
+stories: []

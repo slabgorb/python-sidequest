@@ -51,10 +51,10 @@ class CharacterSelector:
         await self.user.send("Invalid selection. Please try again.")
         return None
 
-    def confirm_selection(self, character: Character) -> None:
+    async def confirm_selection(self, character: Character) -> None:
         """Assign the character to the player and send confirmation."""
         character.player_name = self.user.display_name
-        self.user.send(f"You are now playing as **{character.name}**!")
+        await self.user.send(f"You are now playing as **{character.name}**!")
 
 
 async def start_character_selection(bot, guild, state: GameState) -> None:

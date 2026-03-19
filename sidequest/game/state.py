@@ -38,6 +38,10 @@ class GameState(BaseModel):
     narrative_log: list[dict] = []
     combat: CombatState = CombatState()
     agent_sessions: dict[str, str] = {}
+    atmosphere: str = ""
+    points_of_interest: list[dict[str, Any]] = []
+    active_stakes: str = ""
+    lore_established: list[str] = []
     on_message: Callable | None = Field(default=None, exclude=True)
 
     def _emit(self, msg: Any) -> None:
@@ -125,6 +129,68 @@ class GameState(BaseModel):
                 current = self.combat.model_dump()
                 current.update(combat_data)
                 self.combat = CombatState(**current)
+
+        # Scene context fields
+        if "atmosphere" in patch:
+            self.atmosphere = patch["atmosphere"]
+
+        if "active_stakes" in patch:
+            self.active_stakes = patch["active_stakes"]
+
+        if "points_of_interest" in patch:
+            self.points_of_interest = patch["points_of_interest"]
+
+        if "lore_established" in patch:
+            for entry in patch["lore_established"]:
+                if entry not in self.lore_established:
+                    self.lore_established.append(entry)
+
+        # Upsert NPCs from npcs_present into the registry
+        if "npcs_present" in patch:
+            from sidequest.game.npc import NPC
+
+            for npc_data in patch["npcs_present"]:
+                npc_id = npc_data.get("id", npc_data.get("name", ""))
+                if not npc_id:
+                    continue
+                existing = None
+                for npc in self.npc_registry.npcs:
+                    if npc.id == npc_id or npc.name == npc_data.get("name", ""):
+                        existing = npc
+                        break
+                if existing:
+                    if "disposition" in npc_data:
+                        existing.disposition = npc_data["disposition"]
+                    if "description" in npc_data:
+                        existing.description = npc_data["description"]
+                    if "location" in npc_data:
+                        existing.location = npc_data["location"]
+                else:
+                    try:
+                        npc = NPC(
+                            id=npc_id,
+                            name=npc_data.get("name", npc_id),
+                            role=npc_data.get("role", "unknown"),
+                            description=npc_data.get("description", ""),
+                            disposition=npc_data.get("disposition", 0),
+                            location=npc_data.get("location", ""),
+                        )
+                        self.npc_registry.add(npc)
+                    except Exception:
+                        pass  # Skip malformed NPC data
+
+        # Wire npc_attitudes to update NPC dispositions
+        if "npc_attitudes" in patch:
+            from sidequest.game.npc import derive_attitude
+
+            attitude_map = {"friendly": 15, "neutral": 0, "hostile": -15}
+            for npc_name, attitude_str in patch["npc_attitudes"].items():
+                for npc in self.npc_registry.npcs:
+                    if npc.name.lower() == npc_name.lower():
+                        if attitude_str in attitude_map:
+                            npc.disposition = attitude_map[attitude_str]
+                            npc.attitude = derive_attitude(npc.disposition)
+                        break
 
         # Inventory changes applied to the first character (simplification)
         if self.characters:

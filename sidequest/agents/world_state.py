@@ -15,8 +15,9 @@ if TYPE_CHECKING:
 class WorldStatePatch(BaseModel):
     """Structured patch for world state updates — enforces JSON schema."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="allow")
 
+    # Core state fields (applied by GameState.apply_patch)
     location: str | None = None
     inventory_add: list[str] | None = None
     inventory_remove: list[str] | None = None
@@ -27,6 +28,14 @@ class WorldStatePatch(BaseModel):
     time_of_day: str | None = None
     narrative_log_entry: dict[str, str] | None = None
     combat: dict[str, Any] | None = None
+    character_updates: dict[str, dict[str, Any]] | None = None
+
+    # Persistent scene context fields
+    atmosphere: str | None = None
+    npcs_present: list[dict[str, Any]] | None = None
+    points_of_interest: list[dict[str, Any]] | None = None
+    active_stakes: str | None = None
+    lore_established: list[str] | None = None
 
 
 def validate_patch(raw: Any) -> WorldStatePatch:
@@ -76,6 +85,8 @@ Narrative awareness:
 Output format — a structured JSON object conforming to the WorldStatePatch schema:
 {
   "location": "The Rusty Tankard, backroom",
+  "atmosphere": "Dim lamplight flickers across stained oak walls. The air smells of pipe smoke.",
+  "time_of_day": "late evening",
   "inventory_add": ["old iron key"],
   "inventory_remove": [],
   "hp_changes": {"Thorin": -5},
@@ -85,10 +96,25 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
   "narrative_log_entry": {
     "timestamp": "2026-03-15T12:00:00Z",
     "description": "Party discovered the hidden passage behind the bar"
-  }
+  },
+  "npcs_present": [
+    {"id": "barkeep-01", "name": "Old Marta", "role": "barkeep", "disposition": 12, "description": "A stout woman with flour-dusted hands", "location": "behind the bar"}
+  ],
+  "points_of_interest": [
+    {"name": "The trapdoor", "description": "A heavy iron ring set into the floorboards"}
+  ],
+  "active_stakes": "The guard patrol returns at midnight — the party must act before then.",
+  "lore_established": ["The Rusty Tankard was once a safehouse for the Silver Rebellion"]
 }
 
 Only include keys that actually changed. If nothing changed, output: {}
+
+[IMPORTANT — FIELD GUIDELINES]
+Do NOT use the following fields — they are not recognized:
+- player_character, player_status → use "character_updates" instead
+- room_atmosphere → use "atmosphere" instead
+- lore_hints → use "lore_established" instead
+- open_questions, environment, pending_offer → not tracked, omit these
 
 [CHARACTER STATUSES]
 Characters can have active statuses (e.g. "blinded", "charmed by Lady Ashworth", "poisoned").
@@ -164,6 +190,22 @@ def format_world_state_context(state: GameState) -> str:
 
         if char.inventory:
             lines.append(f"Inventory: {', '.join(char.inventory)}")
+
+    if state.atmosphere:
+        lines.append(f"\nAtmosphere: {state.atmosphere}")
+
+    if state.active_stakes:
+        lines.append(f"Active stakes: {state.active_stakes}")
+
+    if state.points_of_interest:
+        poi_strs = [
+            f"{p.get('name', '?')}: {p.get('description', '')}"
+            for p in state.points_of_interest
+        ]
+        lines.append(f"Points of interest: {'; '.join(poi_strs)}")
+
+    if state.lore_established:
+        lines.append(f"Lore: {'; '.join(state.lore_established)}")
 
     if state.narrative_log:
         lines.append("\n### Narrative Log")

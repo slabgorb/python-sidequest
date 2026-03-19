@@ -160,12 +160,12 @@ class TestPatchValidation:
         result = validate_patch({})
         assert result is not None
 
-    def test_validate_patch_rejects_unknown_keys(self):
-        """Keys not in the schema should cause validation failure."""
+    def test_validate_patch_allows_unknown_keys(self):
+        """Unknown keys pass through — the AI tracks extra scene context."""
         from sidequest.agents.world_state import validate_patch
 
-        with pytest.raises(Exception):
-            validate_patch({"unknown_field": "value", "another_bad_key": 42})
+        result = validate_patch({"unknown_field": "value", "another_bad_key": 42})
+        assert result is not None
 
     def test_validate_patch_rejects_wrong_type_for_location(self):
         """location must be a string, not an int."""

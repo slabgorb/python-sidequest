@@ -382,7 +382,7 @@ class TestCharacterAssignment:
         selector = CharacterSelector(state, user)
 
         result = await selector.handle_response("1")
-        selector.confirm_selection(result)
+        await selector.confirm_selection(result)
 
         # The character in the state should now have player_name set
         thorin = next(c for c in state.characters if c.name == "Thorin")
@@ -402,7 +402,7 @@ class TestCharacterAssignment:
         # Alice picks Thorin
         sel_alice = CharacterSelector(state, alice)
         thorin = await sel_alice.handle_response("1")
-        sel_alice.confirm_selection(thorin)
+        await sel_alice.confirm_selection(thorin)
 
         # Bob should not see Thorin
         sel_bob = CharacterSelector(state, bob)
@@ -424,7 +424,7 @@ class TestCharacterAssignment:
         selector = CharacterSelector(state, user)
 
         result = await selector.handle_response("Elara")
-        selector.confirm_selection(result)
+        await selector.confirm_selection(result)
 
         # Verify via the state's character list directly
         elara = next(c for c in state.characters if c.name == "Elara")
@@ -440,7 +440,7 @@ class TestCharacterAssignment:
         selector = CharacterSelector(state, user)
 
         result = await selector.handle_response("1")
-        selector.confirm_selection(result)
+        await selector.confirm_selection(result)
 
         # User should get a confirmation message
         dm_content = " ".join(str(c) for c in user.send.call_args_list).lower()

@@ -1,0 +1,189 @@
+---
+name: discord-debug
+description: |
+  Interactive debugging session with the Sidequest Discord bot. Use when testing bot behavior,
+  monitoring game sessions, sending test inputs, or diagnosing issues with the Discord integration.
+  Opens a live debug loop where you can observe and interact with the bot through Discord.
+args: "[start|status|test-turn|inject|tail]"
+---
+
+# /pf-discord-debug - Interactive Discord Debug Session
+
+Run an interactive debugging session against your Sidequest Discord bot. Monitor bot output,
+send test inputs, and diagnose issues — all from Claude Code while watching Discord.
+
+<run>
+Use the Discord MCP tools to observe and interact with the running Sidequest bot:
+- `mcp__discord__read-messages` to monitor channels and check bot status
+- `mcp__discord__send-message` to inject test inputs and simulate player actions
+Combine with `ps aux | grep sidequest` and log tailing for full debug context.
+</run>
+
+<output>
+Varies by subcommand:
+- start: Server discovery, channel list, bot online status
+- status: Bot last-seen, active players, session state
+- test-turn: Turn submission result, bot response, latency
+- inject: Message delivery confirmation
+- tail: Recent messages with author, content, timestamps
+</output>
+
+<critical>
+This skill uses the Discord MCP tools (read-messages, send-message). The Sidequest bot must be
+running separately (e.g., `sidequest --discord` or `just discord`). This skill observes and
+interacts with the bot through Discord — it does not start the bot.
+</critical>
+
+## Commands
+
+| Command | Purpose |
+|---------|---------|
+| `/pf-discord-debug start` | Start a debug session — discover server, channels, bot status |
+| `/pf-discord-debug status` | Check bot presence and recent activity |
+| `/pf-discord-debug test-turn` | Send a test `/turn` action via a channel and watch for response |
+| `/pf-discord-debug inject <channel> <message>` | Send arbitrary message to a channel |
+| `/pf-discord-debug tail <channel> [count]` | Tail recent messages from a channel (like `tail -f`) |
+
+## Debug Session Workflow
+
+### 1. Start a Debug Session
+
+```
+/pf-discord-debug start
+```
+
+This will:
+1. Read messages from common channels (general, bot-testing, party) to discover server layout
+2. Look for Sidequest bot messages to confirm the bot is online
+3. Report server name, available channels, bot status, and recent activity
+4. Set up the debug context for follow-up commands
+
+### 2. Monitor Bot Activity
+
+```
+/pf-discord-debug tail party-channel 20
+```
+
+Reads the last N messages from a channel and displays them with timestamps, authors,
+and embed content. Useful for watching narration delivery, join messages, and error responses.
+
+### 3. Test Turn Submission
+
+```
+/pf-discord-debug test-turn
+```
+
+Sends a test message to the bot-testing channel simulating player interaction,
+then reads back responses to verify the bot handled it correctly. Reports:
+- Whether the bot acknowledged the action
+- Response latency (approximate)
+- Any error messages returned
+- Turn resolution status
+
+### 4. Inject Test Messages
+
+```
+/pf-discord-debug inject party-channel "React with ⚔️ to join the quest!"
+```
+
+Send any message to any channel. Useful for:
+- Simulating bot messages to test client rendering
+- Posting test embeds
+- Triggering bot reactions
+
+### 5. Check Bot Status
+
+```
+/pf-discord-debug status
+```
+
+Reads recent messages across channels to determine:
+- Is the bot posting messages? (last seen timestamp)
+- Are there error messages or timeouts?
+- How many players are active?
+- Is a game session in progress?
+
+## Log-Correlated Debug Loop
+
+The core interactive debugging flow: send a message, watch the backend logs, read the Discord
+response, and correlate what happened end-to-end.
+
+### Steps
+
+1. **Capture the tmux pane baseline** (so you can diff later):
+   ```bash
+   tmux -L pf capture-pane -t '%123' -p -S -5 > /tmp/before.log
+   ```
+
+2. **Send a test message via MCP:**
+   ```
+   mcp__discord__send-message channel=sidequest message="I search the room for clues."
+   ```
+
+3. **Wait for the bot to respond** (~30-45s typical), then capture logs:
+   ```bash
+   tmux -L pf capture-pane -t '%123' -p -S -30 > /tmp/after.log
+   ```
+
+4. **Read Discord response:**
+   ```
+   mcp__discord__read-messages channel=sidequest limit=3
+   ```
+   Note: Bot responses are embeds — MCP shows empty `content` field. The user sees the
+   actual narration in Discord. Logs show what happened on the backend.
+
+5. **Correlate:** Compare the log output (state patches, validation errors, agent responses)
+   with the Discord output (timing, presence of response, embed count). Look for:
+   - `Failed to apply state update` — WorldStatePatch validation errors
+   - `Invalid JSON string` — world_state agent returned garbage
+   - Response latency (timestamp delta between MCP send and bot response)
+   - Multiple embeds (long response was split at 4096-char limit)
+
+### Key log file
+Once file logging is active: `~/.sidequest/logs/discord.log`
+
+### MCP limitation
+The Discord MCP `read-messages` tool reads `content` only, not embed descriptions.
+Bot narration is exclusively in embeds, so you can confirm *that* it responded but not
+*what* it said. Use logs + user observation for content validation.
+
+## Debugging Patterns
+
+### Pattern: "Bot isn't responding"
+1. `/pf-discord-debug status` — Is the bot posting at all?
+2. Check if `sidequest --discord` process is running: `ps aux | grep sidequest`
+3. `/pf-discord-debug tail bot-testing 10` — Any error messages?
+4. Check bot logs: `tail -50 logs/discord.log` (if logging is configured)
+
+### Pattern: "Narration not delivered"
+1. `/pf-discord-debug tail party-channel 20` — See what was actually posted
+2. `/pf-discord-debug test-turn` — Does a fresh turn resolve?
+3. Check DM delivery by reading bot-testing or DM channels
+
+### Pattern: "Turn timeout issues"
+1. `/pf-discord-debug tail party-channel 30` — Look for timeout messages
+2. Check timing between turn submissions and resolutions
+3. `/pf-discord-debug inject bot-testing "/turn I wait and observe"` — Test timeout action
+
+### Pattern: "Character creation flow"
+1. `/pf-discord-debug tail bot-testing 50` — Watch the creation flow messages
+2. Look for embed formatting, button interactions, selection prompts
+3. Verify portrait/thumbnail delivery in messages
+
+## Channel Conventions
+
+Common Sidequest Discord channels:
+- **party-channel** / **quest** — Main game narration channel
+- **bot-testing** — Test channel for development
+- **general** — Server general chat
+
+Adjust channel names to match your server's actual configuration.
+
+## Integration with Bot Code
+
+Key files to reference when debugging:
+- `sidequest/discord/bot.py` — Main bot class, message routing, narration delivery
+- `sidequest/discord/character_create.py` — Character creation DM flow
+- `sidequest/discord/image_delivery.py` — Portrait/map image delivery
+- `sidequest/discord/commands/` — Slash commands (start, save, map)
+- `sidequest/game/multiplayer_session.py` — Turn collection and resolution

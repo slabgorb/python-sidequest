@@ -575,9 +575,11 @@ class TestNarrationDelivery:
             msg = _mock_dm_message(users[uid], f"/turn {action}")
             await bot.on_message(msg)
 
-        # Party channel should have received text containing the narration
-        sent_text = str(party_channel.send.call_args)
-        assert "The heroes triumph!" in sent_text
+        # Party channel should have received an embed containing the narration
+        call_kwargs = party_channel.send.call_args
+        embed = call_kwargs.kwargs.get("embed")
+        assert embed is not None, "Party channel should receive an embed"
+        assert "The heroes triumph!" in embed.description
 
     @pytest.mark.asyncio
     async def test_narration_uses_discord_embed_for_party(self):

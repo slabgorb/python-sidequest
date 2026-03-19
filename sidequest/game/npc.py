@@ -46,6 +46,7 @@ class NPC(BaseModel):
     id: str = ""
     name: str
     role: str
+    location: str = ""
 
     # Narrative
     description: str = ""

@@ -77,9 +77,38 @@ def get_discord_token() -> str | None:
 
 def run_discord() -> None:
     """Launch the Discord bot with a full game session."""
+    import logging
+
     from dotenv import load_dotenv
 
     load_dotenv()
+
+    # File-based logging for long-lived Discord process
+    log_dir = Path.home() / ".sidequest" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    file_handler = logging.FileHandler(log_dir / "discord.log")
+    file_handler.setFormatter(
+        logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s")
+    )
+    sq_logger = logging.getLogger("sidequest")
+    sq_logger.addHandler(file_handler)
+    sq_logger.setLevel(logging.INFO)
+
+    # Startup banner with commit hash for staleness detection
+    import subprocess as _sp
+
+    repo_root = Path(__file__).parent.parent
+    _rev = _sp.run(
+        ["git", "rev-parse", "--short", "HEAD"],
+        capture_output=True, text=True, cwd=repo_root,
+    )
+    commit = _rev.stdout.strip() if _rev.returncode == 0 else "unknown"
+    _dirty = _sp.run(
+        ["git", "diff", "--quiet", "HEAD"], cwd=repo_root,
+    )
+    dirty_marker = " (dirty)" if _dirty.returncode != 0 else ""
+    console.print(f"[dim]sidequest @ {commit}{dirty_marker}[/dim]")
+
     token = get_discord_token()
     if not token:
         console.print(
@@ -98,12 +127,17 @@ def run_discord() -> None:
         console.print(f"[red]Genre pack '{genre_name}' not found.[/red]")
         raise SystemExit(1)
 
-    # Create a default character for single-player channel mode
-    default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
-    state = GameState(characters=[default_char])
-
     save_dir = Path.home() / ".sidequest" / "saves"
     save_dir.mkdir(parents=True, exist_ok=True)
+
+    # Resume from saved state if available, otherwise create fresh
+    save_file = save_dir / "state.json"
+    if save_file.exists():
+        state = GameState.load(save_file)
+        console.print("[dim]Resumed session from saved state.[/dim]")
+    else:
+        default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
+        state = GameState(characters=[default_char])
 
     from sidequest.renderer.null import NullRenderer
 
@@ -118,7 +152,12 @@ def run_discord() -> None:
     bot.orchestrator = orchestrator
 
     console.print(f"[bold magenta]Starting Discord bot → #{channel_name}[/bold magenta]")
-    bot.run(token)
+    try:
+        bot.run(token)
+    finally:
+        import asyncio
+
+        asyncio.run(orchestrator.stop())
 
 
 def welcome() -> None:
