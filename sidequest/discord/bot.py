@@ -11,7 +11,7 @@ import nextcord
 from sidequest.discord.character_create import CharacterCreationDM
 from sidequest.game.character_builder import BuilderState
 from sidequest.discord.character_select import CharacterSelector  # noqa: F401 — wired import, used by tests
-from sidequest.discord.commands import help_command, inventory_command, map_command, save_command, shop_command, start_command, stats_command
+from sidequest.discord.commands import character_command, help_command, inventory_command, map_command, save_command, shop_command, start_command, stats_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
@@ -160,6 +160,11 @@ class SidequestBot(nextcord.Client):
         async def _inventory(interaction):
             state = self.orchestrator.state if self.orchestrator else None
             await inventory_command(interaction, state=state)
+
+        @self.slash_command(name="character", description="Show your character sheet")
+        async def _character(interaction):
+            state = self.orchestrator.state if self.orchestrator else None
+            await character_command(interaction, state=state)
 
         @self.slash_command(name="shop", description="Browse a merchant's wares")
         async def _shop(interaction, merchant_name: str):
