@@ -312,14 +312,6 @@ class Orchestrator:
                 if lore.geography:
                     prompts[agent_name] += f"\n\n[GEOGRAPHY]\n{lore.geography}"
 
-        # Append SOUL.md player agency rules to all prompts
-        soul_path = Path("SOUL.md")
-        if soul_path.exists():
-            soul_content = soul_path.read_text()
-            soul_block = f"\n\n[PLAYER AGENCY RULES]\n{soul_content}"
-            for agent_name in prompts:
-                prompts[agent_name] += soul_block
-
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
         self.intent_router = IntentRouter()
         self._routing_config: IntentRoutingConfig | None = (

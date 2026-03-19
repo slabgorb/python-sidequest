@@ -5,4 +5,28 @@ description: Extract and persist character personality, backstory, and tone from
 priority: p1
 status: backlog
 repos: sidequest
-stories: []
+stories:
+  - id: '18-1'
+    title: Visual identity feedback loop
+    description: >-
+      When SDXL renders an image involving a player character, automatically extract
+      visual details (clothing, build, hair, distinguishing features, posture) from
+      the render prompt and result, and append them to the character's visual description.
+      Over successive renders, the character's visual identity stabilizes — each new
+      image reinforces and refines the description, producing increasingly consistent
+      depictions. If the player corrects or rejects a visual detail ("she doesn't have
+      red hair"), that correction overrides the auto-captured description. The visual
+      description feeds back into future PromptComposer prompts for that character,
+      creating a convergent loop: render → capture → describe → render.
+    status: backlog
+    points: 5
+  - id: '18-2'
+    title: Personality extraction from creation conversation
+    description: >-
+      During character creation, extract personality traits, backstory elements, tone
+      preferences, and character quirks from the conversational flow. Persist these
+      alongside the mechanical character data (name, race, class, stats). Include
+      personality context in narrator prompts so the AI writes narration that matches
+      the character the player actually created.
+    status: backlog
+    points: 5

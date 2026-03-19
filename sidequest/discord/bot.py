@@ -237,6 +237,7 @@ class SidequestBot(nextcord.Client):
             and message.channel.id == self.game_channel.id
             and self.orchestrator is not None
         ):
+            self.players.add(message.author.id)
             async with message.channel.typing():
                 try:
                     response = await self.orchestrator.handle_player_input(
