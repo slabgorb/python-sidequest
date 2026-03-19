@@ -126,12 +126,13 @@ class TestBuildAgentContext:
         assert "Fighting style/personality: Cautious and pragmatic" in ctx
 
     def test_npc_route_uses_format_npc_context(self):
-        """NPC agent should get character + game_state location/time."""
+        """NPC agent should get format_npc_context() output, not raw JSON."""
         orch = self._make_orchestrator()
         ctx = orch._build_agent_context("npc", "I talk to the barkeep")
-        # NPC route uses state.to_json() — check JSON keys
-        assert "location" in ctx.lower()
-        assert "time_of_day" in ctx.lower()
+        # NPC route now uses format_npc_context() — check structured markdown
+        assert "<!-- START: npc -->" in ctx
+        assert "## Kael" in ctx
+        assert "Personality:" in ctx
         # NPC context includes relationships
         assert "Sera" in ctx
 
