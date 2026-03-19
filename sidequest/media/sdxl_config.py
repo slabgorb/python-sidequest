@@ -24,15 +24,15 @@ class SDXLTierConfig:
 
 SDXL_TIER_CONFIGS: dict[RenderTier, SDXLTierConfig] = {
     RenderTier.TACTICAL_SKETCH: SDXLTierConfig(
-        steps=2,
-        guidance_scale=0.0,
+        steps=6,
+        guidance_scale=1.5,
         width=512,
         height=512,
         use_lcm_lora=True,
     ),
     RenderTier.SCENE_ILLUSTRATION: SDXLTierConfig(
-        steps=6,
-        guidance_scale=1.5,
+        steps=8,
+        guidance_scale=2.0,
         width=768,
         height=768,
         use_lcm_lora=True,

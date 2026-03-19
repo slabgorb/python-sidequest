@@ -21,15 +21,15 @@ class SDXLWorker:
     # Tier config duplicated from sdxl_config.py (worker cannot import sidequest)
     TIER_CONFIGS = {
         "tactical_sketch": {
-            "steps": 2,
-            "guidance": 0.0,
+            "steps": 6,
+            "guidance": 1.5,
             "w": 512,
             "h": 512,
             "lcm": True,
         },
         "scene_illustration": {
-            "steps": 6,
-            "guidance": 1.5,
+            "steps": 8,
+            "guidance": 2.0,
             "w": 768,
             "h": 768,
             "lcm": True,
@@ -151,7 +151,12 @@ class SDXLWorker:
             self.lcm_loaded = False
 
     def _compose_prompt(self, params: dict) -> tuple[str, str]:
-        """Build positive/negative prompt from StageCue fields."""
+        """Use pre-composed prompts from PromptComposer, or fall back to basic concatenation."""
+        # PromptComposer provides these via SubprocessRenderer
+        if params.get("positive_prompt"):
+            return params["positive_prompt"], params.get("negative_prompt", "")
+
+        # Fallback for direct worker usage without PromptComposer
         parts = []
         if params.get("subject"):
             parts.append(params["subject"])

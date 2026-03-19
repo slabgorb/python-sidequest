@@ -108,10 +108,10 @@ class TestSteps:
         assert sketch.steps < illust.steps < portrait.steps
 
     def test_tactical_sketch_steps(self):
-        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].steps == 2
+        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].steps == 6
 
     def test_scene_illustration_steps(self):
-        assert SDXL_TIER_CONFIGS[RenderTier.SCENE_ILLUSTRATION].steps == 6
+        assert SDXL_TIER_CONFIGS[RenderTier.SCENE_ILLUSTRATION].steps == 8
 
     def test_portrait_steps(self):
         assert SDXL_TIER_CONFIGS[RenderTier.PORTRAIT].steps == 25
@@ -123,9 +123,9 @@ class TestSteps:
 class TestGuidanceScale:
     """Guidance scale values match tier expectations."""
 
-    def test_tactical_sketch_zero_guidance(self):
-        """LCM tiers use 0.0 or low guidance."""
-        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].guidance_scale == 0.0
+    def test_tactical_sketch_low_guidance(self):
+        """LCM tiers use low guidance."""
+        assert SDXL_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH].guidance_scale == 1.5
 
     def test_portrait_standard_guidance(self):
         """Quality tiers use standard guidance (~7.5)."""

@@ -202,8 +202,8 @@ class TestRenderSuccess:
                 "image_path": "/tmp/scene_001.png",
                 "width": 512,
                 "height": 512,
+                "elapsed_ms": 3200,
             },
-            metadata={"elapsed_ms": 3200},
         )
         result = await renderer.render(sample_cue)
         assert result.generation_time_ms == 3200

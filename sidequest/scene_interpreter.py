@@ -47,7 +47,10 @@ _MAGIC_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-def _truncate(text: str, max_len: int) -> str:
+_MAX_SUBJECT_LEN = 200  # ~40 tokens, leaves room for template framing in CLIP's 77-token limit
+
+
+def _truncate(text: str, max_len: int = _MAX_SUBJECT_LEN) -> str:
     """Truncate text at a word boundary, avoiding mid-word splits."""
     if len(text) <= max_len:
         return text
@@ -74,6 +77,51 @@ def _is_dialogue_only(text: str) -> bool:
         ):
             return False
     return True
+
+
+def _split_sentences(text: str) -> list[str]:
+    """Split text into sentences."""
+    return [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+
+
+def _extract_combat_subject(narrative: str, character_names: list[str]) -> str:
+    """Extract combatants + action from narrative for TACTICAL_SKETCH."""
+    clean = re.sub(r'\*+|—|_', '', narrative).strip()
+    # Try to find "{character} {verb} {target}" patterns
+    for name in character_names:
+        match = re.search(
+            rf'\b{re.escape(name)}\b\s+(attacks?|lunges?\s+at|charges?\s+at|swings?\s+at|strikes?)\s+(.+?)(?:\.|,|!|\Z)',
+            clean,
+            re.IGNORECASE,
+        )
+        if match:
+            return _truncate(f"{name} {match.group(1)} {match.group(2)}")
+    # Fallback: find the sentence containing combat keywords
+    for sentence in _split_sentences(clean):
+        if _COMBAT_PATTERNS.search(sentence):
+            return _truncate(sentence)
+    # Last resort: character names + "in combat"
+    if character_names:
+        return _truncate(", ".join(character_names) + " in combat")
+    return _truncate(clean)
+
+
+def _extract_portrait_subject(narrative: str) -> str:
+    """Extract the character description sentence for PORTRAIT."""
+    clean = re.sub(r'\*+|—|_', '', narrative).strip()
+    for sentence in _split_sentences(clean):
+        if _PORTRAIT_INDICATORS.search(sentence):
+            return _truncate(sentence)
+    return _truncate(clean)
+
+
+def _extract_scene_subject(narrative: str, pattern: re.Pattern) -> str:
+    """Extract the sentence containing the keyword match for SCENE_ILLUSTRATION."""
+    clean = re.sub(r'\*+|—|_', '', narrative).strip()
+    for sentence in _split_sentences(clean):
+        if pattern.search(sentence):
+            return _truncate(sentence)
+    return _truncate(clean)
 
 
 def _extract_location_subject(narrative: str) -> str:
@@ -144,9 +192,10 @@ class SceneInterpreter:
 
         # Rule 2: Combat → TACTICAL_SKETCH
         if _COMBAT_PATTERNS.search(narrative):
+            combat_subject = _extract_combat_subject(narrative, character_names)
             cues.append(StageCue(
                 tier=RenderTier.TACTICAL_SKETCH,
-                subject=re.sub(r'\*+|—|_', '', _truncate(narrative, 120)).strip(),
+                subject=combat_subject,
                 tags=["combat"],
                 characters=character_names,
                 location=state.location,
@@ -154,9 +203,10 @@ class SceneInterpreter:
 
         # Rule 3: Character introduction → PORTRAIT
         if _PORTRAIT_INDICATORS.search(narrative) and len(narrative) > 60:
+            portrait_subject = _extract_portrait_subject(narrative)
             cues.append(StageCue(
                 tier=RenderTier.PORTRAIT,
-                subject=re.sub(r'\*+|—|_', '', _truncate(narrative, 200)).strip(),
+                subject=portrait_subject,
                 characters=character_names,
                 location=state.location,
             ))
@@ -170,9 +220,10 @@ class SceneInterpreter:
                 tags.append("special_effect")
             if not tags:
                 tags.append("special_effect")
+            scene_subject = _extract_scene_subject(narrative, _MAGIC_PATTERNS)
             cues.append(StageCue(
                 tier=RenderTier.SCENE_ILLUSTRATION,
-                subject=_truncate(narrative, 120),
+                subject=scene_subject,
                 tags=tags,
                 mood=_detect_mood(narrative),
                 location=state.location,
@@ -183,9 +234,10 @@ class SceneInterpreter:
             c.tier == RenderTier.SCENE_ILLUSTRATION for c in cues
         ):
             mood = _detect_mood(narrative)
+            scene_subject = _extract_scene_subject(narrative, _ATMOSPHERE_PATTERNS)
             cues.append(StageCue(
                 tier=RenderTier.SCENE_ILLUSTRATION,
-                subject=_truncate(narrative, 120),
+                subject=scene_subject,
                 mood=mood,
                 location=state.location,
                 characters=character_names,
