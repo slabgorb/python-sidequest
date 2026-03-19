@@ -111,10 +111,9 @@ class SidequestBot(nextcord.Client):
         self._add_decorated_application_commands()
 
     def _register_slash_commands(self) -> None:
-        """Register slash commands: /start, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop, /volume."""
+        """Register slash commands: /start, /load, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop, /volume."""
 
-        @self.slash_command(name="start", description="Load a saved game session")
-        async def _start(interaction, save_name: str = "latest"):
+        async def _handle_load(interaction, save_name: str = "latest"):
             if self.orchestrator is None or self.orchestrator.save_dir is None:
                 await interaction.response.send_message("No game session active.")
                 return
@@ -123,6 +122,14 @@ class SidequestBot(nextcord.Client):
                 saves_dir=self.orchestrator.save_dir,
                 save_name=save_name,
             )
+
+        @self.slash_command(name="start", description="Load a saved game session (alias: /load)")
+        async def _start(interaction, save_name: str = "latest"):
+            await _handle_load(interaction, save_name)
+
+        @self.slash_command(name="load", description="Load a saved game session (alias: /start)")
+        async def _load(interaction, save_name: str = "latest"):
+            await _handle_load(interaction, save_name)
 
         @self.slash_command(name="save", description="Save the current game")
         async def _save(interaction, save_name: str = "latest"):
