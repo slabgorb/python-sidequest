@@ -63,25 +63,6 @@ class DiscordImageCallback:
                 exc_info=True,
             )
 
-    async def _post_portrait_to_game_channel(self, result: RenderResult) -> None:
-        """Post a character portrait announcement to the game channel."""
-        game_channel = getattr(self._bot, "game_channel", None)
-        if game_channel is None:
-            return
-        metadata = result.cue.metadata
-        character_name = metadata.get("character_name", "A new character")
-        try:
-            file = nextcord.File(str(result.image_path))
-            await game_channel.send(
-                content=f"**{character_name}** has entered the world!",
-                file=file,
-            )
-        except Exception:
-            logger.warning(
-                "Failed to post portrait to game channel",
-                exc_info=True,
-            )
-
     @staticmethod
     def _build_embed(result: RenderResult) -> nextcord.Embed:
         """Build a contextual embed from the RenderResult's cue."""

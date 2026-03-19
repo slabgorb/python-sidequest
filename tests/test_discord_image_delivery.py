@@ -1,19 +1,18 @@
 """Tests for Discord image delivery via RenderQueue on_complete callback.
 
-Story 12-1: Wire RenderQueue on_complete callback to Discord DM image upload
-RED phase — these tests define the Discord image delivery callback that
-uploads rendered images to player DMs when the RenderQueue completes.
+Story 12-1: Wire RenderQueue on_complete callback to Discord image upload
+Images are delivered to the game channel (not DMs).
 
 The callback:
   - Receives a RenderResult from the RenderQueue
   - Creates a nextcord.File from the image_path
-  - Sends the file to each active player's DM
-  - Handles errors gracefully (missing file, unavailable DM, API errors)
+  - Sends the file to the game channel
+  - Handles errors gracefully (missing file, API errors)
   - Works with all RenderTier types
 
 Acceptance criteria covered:
   AC1: RenderQueue on_complete callback invokes Discord upload handler
-  AC2: Uploaded images are sent to the configured DM channel
+  AC2: Uploaded images are sent to the game channel
   AC3: Error handling for failed uploads (invalid format, Discord API errors, etc.)
   AC4: Integration tests verify callback-to-upload flow end-to-end
 """
@@ -66,13 +65,18 @@ def _mock_discord_user(user_id: int = 12345, name: str = "Player1"):
 
 
 def _mock_bot_with_players(player_ids: list[int] | None = None):
-    """Create a mock SidequestBot with player tracking."""
+    """Create a mock SidequestBot with player tracking and game channel."""
     from sidequest.discord.bot import SidequestBot
 
     bot = SidequestBot()
     if player_ids is None:
         player_ids = [12345, 67890]
     bot.players = set(player_ids)
+
+    # Set up game channel mock
+    game_channel = AsyncMock()
+    game_channel.send = AsyncMock()
+    bot.game_channel = game_channel
 
     # Set up get_user to return mock users
     users = {}
@@ -144,8 +148,8 @@ class TestCallbackInvocation:
         await asyncio.sleep(0.2)
         await queue.stop()
 
-        # The DM channel's send method must have been called
-        dm_channels[12345].send.assert_called()
+        # The game channel's send method must have been called
+        bot.game_channel.send.assert_called()
 
 
 # ---------------------------------------------------------------------------
@@ -153,12 +157,12 @@ class TestCallbackInvocation:
 # ---------------------------------------------------------------------------
 
 
-class TestImageDeliveryToPlayers:
-    """AC2: Each active player receives the rendered image in their DM."""
+class TestImageDeliveryToChannel:
+    """AC2: Images are sent to the game channel."""
 
     @pytest.mark.asyncio
-    async def test_image_sent_to_single_player(self):
-        """A solo player receives the image in their DM."""
+    async def test_image_sent_to_game_channel(self):
+        """The image is posted to the game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot, users, dm_channels = _mock_bot_with_players([12345])
@@ -167,18 +171,16 @@ class TestImageDeliveryToPlayers:
         result = _make_render_result()
         await callback(result)
 
-        dm_channels[12345].send.assert_called_once()
-        call_kwargs = dm_channels[12345].send.call_args
-        # The send must include a file argument
+        bot.game_channel.send.assert_called_once()
+        call_kwargs = bot.game_channel.send.call_args
         assert call_kwargs is not None
-        # Check that a file= keyword argument was passed
         assert "file" in call_kwargs.kwargs or (
             len(call_kwargs.args) > 0
         ), "send() must be called with a file argument"
 
     @pytest.mark.asyncio
-    async def test_image_sent_to_all_players(self):
-        """Every active player receives the image in their DM."""
+    async def test_image_sent_once_regardless_of_player_count(self):
+        """Image goes to channel once, not per-player."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         player_ids = [11111, 22222, 33333, 44444]
@@ -188,15 +190,13 @@ class TestImageDeliveryToPlayers:
         result = _make_render_result()
         await callback(result)
 
-        for pid in player_ids:
-            dm_channels[pid].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_image_file_references_correct_path(self, tmp_path):
         """The nextcord.File is created from the RenderResult's image_path."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
-        # Create an actual image file
         image_file = tmp_path / "test_scene.png"
         image_file.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 100)
 
@@ -206,12 +206,10 @@ class TestImageDeliveryToPlayers:
         result = _make_render_result(image_path=image_file)
         await callback(result)
 
-        # Verify the file argument references the correct path
-        call_kwargs = dm_channels[12345].send.call_args
+        call_kwargs = bot.game_channel.send.call_args
         assert call_kwargs is not None
         file_arg = call_kwargs.kwargs.get("file")
         assert file_arg is not None, "send() must be called with file= keyword"
-        # The file should reference our image path
         assert str(image_file) in str(file_arg.fp) or image_file.name in str(
             file_arg.filename or ""
         )
@@ -225,39 +223,27 @@ class TestImageDeliveryToPlayers:
         callback = DiscordImageCallback(bot)
 
         for tier in RenderTier:
-            dm_channels[12345].send.reset_mock()
+            bot.game_channel.send.reset_mock()
             result = _make_render_result(tier=tier, subject=f"Test {tier.value}")
             await callback(result)
-            dm_channels[12345].send.assert_called_once(), (
+            bot.game_channel.send.assert_called_once(), (
                 f"Tier {tier.value} was not delivered"
             )
 
     @pytest.mark.asyncio
-    async def test_no_players_means_no_sends(self):
-        """If no players are tracked, the callback does nothing (no error)."""
+    async def test_no_game_channel_logs_warning(self, caplog):
+        """If no game channel is set, log a warning and don't crash."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
-        bot, users, dm_channels = _mock_bot_with_players([])
+        bot, users, dm_channels = _mock_bot_with_players([12345])
+        bot.game_channel = None
         callback = DiscordImageCallback(bot)
 
         result = _make_render_result()
-        # Should not raise
-        await callback(result)
+        with caplog.at_level(logging.WARNING):
+            await callback(result)
 
-    @pytest.mark.asyncio
-    async def test_create_dm_called_for_each_player(self):
-        """The callback creates a DM channel for each player before sending."""
-        from sidequest.discord.image_delivery import DiscordImageCallback
-
-        player_ids = [11111, 22222]
-        bot, users, dm_channels = _mock_bot_with_players(player_ids)
-        callback = DiscordImageCallback(bot)
-
-        result = _make_render_result()
-        await callback(result)
-
-        for pid in player_ids:
-            users[pid].create_dm.assert_called_once()
+        assert any("game channel" in r.message.lower() for r in caplog.records)
 
 
 # ---------------------------------------------------------------------------
@@ -291,40 +277,13 @@ class TestErrorHandling:
         ), "Missing image file should produce a WARNING log"
 
     @pytest.mark.asyncio
-    async def test_get_user_returns_none_skips_player(self, caplog):
-        """If get_user returns None for a player, skip and continue."""
+    async def test_channel_send_failure_logged(self, caplog):
+        """If sending to game channel fails, log a warning."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
-        bot, users, dm_channels = _mock_bot_with_players([12345, 67890])
-        # Make one player unfindable
-        original_get_user = bot.get_user
-
-        def selective_get_user(uid):
-            if uid == 12345:
-                return None
-            return original_get_user(uid)
-
-        bot.get_user = MagicMock(side_effect=selective_get_user)
-        callback = DiscordImageCallback(bot)
-
-        result = _make_render_result()
-        with caplog.at_level(logging.WARNING):
-            await callback(result)
-
-        # Player 67890 should still receive the image
-        dm_channels[67890].send.assert_called_once()
-        # Player 12345 should be skipped (not crash)
-        dm_channels[12345].send.assert_not_called()
-
-    @pytest.mark.asyncio
-    async def test_dm_send_failure_continues_to_other_players(self, caplog):
-        """If sending to one player fails, continue delivering to others."""
-        from sidequest.discord.image_delivery import DiscordImageCallback
-
-        bot, users, dm_channels = _mock_bot_with_players([11111, 22222, 33333])
-        # Make the second player's DM send fail
-        dm_channels[22222].send = AsyncMock(
-            side_effect=Exception("Cannot send to this user")
+        bot, users, dm_channels = _mock_bot_with_players([12345])
+        bot.game_channel.send = AsyncMock(
+            side_effect=Exception("Discord API error")
         )
         callback = DiscordImageCallback(bot)
 
@@ -332,27 +291,9 @@ class TestErrorHandling:
         with caplog.at_level(logging.WARNING):
             await callback(result)
 
-        # Other players should still receive the image
-        dm_channels[11111].send.assert_called_once()
-        dm_channels[33333].send.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_create_dm_failure_continues(self, caplog):
-        """If create_dm() fails for a player, continue to others."""
-        from sidequest.discord.image_delivery import DiscordImageCallback
-
-        bot, users, dm_channels = _mock_bot_with_players([11111, 22222])
-        users[11111].create_dm = AsyncMock(
-            side_effect=Exception("Forbidden: cannot DM this user")
-        )
-        callback = DiscordImageCallback(bot)
-
-        result = _make_render_result()
-        with caplog.at_level(logging.WARNING):
-            await callback(result)
-
-        # Player 22222 should still receive the image
-        dm_channels[22222].send.assert_called_once()
+        assert any(
+            record.levelno >= logging.WARNING for record in caplog.records
+        ), "Channel send errors should be logged"
 
     @pytest.mark.asyncio
     async def test_callback_error_does_not_crash_render_queue(self):
@@ -375,7 +316,6 @@ class TestErrorHandling:
         queue = RenderQueue(NullRenderer(), on_complete=flaky_callback)
         await queue.start()
 
-        # First cue's callback will fail, second should still be processed
         await queue.submit(
             StageCue(tier=RenderTier.PORTRAIT, subject="Will fail callback")
         )
@@ -386,18 +326,16 @@ class TestErrorHandling:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        # The second render's callback should have succeeded
         assert call_count == 2, "Queue must continue processing after callback error"
-        dm_channels[12345].send.assert_called()
+        bot.game_channel.send.assert_called()
 
     @pytest.mark.asyncio
     async def test_errors_are_logged_not_swallowed(self, caplog):
-        """Errors must produce log output, not be silently swallowed.
-        (Python rule #1: silent exception swallowing)"""
+        """Errors must produce log output, not be silently swallowed."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot, users, dm_channels = _mock_bot_with_players([12345])
-        dm_channels[12345].send = AsyncMock(
+        bot.game_channel.send = AsyncMock(
             side_effect=Exception("Rate limited by Discord")
         )
         callback = DiscordImageCallback(bot)
@@ -420,11 +358,11 @@ class TestErrorHandling:
 
 
 class TestIntegrationPipeline:
-    """AC4: End-to-end: submit cue → render → on_complete → DM send."""
+    """AC4: End-to-end: submit cue → render → on_complete → channel send."""
 
     @pytest.mark.asyncio
     async def test_full_pipeline_with_render_queue(self):
-        """Submit a cue to RenderQueue, verify the image reaches player DMs."""
+        """Submit a cue to RenderQueue, verify the image reaches game channel."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot, users, dm_channels = _mock_bot_with_players([12345, 67890])
@@ -440,9 +378,7 @@ class TestIntegrationPipeline:
         await asyncio.sleep(0.2)
         await queue.stop()
 
-        # Both players should have received the image
-        dm_channels[12345].send.assert_called_once()
-        dm_channels[67890].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_full_pipeline_with_cached_render_queue(self):
@@ -452,9 +388,8 @@ class TestIntegrationPipeline:
         bot, users, dm_channels = _mock_bot_with_players([12345])
         callback = DiscordImageCallback(bot)
 
-        # Create a simple mock cache
         cache = MagicMock()
-        cache.get = MagicMock(return_value=None)  # Cache miss
+        cache.get = MagicMock(return_value=None)
         cache.put = MagicMock()
 
         queue = CachedRenderQueue(
@@ -469,11 +404,11 @@ class TestIntegrationPipeline:
         await asyncio.sleep(0.2)
         await queue.stop()
 
-        dm_channels[12345].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_multiple_renders_multiple_deliveries(self):
-        """Multiple renders each trigger separate deliveries to all players."""
+        """Multiple renders each trigger separate channel posts."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         bot, users, dm_channels = _mock_bot_with_players([12345, 67890])
@@ -482,7 +417,6 @@ class TestIntegrationPipeline:
         queue = RenderQueue(NullRenderer(), on_complete=callback)
         await queue.start()
 
-        # Submit 3 cues
         for subject in ["Scene one", "Scene two", "Scene three"]:
             await queue.submit(
                 StageCue(tier=RenderTier.SCENE_ILLUSTRATION, subject=subject)
@@ -491,9 +425,7 @@ class TestIntegrationPipeline:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        # Each player should have received 3 images
-        assert dm_channels[12345].send.call_count == 3
-        assert dm_channels[67890].send.call_count == 3
+        assert bot.game_channel.send.call_count == 3
 
     @pytest.mark.asyncio
     async def test_cached_hit_still_delivers(self):
@@ -506,7 +438,7 @@ class TestIntegrationPipeline:
         cached_result = _make_render_result(subject="Cached scene")
 
         cache = MagicMock()
-        cache.get = MagicMock(return_value=cached_result)  # Cache hit
+        cache.get = MagicMock(return_value=cached_result)
         cache.put = MagicMock()
 
         queue = CachedRenderQueue(
@@ -523,8 +455,7 @@ class TestIntegrationPipeline:
         await asyncio.sleep(0.2)
         await queue.stop()
 
-        # Callback fires even on cache hit
-        dm_channels[12345].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
 
 # ---------------------------------------------------------------------------

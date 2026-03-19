@@ -57,13 +57,17 @@ def _make_render_result(
 
 
 def _mock_bot_with_players(player_ids: list[int] | None = None):
-    """Create a mock SidequestBot with player tracking."""
+    """Create a mock SidequestBot with player tracking and game channel."""
     from sidequest.discord.bot import SidequestBot
 
     bot = SidequestBot()
     if player_ids is None:
         player_ids = [12345, 67890]
     bot.players = set(player_ids)
+
+    game_channel = AsyncMock()
+    game_channel.send = AsyncMock()
+    bot.game_channel = game_channel
 
     users = {}
     dm_channels = {}
@@ -102,7 +106,7 @@ class TestNarrationBeforeImage:
         await callback(result)
 
         # The callback should send the image (with embed), not narration text
-        send_calls = dm_channels[12345].send.call_args_list
+        send_calls = bot.game_channel.send.call_args_list
         assert len(send_calls) >= 1, "At least one send call expected"
         for c in send_calls:
             # Should not contain plain narration text (that's _deliver_narration's job)
@@ -125,7 +129,7 @@ class TestNarrationBeforeImage:
         # Call directly without any prior narration delivery
         await callback(result)
 
-        dm_channels[12345].send.assert_called_once()
+        bot.game_channel.send.assert_called_once()
 
 
 # ---------------------------------------------------------------------------
@@ -148,7 +152,7 @@ class TestImageContext:
         result = _make_render_result(subject="A crumbling watchtower")
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         assert "embed" in call_kwargs, (
             "Image must be sent with an embed for context"
         )
@@ -168,7 +172,7 @@ class TestImageContext:
         result = _make_render_result(subject="A vast desert under twin moons")
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
         # Subject should appear in either title or description
         embed_text = f"{embed.title or ''} {embed.description or ''}".lower()
@@ -191,7 +195,7 @@ class TestImageContext:
         )
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
         embed_text = (
             f"{embed.title or ''} {embed.description or ''} "
@@ -212,7 +216,7 @@ class TestImageContext:
         result = _make_render_result()
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         assert "file" in call_kwargs, (
             "Image file must still be attached alongside embed"
         )
@@ -238,7 +242,7 @@ class TestImageContext:
             result = _make_render_result(tier=tier, subject=f"Test {tier.value}")
             await callback(result)
 
-            call_kwargs = dm_channels[12345].send.call_args.kwargs
+            call_kwargs = bot.game_channel.send.call_args.kwargs
             assert "embed" in call_kwargs, (
                 f"Tier {tier.value} must include an embed"
             )
@@ -254,7 +258,7 @@ class TestImageContext:
         result = _make_render_result(subject="Magical explosion", location="")
         await callback(result)
 
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         embed = call_kwargs["embed"]
         embed_text = f"{embed.title or ''} {embed.description or ''}".lower()
         assert "explosion" in embed_text, (
@@ -296,7 +300,7 @@ class TestMultipleImagesPerTurn:
         await queue.stop()
 
         # Both images should be delivered
-        assert dm_channels[12345].send.call_count == 2, (
+        assert bot.game_channel.send.call_count == 2, (
             "Both cues must produce separate image deliveries"
         )
 
@@ -322,10 +326,9 @@ class TestMultipleImagesPerTurn:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        for pid in player_ids:
-            assert dm_channels[pid].send.call_count == 2, (
-                f"Player {pid} should receive 2 images"
-            )
+        assert bot.game_channel.send.call_count == 2, (
+            "Game channel should receive 2 images"
+        )
 
     @pytest.mark.asyncio
     async def test_each_image_has_distinct_context(self):
@@ -351,7 +354,7 @@ class TestMultipleImagesPerTurn:
         await asyncio.sleep(0.3)
         await queue.stop()
 
-        calls = dm_channels[12345].send.call_args_list
+        calls = bot.game_channel.send.call_args_list
         assert len(calls) == 2, "Should have 2 sends"
 
         # Each send should have an embed with its own subject
@@ -387,7 +390,7 @@ class TestMultipleImagesPerTurn:
         await asyncio.sleep(0.2)
         await queue.stop()
 
-        assert dm_channels[12345].send.call_count == 1
-        call_kwargs = dm_channels[12345].send.call_args.kwargs
+        assert bot.game_channel.send.call_count == 1
+        call_kwargs = bot.game_channel.send.call_args.kwargs
         assert "embed" in call_kwargs, "Single cue should still get an embed"
         assert "file" in call_kwargs, "Single cue should still have a file"
