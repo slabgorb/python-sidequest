@@ -157,9 +157,11 @@ stories:
     title: LLM-based subject extraction for render pipeline
     points: 3
     priority: p2
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
+    assignee: keithavery
+    branch: feat/19-14-llm-subject-extraction-render
   - id: 19-15
     title: NullRenderer UX — placeholder text when no GPU
     points: 1

@@ -6,6 +6,8 @@ structured StageCue objects that the Renderer can consume.
 
 from __future__ import annotations
 
+import asyncio
+import concurrent.futures
 import re
 from typing import TYPE_CHECKING
 
@@ -14,6 +16,7 @@ from sidequest.renderer.models import RenderTier, StageCue
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
     from sidequest.genre.models import GenrePack
+    from sidequest.media.subject_extractor import SubjectExtractor
 
 _MAX_CUES = 2
 
@@ -161,8 +164,31 @@ def _extract_location_subject(narrative: str) -> str:
 class SceneInterpreter:
     """Extract StageCue objects from narrative text using pattern-matching rules."""
 
-    def __init__(self, genre_pack: GenrePack | None = None) -> None:
+    def __init__(
+        self,
+        genre_pack: GenrePack | None = None,
+        *,
+        extractor: SubjectExtractor | None = None,
+    ) -> None:
         self._genre_pack = genre_pack
+        self._extractor = extractor
+
+    def _run_extractor(self, narrative: str) -> dict | None:
+        """Run the async extractor from sync context."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+
+        try:
+            if loop is not None and loop.is_running():
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                    future = pool.submit(asyncio.run, self._extractor.extract(narrative))
+                    return future.result(timeout=10)
+            else:
+                return asyncio.run(self._extractor.extract(narrative))
+        except Exception:
+            return None
 
     def _substitute_vars(self, narrative: str, state: GameState) -> str:
         """Replace template variables with values from game state."""
@@ -196,7 +222,35 @@ class SceneInterpreter:
         if _is_dialogue_only(narrative):
             return []
 
+        # Try LLM extraction if extractor is available
+        llm_result = None
+        if self._extractor is not None:
+            llm_result = self._run_extractor(narrative)
+
         character_names = [c.name for c in state.characters]
+
+        # If LLM extraction succeeded, build a cue from it
+        if llm_result is not None:
+            tier_str = llm_result["tier"]
+            try:
+                tier = RenderTier(tier_str)
+            except ValueError:
+                try:
+                    tier = RenderTier[tier_str]
+                except KeyError:
+                    tier = None
+
+            if tier is not None:
+                llm_cue = StageCue(
+                    tier=tier,
+                    subject=llm_result["subject"],
+                    mood=llm_result.get("mood", ""),
+                    tags=llm_result.get("tags", []),
+                    location=state.location,
+                    characters=character_names,
+                )
+                return [llm_cue]
+
         cues: list[StageCue] = []
 
         # Rule 1: Location change → LANDSCAPE

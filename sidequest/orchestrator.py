@@ -76,6 +76,7 @@ from sidequest.voice.registry import VoicePresetRegistry
 from sidequest.voice.router import VoiceRouter
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
+from sidequest.media.subject_extractor import SubjectExtractor
 from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
@@ -394,7 +395,9 @@ class Orchestrator:
         }
 
         # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
-        self.scene_interpreter = SceneInterpreter(genre_pack)
+        self.scene_interpreter = SceneInterpreter(
+            genre_pack, extractor=SubjectExtractor()
+        )
         self._on_render_complete = on_render_complete
         if renderer is not None:
 
