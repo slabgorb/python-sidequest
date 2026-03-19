@@ -41,6 +41,25 @@ class LibraryBackend(AudioBackend):
     def _resolve_music(self, cue: AudioCue) -> Path | None:
         if cue.mood is None:
             return None
+
+        # Check theme families first
+        theme_variations = []
+        for theme in self._config.themes:
+            if theme.mood == cue.mood.value:
+                theme_variations.extend(theme.variations)
+
+        if theme_variations:
+            chosen_path = self._rotator.pick(
+                theme_variations, intensity=cue.intensity, mood=cue.mood,
+            )
+            if chosen_path is None:
+                return None
+            path = (self._base_path / chosen_path).resolve()
+            if not path.exists():
+                return None
+            return path
+
+        # Fall back to mood_tracks
         tracks = self._config.mood_tracks.get(cue.mood.value, [])
         if not tracks:
             return None
