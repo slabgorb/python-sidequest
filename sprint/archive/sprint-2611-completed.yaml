@@ -720,3 +720,8 @@ completed_stories:
     title: Pass player input + intent route to SlashCommandRouter
     points: 2
     completed: '2026-03-19'
+  - id: 19-18
+    epic: ''
+    title: Background-first pipeline — move render, audio, and voice off critical path
+    points: 5
+    completed: '2026-03-19'

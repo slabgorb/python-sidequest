@@ -186,9 +186,12 @@ stories:
       + voice digest remain on the critical path. Add --sync-pipeline flag for debugging.
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/19-18-background-first-pipeline
+    assignee: keithavery
     subtasks:
       - Extract _bg_render() from inline render block
       - Extract _bg_audio() from inline audio block
@@ -196,6 +199,7 @@ stories:
       - Promote _bg_state_update closure to named method
       - Add --sync-pipeline / SIDEQUEST_SYNC_PIPELINE flag
       - Verify error isolation — each background task logs but never crashes
+    review_verdict: approved
   - id: 19-19
     title: Harden agent system prompts against prompt injection and context contamination
     points: 3

@@ -23,34 +23,6 @@
       "title": "Worker 1",
       "protected": false,
       "owner": null
-    },
-    {
-      "pane_id": "%131",
-      "role": "worker",
-      "title": "Mac",
-      "protected": false,
-      "owner": null
-    },
-    {
-      "pane_id": "%137",
-      "role": "worker",
-      "title": "\u2810 Combat Scene Rendering Bug",
-      "protected": false,
-      "owner": null
-    },
-    {
-      "pane_id": "%138",
-      "role": "worker",
-      "title": "\u2733 Image Delivery UX Issue",
-      "protected": false,
-      "owner": null
-    },
-    {
-      "pane_id": "%136",
-      "role": "worker",
-      "title": "\u2810 Combat Scene Extraction Issue",
-      "protected": false,
-      "owner": null
     }
   ]
 }

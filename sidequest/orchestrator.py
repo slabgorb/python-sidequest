@@ -277,6 +277,7 @@ class Orchestrator:
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
         self.slash_command_router: SlashCommandRouter | None = None
+        self.sync_pipeline: bool = False
 
         # Write initial game state so agents can read it
         self._sync_state()
@@ -645,22 +646,56 @@ class Orchestrator:
         context = self._build_agent_context(agent_name, player_input)
         response = await session.send(context)
 
-        # Emit StageCues to render queue (non-blocking)
-        log.info("Render pipeline: render_queue=%s", self.render_queue)
-        if self.render_queue is not None:
+        # Fire pipelines — background by default, sequential if sync_pipeline
+        if self.sync_pipeline:
             try:
-                cues = self.scene_interpreter.interpret(response, self.state)
-                log.info("Scene cues extracted: %d cues", len(cues))
-                for cue in cues:
-                    log.info("Submitting cue: tier=%s subject=%s", cue.tier, cue.subject)
-                    await self.render_queue.submit(cue)
-            except Exception as exc:
-                log.warning("Render queue submission failed: %s", exc)
+                await self._bg_render(response)
+            except Exception:
+                pass
+            try:
+                await self._bg_audio(response)
+            except Exception:
+                pass
+            try:
+                await self._bg_voice(response)
+            except Exception:
+                pass
+            try:
+                await self._bg_state_update(player_input, response)
+            except Exception:
+                pass
+        else:
+            for coro in [
+                self._bg_render(response),
+                self._bg_audio(response),
+                self._bg_voice(response),
+                self._bg_state_update(player_input, response),
+            ]:
+                task = asyncio.create_task(coro)
+                task.add_done_callback(
+                    lambda t: t.exception() if not t.cancelled() else None
+                )
 
-        # Audio pipeline: MusicDirector (Claude-powered) with AudioInterpreter fallback
-        log.info("Audio pipeline: audio_queue=%s music_director=%s audio_interpreter=%s",
-                 self.audio_queue, self.music_director, self.audio_interpreter)
-        if self.audio_queue is not None:
+        return response
+
+    async def _bg_render(self, response: str) -> None:
+        """Background: emit StageCues to render queue."""
+        if self.render_queue is None:
+            return
+        try:
+            cues = self.scene_interpreter.interpret(response, self.state)
+            log.info("Scene cues extracted: %d cues", len(cues))
+            for cue in cues:
+                log.info("Submitting cue: tier=%s subject=%s", cue.tier, cue.subject)
+                await self.render_queue.submit(cue)
+        except Exception as exc:
+            log.warning("Render queue submission failed: %s", exc)
+
+    async def _bg_audio(self, response: str) -> None:
+        """Background: MusicDirector with AudioInterpreter fallback."""
+        if self.audio_queue is None:
+            return
+        try:
             audio_cues = []
             if self.music_director is not None:
                 try:
@@ -677,38 +712,32 @@ class Orchestrator:
                     log.info("AudioInterpreter fallback cues: %d", len(audio_cues))
                 except Exception as exc:
                     log.warning("AudioInterpreter failed: %s", exc)
-            log.info("Audio cues to enqueue: %d", len(audio_cues))
             for cue in audio_cues:
-                try:
-                    await self.audio_queue.enqueue(cue)
-                    log.info("Audio cue enqueued: %s", cue)
-                except Exception as exc:
-                    log.warning("Audio queue enqueue failed: %s", exc)
-        else:
-            log.info("Audio pipeline: skipped (no audio_queue)")
+                await self.audio_queue.enqueue(cue)
+        except Exception as exc:
+            log.warning("Audio pipeline failed: %s", exc)
 
-        # TTS pipeline: route narration through voice synthesis to Discord
-        await self._process_voice_narration(response)
+    async def _bg_voice(self, response: str) -> None:
+        """Background: TTS pipeline via _process_voice_narration."""
+        try:
+            await self._process_voice_narration(response)
+        except Exception as exc:
+            log.warning("Voice pipeline failed: %s", exc)
 
-        # Fire world_state update as background task — don't block the response
-        async def _bg_state_update() -> None:
-            try:
-                state_update = await self.sessions["world_state"].send(
-                    f"Given this player action and Narrator response, output ONLY a JSON "
-                    f"patch to the game state. Action: {player_input} | "
-                    f"Response: {response}"
-                )
-                self._apply_state_update(state_update)
-                self._sync_state()
-                self._auto_save()
-                self.audio_snapshot()
-            except Exception as exc:
-                log.warning("Background world_state update failed: %s", exc)
-
-        task = asyncio.create_task(_bg_state_update())
-        task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
-
-        return response
+    async def _bg_state_update(self, player_input: str, response: str) -> None:
+        """Background: world_state agent update, sync, auto-save."""
+        try:
+            state_update = await self.sessions["world_state"].send(
+                f"Given this player action and Narrator response, output ONLY a JSON "
+                f"patch to the game state. Action: {player_input} | "
+                f"Response: {response}"
+            )
+            self._apply_state_update(state_update)
+            self._sync_state()
+            self._auto_save()
+            self.audio_snapshot()
+        except Exception as exc:
+            log.warning("Background world_state update failed: %s", exc)
 
     async def _process_voice_narration(self, narration: str) -> None:
         """Route narration text through TTS pipeline to voice adapter."""
