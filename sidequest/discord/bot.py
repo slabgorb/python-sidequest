@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import nextcord
 
+from sidequest.discord.commands import map_command, save_command, start_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 
@@ -47,6 +48,44 @@ class SidequestBot(nextcord.Client):
         self.game_channel_name: str | None = game_channel_name
         self.voice_adapter: DiscordVoiceAdapter | None = None
         self._guilds_override: list | None = None
+        self._register_slash_commands()
+
+    def _register_slash_commands(self) -> None:
+        """Register /start, /save, /map slash commands."""
+
+        @self.slash_command(name="start", description="Load a saved game session")
+        async def _start(interaction, save_name: str = "latest"):
+            if self.orchestrator is None or self.orchestrator.save_dir is None:
+                await interaction.response.send_message("No game session active.")
+                return
+            await start_command(
+                interaction,
+                saves_dir=self.orchestrator.save_dir,
+                save_name=save_name,
+            )
+
+        @self.slash_command(name="save", description="Save the current game")
+        async def _save(interaction, save_name: str = "latest"):
+            if self.orchestrator is None or self.orchestrator.save_dir is None:
+                await interaction.response.send_message("No game session active.")
+                return
+            await save_command(
+                interaction,
+                state=self.orchestrator.state,
+                saves_dir=self.orchestrator.save_dir,
+                save_name=save_name,
+            )
+
+        @self.slash_command(name="map", description="Show current area map")
+        async def _map(interaction):
+            if self.orchestrator is None:
+                await interaction.response.send_message("No game session active.")
+                return
+            await map_command(
+                interaction,
+                state=self.orchestrator.state,
+                render_queue=self.orchestrator.render_queue,
+            )
 
     @property
     def user(self):

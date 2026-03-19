@@ -45,15 +45,22 @@ from sidequest.renderer.null import NullRenderer
 from sidequest.agents.narrator import (
     NARRATOR_SYSTEM_PROMPT,
     compose_prompt as narrator_compose,
+    format_character_context,
 )
 from sidequest.agents.combat import (
     COMBAT_SYSTEM_PROMPT,
     compose_prompt as combat_compose,
+    format_combat_context,
 )
-from sidequest.agents.npc import NPC_SYSTEM_PROMPT, compose_prompt as npc_compose
+from sidequest.agents.npc import (
+    NPC_SYSTEM_PROMPT,
+    compose_prompt as npc_compose,
+    format_npc_context,
+)
 from sidequest.agents.world_state import (
     WORLD_STATE_SYSTEM_PROMPT,
     compose_prompt as ws_compose,
+    format_world_state_context,
     validate_patch,
 )
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
@@ -66,7 +73,8 @@ from sidequest.comms.channel import Channel
 from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
-from sidequest.renderer.queue import RenderQueue
+from sidequest.media.cache import SceneCache
+from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 
 
 from collections.abc import Awaitable, Callable
@@ -345,8 +353,12 @@ class Orchestrator:
                 if self._on_render_complete is not None:
                     await self._on_render_complete(result)
 
-            self.render_queue: RenderQueue | None = RenderQueue(
-                renderer, _default_render_cb
+            cache_dir = self.workdir / "scene_cache"
+            scene_cache = SceneCache(
+                cache_dir=cache_dir, max_size_bytes=100 * 1024 * 1024
+            )
+            self.render_queue: RenderQueue | CachedRenderQueue | None = (
+                CachedRenderQueue(renderer, scene_cache, _default_render_cb)
             )
         else:
             self.render_queue = None
@@ -536,15 +548,30 @@ class Orchestrator:
 
         return route
 
+    def _build_agent_context(self, agent_name: str, player_input: str) -> str:
+        """Build role-specific context for the given agent."""
+        char = self.state.characters[0] if self.state.characters else None
+
+        if agent_name == "narrator" and char is not None:
+            state_block = format_character_context(char)
+        elif agent_name == "combat" and char is not None:
+            state_block = format_combat_context(char)
+        elif agent_name == "npc" and char is not None:
+            state_block = format_npc_context(char, game_state=self.state)
+        elif agent_name == "world_state":
+            state_block = format_world_state_context(self.state)
+        else:
+            state_block = self.state.to_json()
+
+        return f"[GAME STATE]\n{state_block}\n\n[PLAYER ACTION]\n{player_input}"
+
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""
         route = self._route(player_input)
         agent_name = route.primary_agent
         session = self.sessions[agent_name]
 
-        context = (
-            f"[GAME STATE]\n{self.state.to_json()}\n\n[PLAYER ACTION]\n{player_input}"
-        )
+        context = self._build_agent_context(agent_name, player_input)
         response = await session.send(context)
 
         # Emit StageCues to render queue (non-blocking)

@@ -27,7 +27,7 @@ from sidequest.game.state import GameState
 from sidequest.orchestrator import Orchestrator
 from sidequest.renderer.models import RenderResult, RenderTier, StageCue
 from sidequest.renderer.null import NullRenderer
-from sidequest.renderer.queue import RenderQueue
+from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.ui.image_panel import ImagePanel
 
@@ -100,7 +100,7 @@ class TestOrchestratorEmitsStageCues:
         renderer = NullRenderer()
         orch = Orchestrator(state, renderer=renderer)
         assert hasattr(orch, "render_queue")
-        assert isinstance(orch.render_queue, RenderQueue)
+        assert isinstance(orch.render_queue, (RenderQueue, CachedRenderQueue))
 
     def test_orchestrator_no_render_queue_without_renderer(self):
         """Orchestrator should have no RenderQueue when no renderer is given."""
