@@ -333,6 +333,15 @@ class GameState(BaseModel):
                     else:
                         char.inventory.remove_item(item)
 
+                # Ad-hoc item promotion (coal-to-diamond)
+                for promo in updates.get("inventory_promote", []):
+                    from sidequest.game.promotion import promote_item
+
+                    promo_kwargs = dict(promo)
+                    promo_name = promo_kwargs.pop("name", None)
+                    if promo_name is not None:
+                        promote_item(char.inventory, promo_name, **promo_kwargs)
+
                 # Status operations
                 for status in updates.get("statuses_add", []):
                     if status not in char.statuses:
