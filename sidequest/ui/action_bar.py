@@ -70,6 +70,6 @@ class ActionBar(Widget):
                 input_widget = self.app.query_one("#input-widget", CommandInput)
                 input_widget.submit_command(f"/{action}")
             except Exception as exc:
-                logging.getLogger("sidequest").warning(
+                logging.getLogger(__name__).warning(
                     "ActionBar button press failed: %s", exc
                 )
