@@ -324,6 +324,15 @@ class GameState(BaseModel):
                         if goal in char.narrative_state.goals:
                             char.narrative_state.goals.remove(goal)
 
+                # Per-character inventory operations
+                for item in updates.get("inventory_add", []):
+                    char.inventory.unstructured.append(item)
+                for item in updates.get("inventory_remove", []):
+                    if item in char.inventory.unstructured:
+                        char.inventory.unstructured.remove(item)
+                    else:
+                        char.inventory.remove_item(item)
+
                 # Status operations
                 for status in updates.get("statuses_add", []):
                     if status not in char.statuses:
