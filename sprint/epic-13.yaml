@@ -54,20 +54,35 @@ stories:
     title: "TTS narration via voice channel with per-NPC voice presets"
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/13-5-tts-narration-voice-presets
+    review_verdict: approved
   - id: 13-6
     title: "Music ducking when voice narration or SFX plays"
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/13-5-tts-narration-voice-presets
+    review_verdict: approved
   - id: 13-7
     title: "Voice digest mode — condensed TTS if full narration too long"
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/13-5-tts-narration-voice-presets
+    review_verdict: approved
