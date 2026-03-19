@@ -134,6 +134,39 @@ class TestCombatInitiation:
         assert len(tactical) >= 1
         assert "goblin" in tactical[0].subject.lower()
 
+    @pytest.mark.parametrize(
+        "narrative",
+        [
+            "You draw your sword from its scabbard, the steel ringing as it clears the sheath. The scarred man at the bar turns to face you, his one good eye narrowing.",
+            "You brandish your blade and the scarred man rises from his stool, a dangerous smile spreading across his ruined face.",
+            "Steel sings as you unsheathe your sword, pointing it at the scarred man.",
+            "He laughs and draws his own blade, squaring off against you.",
+        ],
+    )
+    def test_second_person_combat_produces_tactical_sketch(self, narrative):
+        """Narrator second-person combat descriptions must produce TACTICAL_SKETCH, not PORTRAIT."""
+        si = SceneInterpreter()
+        cues = si.interpret(narrative, _state())
+        tactical = [c for c in cues if c.tier == RenderTier.TACTICAL_SKETCH]
+        assert len(tactical) >= 1, f"Expected TACTICAL_SKETCH for: {narrative!r}"
+
+    @pytest.mark.parametrize(
+        "narrative",
+        [
+            "You strike the orc with a heavy blow.",
+            "She slashes at the rope binding her wrists.",
+            "He parries the thrust and ripostes.",
+            "You challenge the stranger to a duel.",
+            "The blade flashes in the torchlight as she blocks your swing.",
+        ],
+    )
+    def test_expanded_combat_verbs_produce_tactical_sketch(self, narrative):
+        """New combat verbs (strike, slash, parry, challenge, block) are detected."""
+        si = SceneInterpreter()
+        cues = si.interpret(narrative, _state())
+        tactical = [c for c in cues if c.tier == RenderTier.TACTICAL_SKETCH]
+        assert len(tactical) >= 1, f"Expected TACTICAL_SKETCH for: {narrative!r}"
+
 
 # ---------------------------------------------------------------------------
 # Rule 3 — Character Introduction → PORTRAIT

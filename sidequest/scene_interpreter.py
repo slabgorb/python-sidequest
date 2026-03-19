@@ -26,8 +26,12 @@ _LOCATION_PATTERNS = re.compile(
 )
 
 _COMBAT_PATTERNS = re.compile(
-    r"\b(?:attacks?|lunges?|charges?|draws?\s+(?:her|his|their|its)?\s*(?:weapon|sword|dagger|blade)|"
-    r"swings?|spell\s+crackles?|initiative)\b",
+    r"\b(?:attacks?|lunges?|charges?|"
+    r"(?:draws?|unsheathe[sd]?|brandish(?:es)?)\s+(?:\w+\s+){0,2}(?:weapon|sword|dagger|blade|axe|steel|mace)|"
+    r"swings?|strikes?|slash(?:es)?|stabs?|parr(?:y|ies)|blocks?|"
+    r"challenges?\s+.+?\s+to\s+(?:a\s+)?(?:fight|duel|combat)|"
+    r"spell\s+crackles?|initiative|"
+    r"blade\s+flash(?:es)?|steel\s+(?:rings?|sings?|clash(?:es)?))\b",
     re.IGNORECASE,
 )
 
@@ -90,7 +94,7 @@ def _extract_combat_subject(narrative: str, character_names: list[str]) -> str:
     # Try to find "{character} {verb} {target}" patterns
     for name in character_names:
         match = re.search(
-            rf'\b{re.escape(name)}\b\s+(attacks?|lunges?\s+at|charges?\s+at|swings?\s+at|strikes?)\s+(.+?)(?:\.|,|!|\Z)',
+            rf'\b{re.escape(name)}\b\s+(attacks?|lunges?\s+at|charges?\s+at|swings?\s+at|strikes?|slashes?\s+at|stabs?\s+at|parr(?:y|ies)|blocks?|challenges?)\s+(.+?)(?:\.|,|!|\Z)',
             clean,
             re.IGNORECASE,
         )
