@@ -730,3 +730,8 @@ completed_stories:
     title: Item catalog and NPC archetype integration
     points: 3
     completed: '2026-03-19'
+  - id: 17-6
+    epic: ''
+    title: Starting equipment from character creation
+    points: 3
+    completed: '2026-03-19'
