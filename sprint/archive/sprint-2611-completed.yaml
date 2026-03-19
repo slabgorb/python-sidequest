@@ -795,3 +795,8 @@ completed_stories:
     title: "Drop-out mid-session — player leaves, game continues"
     points: 2
     completed: '2026-03-19'
+  - id: 14-5
+    epic: ''
+    title: Discord /help command — slash command listing, gameplay tips, and session info
+    points: 2
+    completed: '2026-03-19'
