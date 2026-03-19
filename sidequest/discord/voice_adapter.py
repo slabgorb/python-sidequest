@@ -135,7 +135,11 @@ class DiscordVoiceAdapter(AudioBackend):
 
     async def _play_sfx(self, cue: AudioCue, file_path: Path) -> AudioResult:
         """Load an SFX file and encode for playback. Does not affect mood state."""
-        return await self._load_and_encode_audio(cue, file_path, "SFX")
+        self.set_ducking(True)
+        try:
+            return await self._load_and_encode_audio(cue, file_path, "SFX")
+        finally:
+            self.set_ducking(False)
 
     async def warm_up(self) -> None:
         """Pre-load resources. For Discord adapter, this is a no-op."""
@@ -203,10 +207,14 @@ class DiscordVoiceAdapter(AudioBackend):
         if not self.is_connected:
             raise RuntimeError("Not connected to a voice channel")
 
-        async for segment in segments:
-            if self._shutdown_flag:
-                break
-            await self._encode_opus(segment)
+        self.set_ducking(True)
+        try:
+            async for segment in segments:
+                if self._shutdown_flag:
+                    break
+                await self._encode_opus(segment)
+        finally:
+            self.set_ducking(False)
 
     # -- Ducking ---------------------------------------------------------------
 

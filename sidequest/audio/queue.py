@@ -20,9 +20,12 @@ _DRAIN_TIMEOUT_S = 2.0
 class AudioQueue:
     """Async background queue that resolves AudioCues and routes to AudioMixer."""
 
-    def __init__(self, *, backend: Any, mixer: Any) -> None:
+    def __init__(
+        self, *, backend: Any, mixer: Any, voice_backend: Any | None = None
+    ) -> None:
         self._backend = backend
         self._mixer = mixer
+        self._voice_backend = voice_backend
         self._queue: asyncio.PriorityQueue[tuple[int, int, AudioCue]] = (
             asyncio.PriorityQueue()
         )
@@ -94,10 +97,26 @@ class AudioQueue:
         if path is None:
             return
 
+        # Set resolved_path in metadata so voice adapter can find the file
+        cue.metadata["resolved_path"] = str(path)
+
         channel = cue.lane.value
 
         if cue.lane == AudioLane.MUSIC:
             self.current_mood = cue.mood
+
+        # Dispatch to voice backend (Discord) if available
+        if self._voice_backend is not None:
+            try:
+                import asyncio
+
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    asyncio.ensure_future(self._voice_backend.play(cue))
+                else:
+                    loop.run_until_complete(self._voice_backend.play(cue))
+            except Exception:
+                logger.debug("Voice backend error for cue %s", cue, exc_info=True)
 
         try:
             if cue.lane == AudioLane.MUSIC and self._mixer.is_playing("music"):

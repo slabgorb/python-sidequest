@@ -71,6 +71,8 @@ from sidequest.audio.mixer import AudioMixer
 from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
 from sidequest.voice.presets import EffectsPresetLibrary
+from sidequest.voice.registry import VoicePresetRegistry
+from sidequest.voice.router import VoiceRouter
 from sidequest.genre.lore import format_factions_context, format_lore_context
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.media.cache import SceneCache
@@ -261,6 +263,7 @@ class Orchestrator:
         lore_config: dict[str, bool] | None = None,
         audio_base_path: Path | None = None,
         on_render_complete: Callable[[Any], Awaitable[None]] | None = None,
+        voice_adapter: Any | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
@@ -363,8 +366,14 @@ class Orchestrator:
         else:
             self.render_queue = None
 
+        # Voice adapter (Discord voice streaming)
+        self.voice_adapter = voice_adapter
+
         # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
         self._init_audio_pipeline(genre_pack, audio_base_path)
+
+        # TTS pipeline: VoiceRouter + SynthesisStream (only when voice_adapter set)
+        self._init_voice_pipeline(genre_pack)
 
     def _init_audio_pipeline(
         self,
@@ -406,6 +415,7 @@ class Orchestrator:
             self.audio_queue: AudioQueue | None = AudioQueue(
                 backend=self.audio_backend,
                 mixer=self.audio_mixer,
+                voice_backend=self.voice_adapter,
             )
             self.effects_library: EffectsPresetLibrary | None = EffectsPresetLibrary()
             if audio_config.creature_voice_presets:
@@ -421,6 +431,54 @@ class Orchestrator:
             self.music_director = None
             self.audio_queue = None
             self.effects_library = None
+
+    def _init_voice_pipeline(self, genre_pack: GenrePack | None) -> None:
+        """Set up TTS pipeline: VoiceRouter + registry from genre pack."""
+        if self.voice_adapter is None:
+            self.voice_router: VoiceRouter | None = None
+            self.voice_registry: VoicePresetRegistry | None = None
+            self._synthesis_stream = None
+            self.digest_processor = None
+            return
+
+        # Load voice presets from genre pack if available
+        voice_config = {}
+        if genre_pack is not None:
+            voice_presets_path = None
+            # Try loading voice_presets.yaml from genre pack directory
+            if hasattr(genre_pack, "_source_dir"):
+                candidate = Path(genre_pack._source_dir) / "voice_presets.yaml"
+                if candidate.exists():
+                    voice_presets_path = candidate
+
+            if voice_presets_path is not None:
+                import yaml
+
+                with open(voice_presets_path) as f:
+                    voice_config = yaml.safe_load(f) or {}
+
+        if voice_config:
+            self.voice_registry = VoicePresetRegistry.from_genre_config(voice_config)
+        else:
+            self.voice_registry = VoicePresetRegistry()
+
+        self.voice_router = VoiceRouter(registry=self.voice_registry)
+
+        # Initialize synthesis stream with PiperEngine as default
+        try:
+            from sidequest.voice.piper import PiperEngine
+            from sidequest.voice.stream import SynthesisStream
+
+            engine = PiperEngine()
+            self._synthesis_stream: Any = SynthesisStream(engine)
+        except Exception as exc:
+            log.warning("Failed to initialize TTS synthesis stream: %s", exc)
+            self._synthesis_stream = None
+
+        # Digest processor for long narrations
+        from sidequest.voice.digest import DigestProcessor
+
+        self.digest_processor: DigestProcessor | None = DigestProcessor()
 
     def _lore_enabled(self, agent_name: str) -> bool:
         """Check if lore injection is enabled for the given agent."""
@@ -616,6 +674,9 @@ class Orchestrator:
         else:
             log.info("Audio pipeline: skipped (no audio_queue)")
 
+        # TTS pipeline: route narration through voice synthesis to Discord
+        await self._process_voice_narration(response)
+
         # After each action, ask world_state to update state
         state_update = await self.sessions["world_state"].send(
             f"Given this player action and Narrator response, output ONLY a JSON "
@@ -630,6 +691,52 @@ class Orchestrator:
         self.audio_snapshot()
 
         return response
+
+    async def _process_voice_narration(self, narration: str) -> None:
+        """Route narration text through TTS pipeline to voice adapter."""
+        if self.voice_adapter is None or self.voice_router is None:
+            return
+        if not getattr(self.voice_adapter, "is_connected", False):
+            return
+
+        try:
+            # Digest: condense long narration before TTS
+            tts_text = narration
+            if self.digest_processor is not None:
+                if self.digest_processor.should_digest(narration):
+                    tts_text = await self.digest_processor.digest(narration)
+                    log.info(
+                        "Digest: %d chars → %d chars",
+                        len(narration),
+                        len(tts_text),
+                    )
+
+            pairs = self.voice_router.route(tts_text)
+            if not pairs:
+                return
+
+            async def _segment_gen():
+                for text, preset in pairs:
+                    if self._synthesis_stream is not None:
+                        async for _, audio, _ in self._synthesis_stream.synthesize(
+                            [(text, preset)]
+                        ):
+                            yield audio
+                    else:
+                        return
+
+            # Ducking: activate before voice, deactivate after
+            self.voice_adapter.set_ducking(True)
+            try:
+                await self.voice_adapter.stream_voice(_segment_gen())
+            finally:
+                self.voice_adapter.set_ducking(False)
+        except Exception as exc:
+            log.warning("Voice narration failed: %s", exc)
+            try:
+                self.voice_adapter.set_ducking(False)
+            except Exception:
+                pass
 
     def _auto_save(self) -> None:
         """Save game state to save_dir after each turn."""

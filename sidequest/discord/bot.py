@@ -109,6 +109,22 @@ class SidequestBot(nextcord.Client):
     def guilds(self, value):
         self._guilds_override = value
 
+    def init_voice(
+        self, mixer_settings: object | None = None
+    ) -> None:
+        """Instantiate the DiscordVoiceAdapter for this bot.
+
+        Optionally accepts MixerSettings to configure ducking parameters.
+        """
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        kwargs: dict = {}
+        if mixer_settings is not None:
+            duck_db = getattr(mixer_settings, "duck_amount_db", -12.0)
+            kwargs["duck_level"] = 10 ** (duck_db / 20)
+
+        self.voice_adapter = DiscordVoiceAdapter(**kwargs)
+
     # -- Voice channel lifecycle -----------------------------------------------
 
     async def join_voice_channel(
