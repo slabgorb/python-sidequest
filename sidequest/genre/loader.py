@@ -11,6 +11,7 @@ from sidequest.genre.models import (
     CharCreationScene,
     GenrePack,
     GenreTheme,
+    InventoryConfig,
     NpcArchetype,
     PackMeta,
     Lore,
@@ -34,6 +35,7 @@ _FILE_MAP: dict[str, tuple] = {
     "theme.yaml": (GenreTheme, "theme", False, False, None),
     "audio.yaml": (AudioConfig, "audio", False, False, None),
     "tropes.yaml": (None, "tropes", False, True, TropeDefinition),
+    "inventory.yaml": (InventoryConfig, "inventory", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")

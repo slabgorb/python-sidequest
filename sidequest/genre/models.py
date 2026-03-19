@@ -7,9 +7,10 @@ import uuid
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 if TYPE_CHECKING:
+    from sidequest.game.item import Item
     from sidequest.game.npc import NPC
 
 
@@ -198,6 +199,98 @@ class IntentRoutingConfig(BaseModel):
     disabled_intents: list[str] = []
 
 
+class CurrencyConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    denominations: list[str]
+
+
+class ItemCatalogEntry(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    description: str
+    category: str
+    value: int
+    weight: float
+    rarity: str
+    power_level: int = Field(ge=0, le=10)
+    tags: list[str] = []
+    lore: str = ""
+    narrative_weight: float = Field(default=0.0, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _validate_enums(self) -> ItemCatalogEntry:
+        from sidequest.game.item import ItemCategory, ItemRarity
+
+        valid_categories = {e.value for e in ItemCategory}
+        if self.category not in valid_categories:
+            msg = f"Invalid category '{self.category}'. Must be one of: {valid_categories}"
+            raise ValueError(msg)
+        valid_rarities = {e.value for e in ItemRarity}
+        if self.rarity not in valid_rarities:
+            msg = f"Invalid rarity '{self.rarity}'. Must be one of: {valid_rarities}"
+            raise ValueError(msg)
+        return self
+
+    def to_item(self) -> Item:
+        """Convert this catalog entry to a game Item."""
+        from sidequest.game.item import Item, ItemCategory, ItemRarity
+
+        return Item(
+            id=self.id,
+            name=self.name,
+            description=self.description,
+            category=ItemCategory(self.category),
+            value=self.value,
+            weight=self.weight,
+            rarity=ItemRarity(self.rarity),
+            power_level=self.power_level,
+            tags=list(self.tags),
+            lore=self.lore,
+            narrative_weight=self.narrative_weight,
+        )
+
+
+class InventoryPhilosophy(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    carry_limit: int | None = None
+    restricted_categories: list[str] = []
+    progression_gates: dict[str, str] = {}
+
+
+class InventoryConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    currency: CurrencyConfig
+    item_catalog: list[ItemCatalogEntry] = []
+    starting_equipment: dict[str, list[str]] = {}
+    philosophy: InventoryPhilosophy = InventoryPhilosophy()
+
+    @model_validator(mode="after")
+    def _validate_starting_equipment_refs(self) -> InventoryConfig:
+        catalog_ids = {entry.id for entry in self.item_catalog}
+        for class_name, item_ids in self.starting_equipment.items():
+            for item_id in item_ids:
+                if item_id not in catalog_ids:
+                    msg = (
+                        f"Starting equipment for '{class_name}' references "
+                        f"unknown item '{item_id}'"
+                    )
+                    raise ValueError(msg)
+        return self
+
+    def get_catalog_item(self, item_id: str) -> ItemCatalogEntry | None:
+        """Look up an item catalog entry by ID."""
+        for entry in self.item_catalog:
+            if entry.id == item_id:
+                return entry
+        return None
+
+
 class MoodTrack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -268,3 +361,4 @@ class GenrePack(BaseModel):
     intent_routing: IntentRoutingConfig = IntentRoutingConfig()
     audio: AudioConfig = AudioConfig()
     tropes: list[TropeDefinition] = []
+    inventory: InventoryConfig | None = None
