@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING
 
 import nextcord
 
+from sidequest.discord.character_create import CharacterCreationDM
+from sidequest.game.character_builder import BuilderState
+from sidequest.discord.character_select import CharacterSelector  # noqa: F401 — wired import, used by tests
 from sidequest.discord.commands import help_command, inventory_command, map_command, save_command, start_command, stats_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
@@ -70,6 +73,15 @@ DEFAULT_TIMEOUT_ACTION = "wait and observe"
 EMBED_DESCRIPTION_LIMIT = 4096
 
 
+class _ChannelUser:
+    """Adapts a DM channel + author so CharacterCreationDM can send via channel."""
+
+    def __init__(self, channel, author):
+        self.id = author.id
+        self.display_name = author.display_name
+        self.send = channel.send
+
+
 class SidequestBot(nextcord.Client):
     """Discord bot that runs Sidequest games in Discord channels."""
 
@@ -94,6 +106,7 @@ class SidequestBot(nextcord.Client):
         self.game_channel_name: str | None = game_channel_name
         self.voice_adapter: DiscordVoiceAdapter | None = None
         self._guilds_override: list | None = None
+        self._creation_flows: dict[int, CharacterCreationDM] = {}
         self._register_slash_commands()
         self._add_decorated_application_commands()
 
@@ -435,9 +448,41 @@ class SidequestBot(nextcord.Client):
                         )
             return
 
-        # Only handle DM messages with /turn prefix
+        # Only handle DM messages
         if not isinstance(message.channel, nextcord.DMChannel):
             return
+
+        author_id = message.author.id
+
+        # Character creation routing: mid-flow responses
+        if author_id in self._creation_flows:
+            await self._creation_flows[author_id].handle_response(message.content)
+            if self._creation_flows[author_id].builder.state == BuilderState.COMPLETE:
+                del self._creation_flows[author_id]
+            return
+
+        # Character creation routing: player has no character → start creation
+        if (
+            self.orchestrator is not None
+            and hasattr(self.orchestrator, "genre_pack")
+            and hasattr(self.orchestrator, "state")
+        ):
+            state = self.orchestrator.state
+            player_name = message.author.display_name
+            has_character = any(
+                c.player_name == player_name for c in state.characters
+            )
+            if not has_character:
+                user_proxy = _ChannelUser(message.channel, message.author)
+                dm = CharacterCreationDM(
+                    user=user_proxy,
+                    genre_pack=self.orchestrator.genre_pack,
+                    state=state,
+                )
+                self._creation_flows[author_id] = dm
+                await dm.start()
+                return
+
         content = message.content
         if not content.lower().startswith("/turn"):
             return
