@@ -75,9 +75,12 @@ stories:
     title: Orchestrator item context and narrative weight
     points: 2
     priority: p1
-    status: backlog
+    status: in-progress
+    assigned_to: peloton
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    branch: feat/17-7-orchestrator-item-context-narrative-weight
   - id: 17-8
     title: Merchant shopping flow
     points: 5
