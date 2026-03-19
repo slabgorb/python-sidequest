@@ -72,7 +72,8 @@ stories:
       genre-appropriate NPCs when a new session begins. Archetypes are loaded
       from YAML but never used to populate the initial game state.
     points: 3
-    status: in_progress
+    status: done
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-6-wire-npc-archetype-instantiation
   - id: '19-7'
