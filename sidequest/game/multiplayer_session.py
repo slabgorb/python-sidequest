@@ -61,6 +61,30 @@ class MultiplayerSession:
         """Player IDs that haven't submitted an action this turn."""
         return set(self.turn_manager.player_ids) - set(self.turn_manager.actions.keys())
 
+    def add_player(self, player_id: str, character: Character) -> int:
+        """Add a new player mid-session. Returns the new total player count."""
+        if not player_id:
+            raise ValueError("Player ID cannot be empty")
+        if player_id in self.players:
+            raise ValueError(f"Player {player_id} already exists")
+        self.players[player_id] = character
+        self.turn_manager.add_player(player_id)
+        return len(self.players)
+
+    async def generate_snapshot(self, player_id: str) -> str:
+        """Generate a catch-up narration snapshot for a newly joined player."""
+        if player_id not in self.players:
+            raise KeyError(f"Unknown player: {player_id}")
+        character = self.players[player_id]
+        party_names = [
+            c.name for pid, c in self.players.items() if pid != player_id
+        ]
+        party_str = ", ".join(party_names) if party_names else "no one yet"
+        return (
+            f"Welcome, {character.name}! You are joining the party alongside "
+            f"{party_str}. The adventure is on turn {self.turn_number}."
+        )
+
     async def submit_action(self, player_id: str, action: str) -> TurnResult:
         """Submit a player's action. Returns RESOLVED with narration when all players have submitted."""
         barrier_reached = self.turn_manager.submit(player_id, action)
