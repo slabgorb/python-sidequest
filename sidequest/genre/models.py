@@ -188,6 +188,7 @@ class MixerSettings(BaseModel):
     duck_music_for_voice: bool = True
     duck_amount_db: float = -12.0
     crossfade_default_ms: int = 3000
+    loudnorm_target_lufs: float = -16.0
 
 
 class AIGenerationConfig(BaseModel):
