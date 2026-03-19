@@ -130,7 +130,14 @@ class AudioQueue:
                 )
             else:
                 loop = cue.lane == AudioLane.MUSIC
-                self._mixer.play(channel=channel, path=path, loop=loop)
+                play_kwargs: dict = {
+                    "channel": channel,
+                    "path": path,
+                    "loop": loop,
+                }
+                if cue.fade_in_ms > 0:
+                    play_kwargs["fade_in_ms"] = cue.fade_in_ms
+                self._mixer.play(**play_kwargs)
 
             if cue.lane == AudioLane.SFX:
                 self._mixer.notify_channel_done("sfx")
