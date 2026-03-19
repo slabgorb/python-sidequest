@@ -264,6 +264,7 @@ class Orchestrator:
         audio_base_path: Path | None = None,
         on_render_complete: Callable[[Any], Awaitable[None]] | None = None,
         voice_adapter: Any | None = None,
+        scene_cache_dir: Path | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
@@ -356,7 +357,10 @@ class Orchestrator:
                 if self._on_render_complete is not None:
                     await self._on_render_complete(result)
 
-            cache_dir = self.workdir / "scene_cache"
+            cache_dir = (
+                scene_cache_dir
+                or Path("~/.sidequest/cache/scenes").expanduser()
+            )
             scene_cache = SceneCache(
                 cache_dir=cache_dir, max_size_bytes=100 * 1024 * 1024
             )
