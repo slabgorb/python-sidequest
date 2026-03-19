@@ -313,10 +313,11 @@ stories:
       format_lore_context() includes geography, then orchestrator.py:370-371 appends it again as a separate [GEOGRAPHY] section. ~137 wasted tokens. Remove the duplicate.
     points: 1
     priority: p2
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-19'
     workflow: trivial
+    completed: '2026-03-19'
     type: bug
   - id: '19-33'
     title: "Harden narrator agency — eliminate fabricated player dialogue"
