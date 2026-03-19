@@ -8,6 +8,8 @@ These fixtures depend on sidequest.testing which does not yet exist (RED state).
 
 from __future__ import annotations
 
+import logging
+import os
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
@@ -87,3 +89,45 @@ def _test_image_file():
     yield
     for p in created:
         p.unlink(missing_ok=True)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_log_file_handlers(monkeypatch):
+    """Prevent tests from writing to ~/.sidequest/logs/discord.log.
+
+    Story 19-12: Tests that call run_discord() or other code paths attach
+    FileHandlers to the 'sidequest' logger, polluting the production log
+    with mock tracebacks and voice adapter spam.  This fixture:
+    1. Strips any pre-existing FileHandlers from the logger tree before
+       each test (in case a prior test leaked one).
+    2. Monkey-patches logging.FileHandler so any new handler created
+       during the test writes to /dev/null instead of the real log file.
+    3. Cleans up after the test.
+    """
+    _real_file_handler = logging.FileHandler
+
+    class _NullFileHandler(_real_file_handler):
+        """FileHandler that always writes to /dev/null."""
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(os.devnull, **kwargs)
+
+    monkeypatch.setattr(logging, "FileHandler", _NullFileHandler)
+
+    # Remove any FileHandlers already attached (leaked from earlier tests)
+    for name in list(logging.Logger.manager.loggerDict) + ["sidequest"]:
+        logger = logging.getLogger(name)
+        for h in logger.handlers[:]:
+            if isinstance(h, _real_file_handler):
+                logger.removeHandler(h)
+                h.close()
+
+    yield
+
+    # Final cleanup: remove anything added during this test
+    for name in list(logging.Logger.manager.loggerDict) + ["sidequest"]:
+        logger = logging.getLogger(name)
+        for h in logger.handlers[:]:
+            if isinstance(h, (_real_file_handler, _NullFileHandler)):
+                logger.removeHandler(h)
+                h.close()
