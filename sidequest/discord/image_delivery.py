@@ -35,23 +35,37 @@ class DiscordImageCallback:
         embed = self._build_embed(result)
         recipients = self._get_recipients(result)
 
-        for player_id in recipients:
-            try:
-                user = self._bot.get_user(player_id)
-                if user is None:
+        if recipients:
+            for player_id in recipients:
+                try:
+                    user = self._bot.get_user(player_id)
+                    if user is None:
+                        logger.warning(
+                            "Could not find user for player %s", player_id
+                        )
+                        continue
+                    dm_channel = await user.create_dm()
+                    file = nextcord.File(str(result.image_path))
+                    await dm_channel.send(file=file, embed=embed)
+                except Exception:
                     logger.warning(
-                        "Could not find user for player %s", player_id
+                        "Failed to deliver image to player %s",
+                        player_id,
+                        exc_info=True,
                     )
-                    continue
-                dm_channel = await user.create_dm()
-                file = nextcord.File(str(result.image_path))
-                await dm_channel.send(file=file, embed=embed)
-            except Exception:
-                logger.warning(
-                    "Failed to deliver image to player %s",
-                    player_id,
-                    exc_info=True,
-                )
+        else:
+            # Single-player channel mode: post to game channel
+            logger.warning("No recipients for image delivery — falling back to game channel")
+            game_channel = getattr(self._bot, "game_channel", None)
+            if game_channel is not None:
+                try:
+                    file = nextcord.File(str(result.image_path))
+                    await game_channel.send(file=file, embed=embed)
+                except Exception:
+                    logger.warning(
+                        "Failed to post image to game channel",
+                        exc_info=True,
+                    )
 
         # Post portrait to game channel with character name announcement
         metadata = result.cue.metadata

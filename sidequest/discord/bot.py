@@ -150,22 +150,31 @@ class SidequestBot(nextcord.Client):
                         "Failed to initialize the game session. Check logs and restart."
                     )
                     return
-                genre_name = ""
-                if self.orchestrator and hasattr(self.orchestrator, "genre_pack"):
-                    genre_name = getattr(
-                        self.orchestrator.genre_pack, "name", ""
+                # Full welcome on first connect, slim reconnect notice on restarts
+                recent = [
+                    m
+                    async for m in self.game_channel.history(limit=5)
+                    if m.author.id == self.user.id
+                ]
+                if recent:
+                    await self.game_channel.send("_Sidequest reconnected._")
+                else:
+                    genre_name = ""
+                    if self.orchestrator and hasattr(self.orchestrator, "genre_pack"):
+                        genre_name = getattr(
+                            self.orchestrator.genre_pack, "name", ""
+                        )
+                    welcome = nextcord.Embed(
+                        title="Sidequest",
+                        description=(
+                            "An AI Dungeon Master — so everyone gets to play.\n\n"
+                            "Type a message to begin your adventure."
+                        ),
+                        color=0x9B59B6,
                     )
-                welcome = nextcord.Embed(
-                    title="Sidequest",
-                    description=(
-                        "An AI Dungeon Master — so everyone gets to play.\n\n"
-                        "Type a message to begin your adventure."
-                    ),
-                    color=0x9B59B6,
-                )
-                if genre_name:
-                    welcome.set_footer(text=f"Genre: {genre_name}")
-                await self.game_channel.send(embed=welcome)
+                    if genre_name:
+                        welcome.set_footer(text=f"Genre: {genre_name}")
+                    await self.game_channel.send(embed=welcome)
 
     async def post_join_message(self, channel):
         """Post a join message to the channel and add reaction emojis."""

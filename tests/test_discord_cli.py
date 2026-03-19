@@ -11,7 +11,7 @@ Acceptance criteria:
 """
 
 import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -153,29 +153,28 @@ class TestSidequestBotIntegration:
             patch.dict(os.environ, {"DISCORD_TOKEN": "test-token-abc"}),
             patch("sidequest.main.SidequestBot") as mock_bot_class,
         ):
-            mock_bot_instance = MagicMock()
-            mock_bot_instance.run = MagicMock()
+            mock_bot_instance = AsyncMock()
+            mock_bot_instance.start = AsyncMock()
             mock_bot_class.return_value = mock_bot_instance
             run_discord()
             mock_bot_class.assert_called_once()
-            # Token should be passed to either constructor or run()
-            all_call_args = str(mock_bot_class.call_args) + str(
-                mock_bot_instance.run.call_args
-            )
+            # Token should be passed to start()
+            all_call_args = str(mock_bot_instance.start.call_args)
             assert "test-token-abc" in all_call_args
 
     def test_run_discord_calls_bot_run(self):
-        """run_discord calls run() on the SidequestBot instance."""
+        """run_discord calls start() on the SidequestBot instance."""
         from sidequest.main import run_discord
 
         with (
             patch.dict(os.environ, {"DISCORD_TOKEN": "test-token-abc"}),
             patch("sidequest.main.SidequestBot") as mock_bot_class,
         ):
-            mock_bot_instance = MagicMock()
+            mock_bot_instance = AsyncMock()
+            mock_bot_instance.start = AsyncMock()
             mock_bot_class.return_value = mock_bot_instance
             run_discord()
-            mock_bot_instance.run.assert_called_once()
+            mock_bot_instance.start.assert_called_once()
 
     def test_sidequest_bot_import_in_main(self):
         """main.py imports SidequestBot from sidequest.discord."""

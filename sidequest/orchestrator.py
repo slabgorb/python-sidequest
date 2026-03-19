@@ -166,8 +166,19 @@ class ClaudeAgent:
             ) from exc
 
         if proc.returncode != 0:
+            err_text = stderr.decode()
+            # Stale session ID — reset and retry with a fresh session
+            if "No conversation found" in err_text and self._send_count > 0:
+                log.warning(
+                    "Agent '%s' session %s is stale — resetting to fresh session",
+                    self.name,
+                    self.session_id,
+                )
+                self.session_id = str(uuid.uuid4())
+                self._send_count = 0
+                return await self._send_headless(message)
             raise AgentError(
-                f"Agent '{self.name}' failed (exit {proc.returncode}): {stderr.decode()}"
+                f"Agent '{self.name}' failed (exit {proc.returncode}): {err_text}"
             )
 
         self._send_count += 1
@@ -545,20 +556,26 @@ class Orchestrator:
         response = await session.send(context)
 
         # Emit StageCues to render queue (non-blocking)
+        log.info("Render pipeline: render_queue=%s", self.render_queue)
         if self.render_queue is not None:
             try:
                 cues = self.scene_interpreter.interpret(response, self.state)
+                log.info("Scene cues extracted: %d cues", len(cues))
                 for cue in cues:
+                    log.info("Submitting cue: tier=%s subject=%s", cue.tier, cue.subject)
                     await self.render_queue.submit(cue)
             except Exception as exc:
                 log.warning("Render queue submission failed: %s", exc)
 
         # Audio pipeline: MusicDirector (Claude-powered) with AudioInterpreter fallback
+        log.info("Audio pipeline: audio_queue=%s music_director=%s audio_interpreter=%s",
+                 self.audio_queue, self.music_director, self.audio_interpreter)
         if self.audio_queue is not None:
             audio_cues = []
             if self.music_director is not None:
                 try:
                     audio_cues = self.music_director.interpret(response, self.state)
+                    log.info("MusicDirector cues: %d", len(audio_cues))
                 except Exception as exc:
                     log.warning("MusicDirector interpretation failed: %s", exc)
             if not audio_cues and self.audio_interpreter is not None:
@@ -567,13 +584,18 @@ class Orchestrator:
                         response,
                         self.genre_pack.audio,
                     )
+                    log.info("AudioInterpreter fallback cues: %d", len(audio_cues))
                 except Exception as exc:
                     log.warning("AudioInterpreter failed: %s", exc)
+            log.info("Audio cues to enqueue: %d", len(audio_cues))
             for cue in audio_cues:
                 try:
                     await self.audio_queue.enqueue(cue)
+                    log.info("Audio cue enqueued: %s", cue)
                 except Exception as exc:
                     log.warning("Audio queue enqueue failed: %s", exc)
+        else:
+            log.info("Audio pipeline: skipped (no audio_queue)")
 
         # After each action, ask world_state to update state
         state_update = await self.sessions["world_state"].send(

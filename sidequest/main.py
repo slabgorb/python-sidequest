@@ -139,25 +139,36 @@ def run_discord() -> None:
         default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
         state = GameState(characters=[default_char])
 
-    from sidequest.renderer.null import NullRenderer
+    import asyncio
 
-    orchestrator = Orchestrator(
-        state=state,
-        genre_pack=genre_pack,
-        save_dir=save_dir,
-        renderer=NullRenderer(),
-    )
+    from sidequest.media.renderer_factory import create_renderer
+    from sidequest.discord.image_delivery import DiscordImageCallback
 
-    bot = SidequestBot(game_channel_name=channel_name)
-    bot.orchestrator = orchestrator
+    async def run_discord_async() -> None:
+        renderer = await create_renderer()
+        log.info("Renderer type: %s", type(renderer).__name__)
 
-    console.print(f"[bold magenta]Starting Discord bot → #{channel_name}[/bold magenta]")
-    try:
-        bot.run(token)
-    finally:
-        import asyncio
+        bot = SidequestBot(game_channel_name=channel_name)
+        image_callback = DiscordImageCallback(bot)
 
-        asyncio.run(orchestrator.stop())
+        orchestrator = Orchestrator(
+            state=state,
+            genre_pack=genre_pack,
+            save_dir=save_dir,
+            renderer=renderer,
+            on_render_complete=image_callback,
+        )
+
+        bot.orchestrator = orchestrator
+
+        console.print(f"[bold magenta]Starting Discord bot → #{channel_name}[/bold magenta]")
+        try:
+            await bot.start(token)
+        finally:
+            await bot.close()
+            await orchestrator.stop()
+
+    asyncio.run(run_discord_async())
 
 
 def welcome() -> None:

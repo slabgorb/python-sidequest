@@ -63,7 +63,7 @@ class SubprocessRenderer(Renderer):
             image_path=Path(result["image_path"]),
             width=result["width"],
             height=result["height"],
-            generation_time_ms=response.metadata.get("elapsed_ms", 0),
+            generation_time_ms=result.get("elapsed_ms", 0),
             tier=cue.tier,
             cue=cue,
             worker=self._renderer_name,

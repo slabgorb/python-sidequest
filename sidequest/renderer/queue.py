@@ -51,8 +51,10 @@ class RenderQueue:
         """Process cues one at a time (GPU is the bottleneck)."""
         while True:
             cue = await self._queue.get()
+            log.info("RenderQueue processing cue: tier=%s subject=%s", cue.tier, cue.subject)
             try:
                 result = await self._renderer.render(cue)
+                log.info("RenderQueue cue complete: tier=%s path=%s", cue.tier, result.image_path)
                 await self._on_complete(result)
             except Exception as exc:
                 log.warning("Render failed for cue %s: %s", cue.tier, exc)

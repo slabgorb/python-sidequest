@@ -94,7 +94,7 @@ class SDXLWorker:
 
         self._set_scheduler_for_tier(use_lcm=tier_cfg["lcm"])
 
-        seed = params.get("seed", 0)
+        seed = params.get("seed") or 0
         generator = torch.Generator("mps").manual_seed(seed)
 
         start = time.monotonic()
