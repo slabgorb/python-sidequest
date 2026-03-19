@@ -1,20 +1,41 @@
 {
-  "session": "pf-sq-1-0",
+  "session": "pf-sq-2-1",
   "socket": "pf",
   "max_panes": 5,
   "panes": [
     {
-      "pane_id": "%74",
+      "pane_id": "%82",
       "role": "claude",
-      "title": "Claude Code",
+      "title": "\u2810 Claude Code",
       "protected": true,
       "owner": null
     },
     {
-      "pane_id": "%75",
+      "pane_id": "%83",
       "role": "tui",
       "title": "TUI",
       "protected": true,
+      "owner": null
+    },
+    {
+      "pane_id": "%123",
+      "role": "worker",
+      "title": "Worker 1",
+      "protected": false,
+      "owner": null
+    },
+    {
+      "pane_id": "%132",
+      "role": "worker",
+      "title": "\u2810 Discord Bot Player Registration",
+      "protected": false,
+      "owner": null
+    },
+    {
+      "pane_id": "%131",
+      "role": "worker",
+      "title": "Mac",
+      "protected": false,
       "owner": null
     }
   ]

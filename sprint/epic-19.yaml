@@ -15,8 +15,8 @@ stories:
       Implement the three-tier rule enforcement taxonomy (critical/firm/coherence)
       with XML tags in agent system prompts. Add <before-you-respond> self-check
       blocks. Wire through PromptComposer so genre packs can override/extend rules.
-    status: backlog
     points: 5
+    status: backlog
     subtasks:
       - Define rule schema in prompts.yaml
       - Add critical rules for all agents (agency, output-format, no-metagame)
@@ -31,40 +31,40 @@ stories:
       format_combat_context (combat), format_npc_context (npc),
       format_world_state_context (world_state). All four functions exist and
       are tested — just need calling in the orchestrator.
-    status: backlog
     points: 3
+    status: backlog
   - id: '19-3'
     title: Wire SceneCache into render pipeline
     description: >-
       Replace RenderQueue with CachedRenderQueue in the orchestrator. SceneCache
       and CachedRenderQueue are built and tested — just need instantiation.
       Eliminates redundant GPU renders for repeated scene descriptions.
-    status: backlog
     points: 2
+    status: backlog
   - id: '19-4'
     title: Register Discord slash commands
     description: >-
       Register /start, /save, /map slash commands on the Discord bot. All three
       are built in discord/commands/ and exported from __init__.py — just never
       registered on the bot instance.
-    status: backlog
     points: 2
+    status: backlog
   - id: '19-5'
     title: Wire audio pipeline for Discord mode
     description: >-
       Pass audio_base_path to Orchestrator in run_discord_async(). Instantiate
       DiscordVoiceAdapter and assign to bot.voice_adapter. This connects the
       existing AudioMixer/AudioQueue/MusicDirector chain to Discord.
-    status: backlog
     points: 3
+    status: backlog
   - id: '19-6'
     title: Wire NPC archetype instantiation at session start
     description: >-
       Use genre pack NpcArchetype.instantiate() to seed the world with
       genre-appropriate NPCs when a new session begins. Archetypes are loaded
       from YAML but never used to populate the initial game state.
-    status: backlog
     points: 3
+    status: backlog
   - id: '19-7'
     title: Logging cleanup and source labeling
     description: >-
@@ -72,8 +72,8 @@ stories:
       __name__-based loggers for source identification. Update formatter to
       bracket logger names for readability. Prevent test runs from polluting
       the discord.log file.
-    status: backlog
     points: 2
+    status: backlog
     subtasks:
       - Guard against duplicate FileHandler attachment
       - Verify all modules use logging.getLogger(__name__)
@@ -84,16 +84,16 @@ stories:
     description: >-
       Import and connect character_create.py and character_select.py to the
       Discord bot. These DM-based flows are fully built but never imported.
-    status: backlog
     points: 3
+    status: backlog
   - id: '19-9'
     title: Clean up dead code stubs
     description: >-
       Remove dead stubs: agents/scene_interpreter.py (real impl elsewhere),
       game/encounter_tag.py (unused module), unused DC constants. Reduces
       confusion and import surface.
-    status: backlog
     points: 1
+    status: backlog
   - id: '19-10'
     title: Add agency rules to all agent prompts
     description: >-
@@ -102,8 +102,11 @@ stories:
       to prevent puppeting player characters. Add <rule name="agency"> and
       <rule name="self-check"> to combat, npc, and world_state sections in
       prompts.yaml.
-    status: backlog
     points: 1
+    status: done
+    completed: '2026-03-19'
+    branch: feat/19-10-agency-rules-all-agents
+    assignee: keithavery
   - id: '19-11'
     title: Fix NPC agent context routing
     description: >-
@@ -112,13 +115,13 @@ stories:
       Short-term: fall back to state.to_json() for NPC route. Long-term:
       have the intent router identify which NPC is being addressed and pass
       that NPC's data to format_npc_context.
-    status: backlog
     points: 3
+    status: backlog
   - id: '19-12'
     title: Isolate test logging from production discord.log
     description: >-
       Test runs write to ~/.sidequest/logs/discord.log, polluting it with
       mock tracebacks and voice adapter spam. Either configure tests to use
       a separate log file, or disable file logging in test fixtures.
-    status: backlog
     points: 1
+    status: backlog
