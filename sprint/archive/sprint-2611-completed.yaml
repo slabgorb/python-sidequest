@@ -698,3 +698,8 @@ completed_stories:
     title: Wire format_* context functions into orchestrator
     points: 3
     completed: '2026-03-19'
+  - id: 19-6
+    epic: ''
+    title: Wire NPC archetype instantiation at session start
+    points: 3
+    completed: '2026-03-19'
