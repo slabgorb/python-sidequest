@@ -824,3 +824,8 @@ completed_stories:
     title: "Update /help text with all registered commands"
     points: 1
     completed: '2026-03-19'
+  - id: 22-4
+    epic: ''
+    title: "Wire DiscordVoiceAdapter to bot voice channel"
+    points: 3
+    completed: '2026-03-19'

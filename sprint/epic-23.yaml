@@ -1,0 +1,31 @@
+id: '23'
+type: epic
+title: Integration Wiring Catch-Up
+description: Connect built-but-disconnected subsystems to live entry points. Trope engine, achievement tracker, and other tested components that were never wired into the running application.
+priority: p1
+status: backlog
+repos: pennyfarthing
+stories:
+  - id: 23-1
+    title: Wire trope engine and achievement tracker into orchestrator game loop
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 23-2
+    title: Fix world state patch race — render fires before location update lands
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: bug
+  - id: 23-3
+    title: Rebalance renderer prompt weighting — location overwhelms narrative action
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: bug
