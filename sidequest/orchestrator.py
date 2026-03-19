@@ -820,7 +820,7 @@ class Orchestrator:
             audio_cues = []
             if self.music_director is not None:
                 try:
-                    audio_cues = self.music_director.interpret(response, self.state)
+                    audio_cues = await self.music_director.interpret(response, self.state)
                     log.info("MusicDirector cues: %d", len(audio_cues))
                 except Exception as exc:
                     log.warning("MusicDirector interpretation failed: %s", exc)
