@@ -471,3 +471,181 @@ class TestPerformance:
 
         avg_ms = (elapsed_ns / 100) / 1_000_000
         assert avg_ms < 1.0, f"Average pick time {avg_ms:.3f}ms exceeds 1ms budget"
+
+
+# ---------------------------------------------------------------------------
+# RED: Intensity boundary safety — out-of-range intensity must not crash
+# ---------------------------------------------------------------------------
+
+
+class TestIntensityBounds:
+    """ThemeRotator must not crash when intensity is outside [0.0, 1.0].
+
+    RED phase (review rework): These tests currently FAIL.
+
+    Root cause: _weight() computes `1.0 + 3.0 * (1.0 - intensity)` for quiet
+    types. When intensity > 4/3, this produces a NEGATIVE weight for ALL quiet
+    tracks. Python's random.choices() raises ValueError when ALL weights are
+    negative (total <= 0). Similarly, intensity < -1/3 causes all loud-type
+    weights to go negative.
+
+    Fix: Clamp intensity to [0.0, 1.0] inside _weight() before computing, OR
+    add Field(ge=0.0, le=1.0) to AudioCue.intensity so invalid values never
+    reach ThemeRotator.
+    """
+
+    def test_pick_does_not_crash_with_intensity_above_one_all_quiet_pool(self):
+        """pick() crashes when intensity > 4/3 and pool is ALL quiet-type tracks.
+
+        With intensity=2.0 and an all-ambient pool:
+          weight each = 1.0 + 3.0 * (1.0 - 2.0) = -2.0  ← negative
+        All weights negative → total = -6.0 → ValueError: Total of weights must
+        be greater than zero.
+
+        A mixed pool (ambient + full) does not crash because positive loud-type
+        weights offset the negatives. But a realistic ambient-only theme family
+        (e.g., a tavern rest scene) has no loud tracks to save it.
+        """
+        rotator = ThemeRotator(cooldown_tracks=0)
+        # All-quiet pool — no loud types to rescue from negative weights
+        pool = [
+            _make_variation("ambient_1.ogg", "ambient"),
+            _make_variation("ambient_2.ogg", "ambient"),
+            _make_variation("sparse_1.ogg", "sparse"),
+        ]
+        # Must not raise ValueError when intensity > 4/3
+        result = rotator.pick(pool, intensity=2.0, mood=None)
+        assert result is not None
+
+    def test_pick_does_not_crash_with_negative_intensity_all_loud_pool(self):
+        """pick() crashes when intensity < -1/3 and pool is ALL loud-type tracks.
+
+        With intensity=-1.0 and an all-loud pool:
+          weight each = 1.0 + 3.0 * (-1.0) = -2.0  ← negative
+        All weights negative → ValueError.
+        """
+        rotator = ThemeRotator(cooldown_tracks=0)
+        # All-loud pool — no quiet types to rescue from negative weights
+        pool = [
+            _make_variation("full_1.ogg", "full"),
+            _make_variation("overture_1.ogg", "overture"),
+            _make_variation("tension_1.ogg", "tension_build"),
+        ]
+        # Must not raise ValueError when intensity < -1/3
+        result = rotator.pick(pool, intensity=-1.0, mood=None)
+        assert result is not None
+
+    def test_pick_with_extreme_high_intensity_all_quiet_pool_returns_path(self):
+        """Extreme intensity=10.0 with all-quiet pool must return a valid path."""
+        rotator = ThemeRotator(cooldown_tracks=0)
+        pool = [
+            _make_variation("sparse.ogg", "sparse"),
+            _make_variation("ambient.ogg", "ambient"),
+        ]
+        result = rotator.pick(pool, intensity=10.0, mood=None)
+        assert isinstance(result, str)
+
+
+# ---------------------------------------------------------------------------
+# RED: Real Variation objects — field name contract between model and rotator
+# ---------------------------------------------------------------------------
+
+
+class TestRealVariationObjects:
+    """ThemeRotator must correctly read variation type from real Variation instances.
+
+    RED phase (review rework): These tests currently FAIL.
+
+    Root cause: ThemeRotator._get_variation_type() calls:
+        getattr(candidate, "variation_type", None)
+
+    But the Variation Pydantic model (sidequest/genre/models.py) exposes the
+    field as `.type`, not `.variation_type`. Real Variation objects always
+    return None from _get_variation_type(), making all weights 1.0 — intensity
+    weighting is entirely non-functional with real model instances.
+
+    The existing tests in TestIntensityWeighting pass because they use
+    MagicMock objects, which respond to any attribute including .variation_type.
+    Mocks mask the field name mismatch.
+
+    Fix: Either rename Variation.type → Variation.variation_type in models.py,
+    OR update _get_variation_type() to read getattr(candidate, "type", None).
+    """
+
+    def test_get_variation_type_reads_real_variation_object(self):
+        """_get_variation_type() must return the type string from a real Variation.
+
+        Currently returns None because Variation.type is named "type", not
+        "variation_type". This is the root cause of all intensity weighting
+        failures with real model instances.
+        """
+        from sidequest.genre.models import Variation
+
+        v = Variation(type="ambient", path="audio/track.ogg")
+        result = ThemeRotator._get_variation_type(v)
+        assert result == "ambient", (
+            f"Expected 'ambient' but got {result!r}. "
+            "ThemeRotator._get_variation_type() reads .variation_type but "
+            "Variation model field is named .type — field name mismatch."
+        )
+
+    def test_intensity_weighting_works_with_real_variation_objects(self):
+        """Intensity weighting must function with real Variation model instances.
+
+        At low intensity (0.0), ambient/sparse types should be strongly preferred
+        over full/loud types. Currently ALL real Variation objects get weight=1.0
+        because _get_variation_type() returns None for them.
+
+        Pool: 1 ambient + 1 full.
+        At intensity=0.0 with correct weighting:
+          ambient weight = 1.0 + 3.0*(1.0-0.0) = 4.0
+          full weight    = 1.0 + 3.0*0.0       = 1.0
+          P(ambient) = 4/5 = 80%
+        At intensity=0.0 with broken weighting (all=1.0):
+          P(ambient) = 1/2 = 50%
+
+        Threshold of 65% separates correct (80%) from broken (50%).
+        """
+        from sidequest.genre.models import Variation
+
+        rotator = ThemeRotator(cooldown_tracks=0)
+        pool = [
+            Variation(type="ambient", path="audio/ambient.ogg"),
+            Variation(type="full", path="audio/full.ogg"),
+        ]
+
+        picks = [rotator.pick(pool, intensity=0.0, mood=None) for _ in range(200)]
+        ambient_count = sum(1 for p in picks if "ambient" in p)
+
+        assert ambient_count > 130, (
+            f"Expected ambient > 130/200 picks at intensity=0.0, got {ambient_count}. "
+            "Intensity weighting appears non-functional for real Variation objects. "
+            "Check that ThemeRotator._get_variation_type() reads Variation.type correctly."
+        )
+
+    def test_high_intensity_prefers_loud_types_with_real_variation_objects(self):
+        """At high intensity (1.0), loud types should dominate with real Variation objects.
+
+        Pool: 1 full + 1 ambient.
+        At intensity=1.0 with correct weighting:
+          full weight    = 1.0 + 3.0*1.0       = 4.0
+          ambient weight = 1.0 + 3.0*(1.0-1.0) = 1.0
+          P(full) = 4/5 = 80%
+        At intensity=1.0 with broken weighting (all=1.0):
+          P(full) = 1/2 = 50%
+        """
+        from sidequest.genre.models import Variation
+
+        rotator = ThemeRotator(cooldown_tracks=0)
+        pool = [
+            Variation(type="full", path="audio/full.ogg"),
+            Variation(type="ambient", path="audio/ambient.ogg"),
+        ]
+
+        picks = [rotator.pick(pool, intensity=1.0, mood=None) for _ in range(200)]
+        full_count = sum(1 for p in picks if "full" in p)
+
+        assert full_count > 130, (
+            f"Expected full > 130/200 picks at intensity=1.0, got {full_count}. "
+            "High-intensity should strongly prefer loud/full variation types."
+        )
