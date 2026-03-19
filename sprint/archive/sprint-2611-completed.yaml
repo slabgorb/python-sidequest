@@ -704,3 +704,8 @@ completed_stories:
     title: World state agent trope awareness — trigger detection and stage progression
     points: 3
     completed: '2026-03-19'
+  - id: 16-4
+    epic: ''
+    title: Narrator trope integration — narrative pressure from active tropes
+    points: 2
+    completed: '2026-03-19'

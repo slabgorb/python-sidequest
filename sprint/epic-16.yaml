@@ -36,10 +36,11 @@ stories:
     title: Narrator trope integration — narrative pressure from active tropes
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: .
     workflow: tdd
     depends_on: 16-2
+    completed: '2026-03-19'
   - id: 16-5
     title: Low fantasy trope pack — curate initial tropes.yaml
     points: 2
