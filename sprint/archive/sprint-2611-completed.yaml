@@ -753,3 +753,8 @@ completed_stories:
     title: "MusicDirector — migrate from Anthropic SDK to claude -p"
     points: 3
     completed: '2026-03-19'
+  - id: 20-9
+    epic: ''
+    title: "Music crossfade and fade-in/out between tracks"
+    points: 3
+    completed: '2026-03-19'
