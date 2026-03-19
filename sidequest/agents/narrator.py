@@ -109,8 +109,6 @@ def format_trope_context(
 
     Returns empty string when no active tropes match provided definitions.
     """
-    from sidequest.game.state import TropeStatus
-
     active = game_state.get_active_tropes()
     if not active or not trope_defs:
         return ""
