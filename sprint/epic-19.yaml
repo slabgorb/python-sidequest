@@ -94,3 +94,31 @@ stories:
       confusion and import surface.
     status: backlog
     points: 1
+  - id: '19-10'
+    title: Add agency rules to all agent prompts
+    description: >-
+      The agency and self-check rules from SOUL.md were added to the narrator
+      prompt but not combat, NPC, or world_state. All agents need these rules
+      to prevent puppeting player characters. Add <rule name="agency"> and
+      <rule name="self-check"> to combat, npc, and world_state sections in
+      prompts.yaml.
+    status: backlog
+    points: 1
+  - id: '19-11'
+    title: Fix NPC agent context routing
+    description: >-
+      _build_agent_context("npc") passes the player character to
+      format_npc_context when it should pass the NPC being interacted with.
+      Short-term: fall back to state.to_json() for NPC route. Long-term:
+      have the intent router identify which NPC is being addressed and pass
+      that NPC's data to format_npc_context.
+    status: backlog
+    points: 3
+  - id: '19-12'
+    title: Isolate test logging from production discord.log
+    description: >-
+      Test runs write to ~/.sidequest/logs/discord.log, polluting it with
+      mock tracebacks and voice adapter spam. Either configure tests to use
+      a separate log file, or disable file logging in test fixtures.
+    status: backlog
+    points: 1
