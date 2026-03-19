@@ -165,8 +165,6 @@ def evaluate_trope_triggers(
     Returns trope definitions whose triggers match at least one event and
     are not already active/progressing in the game state.
     """
-    from sidequest.game.state import TropeStatus
-
     if not tropes or not events:
         return []
 

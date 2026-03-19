@@ -20,14 +20,12 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import pytest
-
 from sidequest.agents.world_state import (
     WORLD_STATE_SYSTEM_PROMPT,
     evaluate_trope_triggers,
     format_world_state_context,
 )
-from sidequest.game.state import GameState, TropeStatus
+from sidequest.game.state import GameState
 from sidequest.genre.models import TropeCategory, TropeDefinition
 
 
