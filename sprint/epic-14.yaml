@@ -10,9 +10,10 @@ stories:
     title: "Gentle turn reminders for players who haven't submitted"
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
   - id: 14-2
     title: "Shared channel mirror — post shared narration block to #slabgorb"
     points: 2
