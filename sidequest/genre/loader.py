@@ -16,6 +16,7 @@ from sidequest.genre.models import (
     Lore,
     PromptExtensions,
     RulesConfig,
+    TropeDefinition,
     VisualStyle,
     VoicePresets,
 )
@@ -32,6 +33,7 @@ _FILE_MAP: dict[str, tuple] = {
     "voice_presets.yaml": (VoicePresets, "voice_presets", False, False, None),
     "theme.yaml": (GenreTheme, "theme", False, False, None),
     "audio.yaml": (AudioConfig, "audio", False, False, None),
+    "tropes.yaml": (None, "tropes", False, True, TropeDefinition),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
