@@ -10,9 +10,10 @@ stories:
     title: TropeDefinition model and genre pack loader support
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: .
     workflow: tdd
+    completed: '2026-03-19'
   - id: 16-2
     title: Trope state tracking in GameState
     points: 2

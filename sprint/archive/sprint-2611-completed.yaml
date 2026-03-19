@@ -17,6 +17,7 @@ completed_epics:
   - '10'
   - '11'
   - '12'
+  - '13'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -672,4 +673,24 @@ completed_stories:
     epic: ''
     title: Add agency rules to all agent prompts
     points: 1
+    completed: '2026-03-19'
+  - id: 16-1
+    epic: ''
+    title: TropeDefinition model and genre pack loader support
+    points: 2
+    completed: '2026-03-19'
+  - id: 13-5
+    epic: '13'
+    title: "TTS narration via voice channel with per-NPC voice presets"
+    points: 3
+    completed: '2026-03-19'
+  - id: 13-6
+    epic: '13'
+    title: "Music ducking when voice narration or SFX plays"
+    points: 2
+    completed: '2026-03-19'
+  - id: 13-7
+    epic: '13'
+    title: "Voice digest mode — condensed TTS if full narration too long"
+    points: 3
     completed: '2026-03-19'

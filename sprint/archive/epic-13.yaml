@@ -3,7 +3,7 @@ type: epic
 title: "Discord Audio & Voice Channel"
 description: "Phase 2 — Route existing AudioMixer output to Discord voice channel via FFmpeg/Opus. Full soundscape: music, SFX, TTS narration with per-character voice presets. Voice digest mode if full narration is too long. PRD: sprint/planning/prd-discord-multiplayer.md FRs 31-37."
 priority: p2
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 13-1
@@ -86,3 +86,4 @@ stories:
     completed: '2026-03-19'
     branch: feat/13-5-tts-narration-voice-presets
     review_verdict: approved
+completed: '2026-03-19'
