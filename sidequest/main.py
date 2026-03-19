@@ -86,12 +86,13 @@ def run_discord() -> None:
     # File-based logging for long-lived Discord process
     log_dir = Path.home() / ".sidequest" / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    file_handler = logging.FileHandler(log_dir / "discord.log")
-    file_handler.setFormatter(
-        logging.Formatter("%(asctime)s %(name)s %(levelname)s %(message)s")
-    )
     sq_logger = logging.getLogger("sidequest")
-    sq_logger.addHandler(file_handler)
+    if not any(isinstance(h, logging.FileHandler) for h in sq_logger.handlers):
+        file_handler = logging.FileHandler(log_dir / "discord.log")
+        file_handler.setFormatter(
+            logging.Formatter("%(asctime)s [%(name)s] %(levelname)s %(message)s")
+        )
+        sq_logger.addHandler(file_handler)
     sq_logger.setLevel(logging.INFO)
 
     # Startup banner with commit hash for staleness detection

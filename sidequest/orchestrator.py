@@ -76,7 +76,7 @@ if TYPE_CHECKING:
     from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
 
 
-log = logging.getLogger("sidequest")
+log = logging.getLogger(__name__)
 # How long to wait for Claude to finish a response (seconds)
 RESPONSE_TIMEOUT = 120
 
