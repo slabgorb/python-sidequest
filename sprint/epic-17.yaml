@@ -68,9 +68,13 @@ stories:
     title: Starting equipment from character creation
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-19'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
+    branch: feat/17-6-starting-equipment-character-creation
   - id: 17-7
     title: Orchestrator item context and narrative weight
     points: 2
