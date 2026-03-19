@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 from sidequest.game.npc import NPC
 from sidequest.game.state import GameState
 from sidequest.genre.models import GenrePack, NpcArchetype
+
+log = logging.getLogger("sidequest")
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
@@ -92,7 +95,10 @@ def instantiate_npcs_from_genre_pack(pack: GenrePack) -> list[NPC]:
     kwargs: dict[str, Any] = {}
     if pack.inventory is not None:
         kwargs["inventory_config"] = pack.inventory
-    return [instantiate_npc_from_archetype(a, **kwargs) for a in pack.archetypes]
+    npcs = [instantiate_npc_from_archetype(a, **kwargs) for a in pack.archetypes]
+    names = ", ".join(n.name for n in npcs)
+    log.debug("NPC instantiation complete: %d NPCs created (%s)", len(npcs), names)
+    return npcs
 
 
 def update_npc_attitude(state: GameState, npc_id: str, attitude: str) -> None:
