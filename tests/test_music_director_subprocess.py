@@ -424,3 +424,83 @@ class TestInterpretAsync:
             await director.interpret("Battle!", game_state)
             assert len(director.mood_history) == 1
             assert director.mood_history[-1] == MoodCategory.COMBAT
+
+
+# ---------------------------------------------------------------------------
+# Session flag only set after successful subprocess
+# ---------------------------------------------------------------------------
+
+
+class TestSessionFlagTiming:
+    """_session_started must only be True after successful first call."""
+
+    @pytest.mark.asyncio
+    async def test_failed_first_call_does_not_set_session_started(
+        self, director: MusicDirector, game_state: GameState
+    ):
+        """If the first subprocess call fails, _session_started stays False."""
+        with patch(
+            "asyncio.create_subprocess_exec",
+            side_effect=FileNotFoundError("claude not found"),
+        ):
+            await director.interpret("Test narrative.", game_state)
+            assert not director._session_started, (
+                "_session_started must remain False when first call fails"
+            )
+
+    @pytest.mark.asyncio
+    async def test_retry_after_failed_first_call_uses_session_id(
+        self, director: MusicDirector, game_state: GameState
+    ):
+        """After a failed first call, retry must use --session-id (not --resume)."""
+        # First call fails
+        with patch(
+            "asyncio.create_subprocess_exec",
+            side_effect=FileNotFoundError("claude not found"),
+        ):
+            await director.interpret("First try.", game_state)
+
+        # Second call succeeds — should still use --session-id
+        proc = _make_completed_process(
+            stdout=_subprocess_json_response("exploration", 0.3)
+        )
+        with patch("asyncio.create_subprocess_exec", return_value=proc) as mock_exec:
+            await director._call_claude("Retry.", game_state)
+            args = mock_exec.call_args[0]
+            assert "--session-id" in args, (
+                "Retry after failed first call must use --session-id, not --resume"
+            )
+            assert "--system-prompt" in args
+
+
+# ---------------------------------------------------------------------------
+# Orchestrator → MusicDirector async integration
+# ---------------------------------------------------------------------------
+
+
+class TestOrchestratorMusicDirectorAsync:
+    """Orchestrator._bg_audio must await MusicDirector.interpret()."""
+
+    @pytest.mark.asyncio
+    async def test_bg_audio_awaits_music_director_interpret(self):
+        """_bg_audio must await interpret() and receive actual AudioCues."""
+        from sidequest.orchestrator import Orchestrator
+
+        # Build a minimal orchestrator with a mocked MusicDirector
+        orch = object.__new__(Orchestrator)
+        orch.state = GameState(location="forest", time_of_day="day")
+        orch.audio_queue = AsyncMock()
+        orch.audio_queue.enqueue = AsyncMock()
+        orch.audio_interpreter = None
+
+        mock_director = AsyncMock()
+        mock_cues = [
+            AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.COMBAT, intensity=0.8),
+        ]
+        mock_director.interpret = AsyncMock(return_value=mock_cues)
+        orch.music_director = mock_director
+
+        await orch._bg_audio("Swords clash in the darkness!")
+
+        mock_director.interpret.assert_awaited_once()
+        orch.audio_queue.enqueue.assert_called()

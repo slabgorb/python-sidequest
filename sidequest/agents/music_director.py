@@ -134,7 +134,7 @@ class MusicDirector:
                 "--permission-mode",
                 "bypassPermissions",
             ]
-            self._session_started = True
+            is_first_call = True
         else:
             cmd = [
                 "claude",
@@ -147,6 +147,7 @@ class MusicDirector:
                 "--permission-mode",
                 "bypassPermissions",
             ]
+            is_first_call = False
 
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -156,6 +157,9 @@ class MusicDirector:
         stdout, stderr = await asyncio.wait_for(
             proc.communicate(), timeout=_RESPONSE_TIMEOUT
         )
+
+        if is_first_call:
+            self._session_started = True
 
         if proc.returncode != 0:
             logger.warning(
