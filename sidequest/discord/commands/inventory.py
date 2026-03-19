@@ -90,7 +90,7 @@ async def inventory_command(
         )
 
     # Carry Weight (before currency)
-    carry_limit = state.inventory_philosophy.carry_limit if state else None
+    carry_limit = state.inventory_philosophy.carry_limit
     if carry_limit is not None:
         current_weight = inv.total_weight()
         embed.add_field(
