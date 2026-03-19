@@ -253,9 +253,10 @@ stories:
     title: Starting equipment confirmation in Discord character creation DM
     points: 1
     priority: p1
-    status: in_review
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-22-starting-equipment-discord-confirm
   - id: 19-23
