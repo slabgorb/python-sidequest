@@ -718,3 +718,8 @@ completed_stories:
     title: Fix NPC agent context routing
     points: 3
     completed: '2026-03-19'
+  - id: 19-14
+    epic: ''
+    title: LLM-based subject extraction for render pipeline
+    points: 3
+    completed: '2026-03-19'
