@@ -165,3 +165,25 @@ stories:
     completed: '2026-03-19'
     repos: sidequest
     workflow: tdd
+  - id: 19-18
+    title: Background-first pipeline — move render, audio, and voice off critical path
+    description: >-
+      Refactor handle_player_input() per ADR docs/adr-background-first-pipeline.md.
+      Extract inline render pipeline (SceneInterpreter → RenderQueue), audio pipeline
+      (MusicDirector → AudioInterpreter → AudioQueue), and TTS voice narration
+      (VoiceRouter → SynthesisStream) into named _bg_render(), _bg_audio(), _bg_voice()
+      methods. Fire each as asyncio.create_task(). Promote existing _bg_state_update
+      closure to a named method for consistency. Only IntentRouter + primary agent call
+      + voice digest remain on the critical path. Add --sync-pipeline flag for debugging.
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    subtasks:
+      - Extract _bg_render() from inline render block
+      - Extract _bg_audio() from inline audio block
+      - Extract _bg_voice() from inline TTS block
+      - Promote _bg_state_update closure to named method
+      - Add --sync-pipeline / SIDEQUEST_SYNC_PIPELINE flag
+      - Verify error isolation — each background task logs but never crashes
