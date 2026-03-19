@@ -275,14 +275,16 @@ class CharacterBuilder:
         inv_config = self.genre_pack.inventory
         if inv_config is not None:
             # Resolve starting equipment for this class
-            for item_id in inv_config.starting_equipment.get(char_class, []):
+            # Normalize to lowercase for case-insensitive matching against YAML keys
+            class_key = char_class.lower()
+            for item_id in inv_config.starting_equipment.get(class_key, inv_config.starting_equipment.get(char_class, [])):
                 entry = inv_config.get_catalog_item(item_id)
                 if entry is not None:
                     inv.add_item(entry.to_item())
                 else:
                     inv.unstructured.append(item_id)
             # Apply starting gold
-            inv.gold = inv_config.starting_gold.get(char_class, 0)
+            inv.gold = inv_config.starting_gold.get(class_key, inv_config.starting_gold.get(char_class, 0))
 
         # Collect equipment_hints from scene choices
         for effects in self.choices_made:

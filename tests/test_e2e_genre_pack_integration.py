@@ -741,9 +741,9 @@ class TestEdgeCases:
         assert len(fence_found) == 1
 
     def test_character_builder_rejects_banned_class(self):
-        """Builder enforces genre pack rules — Wizard is not in low_fantasy allowed_classes."""
+        """Builder enforces genre pack rules — Sorcerer is not in low_fantasy allowed_classes."""
         pack = load_low_fantasy()
-        assert "Wizard" not in pack.rules.allowed_classes
+        assert "Sorcerer" not in pack.rules.allowed_classes
 
         # The origins scene doesn't have a Wizard hint, but we can test the
         # validation path directly by checking the rule exists
