@@ -81,7 +81,10 @@ def instantiate_npc_from_archetype(archetype: NpcArchetype, **overrides: Any) ->
 
 def instantiate_npcs_from_genre_pack(pack: GenrePack) -> list[NPC]:
     """Create one NPC per archetype in the genre pack."""
-    return [instantiate_npc_from_archetype(a) for a in pack.archetypes]
+    kwargs: dict[str, Any] = {}
+    if pack.inventory is not None:
+        kwargs["inventory_config"] = pack.inventory
+    return [instantiate_npc_from_archetype(a, **kwargs) for a in pack.archetypes]
 
 
 def update_npc_attitude(state: GameState, npc_id: str, attitude: str) -> None:
@@ -126,7 +129,12 @@ def format_npc_context(
     lines.append(f"HP: {npc.hp}/{npc.max_hp} | AC: {npc.ac}")
 
     if npc.inventory:
-        lines.append(f"Inventory: {', '.join(npc.inventory)}")
+        inv_parts: list[str] = []
+        for item in npc.inventory.items:
+            inv_parts.append(f"{item.name} ({item.category.value})")
+        inv_parts.extend(npc.inventory.unstructured)
+        if inv_parts:
+            lines.append(f"Inventory: {', '.join(inv_parts)}")
 
     if game_state is not None:
         lines.append(f"Location: {game_state.location}")

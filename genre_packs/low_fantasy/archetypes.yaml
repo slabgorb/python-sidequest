@@ -15,9 +15,10 @@
   stat_ranges:
     strength: [14, 18]
     constitution: [12, 16]
+  catalog_items:
+    - sword_iron
+    - leather_armor_worn
   inventory_hints:
-    - worn sword
-    - dented shield
     - flask of cheap spirits
   dialogue_quirks:
     - speaks in short, clipped sentences
@@ -41,8 +42,9 @@
   stat_ranges:
     dexterity: [12, 16]
     charisma: [10, 14]
+  catalog_items:
+    - dagger_iron
   inventory_hints:
-    - lockpicks
     - concealed coin purse
     - forged trade permits
   dialogue_quirks:
@@ -68,6 +70,8 @@
   stat_ranges:
     wisdom: [14, 18]
     constitution: [8, 12]
+  catalog_items:
+    - healing_poultice
   inventory_hints:
     - dried herbs in pouches
     - bone charms

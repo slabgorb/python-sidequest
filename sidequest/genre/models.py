@@ -108,6 +108,7 @@ class NpcArchetype(BaseModel):
     typical_races: list[str] = []
     stat_ranges: dict[str, tuple[int, int]] = {}
     inventory_hints: list[str] = []
+    catalog_items: list[str] = []
     dialogue_quirks: list[str] = []
     disposition_default: int = 0
 
@@ -121,7 +122,10 @@ class NpcArchetype(BaseModel):
                 raise ValueError(f"stat_ranges[{stat}]: min {lo} > max {hi}")
 
     def instantiate(self, **overrides: Any) -> NPC:
+        from sidequest.game.item import Inventory
         from sidequest.game.npc import NPC
+
+        inventory_config: InventoryConfig | None = overrides.pop("inventory_config", None)
 
         # Generate stats from ranges
         generated_stats: dict[str, int] = {}
@@ -132,6 +136,20 @@ class NpcArchetype(BaseModel):
         if "stats" in overrides:
             generated_stats.update(overrides.pop("stats"))
 
+        # Build inventory: resolve catalog_items to structured Items,
+        # keep inventory_hints as unstructured strings
+        inv = Inventory(unstructured=list(self.inventory_hints))
+        if inventory_config is not None:
+            for item_id in self.catalog_items:
+                entry = inventory_config.get_catalog_item(item_id)
+                if entry is not None:
+                    inv.add_item(entry.to_item())
+                else:
+                    inv.unstructured.append(item_id)
+        else:
+            # No catalog available — catalog_items fall back to unstructured
+            inv.unstructured.extend(self.catalog_items)
+
         data: dict[str, Any] = {
             "name": self.name,
             "role": self.role if self.role != "generic" else self.name.lower(),
@@ -139,7 +157,7 @@ class NpcArchetype(BaseModel):
             "personality": ", ".join(self.personality_traits),
             "dialogue_quirks": list(self.dialogue_quirks),
             "disposition": self.disposition_default,
-            "inventory": list(self.inventory_hints),
+            "inventory": inv,
             "stats": generated_stats,
         }
         data.update(overrides)
