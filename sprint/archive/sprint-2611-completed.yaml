@@ -647,3 +647,8 @@ completed_stories:
     title: "NPC portrait and thumbnail embedding in narration DMs"
     points: 2
     completed: '2026-03-18'
+  - id: 13-1
+    epic: ''
+    title: "DiscordVoiceAdapter — AudioBackend impl that streams to voice channel"
+    points: 5
+    completed: '2026-03-18'
