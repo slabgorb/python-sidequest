@@ -17,6 +17,7 @@ from sidequest.game.character_builder import CharacterBuilder
 from sidequest.game.state import GameState
 from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import CharCreationScene, GenrePack
+from sidequest.agents.npc import instantiate_npcs_from_genre_pack
 from sidequest.orchestrator import Orchestrator
 from sidequest.scene_interpreter import SceneInterpreter
 
@@ -140,6 +141,11 @@ def run_discord() -> None:
     else:
         default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
         state = GameState(characters=[default_char])
+        # Seed world with genre-appropriate NPCs (fresh sessions only)
+        npcs = instantiate_npcs_from_genre_pack(genre_pack)
+        for npc in npcs:
+            state.npc_registry.add(npc)
+        state.npc_registry.load_archetypes(genre_pack.archetypes)
 
     import asyncio
 
@@ -323,6 +329,12 @@ async def _async_main() -> None:
         return
 
     state = GameState(characters=characters)
+
+    # Seed world with genre-appropriate NPCs
+    npcs = instantiate_npcs_from_genre_pack(genre_pack)
+    for npc in npcs:
+        state.npc_registry.add(npc)
+    state.npc_registry.load_archetypes(genre_pack.archetypes)
 
     # Persist state immediately so character creation isn't lost on crash
     save_dir = Path.home() / ".sidequest" / "saves"
