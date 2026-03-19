@@ -770,3 +770,8 @@ completed_stories:
     title: Harden agent system prompts against prompt injection and context contamination
     points: 3
     completed: '2026-03-19'
+  - id: 19-20
+    epic: ''
+    title: Sanitize all player-facing error messages — no Python internals to Discord
+    points: 3
+    completed: '2026-03-19'

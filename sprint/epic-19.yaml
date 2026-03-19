@@ -215,9 +215,10 @@ stories:
     title: Sanitize all player-facing error messages — no Python internals to Discord
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     type: refactor
     branch: feat/19-20-sanitize-player-errors
     assignee: keithavery
