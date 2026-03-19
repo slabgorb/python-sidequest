@@ -11,6 +11,9 @@ from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 
 if TYPE_CHECKING:
+    import nextcord as _nextcord_typing
+
+    from sidequest.discord.voice_adapter import DiscordVoiceAdapter
     from sidequest.game.character import Character
     from sidequest.orchestrator import Orchestrator
 
@@ -42,6 +45,8 @@ class SidequestBot(nextcord.Client):
         self.orchestrator: Orchestrator | None = None
         self.game_channel = None
         self.game_channel_name: str | None = game_channel_name
+        self.voice_adapter: DiscordVoiceAdapter | None = None
+        self._guilds_override: list | None = None
 
     @property
     def user(self):
@@ -53,6 +58,60 @@ class SidequestBot(nextcord.Client):
     @user.setter
     def user(self, value):
         self._user_override = value
+
+    @property
+    def guilds(self):
+        """Return guilds, or a test override if set."""
+        if self._guilds_override is not None:
+            return self._guilds_override
+        return super().guilds
+
+    @guilds.setter
+    def guilds(self, value):
+        self._guilds_override = value
+
+    # -- Voice channel lifecycle -----------------------------------------------
+
+    async def join_voice_channel(
+        self, voice_channel: _nextcord_typing.VoiceChannel
+    ) -> bool:
+        """Join a Discord voice channel via the voice adapter.
+
+        Returns True on success, False on failure.
+        """
+        if self.voice_adapter is None:
+            return True
+
+        try:
+            await self.voice_adapter.warm_up()
+            await self.voice_adapter.connect(voice_channel)
+        except Exception:
+            logger.exception("Failed to join voice channel")
+            return False
+        return True
+
+    async def leave_voice_channel(self) -> None:
+        """Leave the current voice channel."""
+        if self.voice_adapter is None:
+            return
+        await self.voice_adapter.disconnect()
+
+    async def shutdown_voice(self) -> None:
+        """Shut down the voice adapter and release resources."""
+        if self.voice_adapter is None:
+            return
+        await self.voice_adapter.shutdown()
+
+    async def end_session(self) -> None:
+        """End the game session, cleaning up voice resources."""
+        await self.shutdown_voice()
+
+    def find_voice_channel(self) -> _nextcord_typing.VoiceChannel | None:
+        """Find the first voice channel in the bot's guilds."""
+        for guild in self.guilds:
+            if guild.voice_channels:
+                return guild.voice_channels[0]
+        return None
 
     async def change_presence(self, **kwargs):
         """Set the bot's presence, silently skipping if not yet connected."""
