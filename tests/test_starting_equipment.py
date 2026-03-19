@@ -21,7 +21,6 @@ import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
-    BuilderState,
     CharacterBuilder,
 )
 from sidequest.game.item import Inventory, Item, ItemCategory, ItemRarity
