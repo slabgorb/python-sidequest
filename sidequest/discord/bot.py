@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 # Patterns for extracting combat status from narrator response
 _BRACKET_CONTENT = re.compile(r'\[([^\]]+)\]')
-_TURN_MARKER = re.compile(r"([A-Z]+(?:'S)?)\s+TURN", re.IGNORECASE)
+_TURN_MARKER = re.compile(r"^([A-Z]+(?:'S)?)\s+TURN\s*$", re.IGNORECASE | re.MULTILINE)
 _HP_FIELD = re.compile(r'(\w+):\s*(\d+)\s*→\s*(\d+)\s*HP', re.IGNORECASE)
 
 
@@ -269,7 +269,7 @@ class SidequestBot(nextcord.Client):
                     if m.author.id == self.user.id
                 ]
                 if recent:
-                    log.info("Reconnected to #%s (suppressing player-visible message)", self.game_channel.name)
+                    logger.info("Reconnected to #%s (suppressing player-visible message)", self.game_channel.name)
                 else:
                     genre_name = ""
                     if self.orchestrator and hasattr(self.orchestrator, "genre_pack"):

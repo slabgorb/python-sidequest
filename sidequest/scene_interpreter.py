@@ -54,10 +54,10 @@ _MAGIC_PATTERNS = re.compile(
 _MAX_SUBJECT_LEN = 200  # ~40 tokens, leaves room for template framing in CLIP's 77-token limit
 
 _MECHANICS_PATTERN = re.compile(
-    r'\[.*?\]|'              # [bracketed content]
+    r'\[[^\]]*(?:\d+\s*→\s*\d+|\d+\s*HP|d\d+:\s*\d+|vs\s+AC\s+\d+|HIT|MISS|Attack|Damage)[^\]]*\]|'  # brackets with mechanics
     r'\d+\s*→\s*\d+\s*HP|'  # HP changes
     r'd\d+:\s*\d+|'         # dice rolls
-    r"[A-Z]+(?:'S)?\s+TURN|"  # TURN markers
+    r"^[A-Z]+(?:'S)?\s+TURN\s*$|"  # TURN markers (own line only)
     r'^#+\s+',              # markdown headers
     re.IGNORECASE | re.MULTILINE,
 )

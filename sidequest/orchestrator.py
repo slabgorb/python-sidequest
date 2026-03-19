@@ -696,7 +696,8 @@ class Orchestrator:
             except Exception as exc:
                 log.warning("Background world_state update failed: %s", exc)
 
-        asyncio.create_task(_bg_state_update())
+        task = asyncio.create_task(_bg_state_update())
+        task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
 
         return response
 
