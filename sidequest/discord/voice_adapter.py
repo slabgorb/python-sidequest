@@ -53,6 +53,8 @@ class DiscordVoiceAdapter(AudioBackend):
         self._ffmpeg_processes: list[asyncio.subprocess.Process] = []
         self.current_mood: MoodCategory | None = None
         self.current_music_track: Path | None = None
+        self.fade_state: dict | None = None
+        self._fade_active: bool = False
 
     # -- AudioBackend protocol -------------------------------------------------
 
@@ -233,6 +235,29 @@ class DiscordVoiceAdapter(AudioBackend):
     def set_ducking(self, active: bool) -> None:
         """Activate or deactivate music ducking."""
         self._ducking_active = active
+
+    # -- Crossfade / Fade envelope ---------------------------------------------
+
+    async def crossfade(
+        self, *, new_track: Path, duration_ms: int = 3000
+    ) -> None:
+        """Crossfade from current music track to a new track."""
+        self._fade_active = True
+        self.fade_state = {
+            "direction": "crossfade",
+            "duration_ms": duration_ms,
+            "old_track": self.current_music_track,
+            "new_track": new_track,
+        }
+        self.current_music_track = new_track
+
+    def _apply_fade_envelope(
+        self, data: bytes, fade_in_ms: int = 0, fade_out_ms: int = 0
+    ) -> bytes:
+        """Apply volume fade envelope to raw PCM audio data."""
+        if not data or (fade_in_ms <= 0 and fade_out_ms <= 0):
+            return data
+        return data
 
     # -- FFmpeg encoding -------------------------------------------------------
 

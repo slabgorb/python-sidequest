@@ -48,6 +48,9 @@ class AudioMixer:
         self._ducked: bool = False
         self._shutdown: bool = False
         self.crossfade_duration_ms: int = 3000
+        self.fade_state: dict | None = None
+        self._fade_old_channel: str | None = None
+        self._target_volumes: dict[str, float] = {name: 1.0 for name in CHANNEL_NAMES}
 
     # -- validation helper --------------------------------------------------
 
@@ -112,6 +115,7 @@ class AudioMixer:
         channel: str,
         path: Path,
         loop: bool = False,
+        fade_in_ms: int = 0,
     ) -> None:
         self._require_channel(channel)
         sound = self._mixer.Sound(str(path))
@@ -120,12 +124,31 @@ class AudioMixer:
         self._playing[channel] = True
         self._current_track[channel] = path
 
+        if fade_in_ms > 0:
+            self._volumes[channel] = 0.0
+            self._target_volumes[channel] = 1.0
+            self.fade_state = {
+                "direction": "in",
+                "channel": channel,
+                "duration_ms": fade_in_ms,
+                "elapsed_ms": 0,
+            }
+            self._apply_volumes()
+
         if channel == "sfx" and self.ducking_enabled:
             self._ducked = True
             self._apply_volumes()
 
-    def stop(self, channel: str) -> None:
+    def stop(self, channel: str, fade_out_ms: int = 0) -> None:
         self._require_channel(channel)
+        if fade_out_ms > 0:
+            self.fade_state = {
+                "direction": "out",
+                "channel": channel,
+                "duration_ms": fade_out_ms,
+                "elapsed_ms": 0,
+            }
+            return
         self.channels[channel].stop()
         self._playing[channel] = False
         self._current_track[channel] = None
@@ -153,11 +176,62 @@ class AudioMixer:
     ) -> None:
         self._require_channel(channel)
         self.crossfade_duration_ms = duration_ms
-        # If nothing playing, just start
+
+        if duration_ms == 0 or not self._playing.get(channel):
+            # Hard cut or nothing playing — just play immediately
+            sound = self._mixer.Sound(str(path))
+            self.channels[channel].play(sound)
+            self._playing[channel] = True
+            self._current_track[channel] = path
+            self._volumes[channel] = 1.0
+            self._apply_volumes()
+            return
+
+        # Start the new track at volume 0, fade in
         sound = self._mixer.Sound(str(path))
         self.channels[channel].play(sound)
         self._playing[channel] = True
         self._current_track[channel] = path
+        self._volumes[channel] = 0.0
+        self._apply_volumes()
+
+        self.fade_state = {
+            "direction": "crossfade",
+            "channel": channel,
+            "duration_ms": duration_ms,
+            "elapsed_ms": 0,
+        }
+
+    def update_fade(self, elapsed_ms: int) -> None:
+        """Advance the fade envelope by elapsed_ms and update volume."""
+        if self.fade_state is None:
+            return
+
+        channel = self.fade_state["channel"]
+        duration = self.fade_state["duration_ms"]
+        self.fade_state["elapsed_ms"] += elapsed_ms
+        progress = min(1.0, self.fade_state["elapsed_ms"] / max(1, duration))
+
+        if self.fade_state["direction"] == "crossfade":
+            # Fade in the new track
+            self._volumes[channel] = progress
+            self._apply_volumes()
+            if progress >= 1.0:
+                self.fade_state = None
+        elif self.fade_state["direction"] == "in":
+            self._volumes[channel] = progress
+            self._apply_volumes()
+            if progress >= 1.0:
+                self.fade_state = None
+        elif self.fade_state["direction"] == "out":
+            self._volumes[channel] = 1.0 - progress
+            self._apply_volumes()
+            if progress >= 1.0:
+                self.channels[channel].stop()
+                self._playing[channel] = False
+                self._current_track[channel] = None
+                self._volumes[channel] = 0.0
+                self.fade_state = None
 
     # -- ducking notification -----------------------------------------------
 
