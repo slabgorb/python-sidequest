@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
+    from sidequest.game.state import GameState
+    from sidequest.genre.models import TropeDefinition
 
 NARRATOR_SYSTEM_PROMPT = """\
 You are the NARRATOR agent in a collaborative AI Dungeon Master system called SideQuest.
@@ -89,3 +91,73 @@ def format_character_context(character: Character) -> str:
         lines.append(f"Inventory: {', '.join(character.inventory)}")
 
     return "\n".join(lines)
+
+
+def _tension_guidance(tension: float) -> str:
+    """Map tension level to tone guidance words."""
+    if tension >= 0.8:
+        return "urgent, dramatic, intense"
+    if tension <= 0.3:
+        return "subtle, understated, gentle"
+    return "growing tension, building momentum"
+
+
+def format_trope_context(
+    game_state: GameState, trope_defs: list[TropeDefinition]
+) -> str:
+    """Format active tropes into a narrator-consumable prompt section.
+
+    Returns empty string when no active tropes match provided definitions.
+    """
+    active = game_state.get_active_tropes()
+    if not active or not trope_defs:
+        return ""
+
+    defs_by_id = {td.id: td for td in trope_defs}
+    sections: list[str] = []
+    max_tension = 0.0
+
+    for ts in active:
+        td = defs_by_id.get(ts.trope_definition_id)
+        if td is None:
+            continue
+
+        max_tension = max(max_tension, td.tension_level)
+        lines = [f"### {td.name} [{ts.status.value}]"]
+        lines.append(td.description)
+        lines.append(f"Tension level: {td.tension_level}")
+
+        if ts.progression > 0:
+            lines.append(f"Progression: {ts.progression}")
+
+        if td.narrative_hints:
+            lines.append("Narrative hints:")
+            for hint in td.narrative_hints:
+                lines.append(f"  - {hint}")
+
+        sections.append("\n".join(lines))
+
+    if not sections:
+        return ""
+
+    header = "[ACTIVE TROPES]"
+    tone = f"Overall tone guidance: {_tension_guidance(max_tension)}"
+    return f"{header}\n{tone}\n\n" + "\n\n".join(sections)
+
+
+def compose_narrator_prompt(
+    game_state: GameState,
+    trope_defs: list[TropeDefinition],
+    genre_extension: str = "",
+) -> str:
+    """Compose the full narrator system prompt with trope and genre context."""
+    prompt = NARRATOR_SYSTEM_PROMPT
+
+    if genre_extension and genre_extension.strip():
+        prompt = f"{prompt}\n\n[GENRE CONTEXT]\n{genre_extension}"
+
+    trope_section = format_trope_context(game_state, trope_defs)
+    if trope_section:
+        prompt = f"{prompt}\n\n{trope_section}"
+
+    return prompt
