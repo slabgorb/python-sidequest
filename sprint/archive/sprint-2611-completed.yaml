@@ -785,3 +785,8 @@ completed_stories:
     title: "Shared channel mirror — post shared narration block to #slabgorb"
     points: 2
     completed: '2026-03-19'
+  - id: 14-3
+    epic: ''
+    title: "Drop-in mid-session — new player joins without restarting"
+    points: 3
+    completed: '2026-03-19'
