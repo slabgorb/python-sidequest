@@ -653,3 +653,8 @@ completed_stories:
     title: "DiscordVoiceAdapter — AudioBackend impl that streams to voice channel"
     points: 5
     completed: '2026-03-18'
+  - id: 13-2
+    epic: ''
+    title: "Bot joins voice channel on /start and streams mixed audio"
+    points: 3
+    completed: '2026-03-19'
