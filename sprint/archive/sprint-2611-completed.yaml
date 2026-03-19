@@ -17,6 +17,7 @@ completed_epics:
   - '10'
   - '11'
   - '12'
+  - '20'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -757,4 +758,44 @@ completed_stories:
     epic: ''
     title: "Music crossfade and fade-in/out between tracks"
     points: 3
+    completed: '2026-03-19'
+  - id: 20-10
+    epic: ''
+    title: "Music cue significance filtering — silence as first-class output"
+    points: 5
+    completed: '2026-03-19'
+  - id: '20-1'
+    epic: '20'
+    title: ThemeRotator with cooldown shuffle and intensity weighting
+    points: 5
+    completed: '2026-03-19'
+  - id: '20-2'
+    epic: '20'
+    title: Build-time volume normalization
+    points: 2
+    completed: '2026-03-19'
+  - id: '20-3'
+    epic: '20'
+    title: Theme family data model and loader
+    points: 3
+    completed: '2026-03-19'
+  - id: '20-4'
+    epic: '20'
+    title: Variation generation in ACE-Step
+    points: 3
+    completed: '2026-03-19'
+  - id: '20-5'
+    epic: '20'
+    title: LibraryBackend theme resolution
+    points: 3
+    completed: '2026-03-19'
+  - id: '20-6'
+    epic: '20'
+    title: Runtime loudnorm and configurable target
+    points: 1
+    completed: '2026-03-19'
+  - id: '20-7'
+    epic: '20'
+    title: Discord /volume command with guild persistence
+    points: 2
     completed: '2026-03-19'
