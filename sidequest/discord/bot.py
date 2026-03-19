@@ -11,7 +11,7 @@ import nextcord
 from sidequest.discord.character_create import CharacterCreationDM
 from sidequest.game.character_builder import BuilderState
 from sidequest.discord.character_select import CharacterSelector  # noqa: F401 — wired import, used by tests
-from sidequest.discord.commands import character_command, drop_command, equip_command, help_command, inventory_command, map_command, save_command, shop_command, start_command, stats_command, use_command
+from sidequest.discord.commands import character_command, drop_command, equip_command, help_command, inventory_command, map_command, save_command, shop_command, start_command, stats_command, use_command, volume_command
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
@@ -111,7 +111,7 @@ class SidequestBot(nextcord.Client):
         self._add_decorated_application_commands()
 
     def _register_slash_commands(self) -> None:
-        """Register slash commands: /start, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop."""
+        """Register slash commands: /start, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop, /volume."""
 
         @self.slash_command(name="start", description="Load a saved game session")
         async def _start(interaction, save_name: str = "latest"):
@@ -196,6 +196,16 @@ class SidequestBot(nextcord.Client):
         async def _drop(interaction, item_name: str):
             state = self.orchestrator.state if self.orchestrator else None
             await drop_command(interaction, state=state, item_name=item_name)
+
+        @self.slash_command(name="volume", description="Set background music volume")
+        async def _volume(interaction, channel: str = None, level: int = None):
+            mixer = None
+            if self.orchestrator is not None:
+                mixer = getattr(self.orchestrator, "audio_mixer", None)
+            if mixer is None:
+                await interaction.response.send_message("No audio mixer active.")
+                return
+            await volume_command(interaction, mixer=mixer, channel=channel, level=level)
 
     @property
     def user(self):
