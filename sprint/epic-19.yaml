@@ -215,10 +215,12 @@ stories:
     title: Sanitize all player-facing error messages — no Python internals to Discord
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: in_progress
+    repos: sidequest
     workflow: tdd
     type: refactor
+    branch: feat/19-20-sanitize-player-errors
+    assignee: keithavery
   - id: 19-21
     title: Wire /inventory Discord command — show character items, gold as embed
     points: 2

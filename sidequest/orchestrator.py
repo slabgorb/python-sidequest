@@ -680,51 +680,55 @@ class Orchestrator:
 
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""
-        # Short-circuit: slash commands bypass IntentRouter entirely
-        if self.slash_command_router is not None:
-            matched = self.slash_command_router.match(player_input)
-            if matched is not None:
-                cmd_name, args = matched
-                return self.slash_command_router.dispatch(cmd_name, args, self.state)
+        try:
+            # Short-circuit: slash commands bypass IntentRouter entirely
+            if self.slash_command_router is not None:
+                matched = self.slash_command_router.match(player_input)
+                if matched is not None:
+                    cmd_name, args = matched
+                    return self.slash_command_router.dispatch(cmd_name, args, self.state)
 
-        route = self._route(player_input)
-        agent_name = route.primary_agent
-        session = self.sessions[agent_name]
+            route = self._route(player_input)
+            agent_name = route.primary_agent
+            session = self.sessions[agent_name]
 
-        context = self._build_agent_context(agent_name, player_input)
-        response = await session.send(context)
+            context = self._build_agent_context(agent_name, player_input)
+            response = await session.send(context)
 
-        # Fire pipelines — background by default, sequential if sync_pipeline
-        if self.sync_pipeline:
-            try:
-                await self._bg_render(response)
-            except Exception:
-                pass
-            try:
-                await self._bg_audio(response)
-            except Exception:
-                pass
-            try:
-                await self._bg_voice(response)
-            except Exception:
-                pass
-            try:
-                await self._bg_state_update(player_input, response)
-            except Exception:
-                pass
-        else:
-            for coro in [
-                self._bg_render(response),
-                self._bg_audio(response),
-                self._bg_voice(response),
-                self._bg_state_update(player_input, response),
-            ]:
-                task = asyncio.create_task(coro)
-                task.add_done_callback(
-                    lambda t: t.exception() if not t.cancelled() else None
-                )
+            # Fire pipelines — background by default, sequential if sync_pipeline
+            if self.sync_pipeline:
+                try:
+                    await self._bg_render(response)
+                except Exception:
+                    pass
+                try:
+                    await self._bg_audio(response)
+                except Exception:
+                    pass
+                try:
+                    await self._bg_voice(response)
+                except Exception:
+                    pass
+                try:
+                    await self._bg_state_update(player_input, response)
+                except Exception:
+                    pass
+            else:
+                for coro in [
+                    self._bg_render(response),
+                    self._bg_audio(response),
+                    self._bg_voice(response),
+                    self._bg_state_update(player_input, response),
+                ]:
+                    task = asyncio.create_task(coro)
+                    task.add_done_callback(
+                        lambda t: t.exception() if not t.cancelled() else None
+                    )
 
-        return response
+            return response
+        except Exception as exc:
+            log.error("handle_player_input failed: %s", exc, exc_info=True)
+            return sanitize_error_for_player(exc)
 
     async def _bg_render(self, response: str) -> None:
         """Background: emit StageCues to render queue."""
