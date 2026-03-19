@@ -12,7 +12,6 @@ Tests cover:
   6. normalize_audio uses provided target_lufs in FFmpeg command
 """
 
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
