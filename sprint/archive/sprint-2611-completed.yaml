@@ -829,3 +829,8 @@ completed_stories:
     title: "Wire DiscordVoiceAdapter to bot voice channel"
     points: 3
     completed: '2026-03-19'
+  - id: 19-32
+    epic: ''
+    title: "Fix geography duplication in narrator prompt"
+    points: 1
+    completed: '2026-03-19'
