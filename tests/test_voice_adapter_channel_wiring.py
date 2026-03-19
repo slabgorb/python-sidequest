@@ -183,6 +183,30 @@ class TestOnReadyAutoInitVoice:
             join_spy.assert_awaited_once_with(mock_voice_channel)
 
     @pytest.mark.asyncio
+    async def test_on_ready_survives_init_voice_failure(
+        self, bot, mock_guild, mock_orchestrator
+    ):
+        """If init_voice() raises, on_ready must still start the orchestrator.
+
+        Voice is optional — a failure to create the voice adapter should not
+        prevent the game session from starting. orchestrator.start() must
+        still be called so text-only gameplay works.
+        """
+        guild, text_channel = mock_guild
+        bot._guilds_override = [guild]
+        bot.orchestrator = mock_orchestrator
+        bot.voice_adapter = None
+
+        # init_voice raises (e.g., missing dependency, bad config)
+        with patch.object(
+            bot, "init_voice", side_effect=RuntimeError("Voice init failed")
+        ):
+            await bot.on_ready()
+
+        # Orchestrator must still start despite voice failure
+        mock_orchestrator.start.assert_awaited_once()
+
+    @pytest.mark.asyncio
     async def test_on_ready_skips_init_when_adapter_already_set(
         self, bot, mock_guild, mock_orchestrator, mock_voice_adapter
     ):
@@ -264,10 +288,15 @@ class TestTTSNarrationFlow:
     """Narrator TTS must stream through the voice adapter to Discord."""
 
     @pytest.mark.asyncio
-    async def test_handle_input_triggers_voice_narration(
+    async def test_bot_does_not_duplicate_voice_narration(
         self, bot, mock_guild, mock_orchestrator, mock_voice_adapter
     ):
-        """When handle_player_input returns, voice narration should be triggered."""
+        """Bot must NOT call _process_voice_narration directly.
+
+        handle_player_input() already fires _bg_voice() which calls
+        _process_voice_narration(). If on_message also calls it, every
+        narration plays twice through the voice channel.
+        """
         guild, text_channel = mock_guild
         bot._guilds_override = [guild]
         bot.orchestrator = mock_orchestrator
@@ -294,45 +323,9 @@ class TestTTSNarrationFlow:
 
         await bot.on_message(message)
 
-        mock_orchestrator._process_voice_narration.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_voice_narration_receives_narrator_response_text(
-        self, bot, mock_guild, mock_orchestrator, mock_voice_adapter
-    ):
-        """Voice narration should receive the actual narrator response text."""
-        guild, text_channel = mock_guild
-        narrator_text = "The ancient door groans as you push it open."
-        mock_orchestrator.handle_player_input = AsyncMock(
-            return_value=narrator_text
-        )
-
-        bot._guilds_override = [guild]
-        bot.orchestrator = mock_orchestrator
-        bot.voice_adapter = mock_voice_adapter
-        bot.game_channel = text_channel
-        mock_voice_adapter.is_connected = True
-
-        message = MagicMock()
-        message.author = MagicMock(id=12345, display_name="Player1")
-        message.content = "I open the door"
-        message.channel = text_channel
-        message.channel.id = text_channel.id
-        message.channel.typing = MagicMock(
-            return_value=_AsyncContextManager()
-        )
-        message.channel.send = AsyncMock()
-
-        mock_orchestrator.state = MagicMock()
-        mock_orchestrator.state.characters = [
-            MagicMock(player_name="Player1")
-        ]
-
-        await bot.on_message(message)
-
-        call_args = mock_orchestrator._process_voice_narration.call_args
-        assert call_args is not None
-        assert narrator_text in str(call_args)
+        # Bot must NOT call _process_voice_narration — orchestrator handles
+        # it internally via _bg_voice(). Calling it here would double-narrate.
+        mock_orchestrator._process_voice_narration.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_voice_narration_skipped_when_not_connected(

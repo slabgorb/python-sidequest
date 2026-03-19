@@ -318,7 +318,10 @@ class SidequestBot(nextcord.Client):
             elif self.orchestrator:
                 # Auto-initialize voice adapter if not already set
                 if self.voice_adapter is None:
-                    self.init_voice()
+                    try:
+                        self.init_voice()
+                    except Exception:
+                        logger.exception("Voice init failed — continuing without voice")
                 self.wire_voice_to_orchestrator()
 
                 # Auto-join voice channel for audio pipeline
@@ -514,16 +517,6 @@ class SidequestBot(nextcord.Client):
                                 color=0x9B59B6,
                             )
                             await message.channel.send(embed=embed)
-
-                    # Stream narrator TTS through voice channel
-                    if (
-                        self.voice_adapter is not None
-                        and getattr(self.voice_adapter, "is_connected", False)
-                    ):
-                        try:
-                            await self.orchestrator._process_voice_narration(text)
-                        except Exception:
-                            logger.exception("Voice narration failed")
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()
