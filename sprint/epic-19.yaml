@@ -272,9 +272,11 @@ stories:
     title: Port character sheet to Discord embed — /character command
     points: 2
     priority: p2
-    status: backlog
-    repos: pennyfarthing
+    status: in-progress
+    repos: sidequest
     workflow: tdd
+    assignee: keithavery
+    branch: feat/19-25-port-character-sheet-discord
   - id: 19-26
     title: Wire inventory carry limits into Discord — validation feedback on item add
     points: 2
