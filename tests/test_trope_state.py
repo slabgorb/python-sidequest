@@ -1,7 +1,6 @@
 """Tests for trope state tracking in GameState.
 
 Story 16-2: Trope state tracking in GameState
-TDD RED — all tests should fail until implementation exists.
 
 TropeState is the runtime instance of a TropeDefinition — when the world state
 agent activates a narrative trope, a TropeState is created and tracked in
