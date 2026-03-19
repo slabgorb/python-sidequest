@@ -7,7 +7,7 @@ on SidequestBot.
 Architecture:
   - help_command(interaction, *, session=None, player_count=0, turn_number=0)
   - Sends a Discord embed with:
-    - Available slash commands (/start, /save, /map, /help, /turn)
+    - Available slash commands (/start, /save, /map, /help, /inventory, /character, /shop, /stats, /equip, /use, /drop, /volume)
     - Gameplay tips (how to play, how turns work)
     - Session info if a game is active (player count, turn number, location)
   - Uses a Discord embed for rich formatting
@@ -81,20 +81,24 @@ class TestCommandListing:
         assert "/map" in _embed_full_text(embed)
 
     @pytest.mark.asyncio
-    async def test_response_mentions_turn_command(self):
-        """/help output mentions /turn."""
-        interaction = _mock_interaction()
-        await help_command(interaction)
-        embed = interaction.response.send_message.call_args.kwargs.get("embed")
-        assert "/turn" in _embed_full_text(embed)
-
-    @pytest.mark.asyncio
     async def test_response_mentions_help_command(self):
         """/help output mentions /help itself."""
         interaction = _mock_interaction()
         await help_command(interaction)
         embed = interaction.response.send_message.call_args.kwargs.get("embed")
         assert "/help" in _embed_full_text(embed)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("cmd", [
+        "/inventory", "/character", "/shop", "/stats",
+        "/equip", "/use", "/drop", "/volume",
+    ])
+    async def test_response_mentions_all_registered_commands(self, cmd):
+        """/help output mentions all registered slash commands."""
+        interaction = _mock_interaction()
+        await help_command(interaction)
+        embed = interaction.response.send_message.call_args.kwargs.get("embed")
+        assert cmd in _embed_full_text(embed), f"Missing {cmd} in help text"
 
 
 # ---------------------------------------------------------------------------
