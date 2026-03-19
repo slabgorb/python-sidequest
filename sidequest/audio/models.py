@@ -46,6 +46,8 @@ class AudioCue(BaseModel):
     sfx_id: str | None = None
     subject: str = ""
     crossfade_ms: int = Field(default=3000, ge=0)
+    fade_in_ms: int = Field(default=0, ge=0)
+    fade_out_ms: int = Field(default=0, ge=0)
     priority: int = 0
     metadata: dict[str, Any] = {}
 

@@ -162,7 +162,7 @@ class AudioInterpreter:
                 best_mood = mood
                 best_intensity = base_intensity
 
-        if best_mood is not None and best_score > 0:
+        if best_mood is not None and best_score >= 2:
             intensity = best_intensity
             # Boost intensity for dramatic words
             boost = sum(

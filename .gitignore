@@ -8,6 +8,8 @@ frame-pid
 tui-pid
 # Local pf shim (machine-specific absolute paths)
 .pennyfarthing/bin/
+# Peloton runtime state
+.pennyfarthing/peloton-state.json
 # tmux runtime cache files
 .pennyfarthing/tmux-status
 .pennyfarthing/tmux-status-left

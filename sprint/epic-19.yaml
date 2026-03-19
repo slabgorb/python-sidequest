@@ -35,7 +35,8 @@ stories:
       format_world_state_context (world_state). All four functions exist and
       are tested — just need calling in the orchestrator.
     points: 3
-    status: backlog
+    status: done
+    completed: '2026-03-19'
   - id: '19-3'
     title: Wire SceneCache into render pipeline
     description: >-
@@ -84,7 +85,8 @@ stories:
       bracket logger names for readability. Prevent test runs from polluting
       the discord.log file.
     points: 2
-    status: backlog
+    status: done
+    completed: '2026-03-19'
     subtasks:
       - Guard against duplicate FileHandler attachment
       - Verify all modules use logging.getLogger(__name__)
@@ -96,7 +98,8 @@ stories:
       Import and connect character_create.py and character_select.py to the
       Discord bot. These DM-based flows are fully built but never imported.
     points: 3
-    status: in-progress
+    status: done
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-8-wire-discord-character-creation
   - id: '19-9'
@@ -130,7 +133,8 @@ stories:
       have the intent router identify which NPC is being addressed and pass
       that NPC's data to format_npc_context.
     points: 3
-    status: in-progress
+    status: done
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-11-fix-npc-context-routing
   - id: '19-12'
@@ -157,9 +161,10 @@ stories:
     title: LLM-based subject extraction for render pipeline
     points: 3
     priority: p2
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-14-llm-subject-extraction-render
   - id: 19-15
@@ -265,98 +270,97 @@ stories:
     title: Wire merchant shopping flow to Discord — /buy /sell via NPC dialogue
     points: 5
     priority: p2
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-19'
   - id: 19-25
     title: Port character sheet to Discord embed — /character command
     points: 2
     priority: p2
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-25-port-character-sheet-discord
   - id: 19-26
     title: Wire inventory carry limits into Discord — validation feedback on item add
     points: 2
     priority: p2
-    status: in-progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-19'
     assignee: keithavery
     branch: feat/19-26-wire-inventory-carry-limits
   - id: 19-27
     title: Wire /equip /use /drop item commands for Discord
     points: 3
     priority: p3
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-19'
   - id: '19-28'
     title: "SceneInterpreter render dedup — location-aware cooldown"
-    points: 3
-    priority: p2
-    status: backlog
-    workflow: tdd
-    type: enhancement
     description: >-
       SceneInterpreter fires LANDSCAPE cues on every narrator response with
       location keywords, even when the player hasn't moved. Add location-aware
       cooldown: track last_rendered_location and suppress LANDSCAPE cues when
       location unchanged within N turns. Optionally add word-token similarity
       check to catch near-duplicate subjects.
+    points: 3
+    priority: p2
+    status: backlog
+    workflow: tdd
+    type: enhancement
   - id: '19-29'
     title: "Wire /volume slash command registration on Discord bot"
+    description: >-
+      Story 20-7 implemented /volume command logic but it was never registered
+      via @self.slash_command() in bot.py._register_slash_commands(). Same
+      wiring pattern as 19-4 (which wired /start, /save, /map).
     points: 1
     priority: p1
     status: backlog
     workflow: trivial
     type: bug
-    description: >-
-      Story 20-7 implemented /volume command logic but it was never registered
-      via @self.slash_command() in bot.py._register_slash_commands(). Same
-      wiring pattern as 19-4 (which wired /start, /save, /map).
   - id: '19-30'
     title: "Update /help text with all registered commands"
+    description: >-
+      The /help command lists only original commands. Missing: /inventory,
+      /character, /shop, /volume, /stats. Either hardcode full list or
+      dynamically enumerate registered slash commands.
     points: 1
     priority: p2
     status: backlog
     workflow: trivial
     type: bug
-    description: >-
-      The /help command lists only original commands. Missing: /inventory,
-      /character, /shop, /volume, /stats. Either hardcode full list or
-      dynamically enumerate registered slash commands.
   - id: '19-31'
     title: "Rename /start command or add /load alias"
+    description: >-
+      /start currently loads a saved game session. Players expect /start to
+      begin a new game. Options: rename to /load, add /load as alias, or
+      make /start context-aware (no args = new game, with save_name = load).
     points: 1
     priority: p3
     status: backlog
     workflow: trivial
     type: enhancement
-    description: >-
-      /start currently loads a saved game session. Players expect /start to
-      begin a new game. Options: rename to /load, add /load as alias, or
-      make /start context-aware (no args = new game, with save_name = load).
   - id: '19-32'
     title: "Fix geography duplication in narrator prompt"
+    description: >-
+      format_lore_context() includes geography, then orchestrator.py:370-371
+      appends it again as a separate [GEOGRAPHY] section. ~137 wasted tokens.
+      Remove the duplicate.
     points: 1
     priority: p2
     status: backlog
     workflow: trivial
     type: bug
-    description: >-
-      format_lore_context() includes geography, then orchestrator.py:370-371
-      appends it again as a separate [GEOGRAPHY] section. ~137 wasted tokens.
-      Remove the duplicate.
   - id: '19-33'
     title: "Harden narrator agency — eliminate fabricated player dialogue"
-    points: 3
-    priority: p0
-    status: backlog
-    workflow: tdd
-    type: bug
     description: >-
       Agency rules exist in narrator prompt but are structurally buried and
       compete with narrative instructions. The narrator invents player dialogue
@@ -366,42 +370,31 @@ stories:
       (3) Add "end at the decision point" structural instruction.
       (4) Add "don't invent character history the player didn't establish."
       Apply to ALL agents, not just narrator.
+    points: 3
+    priority: p0
+    status: done
+    workflow: tdd
+    completed: '2026-03-19'
+    type: bug
+    assignee: keithavery
+    branch: feat/19-33-harden-narrator-agency
   - id: '19-35'
     title: "Split tactical_sketch tier into tactical_map and scene_thumbnail"
-    points: 3
-    priority: p2
-    status: backlog
-    workflow: tdd
-    type: refactor
-    description: >-
-      The tactical_sketch tier is doing double duty — both top-down battle maps
-      and quick scene thumbnails. These have different requirements:
-      - Tactical maps need text labels, top-down perspective, grid/position
+    description: |-
+      The tactical_sketch tier is doing double duty — both top-down battle maps and quick scene thumbnails. These have different requirements: - Tactical maps need text labels, top-down perspective, grid/position
         markers. Flux Schnell is the right worker (good at text rendering,
         4-step fast). Currently exists as "text_overlay" tier in flux_worker.py.
       - Scene thumbnails need quick atmospheric illustrations. SDXL LCM is the
         right worker (10-step, good at scenes). Currently the "tactical_sketch"
         tier in sdxl_worker.py.
-      Both workers currently define a tactical_sketch tier config, which is
-      confusing. Split into two distinct tiers in RenderTier enum:
-      TACTICAL_MAP (routed to Flux Schnell with text/label prompt framing)
-      and SCENE_THUMBNAIL (routed to SDXL LCM for quick scene illustrations).
-      Update SceneInterpreter to emit the correct tier. Update PromptComposer
-      tier-specific framing (story 19-17 added tactical sketch as top-down
-      battle map — verify this matches the new TACTICAL_MAP tier).
-      Playtest finding: tactical maps look cool but are hard to read. Text
-      labels and top-down clarity are the priority for the map tier.
-      Key advantage: Flux uses T5-XXL (512 token limit) vs SDXL's CLIP
-      (77 tokens). Geography renders can include detailed layout descriptions.
-      For SDXL scene tiers, add Compel long-prompt weighting to handle
-      prompts that exceed 77 tokens gracefully.
-  - id: '19-34'
-    title: "Narrator pacing — active hook injection and escalation"
-    points: 5
-    priority: p1
+      Both workers currently define a tactical_sketch tier config, which is confusing. Split into two distinct tiers in RenderTier enum: TACTICAL_MAP (routed to Flux Schnell with text/label prompt framing) and SCENE_THUMBNAIL (routed to SDXL LCM for quick scene illustrations). Update SceneInterpreter to emit the correct tier. Update PromptComposer tier-specific framing (story 19-17 added tactical sketch as top-down battle map — verify this matches the new TACTICAL_MAP tier). Playtest finding: tactical maps look cool but are hard to read. Text labels and top-down clarity are the priority for the map tier. Key advantage: Flux uses T5-XXL (512 token limit) vs SDXL's CLIP (77 tokens). Geography renders can include detailed layout descriptions. For SDXL scene tiers, add Compel long-prompt weighting to handle prompts that exceed 77 tokens gracefully.
+    points: 3
+    priority: p2
     status: backlog
     workflow: tdd
-    type: feature
+    type: refactor
+  - id: '19-34'
+    title: "Narrator pacing — active hook injection and escalation"
     description: >-
       Narrator is reactive — describes what the player encounters but doesn't
       actively drive toward adventure. Two layers: (1) Prompt instructions for
@@ -410,3 +403,8 @@ stories:
       inject pacing hint after N turns nudging narrator to escalate. Genre pack
       configurable threshold (default 3 turns). Lightweight — just a counter
       and prompt injection.
+    points: 5
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature

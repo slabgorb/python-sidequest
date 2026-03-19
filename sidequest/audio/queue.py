@@ -88,6 +88,15 @@ class AudioQueue:
             self._process_cue(cue)
 
     def _process_cue(self, cue: AudioCue) -> None:
+        # FADE_OUT cues have no track to resolve — route directly to mixer.stop
+        if cue.metadata.get("fade_out") and self._mixer is not None:
+            channel = cue.lane.value
+            try:
+                self._mixer.stop(channel, fade_out_ms=cue.fade_out_ms)
+            except Exception:
+                logger.debug("Mixer fade-out error for cue %s", cue, exc_info=True)
+            return
+
         try:
             path = self._backend.resolve(cue)
         except Exception:
@@ -130,7 +139,14 @@ class AudioQueue:
                 )
             else:
                 loop = cue.lane == AudioLane.MUSIC
-                self._mixer.play(channel=channel, path=path, loop=loop)
+                play_kwargs: dict = {
+                    "channel": channel,
+                    "path": path,
+                    "loop": loop,
+                }
+                if cue.fade_in_ms > 0:
+                    play_kwargs["fade_in_ms"] = cue.fade_in_ms
+                self._mixer.play(**play_kwargs)
 
             if cue.lane == AudioLane.SFX:
                 self._mixer.notify_channel_done("sfx")
