@@ -28,6 +28,14 @@ _BASE_CRITICAL = [
         name="no-metagame",
         text="Never reference the system, game mechanics, dice rolls, or testing state to the player.",
     ),
+    RuleDefinition(
+        name="end-at-decision",
+        text="End your response at the decision point. Do not narrate what the player does next. Your last sentence should leave space for their next move.",
+    ),
+    RuleDefinition(
+        name="no-invented-history",
+        text="Do not invent character history, memories, backstory, feelings, or personality traits the player did not explicitly establish during character creation or narrative play.",
+    ),
 ]
 
 _BASE_FIRM: dict[str, list[RuleDefinition]] = {
@@ -205,10 +213,27 @@ class PromptComposer:
 
     @staticmethod
     def _format_before_you_respond(critical_rules: list[RuleDefinition]) -> str:
-        """Build the <before-you-respond> self-check block from critical rules."""
-        lines = ["\n<before-you-respond>"]
-        lines.append("Before returning your response, verify each critical rule:")
+        """Build the <before-you-respond> self-check block with THE TEST and WRONG/RIGHT examples."""
+        lines = [
+            "\n<before-you-respond>",
+            "THE TEST: If your response includes the player character DOING, SPEAKING, THINKING,",
+            "or FEELING something they did not explicitly ask to do, it's WRONG. Cut it.",
+            "",
+            'WRONG: "You draw your sword and charge."',
+            'RIGHT: "The merchant\'s hand drifts toward a dagger. You need to act."',
+            "",
+            'WRONG: "You remember your childhood on the farm and feel a wave of nostalgia."',
+            'RIGHT: "The smell of hay and soil fills the air. It reminds you of somewhere."',
+            "",
+            'WRONG: "You\'re afraid of the dark and hesitate."',
+            'RIGHT: "The darkness presses in. What do you do?"',
+            "",
+            "Remember: Your job is to describe what the player PERCEIVES and what approaches them.",
+            "Their job is to CHOOSE and ACT. Stop before their next move.",
+            "",
+            "Verify each critical rule before responding:",
+        ]
         for rule in critical_rules:
-            lines.append(f"- Check {rule.name}: does your response comply? Ensure {rule.text.rstrip('.')}")
+            lines.append(f"- Check {rule.name}: does your response comply?")
         lines.append("</before-you-respond>")
         return "\n".join(lines)
