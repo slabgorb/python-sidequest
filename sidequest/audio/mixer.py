@@ -5,11 +5,15 @@ Story 5-3: AudioMixer — pygame.mixer, 3 channels, crossfade, ducking
 
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 
 
 CHANNEL_NAMES = ("music", "sfx", "ambience")
 _CHANNEL_INDICES = {name: i for i, name in enumerate(CHANNEL_NAMES)}
+_FADE_CHANNEL_IDX = len(CHANNEL_NAMES)  # Extra channel for crossfade overlap
+_FADE_TICK_S = 0.016  # ~60 fps
 
 
 class AudioMixer:
@@ -27,7 +31,6 @@ class AudioMixer:
 
         self._mixer = pygame.mixer
         self._mixer.init()
-        self._mixer.set_num_channels(max(len(CHANNEL_NAMES), 3))
 
         self.channels: dict[str, object] = {
             name: self._mixer.Channel(idx) for name, idx in _CHANNEL_INDICES.items()
@@ -49,8 +52,17 @@ class AudioMixer:
         self._shutdown: bool = False
         self.crossfade_duration_ms: int = 3000
         self.fade_state: dict | None = None
-        self._fade_old_channel: str | None = None
-        self._target_volumes: dict[str, float] = {name: 1.0 for name in CHANNEL_NAMES}
+        self._current_sound: dict[str, object | None] = {
+            name: None for name in CHANNEL_NAMES
+        }
+
+        # Extra channel for the outgoing track during crossfade
+        self._mixer.set_num_channels(max(len(CHANNEL_NAMES) + 1, 4))
+        self._fade_channel = self._mixer.Channel(_FADE_CHANNEL_IDX)
+
+        # Background timer for auto-advancing fades
+        self._fade_timer: threading.Timer | None = None
+        self._fade_timer_ts: float = 0.0
 
     # -- validation helper --------------------------------------------------
 
@@ -123,10 +135,10 @@ class AudioMixer:
         self.channels[channel].play(sound, loops=loops)
         self._playing[channel] = True
         self._current_track[channel] = path
+        self._current_sound[channel] = sound
 
         if fade_in_ms > 0:
             self._volumes[channel] = 0.0
-            self._target_volumes[channel] = 1.0
             self.fade_state = {
                 "direction": "in",
                 "channel": channel,
@@ -134,6 +146,7 @@ class AudioMixer:
                 "elapsed_ms": 0,
             }
             self._apply_volumes()
+            self._start_fade_timer()
 
         if channel == "sfx" and self.ducking_enabled:
             self._ducked = True
@@ -148,10 +161,12 @@ class AudioMixer:
                 "duration_ms": fade_out_ms,
                 "elapsed_ms": 0,
             }
+            self._start_fade_timer()
             return
         self.channels[channel].stop()
         self._playing[channel] = False
         self._current_track[channel] = None
+        self._current_sound[channel] = None
 
     def stop_all(self) -> None:
         for name in CHANNEL_NAMES:
@@ -183,15 +198,24 @@ class AudioMixer:
             self.channels[channel].play(sound)
             self._playing[channel] = True
             self._current_track[channel] = path
+            self._current_sound[channel] = sound
             self._volumes[channel] = 1.0
             self._apply_volumes()
             return
 
-        # Start the new track at volume 0, fade in
+        # Move old track to fade channel so both overlap
+        old_sound = self._current_sound.get(channel)
+        if old_sound is not None:
+            old_vol = self._volumes[channel]
+            self._fade_channel.play(old_sound)
+            self._fade_channel.set_volume(old_vol)
+
+        # Start the new track on the main channel at volume 0
         sound = self._mixer.Sound(str(path))
         self.channels[channel].play(sound)
         self._playing[channel] = True
         self._current_track[channel] = path
+        self._current_sound[channel] = sound
         self._volumes[channel] = 0.0
         self._apply_volumes()
 
@@ -201,6 +225,7 @@ class AudioMixer:
             "duration_ms": duration_ms,
             "elapsed_ms": 0,
         }
+        self._start_fade_timer()
 
     def update_fade(self, elapsed_ms: int) -> None:
         """Advance the fade envelope by elapsed_ms and update volume."""
@@ -213,10 +238,12 @@ class AudioMixer:
         progress = min(1.0, self.fade_state["elapsed_ms"] / max(1, duration))
 
         if self.fade_state["direction"] == "crossfade":
-            # Fade in the new track
+            # Fade in new track on main channel, fade out old on fade channel
             self._volumes[channel] = progress
+            self._fade_channel.set_volume(1.0 - progress)
             self._apply_volumes()
             if progress >= 1.0:
+                self._fade_channel.stop()
                 self.fade_state = None
         elif self.fade_state["direction"] == "in":
             self._volumes[channel] = progress
@@ -230,8 +257,33 @@ class AudioMixer:
                 self.channels[channel].stop()
                 self._playing[channel] = False
                 self._current_track[channel] = None
+                self._current_sound[channel] = None
                 self._volumes[channel] = 0.0
                 self.fade_state = None
+
+    # -- fade timer (auto-advance in production) --------------------------------
+
+    def _start_fade_timer(self) -> None:
+        """Start a background timer to auto-advance fades."""
+        if self._fade_timer is not None:
+            self._fade_timer.cancel()
+        self._fade_timer_ts = time.monotonic()
+        self._tick_fade()
+
+    def _tick_fade(self) -> None:
+        """One tick of the fade timer."""
+        if self.fade_state is None or self._shutdown:
+            self._fade_timer = None
+            return
+        now = time.monotonic()
+        elapsed_ms = int((now - self._fade_timer_ts) * 1000)
+        self._fade_timer_ts = now
+        if elapsed_ms > 0:
+            self.update_fade(elapsed_ms)
+        if self.fade_state is not None:
+            self._fade_timer = threading.Timer(_FADE_TICK_S, self._tick_fade)
+            self._fade_timer.daemon = True
+            self._fade_timer.start()
 
     # -- ducking notification -----------------------------------------------
 
@@ -264,5 +316,8 @@ class AudioMixer:
         if self._shutdown:
             return
         self._shutdown = True
+        if self._fade_timer is not None:
+            self._fade_timer.cancel()
+            self._fade_timer = None
         self.stop_all()
         self._mixer.quit()
