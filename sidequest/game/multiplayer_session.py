@@ -61,6 +61,14 @@ class MultiplayerSession:
         """Player IDs that haven't submitted an action this turn."""
         return set(self.turn_manager.player_ids) - set(self.turn_manager.actions.keys())
 
+    def remove_player(self, player_id: str) -> int:
+        """Remove a player mid-session. Returns the remaining player count."""
+        if player_id not in self.players:
+            raise ValueError(f"Player {player_id} not in session")
+        self.turn_manager.remove_player(player_id)
+        del self.players[player_id]
+        return len(self.players)
+
     def add_player(self, player_id: str, character: Character) -> int:
         """Add a new player mid-session. Returns the new total player count."""
         if not player_id:
