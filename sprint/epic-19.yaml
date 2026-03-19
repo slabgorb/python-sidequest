@@ -366,6 +366,31 @@ stories:
       (3) Add "end at the decision point" structural instruction.
       (4) Add "don't invent character history the player didn't establish."
       Apply to ALL agents, not just narrator.
+  - id: '19-35'
+    title: "Split tactical_sketch tier into tactical_map and scene_thumbnail"
+    points: 3
+    priority: p2
+    status: backlog
+    workflow: tdd
+    type: refactor
+    description: >-
+      The tactical_sketch tier is doing double duty — both top-down battle maps
+      and quick scene thumbnails. These have different requirements:
+      - Tactical maps need text labels, top-down perspective, grid/position
+        markers. Flux Schnell is the right worker (good at text rendering,
+        4-step fast). Currently exists as "text_overlay" tier in flux_worker.py.
+      - Scene thumbnails need quick atmospheric illustrations. SDXL LCM is the
+        right worker (10-step, good at scenes). Currently the "tactical_sketch"
+        tier in sdxl_worker.py.
+      Both workers currently define a tactical_sketch tier config, which is
+      confusing. Split into two distinct tiers in RenderTier enum:
+      TACTICAL_MAP (routed to Flux Schnell with text/label prompt framing)
+      and SCENE_THUMBNAIL (routed to SDXL LCM for quick scene illustrations).
+      Update SceneInterpreter to emit the correct tier. Update PromptComposer
+      tier-specific framing (story 19-17 added tactical sketch as top-down
+      battle map — verify this matches the new TACTICAL_MAP tier).
+      Playtest finding: tactical maps look cool but are hard to read. Text
+      labels and top-down clarity are the priority for the map tier.
   - id: '19-34'
     title: "Narrator pacing — active hook injection and escalation"
     points: 5
