@@ -100,7 +100,7 @@ class DiscordVoiceAdapter(AudioBackend):
             return self._stub_result(cue)
 
         if len(data) < _MIN_AUDIO_BYTES:
-            logger.warning("%s file too small to be valid audio: %s", label.capitalize(), file_path)
+            logger.warning("%s file too small to be valid audio: %s", label, file_path)
             return self._stub_result(cue)
 
         total_samples = len(data) // (_BYTES_PER_SAMPLE * _TARGET_CHANNELS)
