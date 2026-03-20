@@ -542,6 +542,13 @@ class GamePromptComposer:
                 zone=SectionZone.VALLEY, content=self._get_factions(),
                 source="genre_pack",
             ))
+        topology_content = self._get_topology(agent_name, game_state)
+        if topology_content:
+            s.append(PromptSection(
+                name="topology", category=SectionCategory.STATE,
+                zone=SectionZone.VALLEY, content=topology_content,
+                source="narrator_topology",
+            ))
         s.append(PromptSection(
             name="active_tropes", category=SectionCategory.STATE,
             zone=SectionZone.VALLEY, content=self._fmt_tropes(game_state),
@@ -632,6 +639,19 @@ class GamePromptComposer:
         from sidequest.genre.lore import format_factions_context
 
         return format_factions_context(self._genre_pack.lore.factions)
+
+    def _get_topology(self, agent_name: str, game_state: GameState) -> str:
+        """Return topology context for narrator only, when cartography exists."""
+        if agent_name != "narrator":
+            return ""
+        if self._genre_pack is None:
+            return ""
+        cartography = getattr(self._genre_pack, "cartography", None)
+        if cartography is None:
+            return ""
+        from sidequest.agents.narrator import format_topology_context
+
+        return format_topology_context(game_state, cartography)
 
     @staticmethod
     def _fmt_tropes(game_state: GameState) -> str:
