@@ -27,9 +27,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import asyncio
-from unittest.mock import AsyncMock, patch, MagicMock
-
 import pytest
 
 from sidequest.game.achievements import Achievement, AchievementTracker
