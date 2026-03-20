@@ -804,3 +804,8 @@ completed_stories:
     title: "CharacterBuilder hook extraction from structured choices"
     points: 3
     completed: '2026-03-19'
+  - id: 21-3
+    epic: ''
+    title: "CharacterBuilder hook extraction from freeform input"
+    points: 3
+    completed: '2026-03-19'

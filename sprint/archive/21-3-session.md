@@ -91,8 +91,8 @@ from sidequest.genre.models import CharCreationScene, GenrePack
 
 ## Workflow Tracking
 **Workflow:** tdd
-**Phase:** setup
-**Phase Started:** 2026-03-19T00:00:00Z
+**Phase:** approved
+**Phase Started:** 2026-03-20T01:34:56Z
 
 ### Phase History
 | Phase | Started | Ended | Duration |
@@ -109,9 +109,85 @@ Each finding is one list item. Use "No upstream findings" if none.
 
 <!-- Agents: append findings below this line. Do not edit other agents' entries. -->
 
+### TEA (test design)
+- No upstream findings during test design.
+
+### Dev (implementation)
+- No upstream findings during implementation.
+
 ## Design Deviations
 
 Agents log spec deviations as they happen -- not after the fact.
 Each entry: what was changed, what the spec said, and why.
 
 <!-- Agents: append deviations below this line. Do not edit other agents' entries. -->
+
+### TEA (test design)
+- No deviations from spec.
+
+### Dev (implementation)
+- No deviations from spec.
+
+## Dev Assessment
+
+**Implementation Complete:** Yes
+**Files Changed:**
+- `sidequest/genre/models.py` — Added `hook_type: str | None = None` field to `CharCreationScene`
+- `sidequest/game/character_builder.py` — Modified `apply_freeform()` to create `NarrativeHook` when scene has `hook_type`
+
+**Tests:** 68/68 passing (GREEN) — 30 new freeform hook tests + 38 existing structured hook tests, 0 regressions
+**Branch:** feat/21-3-characterbuilder-hook-extraction-freeform (pushed)
+
+**Handoff:** To Igor (TEA) for verify phase
+
+## TEA Assessment
+
+**Tests Required:** Yes
+**Reason:** 3-point TDD story with 5 ACs requiring freeform hook extraction logic
+
+**Test Files:**
+- `tests/test_freeform_hooks.py` — 30 tests covering all 5 ACs
+
+**Tests Written:** 30 tests covering 5 ACs
+**Status:** RED (20 failing, 10 pass — ready for Dev)
+
+### Test Coverage by AC
+
+| AC | Tests | Description |
+|----|-------|-------------|
+| AC1 Scene hook_type field | 5 tests | accepts string, defaults None, all HookType values, serializes in pack, existing YAML compat |
+| AC2 Freeform hook extraction | 8 tests | creates hook, correct type, player text verbatim, source_scene, mechanical_key=freeform, NarrativeHook instance, scene_hook_counts=1, different types across scenes |
+| AC3 Backward compatibility | 4 tests | no hook without hook_type, counts=0, existing genre pack loads, still stores text/backstory |
+| AC4 Serialization | 3 tests | freeform hook in to_dict, roundtrip restore, scene_hook_counts roundtrip |
+| AC5 Revert support | 4 tests | revert removes freeform hook, revert without hook preserves earlier, revert+re-apply, structured hooks survive freeform reverts |
+| Build integration | 2 tests | build includes freeform hooks, preserves text |
+| Edge cases | 3 tests | whitespace text, mixed choice+freeform coexist, all HookType values as scene hook_type |
+| Rule coverage | 1 test | hook_type not shared across instances |
+
+### Rule Coverage
+
+| Rule | Test(s) | Status |
+|------|---------|--------|
+| #2 mutable defaults | `test_hook_type_field_not_shared_across_scenes` | failing (tests model, not builder) |
+| #3 type annotations | Covered by AC1 tests (Pydantic validates types) | passing |
+| #6 test quality | Self-checked — all assertions are meaningful, no vacuous `assert True` | n/a |
+
+**Rules checked:** 3 of 13 applicable lang-review rules have test coverage
+**Self-check:** 10 vacuously-passing tests identified — all are backward compat tests that correctly pass without new implementation
+
+**Handoff:** To Ponder Stibbons (Dev) for implementation
+
+## Reviewer Assessment
+
+**Verdict:** APPROVE
+**Tests:** 68/68 passing (5333 full suite green, 0 regressions)
+**Security:** Clean
+**Rule violations:** 0
+
+**Diff scope:** 1 field addition (`hook_type: str | None = None` on `CharCreationScene`) + 12-line conditional in `apply_freeform()`. Minimal, correct, well-tested.
+
+**Non-blocking observations (future stories):**
+- `hook_type` is stringly-typed — could validate against `HookType` enum at model construction
+- `model_dump()` call without explicit `mode` is fine for current usage
+
+**Handoff:** To Captain Carrot (SM) for finish
