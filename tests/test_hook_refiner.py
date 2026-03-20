@@ -15,10 +15,9 @@ import asyncio
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 
 from sidequest.game.character import Character, HookType, NarrativeHook
-from sidequest.game.character_builder import BuilderState, CharacterBuilder
+from sidequest.game.character_builder import CharacterBuilder
 from sidequest.genre.models import (
     CharCreationChoice,
     CharCreationScene,
@@ -28,6 +27,7 @@ from sidequest.genre.models import (
     PromptExtensions,
     RulesConfig,
 )
+from sidequest.agents.hook_refiner import HookRefiner
 
 
 # ---------------------------------------------------------------------------
@@ -126,26 +126,21 @@ class TestHookRefinerClass:
 
     def test_hook_refiner_importable(self) -> None:
         """HookRefiner class should be importable from sidequest.agents."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         assert HookRefiner is not None
 
     def test_hook_refiner_accepts_hooks_and_genre_pack(self) -> None:
         """HookRefiner constructor takes hooks list and genre_pack."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
         assert refiner.hooks == hooks
 
     def test_refine_returns_list_of_narrative_hooks(self) -> None:
         """refine() should return a list of NarrativeHook objects."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -166,11 +161,9 @@ class TestHookRefinerClass:
 
     def test_refine_returns_same_count_as_input(self) -> None:
         """refine() should return exactly as many hooks as were provided."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -190,10 +183,8 @@ class TestHookRefinerClass:
 
     def test_refine_with_empty_hooks_returns_empty(self) -> None:
         """refine() with no hooks should return empty list without calling Claude."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=[], genre_pack=pack)
+        refiner = HookRefiner(hooks=[])
 
         with patch("asyncio.create_subprocess_exec") as mock_exec:
             result = asyncio.get_event_loop().run_until_complete(refiner.refine())
@@ -212,11 +203,9 @@ class TestHookPreservation:
 
     def test_refined_hooks_preserve_type(self) -> None:
         """Each refined hook must have the same HookType as the original."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -239,11 +228,9 @@ class TestHookPreservation:
 
     def test_refined_hooks_preserve_source_scene(self) -> None:
         """source_scene must not change during refinement."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -264,11 +251,9 @@ class TestHookPreservation:
 
     def test_refined_hooks_preserve_mechanical_key(self) -> None:
         """mechanical_key must not change during refinement."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -289,11 +274,9 @@ class TestHookPreservation:
 
     def test_refined_hook_text_differs_from_original(self) -> None:
         """The text should actually be different after refinement (it was polished)."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -315,11 +298,9 @@ class TestHookPreservation:
 
     def test_refiner_rejects_response_with_wrong_hook_count(self) -> None:
         """If Claude returns wrong number of hooks, refiner should fall back to originals."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         # Return only 1 hook instead of 3
         refined_data = [
@@ -342,11 +323,9 @@ class TestHookPreservation:
 
     def test_refiner_rejects_response_with_changed_type(self) -> None:
         """If Claude changes a hook type, refiner should fall back to originals."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -402,7 +381,6 @@ class TestBuilderIntegration:
 
     def test_build_calls_refiner_when_enabled(self) -> None:
         """When refine_hooks=True, build() should invoke hook refinement."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         pack = _refiner_genre_pack(refine_hooks=True)
         builder = CharacterBuilder(pack)
@@ -413,7 +391,7 @@ class TestBuilderIntegration:
 
         with patch.object(HookRefiner, "refine", new_callable=AsyncMock) as mock_refine:
             mock_refine.return_value = list(builder.hooks)
-            character = builder.build()
+            builder.build()
 
         mock_refine.assert_called_once()
 
@@ -429,13 +407,12 @@ class TestBuilderIntegration:
         with patch(
             "sidequest.agents.hook_refiner.HookRefiner"
         ) as MockRefiner:
-            character = builder.build()
+            builder.build()
 
         MockRefiner.assert_not_called()
 
     def test_build_uses_refined_hooks_on_character(self) -> None:
         """Character produced by build() should have refined hook text when enabled."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         pack = _refiner_genre_pack(refine_hooks=True)
         builder = CharacterBuilder(pack)
@@ -462,7 +439,6 @@ class TestBuilderIntegration:
 
     def test_build_falls_back_to_raw_on_refiner_error(self) -> None:
         """If the refiner raises an error, build() should use raw hooks."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         pack = _refiner_genre_pack(refine_hooks=True)
         builder = CharacterBuilder(pack)
@@ -492,11 +468,9 @@ class TestClaudeIntegration:
 
     def test_refiner_calls_claude_with_p_flag(self) -> None:
         """The subprocess command should include -p flag."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -519,11 +493,9 @@ class TestClaudeIntegration:
 
     def test_refiner_includes_system_prompt(self) -> None:
         """The claude call should include a system prompt with refinement instructions."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -545,11 +517,9 @@ class TestClaudeIntegration:
 
     def test_system_prompt_contains_rephrase_only_instruction(self) -> None:
         """System prompt must include 'Do not add details. Only rephrase.' constraint."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -574,11 +544,9 @@ class TestClaudeIntegration:
 
     def test_refiner_uses_json_output_format(self) -> None:
         """The claude call should request JSON output for structured response."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -602,11 +570,9 @@ class TestClaudeIntegration:
 
     def test_refiner_handles_claude_failure_gracefully(self) -> None:
         """If claude -p exits non-zero, refiner should return original hooks."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         mock_proc = AsyncMock()
         mock_proc.communicate = AsyncMock(
@@ -624,11 +590,9 @@ class TestClaudeIntegration:
 
     def test_refiner_handles_malformed_json_gracefully(self) -> None:
         """If Claude returns invalid JSON, refiner should return original hooks."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         mock_proc = AsyncMock()
         mock_proc.communicate = AsyncMock(
@@ -645,11 +609,9 @@ class TestClaudeIntegration:
 
     def test_refiner_handles_timeout_gracefully(self) -> None:
         """If claude -p times out, refiner should return original hooks."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         mock_proc = AsyncMock()
         mock_proc.communicate = AsyncMock(side_effect=asyncio.TimeoutError)
@@ -701,11 +663,9 @@ class TestEdgeCases:
 
     def test_single_hook_refinement(self) -> None:
         """Refinement should work with a single hook."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = [_make_hooks()[0]]
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -725,7 +685,6 @@ class TestEdgeCases:
 
     def test_hooks_with_none_mechanical_key(self) -> None:
         """Hooks with mechanical_key=None should refine without error."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = [
             NarrativeHook(
@@ -735,8 +694,7 @@ class TestEdgeCases:
                 mechanical_key=None,
             ),
         ]
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -756,11 +714,9 @@ class TestEdgeCases:
 
     def test_prompt_includes_all_hook_texts(self) -> None:
         """The prompt sent to Claude should contain all raw hook texts."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -785,13 +741,11 @@ class TestEdgeCases:
                 f"Hook text '{hook.text}' not found in prompt"
             )
 
-    def test_refiner_uses_bypass_permissions(self) -> None:
-        """claude -p should use bypassPermissions mode."""
-        from sidequest.agents.hook_refiner import HookRefiner
+    def test_refiner_denies_tool_access(self) -> None:
+        """claude -p should deny all tool access via --allowedTools '[]'."""
 
         hooks = _make_hooks()
-        pack = _refiner_genre_pack()
-        refiner = HookRefiner(hooks=hooks, genre_pack=pack)
+        refiner = HookRefiner(hooks=hooks)
 
         refined_data = [
             {
@@ -809,9 +763,10 @@ class TestEdgeCases:
 
         args = mock_exec.call_args
         cmd_args = list(args[0] if args[0] else args.args)
-        assert "--permission-mode" in cmd_args
-        perm_idx = cmd_args.index("--permission-mode")
-        assert cmd_args[perm_idx + 1] == "bypassPermissions"
+        assert "--allowedTools" in cmd_args
+        tools_idx = cmd_args.index("--allowedTools")
+        assert cmd_args[tools_idx + 1] == "[]"
+        assert "--permission-mode" not in cmd_args
 
 
 # ---------------------------------------------------------------------------
@@ -824,7 +779,6 @@ class TestRuleCoverage:
 
     def test_hook_refiner_has_type_annotations(self) -> None:
         """Rule #3: HookRefiner public methods must have type annotations."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         import inspect
 
@@ -843,12 +797,10 @@ class TestRuleCoverage:
 
     def test_refiner_instances_dont_share_hooks(self) -> None:
         """Rule #2: Mutable defaults — each refiner instance has its own hooks list."""
-        from sidequest.agents.hook_refiner import HookRefiner
 
         hooks1 = _make_hooks()
         hooks2 = [_make_hooks()[0]]
-        pack = _refiner_genre_pack()
-        r1 = HookRefiner(hooks=hooks1, genre_pack=pack)
-        r2 = HookRefiner(hooks=hooks2, genre_pack=pack)
+        r1 = HookRefiner(hooks=hooks1)
+        r2 = HookRefiner(hooks=hooks2)
         assert r1.hooks is not r2.hooks
         assert len(r1.hooks) != len(r2.hooks)

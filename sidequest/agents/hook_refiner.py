@@ -9,7 +9,6 @@ import json
 import logging
 
 from sidequest.game.character import NarrativeHook
-from sidequest.genre.models import GenrePack
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +29,8 @@ _SYSTEM_PROMPT = (
 class HookRefiner:
     """Polishes raw narrative hooks via Claude while preserving player intent."""
 
-    def __init__(self, hooks: list[NarrativeHook], genre_pack: GenrePack) -> None:
+    def __init__(self, hooks: list[NarrativeHook]) -> None:
         self.hooks = list(hooks)
-        self.genre_pack = genre_pack
 
     async def refine(self) -> list[NarrativeHook]:
         """Refine hooks via Claude. Falls back to originals on any error."""
@@ -63,10 +61,11 @@ class HookRefiner:
             _SYSTEM_PROMPT,
             "--output-format",
             "json",
-            "--permission-mode",
-            "bypassPermissions",
+            "--allowedTools",
+            "[]",
         ]
 
+        proc = None
         try:
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
@@ -78,6 +77,9 @@ class HookRefiner:
             )
         except asyncio.TimeoutError:
             logger.warning("Hook refinement timed out — using raw hooks")
+            if proc is not None:
+                proc.kill()
+                await proc.wait()
             return list(self.hooks)
         except Exception:
             logger.warning("Hook refinement failed — using raw hooks", exc_info=True)
@@ -98,7 +100,15 @@ class HookRefiner:
             logger.warning("Hook refinement returned invalid JSON — using raw hooks")
             return list(self.hooks)
 
-        return self._validate_and_build(refined_list)
+        if not isinstance(refined_list, list):
+            logger.warning("Hook refinement returned non-list JSON — using raw hooks")
+            return list(self.hooks)
+
+        try:
+            return self._validate_and_build(refined_list)
+        except (AttributeError, TypeError, KeyError):
+            logger.warning("Hook refinement returned malformed data — using raw hooks")
+            return list(self.hooks)
 
     def _validate_and_build(
         self, refined_list: list[dict],

@@ -1,10 +1,11 @@
 """CharacterBuilder — state machine driving character creation through genre-defined scenes.
 
 Story 2-4: CharacterBuilder Model and State Machine.
-Pure logic, no LLM calls. Stores raw freeform text for later interpretation.
+Stores raw freeform text for later interpretation. Optionally refines hooks via LLM (21-7).
 """
 
 import asyncio
+import concurrent.futures
 import logging
 import random
 from enum import Enum
@@ -420,9 +421,9 @@ class CharacterBuilder:
             try:
                 from sidequest.agents.hook_refiner import HookRefiner
 
-                refiner = HookRefiner(hooks=self.hooks, genre_pack=self.genre_pack)
-                loop = asyncio.get_event_loop()
-                final_hooks = loop.run_until_complete(refiner.refine())
+                refiner = HookRefiner(hooks=self.hooks)
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                    final_hooks = pool.submit(asyncio.run, refiner.refine()).result()
             except Exception:
                 logger.warning(
                     "Hook refinement failed — using raw hooks", exc_info=True

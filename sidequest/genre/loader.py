@@ -77,6 +77,7 @@ class GenrePackLoader:
 
         # Load each file
         pack_data: dict = {}
+        raw_pack_yaml: dict = {}
         for filename, (
             model_cls,
             field_name,
@@ -89,7 +90,7 @@ class GenrePackLoader:
                 continue
 
             try:
-                raw = yaml.safe_load(filepath.read_text())
+                raw = yaml.safe_load(filepath.read_text(encoding="utf-8"))
             except yaml.YAMLError as e:
                 raise ValueError(
                     f"Invalid YAML in '{filename}' of genre pack '{pack_name}': {e}"
@@ -97,6 +98,10 @@ class GenrePackLoader:
 
             if raw is None:
                 raw = [] if is_list else {}
+
+            # Capture raw pack.yaml for top-level GenrePack fields
+            if filename == "pack.yaml" and isinstance(raw, dict):
+                raw_pack_yaml = raw
 
             try:
                 if is_list:
@@ -116,12 +121,9 @@ class GenrePackLoader:
                     f"Validation error in '{filename}' of genre pack '{pack_name}': {e}"
                 ) from e
 
-        # Extract top-level GenrePack fields from pack.yaml (e.g. refine_hooks)
-        pack_yaml = pack_dir / "pack.yaml"
-        if pack_yaml.exists():
-            raw_pack = yaml.safe_load(pack_yaml.read_text()) or {}
-            if isinstance(raw_pack, dict) and "refine_hooks" in raw_pack:
-                pack_data["refine_hooks"] = raw_pack["refine_hooks"]
+        # Extract top-level GenrePack fields from the already-parsed pack.yaml
+        if "refine_hooks" in raw_pack_yaml:
+            pack_data["refine_hooks"] = raw_pack_yaml["refine_hooks"]
 
         pack = GenrePack.model_validate(pack_data)
 
