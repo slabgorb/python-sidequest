@@ -31,10 +31,13 @@ stories:
     title: World state agent graph awareness
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith
     repos: sidequest
     workflow: tdd
     depends_on: 28-2
+    completed: '2026-03-20'
+    branch: feat/28-3-world-state-agent-graph-awareness
   - id: 28-4
     title: Narrator topology context
     points: 3
