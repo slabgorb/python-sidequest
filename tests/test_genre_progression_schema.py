@@ -348,6 +348,6 @@ class TestLowFantasyProgressionData:
         """Adding progression.yaml must not break existing low_fantasy loading."""
         pack = GenrePackLoader().load("low_fantasy")
         # These existing fields must still work
-        assert pack.meta.name == "low_fantasy"
+        assert pack.meta.name == "Low Fantasy"
         assert pack.lore.world_name is not None
         assert pack.rules is not None

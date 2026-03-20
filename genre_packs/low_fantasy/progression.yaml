@@ -1,0 +1,103 @@
+affinities:
+  - name: "Iron"
+    description: "Combat prowess, physical dominance, martial skill"
+    triggers:
+      - "melee combat"
+      - "weapon training"
+      - "physical feats of strength"
+      - "defending allies in battle"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Shadow"
+    description: "Stealth, deception, subterfuge"
+    triggers:
+      - "sneaking past guards"
+      - "picking locks or pockets"
+      - "setting ambushes"
+      - "lying convincingly"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Lore"
+    description: "Knowledge, history, arcane understanding"
+    triggers:
+      - "deciphering texts"
+      - "recalling historical facts"
+      - "identifying magical phenomena"
+      - "researching in libraries"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Wild"
+    description: "Nature, survival, animal kinship"
+    triggers:
+      - "tracking in wilderness"
+      - "foraging for food"
+      - "calming or communicating with animals"
+      - "navigating natural terrain"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Faith"
+    description: "Divine connection, healing, spiritual resolve"
+    triggers:
+      - "praying or invoking divine aid"
+      - "healing the wounded"
+      - "resisting corruption"
+      - "performing religious rites"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Silver Tongue"
+    description: "Persuasion, negotiation, social manipulation"
+    triggers:
+      - "negotiating deals"
+      - "inspiring allies with speech"
+      - "defusing tense situations"
+      - "gathering information through conversation"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Craft"
+    description: "Creation, repair, mechanical ingenuity"
+    triggers:
+      - "repairing equipment"
+      - "crafting tools or weapons"
+      - "building structures"
+      - "identifying construction weaknesses"
+    tier_thresholds: [5, 12, 25]
+
+  - name: "Vigil"
+    description: "Awareness, perception, watchfulness"
+    triggers:
+      - "standing watch effectively"
+      - "noticing hidden details"
+      - "detecting traps or ambushes"
+      - "reading body language"
+    tier_thresholds: [5, 12, 25]
+
+milestone_categories:
+  - "survival"
+  - "discovery"
+  - "connection"
+  - "sacrifice"
+  - "triumph"
+  - "revelation"
+
+milestones_per_level: 3
+max_level: 10
+
+level_bonuses:
+  stat_points: 1
+  hp_bonus: "class_based"
+
+wealth_tiers:
+  - max_gold: 0
+    label: "destitute"
+  - max_gold: 10
+    label: "poor"
+  - max_gold: 50
+    label: "modest"
+  - max_gold: 200
+    label: "comfortable"
+  - max_gold: 1000
+    label: "wealthy"
+  - max_gold: 5000
+    label: "rich"
+  - max_gold: null
+    label: "noble"

@@ -15,6 +15,7 @@ from sidequest.genre.models import (
     NpcArchetype,
     PackMeta,
     Lore,
+    ProgressionConfig,
     PromptExtensions,
     RulesConfig,
     TropeDefinition,
@@ -36,6 +37,7 @@ _FILE_MAP: dict[str, tuple] = {
     "audio.yaml": (AudioConfig, "audio", False, False, None),
     "tropes.yaml": (None, "tropes", False, True, TropeDefinition),
     "inventory.yaml": (InventoryConfig, "inventory", False, False, None),
+    "progression.yaml": (ProgressionConfig, "progression", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
