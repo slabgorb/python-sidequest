@@ -870,3 +870,8 @@ completed_stories:
     title: Patch integration — extend apply_patch for progression mutations
     points: 2
     completed: '2026-03-20'
+  - id: 21-8
+    epic: ''
+    title: "Hook injection into all agents — combat, NPC, world_state"
+    points: 2
+    completed: '2026-03-20'
