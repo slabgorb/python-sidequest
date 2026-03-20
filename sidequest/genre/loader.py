@@ -46,10 +46,10 @@ _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 class GenrePackLoader:
     """Loads and validates genre packs from a directory of YAML files."""
 
-    def __init__(self, genre_packs_dir: Path | None = None):
+    def __init__(self, genre_packs_dir: Path | str | None = None):
         if genre_packs_dir is None:
             genre_packs_dir = Path.cwd() / "genre_packs"
-        self.base_dir = genre_packs_dir
+        self.base_dir = Path(genre_packs_dir)
 
     def list_packs(self) -> list[str]:
         """Return names of available genre packs."""
@@ -68,7 +68,26 @@ class GenrePackLoader:
         if not pack_dir.is_dir():
             raise FileNotFoundError(f"Genre pack '{pack_name}' not found at {pack_dir}")
 
-        # Check required files exist
+        # Check if pack.yaml is a monolith (contains nested 'meta' key)
+        pack_yaml_path = pack_dir / "pack.yaml"
+        if pack_yaml_path.exists():
+            try:
+                raw_pack = yaml.safe_load(pack_yaml_path.read_text())
+            except yaml.YAMLError as e:
+                raise ValueError(
+                    f"Invalid YAML in 'pack.yaml' of genre pack '{pack_name}': {e}"
+                ) from e
+            if isinstance(raw_pack, dict) and "meta" in raw_pack:
+                # Monolith format — the entire GenrePack is in pack.yaml
+                try:
+                    pack = GenrePack.model_validate(raw_pack)
+                except ValidationError as e:
+                    raise ValueError(
+                        f"Validation error in 'pack.yaml' of genre pack '{pack_name}': {e}"
+                    ) from e
+                return pack
+
+        # Check required files exist (multi-file format)
         for filename, (_, _, is_required, _, _) in _FILE_MAP.items():
             if is_required and not (pack_dir / filename).exists():
                 raise FileNotFoundError(

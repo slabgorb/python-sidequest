@@ -413,6 +413,46 @@ class GameState(BaseModel):
                         prog_char.progression.milestone_count = 0
                         self._emit(CharacterStatsChanged(self))
 
+        # Item evolution patches
+        if "item_evolve" in patch and self.characters:
+            from sidequest.game.progression import evolve_item
+
+            inv = self.characters[0].inventory
+            item_evolve_changed = False
+
+            for entry in patch["item_evolve"]:
+                item_name = entry.get("name")
+                item = inv.find_by_name(item_name) if item_name else None
+                if item is None:
+                    continue
+
+                narrative_weight_delta = entry.get("narrative_weight_delta")
+                if narrative_weight_delta is not None:
+                    item.narrative_weight = min(1.0, item.narrative_weight + narrative_weight_delta)
+                    continue
+
+                power_level_delta = entry.get("power_level_delta", 0)
+                lore_entry = entry.get("lore_entry", "")
+                new_name = entry.get("new_name")
+
+                evolve_item(item, power_level_delta=power_level_delta, lore_entry=lore_entry, new_name=new_name)
+
+                # Tag the item based on what was applied
+                if new_name is not None and "named" not in item.tags:
+                    item.tags = list(item.tags) + ["named"]
+                if power_level_delta and "power_up" not in item.tags:
+                    item.tags = list(item.tags) + ["power_up"]
+
+                # Sync lore to lore_established
+                if lore_entry:
+                    if lore_entry not in self.lore_established:
+                        self.lore_established.append(lore_entry)
+
+                item_evolve_changed = True
+
+            if item_evolve_changed:
+                self._emit(CharacterStatsChanged(self))
+
         # Emit reactive messages based on what changed
         if "hp_changes" in patch and patch["hp_changes"]:
             self._emit(CharacterStatsChanged(self))

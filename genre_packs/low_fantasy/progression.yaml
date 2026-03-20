@@ -82,6 +82,10 @@ milestone_categories:
 milestones_per_level: 3
 max_level: 10
 
+item_evolution:
+  naming_threshold: 0.5
+  power_up_threshold: 0.8
+
 level_bonuses:
   stat_points: 1
   hp_bonus: "class_based"
