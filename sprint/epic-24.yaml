@@ -28,10 +28,13 @@ stories:
     title: Patch integration — extend apply_patch for progression mutations
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 24-1
+    completed: '2026-03-20'
+    branch: feat/24-3-patch-integration-progression
+    assignee: keithavery
   - id: 24-4
     title: Milestone tracking — AI adjudication, milestone detection, level-up flow
     points: 3
