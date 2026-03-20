@@ -1,0 +1,47 @@
+id: '28'
+type: epic
+title: World Cartography
+description: 'Navigable world graph with progressive reveal. Regions, routes, travel via narrative beats, origin-seeded discovery, and pre-generated world map. The graph is the truth; the map is a view.'
+priority: p1
+status: ready
+repos: sidequest
+stories:
+  - id: 28-1
+    title: Cartography data model and loader
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 28-2
+    title: GameState integration and origin seeding
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 28-1
+  - id: 28-3
+    title: World state agent graph awareness
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 28-2
+  - id: 28-4
+    title: Narrator topology context
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 28-2
+  - id: 28-5
+    title: World map generation and display
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 28-1

@@ -1,315 +1,256 @@
 ---
-stepsCompleted: ["step-01-extract", "step-02-epics", "step-03-stories", "step-04-validation", "step-05-import"]
+stepsCompleted: ["step-01-validate-prerequisites", "step-02-design-epics", "step-03-create-stories"]
 inputDocuments:
-  - sprint/planning/prd.md
-  - docs/adr-thematic-audio-variations.md
+  - docs/prd-genre-alignment-axes.md
+  - docs/explorations/genre-alignment-axes.md
+  - docs/architecture.md
+  - docs/prd.md
 ---
 
-# Thematic Audio Variations - Epic Breakdown
+# Genre Alignment Axes - Epic Breakdown
 
 ## Overview
 
-This document provides the complete epic and story breakdown for Thematic Audio Variations, decomposing the requirements from the PRD and ADR into implementable stories.
+This document provides the complete epic and story breakdown for the Genre Alignment Axes feature, decomposing the requirements from the PRD and Architecture into implementable stories.
 
 ## Requirements Inventory
 
 ### Functional Requirements
 
-- FR1: The audio system can select tracks without repeating the same track within a configurable cooldown window (default: 3 tracks)
-- FR2: The audio system can weight track selection by scene intensity (0.0–1.0), favoring ambient/sparse at low intensity and full/overture at high intensity
-- FR3: The audio system can reset cooldown history when detected mood changes
-- FR4: The audio system can prefer `resolution` type variations on the first track after a mood transition from combat
-- FR5: Genre pack authors can define named theme families in `audio.yaml` with base prompt, mood assignment, and typed variations
-- FR6: Genre pack authors can assign variation types (`full`, `ambient`, `sparse`, `tension_build`, `resolution`, `overture`) to each variation
-- FR7: The audio system can resolve tracks from theme families when available, falling back to `mood_tracks` when themes are not defined
-- FR8: Genre pack authors can use existing `mood_tracks` format without defining themes, retaining full backward compatibility
-- FR9: The generation script can normalize all output tracks to a target loudness (default: -16 LUFS, EBU R128)
-- FR10: The generation script can accept a `--loudnorm` flag (default on) to control normalization
-- FR11: The Discord voice adapter can apply runtime loudness normalization as a safety net
-- FR12: Genre pack authors can configure loudness target via `loudnorm_target_lufs` in mixer settings
-- FR13: The generation script can generate variation families using prompt suffixes appended to a base prompt
-- FR14: The generation script can accept a `--variations` flag to enable variation family generation
-- FR15: The generation script can seed each variation deterministically from `hash(theme_name + variation_type)`
-- FR16: The generation script can generate for a single mood via `--mood <name>`
-- FR17: Genre pack authors can define which variation types their pack uses via a `variation_types` list
-- FR18: The genre pack loader can validate all variation file paths exist at load time
-- FR19: Genre pack authors can add or remove tracks by editing `audio.yaml` and files — no Python changes required
-- FR20: Players can adjust per-channel volume (music, sfx, voice) via Discord slash command
-- FR21: The system can persist volume settings per guild in session state
+FR-1: **Axis Definition Data Model** — Add `AxisDefinition`, `AxisModifier`, and `AxisPreset` Pydantic models to `sidequest/genre/models.py`. Add `axes` field to `GenrePack`. Extend `_FILE_MAP` in `loader.py` to discover `axes.yaml`. Validate modifier keys match definition pole names.
 
-### Non-Functional Requirements
+FR-2: **Axis Values in GameState** — Add `axis_values: list[AxisValue]` to `GameState`. Initialize from genre pack defaults at session start. Support `apply_patch()` updates for mid-session changes.
 
-- NFR1: ThemeRotator track selection < 1ms (weighted random from small list, hot path)
-- NFR2: Genre pack audio loading < 500ms at startup (path validation for all theme variations)
-- NFR3: Build-time loudnorm < 10s per track (two-pass FFmpeg on 60s OGG)
-- NFR4: Backward compatible with existing `audio.yaml` — packs without `themes` key work identically to today
-- NFR5: ThemeRotator works with both theme families and flat `mood_tracks`
-- NFR6: Full theme family genre pack (16 themes x 4 variations) adds no more than 200 MB
+FR-3: **Tone Context Composition** — Create `format_tone_context(axis_values, axis_defs)` in `sidequest/genre/axes.py`, following the `format_trope_context` pattern. Threshold interpolation (< 0.35 pole A, > 0.65 pole B, middle blends). Returns formatted `[TONE]` text block.
 
-### Additional Requirements (from ADR)
+FR-4: **Orchestrator Tone Injection** — Modify `Orchestrator.__init__` to build and inject `[TONE]` section after `[GENRE CONTEXT]` for all four agents. Source axis values from `GameState`, definitions from `GenrePack`.
 
-- ThemeRotator class in `sidequest/audio/rotator.py` with cooldown-based shuffle
-- `ThemeFamily` and `Variation` Pydantic models in `sidequest/genre/models.py`
-- Extend `LibraryBackend._resolve_music()` to check themes before falling back to `mood_tracks`
-- Add loudnorm filter to `DiscordVoiceAdapter._encode_opus()` FFmpeg pipeline
-- Extend `generate_sidequest_tracks.py` with `--variations` flag
-- Add `themes` key to `_FILE_MAP` in `loader.py`
-- Error handling: background tasks wrap in try/except, failed audio logged as warning
-- Each `_bg_*` method is self-contained with own error handling
+FR-5: **Per-Turn Tone Updates** — When `axis_values` change in `GameState`, include `[TONE UPDATE]` block in the next agent message. Same injection pattern as `format_trope_context` for `[ACTIVE TROPES]`.
+
+FR-6: **Low Fantasy Axes Reference Implementation** — Create `axes.yaml` for `low_fantasy` genre pack with gravity, comedy, and outlook axes. Include modifier text for all poles. Include at least 2 presets (e.g., "pratchett", "abercrombie", "tolkien", "leiber").
+
+FR-7: **Operator Tone Command** — CLI command for mid-session axis adjustment: `/tone <axis_id> <value>`. Display current axis values when called with no args. Rich-formatted output showing axis positions.
+
+### NonFunctional Requirements
+
+NFR-1: **Token Budget** — Axis modifiers must add < 400 extra tokens to agent system prompts with 4 axes configured.
+
+NFR-2: **Perceptible Tone Shift** — Axis value differences of >= 0.4 on any axis must produce perceptibly different narrator output (validated in playtest).
+
+NFR-3: **Compose, Don't Conflict** — Axes and trope engine `tension_level` must compose cleanly without contradictory narrator behavior. Tension is situational; axes are tonal.
+
+NFR-4: **No Asset Coupling** — Axes modify narrative voice only. No changes to `VisualStyle`, `AudioConfig`, or audio/render pipelines.
+
+NFR-5: **Backward Compatibility** — Genre packs without `axes.yaml` must continue to work unchanged. Axes are optional.
+
+NFR-6: **Preset Selection Speed** — Preset selection at session start must take < 5 seconds (pick from named list).
+
+### Additional Requirements
+
+**From Architecture:**
+- Axes integrate via the existing `compose_prompt(base, extension)` pattern in each agent
+- `[TONE]` section placed after `[GENRE CONTEXT]` in prompt composition order
+- `GameState.apply_patch()` must support `axis_values` updates without breaking existing patch paths
+- `_FILE_MAP` in `loader.py` must register `axes.yaml` as an optional file (not required)
+- `format_tone_context()` follows the established `format_trope_context()` pattern exactly
+
+**From Exploration doc:**
+- Threshold interpolation chosen over LLM blend (deterministic, testable, free)
+- Session-level axis values (not per-character) to avoid complexity explosion
+- `genre_specific: true/false` flag on definitions for future cross-pack reuse
+- Presets stored in `axes.yaml` alongside definitions (no separate infrastructure)
 
 ### FR Coverage Map
 
-| FR | Epic | Story | Description |
-|----|------|-------|-------------|
-| FR1 | Epic 1 | 1.1 | Cooldown-based track selection |
-| FR2 | Epic 1 | 1.1 | Intensity-weighted selection |
-| FR3 | Epic 1 | 1.1 | Mood change resets cooldown |
-| FR4 | Epic 1 | 1.1 | Resolution trigger on combat exit |
-| FR5 | Epic 2 | 2.1 | Theme family definition in audio.yaml |
-| FR6 | Epic 2 | 2.1 | Variation type assignment |
-| FR7 | Epic 3 | 3.1 | Theme family resolution with fallback |
-| FR8 | Epic 1 | 1.1 | Backward compatibility with mood_tracks |
-| FR9 | Epic 1 | 1.2 | Build-time loudnorm |
-| FR10 | Epic 1 | 1.2 | --loudnorm flag |
-| FR11 | Epic 3 | 3.2 | Runtime loudnorm safety net |
-| FR12 | Epic 3 | 3.2 | Configurable loudnorm target |
-| FR13 | Epic 2 | 2.2 | Variation family generation |
-| FR14 | Epic 2 | 2.2 | --variations flag |
-| FR15 | Epic 2 | 2.2 | Deterministic seeding |
-| FR16 | Epic 2 | 2.2 | Single mood generation |
-| FR17 | Epic 2 | 2.1 | Variation types list |
-| FR18 | Epic 2 | 2.1 | Path validation at load time |
-| FR19 | Epic 2 | 2.1 | No-code track management |
-| FR20 | Epic 4 | 4.1 | /volume Discord command |
-| FR21 | Epic 4 | 4.1 | Per-guild volume persistence |
+| FR | Epic | Summary |
+|----|------|---------|
+| FR-1 | Epic 1 | Axis definition data model + loader |
+| FR-2 | Epic 1 | Axis values in GameState |
+| FR-3 | Epic 1 | Tone context composition |
+| FR-4 | Epic 1 | Orchestrator tone injection |
+| FR-5 | Epic 1 | Per-turn tone updates |
+| FR-6 | Epic 1 | Low fantasy axes.yaml content |
+| FR-7 | Epic 1 | `/tone` operator command |
 
 ## Epic List
 
-### Epic 1: Anti-Repetition & Volume Consistency
-After this epic, the operator can run a full session without hearing the same track twice or experiencing volume jumps. Music stays on. Works with existing mood_tracks — no new schema needed.
-**FRs covered:** FR1, FR2, FR3, FR4, FR8, FR9, FR10
-**NFRs covered:** NFR1, NFR3, NFR4, NFR5
-**Priority:** P1 — Sunday deadline
+### Epic 1: Genre Alignment Axes
 
-### Epic 2: Theme Family Authoring
-After this epic, genre pack authors can define named theme families with typed variations in audio.yaml and generate variation audio using prompt engineering. The generation-to-pack workflow is self-service.
-**FRs covered:** FR5, FR6, FR13, FR14, FR15, FR16, FR17, FR18, FR19
-**NFRs covered:** NFR2, NFR6
-**Priority:** P2 — post-Sunday
+The operator can configure and adjust session tone via orthogonal axes — start a "Pratchett mode" low-fantasy session and nudge it toward grimdark mid-play, all without duplicating genre packs.
 
-### Epic 3: Theme-Aware Playback
-After this epic, the audio system resolves tracks from theme families with intensity-weighted rotation. Full soundtrack experience — ambient in quiet scenes, full orchestral in combat, resolution after victory.
-**FRs covered:** FR7, FR11, FR12
-**NFRs covered:** NFR4
-**Priority:** P2 — post-Sunday
+**FRs covered:** FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7
+**Estimated points:** 15
 
-### Epic 4: Player Audio Controls
-After this epic, Discord players can adjust volume per channel without operator intervention.
-**FRs covered:** FR20, FR21
-**Priority:** P3 — future
+---
 
-## Epic 1: Anti-Repetition & Volume Consistency
+## Epic 1: Genre Alignment Axes
 
-After this epic, the operator can run a full session without hearing the same track twice or experiencing volume jumps. Music stays on. Works with existing mood_tracks — no new schema needed.
+The operator can configure and adjust session tone via orthogonal axes — start a "Pratchett mode" low-fantasy session and nudge it toward grimdark mid-play, all without duplicating genre packs.
 
-### Story 1.1: ThemeRotator with cooldown shuffle and intensity weighting
-
-As an **operator**,
-I want the audio system to never play the same track twice in a row and to match track energy to scene intensity,
-So that music enhances immersion instead of breaking it.
-
-**Acceptance Criteria:**
-
-**Given** a mood with 3 available tracks and cooldown window of 3
-**When** the system selects tracks consecutively for the same mood
-**Then** no track repeats until all 3 have played
-
-**Given** a scene with intensity 0.2 and tracks with types `ambient`, `sparse`, `full`
-**When** the rotator selects a track
-**Then** `ambient` and `sparse` types are weighted higher than `full`
-
-**Given** a scene with intensity 0.9
-**When** the rotator selects a track
-**Then** `full`, `tension_build`, and `overture` types are weighted higher
-
-**Given** mood changes from `combat` to `exploration`
-**When** the rotator receives the new mood
-**Then** cooldown history resets for the new mood
-
-**Given** mood transitions from `combat` to any other mood
-**When** the rotator selects the first post-combat track
-**Then** `resolution` type is preferred if available
-
-**Given** a genre pack with only flat `mood_tracks` (no `themes` key)
-**When** the rotator processes track selection
-**Then** it works with the flat track list, applying cooldown without requiring theme families
-
-*FRs: FR1, FR2, FR3, FR4, FR8 | NFRs: NFR1, NFR4, NFR5*
-
-### Story 1.2: Build-time volume normalization
+### Story 1.1: Axis Definition Data Model and Loader
 
 As a **genre pack author**,
-I want all generated tracks normalized to the same loudness level,
-So that mood transitions don't cause jarring volume jumps.
+I want to define tone axes with poles and modifier text in `axes.yaml`,
+So that my genre pack can support multiple tonal configurations without content duplication.
 
 **Acceptance Criteria:**
 
-**Given** the generation script is run with `--loudnorm` (default on)
-**When** track generation completes
-**Then** each output track is normalized to -16 LUFS using two-pass EBU R128
+**Given** a genre pack directory with an `axes.yaml` file
+**When** `GenrePackLoader.load()` is called
+**Then** the returned `GenrePack` includes parsed `AxisDefinition`, `AxisModifier`, and `AxisPreset` objects
+**And** modifier keys are validated against definition pole names (mismatches raise `ValidationError`)
 
-**Given** the generation script is run with `--loudnorm false`
-**When** track generation completes
-**Then** no normalization is applied
+**Given** a genre pack directory without an `axes.yaml` file
+**When** `GenrePackLoader.load()` is called
+**Then** the `GenrePack` loads successfully with an empty axes configuration
+**And** no errors are raised (backward compatibility)
 
-**Given** the existing 16 low_fantasy tracks
-**When** a standalone normalization pass is run
-**Then** all tracks are re-normalized to -16 LUFS and volume variance is < 3 dB across the pack
+**Given** an `axes.yaml` with a preset referencing an undefined axis id
+**When** `GenrePackLoader.load()` is called
+**Then** a `ValidationError` is raised identifying the invalid preset
 
-**Given** a 60-second OGG track on M3 Max
-**When** loudnorm is applied
-**Then** processing completes in < 10 seconds
+**FRs:** FR-1 | **Points:** 3
 
-*FRs: FR9, FR10 | NFRs: NFR3*
+---
 
-## Epic 2: Theme Family Authoring
+### Story 1.2: Axis Values in GameState
 
-After this epic, genre pack authors can define named theme families with typed variations in audio.yaml and generate variation audio using prompt engineering. The generation-to-pack workflow is self-service.
-
-### Story 2.1: Theme family data model and loader
-
-As a **genre pack author**,
-I want to define named theme families with typed variations in `audio.yaml`,
-So that I can organize related tracks under a single musical identity.
+As a **session operator**,
+I want axis values to persist in the game state,
+So that tone settings survive save/load and can be updated mid-session.
 
 **Acceptance Criteria:**
 
-**Given** a `themes` block in `audio.yaml` with a theme named `wanderers_path`
-**When** the genre pack loader reads the file
-**Then** it creates a `ThemeFamily` object with name, base_prompt, mood, and list of `Variation` objects
+**Given** a `GameState` with no explicit axis values
+**When** the state is initialized with a `GenrePack` that defines axes
+**Then** `axis_values` is populated from the genre pack defaults
 
-**Given** a variation with type `ambient` and a valid path
-**When** the loader validates the theme
-**Then** it confirms the file exists at the specified path
+**Given** a `GameState` with axis values
+**When** `apply_patch({"axis_values": [{"axis_id": "comedy", "value": 0.2}]})` is called
+**Then** the comedy axis value is updated to 0.2
+**And** other axis values remain unchanged
 
-**Given** a variation with a path that doesn't exist on disk
-**When** the loader validates the theme
-**Then** it raises a validation error at load time
+**Given** a `GameState` with axis values
+**When** the state is saved and reloaded
+**Then** axis values round-trip correctly (values match within float precision)
 
-**Given** an `audio.yaml` with no `themes` key
-**When** the loader reads the file
-**Then** it loads successfully using only `mood_tracks` (backward compatible)
+**FRs:** FR-2 | **Points:** 2
 
-**Given** a `variation_types` list in `audio.yaml`
-**When** the loader reads the file
-**Then** the available variation types are stored on the AudioConfig
+---
 
-*FRs: FR5, FR6, FR17, FR18, FR19 | NFRs: NFR2, NFR4*
+### Story 1.3: Tone Context Composition
 
-### Story 2.2: Variation generation in ACE-Step
-
-As a **genre pack author**,
-I want to generate variation families from a single base prompt using the generation script,
-So that I can create themed audio content efficiently.
+As a **game system**,
+I want to compose a `[TONE]` text block from axis values and definitions,
+So that agent prompts reflect the configured tonal style.
 
 **Acceptance Criteria:**
 
-**Given** a mood prompt "medieval fantasy, orchestral, ambient, lute, flute, gentle"
-**When** the script is run with `--variations --mood exploration`
-**Then** it generates tracks for each variation type using the base prompt + type-specific suffix
+**Given** axis definitions with two poles and a value < 0.35
+**When** `format_tone_context()` is called
+**Then** the output contains only the first pole's modifier text
 
-**Given** the `--variations` flag is set
-**When** generating an `ambient` variation
-**Then** the prompt suffix includes "ambient, reverb, pads, stripped, minimal, atmospheric, slow"
+**Given** axis definitions with two poles and a value > 0.65
+**When** `format_tone_context()` is called
+**Then** the output contains only the second pole's modifier text
 
-**Given** a theme name `wanderers_path` and variation type `ambient`
-**When** the script seeds the generation
-**Then** the seed is deterministic from `hash("wanderers_path" + "ambient")` and reproducible across runs
+**Given** axis definitions with two poles and a value between 0.35 and 0.65
+**When** `format_tone_context()` is called
+**Then** the output contains both poles' modifier text with blending framing
 
-**Given** the `--variations` flag is NOT set
-**When** the script runs
-**Then** it generates tracks using the existing single-track-per-mood behavior
+**Given** 4 axes configured with modifier text
+**When** `format_tone_context()` is called
+**Then** the total output is < 400 tokens (NFR-1)
 
-**Given** `--loudnorm` is on (default) and `--variations` is set
-**When** generation completes
-**Then** all variation files are loudnorm-normalized before output
+**FRs:** FR-3 | **Points:** 3
 
-*FRs: FR13, FR14, FR15, FR16 | NFRs: NFR3, NFR6*
+---
 
-## Epic 3: Theme-Aware Playback
+### Story 1.4: Orchestrator Tone Injection
 
-After this epic, the audio system resolves tracks from theme families with intensity-weighted rotation. Full soundtrack experience — ambient in quiet scenes, full orchestral in combat, resolution after victory.
-
-### Story 3.1: LibraryBackend theme resolution
-
-As an **operator**,
-I want the audio system to play from theme families when available, falling back to flat track lists when not,
-So that the richer soundtrack plays automatically without configuration changes.
+As a **session operator**,
+I want all four agents to narrate in the configured tone from the first scene,
+So that axis settings produce a perceptibly different play experience.
 
 **Acceptance Criteria:**
 
-**Given** a mood with themes defined and `mood_tracks` also defined
-**When** LibraryBackend resolves a music cue
-**Then** it checks themes first and delegates to ThemeRotator for selection
+**Given** a `GenrePack` with axes and a `GameState` with axis values
+**When** the Orchestrator initializes agent prompts
+**Then** each agent's system prompt contains a `[TONE]` section after `[GENRE CONTEXT]`
+**And** the `[TONE]` content matches `format_tone_context()` output
 
-**Given** a mood with no themes defined but `mood_tracks` present
-**When** LibraryBackend resolves a music cue
-**Then** it falls back to `mood_tracks` and still uses ThemeRotator for anti-repetition
+**Given** axis values that change during a session (via `apply_patch`)
+**When** the next agent message is composed
+**Then** a `[TONE UPDATE]` block is included reflecting the new values
+**And** the agent's behavior shifts to match the updated tone
 
-**Given** a mood with neither themes nor mood_tracks
-**When** LibraryBackend resolves a music cue
-**Then** it returns None (graceful degradation)
+**Given** a `GenrePack` without axes
+**When** the Orchestrator initializes agent prompts
+**Then** no `[TONE]` section is injected
+**And** prompts are identical to the current behavior (backward compatibility)
 
-*FRs: FR7 | NFRs: NFR4, NFR5*
+**FRs:** FR-4, FR-5 | **Points:** 3
 
-### Story 3.2: Runtime loudnorm and configurable target
+---
 
-As an **operator**,
-I want a runtime loudness safety net in Discord voice output and a configurable normalization target per genre pack,
-So that even un-normalized tracks play at consistent volume.
+### Story 1.5: Low Fantasy Axes Reference Implementation
 
-**Acceptance Criteria:**
-
-**Given** the Discord voice adapter encoding audio to Opus
-**When** `_encode_opus()` runs
-**Then** the FFmpeg pipeline includes `-af loudnorm=I=-16:TP=-1.5`
-
-**Given** a genre pack with `loudnorm_target_lufs: -14` in mixer settings
-**When** the runtime loudnorm filter is applied
-**Then** it uses -14 LUFS instead of the default -16
-
-**Given** a genre pack with no `loudnorm_target_lufs` configured
-**When** the runtime loudnorm filter is applied
-**Then** it uses the default -16 LUFS
-
-*FRs: FR11, FR12*
-
-## Epic 4: Player Audio Controls
-
-After this epic, Discord players can adjust volume per channel without operator intervention.
-
-### Story 4.1: Discord /volume command with guild persistence
-
-As a **Discord player**,
-I want to adjust music, sfx, and voice volume with a slash command,
-So that audio levels are comfortable without bothering the operator.
+As a **session operator**,
+I want the low_fantasy genre pack to ship with tone axes and presets,
+So that I can start a "Pratchett" or "Abercrombie" session immediately.
 
 **Acceptance Criteria:**
 
-**Given** a player in a Discord guild
-**When** they run `/volume music 50`
-**Then** the music channel volume is set to 0.5 on the AudioMixer
+**Given** the `low_fantasy` genre pack
+**When** loaded by `GenrePackLoader`
+**Then** it defines at least 3 axes: gravity, comedy, and outlook
+**And** each axis has modifier text for both poles
 
-**Given** a player runs `/volume` with no arguments
-**When** the command executes
-**Then** it displays current volume levels for all channels (music, sfx, voice)
+**Given** the `low_fantasy` genre pack
+**When** loaded by `GenrePackLoader`
+**Then** it includes at least 4 named presets (e.g., pratchett, abercrombie, tolkien, leiber)
+**And** each preset maps to valid axis ids with values between 0.0 and 1.0
 
-**Given** a player sets `/volume sfx 30` in guild A
-**When** a new session starts in guild A
-**Then** the sfx volume is restored to 0.3 from persisted session state
+**Given** two sessions started with different presets (e.g., "pratchett" vs "abercrombie")
+**When** the narrator describes the same scene
+**Then** the tone is perceptibly different (NFR-2 — validated in playtest)
 
-**Given** a player provides an invalid value (e.g., `/volume music 200`)
-**When** the command executes
-**Then** it returns an error message indicating the valid range (0-100)
+**FRs:** FR-6 | **Points:** 2
 
-*FRs: FR20, FR21*
+---
+
+### Story 1.6: Operator Tone Command
+
+As a **session operator**,
+I want a `/tone` command to view and adjust axes mid-session,
+So that I can steer the tone in response to how the session is going.
+
+**Acceptance Criteria:**
+
+**Given** a running session with axes configured
+**When** the operator types `/tone` with no arguments
+**Then** a Rich-formatted display shows all axes with current values and pole labels
+
+**Given** a running session with axes configured
+**When** the operator types `/tone comedy 0.2`
+**Then** the comedy axis value is updated in `GameState`
+**And** the next agent turn includes a `[TONE UPDATE]` block
+**And** confirmation is displayed to the operator
+
+**Given** a running session
+**When** the operator types `/tone invalid_axis 0.5`
+**Then** an error message lists the valid axis ids
+
+**FRs:** FR-7 | **Points:** 2
+
+---
+
+### Story Dependencies
+
+```
+1.1 (data model) ─┬─→ 1.2 (GameState) ─┬─→ 1.4 (orchestrator) ─→ 1.6 (/tone command)
+                   ├─→ 1.3 (composition) ─┘
+                   └─→ 1.5 (low_fantasy content)
+```
+
+**Total: 6 stories, 15 points. All FRs covered.**
