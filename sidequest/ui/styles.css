@@ -54,7 +54,7 @@ Screen {
 
 #quest-log {
     height: auto;
-    max-height: 4;
+    max-height: 3;
     border: solid $secondary;
     overflow-y: auto;
 }
@@ -72,6 +72,7 @@ Screen {
 
 #action-bar {
     height: auto;
+    dock: bottom;
     border: solid $accent;
 }
 
@@ -83,6 +84,7 @@ Screen {
 
 #audio-status {
     height: auto;
+    dock: bottom;
     background: $surface;
 }
 
