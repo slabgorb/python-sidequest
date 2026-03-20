@@ -26,6 +26,7 @@ class DaemonClient:
         self._status = WorkerStatus.IDLE
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
+        self._send_lock = asyncio.Lock()
 
     @property
     def name(self) -> str:
@@ -76,19 +77,24 @@ class DaemonClient:
             return False
 
     async def send(self, request: WorkerRequest) -> WorkerResponse:
-        """Send a request to the daemon and await the response."""
-        if self._status != WorkerStatus.READY:
+        """Send a request to the daemon and await the response.
+
+        Concurrent calls are serialized via an internal lock so that
+        multiple render cues can be queued without being rejected.
+        """
+        if self._status not in (WorkerStatus.READY, WorkerStatus.BUSY):
             raise WorkerNotReady(f"DaemonClient is {self._status.value}, not READY")
 
-        self._status = WorkerStatus.BUSY
         timeout = request.timeout if request.timeout is not None else self._default_timeout
-        try:
-            resp = await self._send_raw(request, timeout=timeout)
-            self._status = WorkerStatus.READY
-            return resp
-        except WorkerError:
-            self._status = WorkerStatus.ERROR
-            raise
+        async with self._send_lock:
+            self._status = WorkerStatus.BUSY
+            try:
+                resp = await self._send_raw(request, timeout=timeout)
+                self._status = WorkerStatus.READY
+                return resp
+            except WorkerError:
+                self._status = WorkerStatus.ERROR
+                raise
 
     async def _send_raw(self, request: WorkerRequest, *, timeout: float) -> WorkerResponse:
         """Write JSON line to socket, read JSON line response."""
