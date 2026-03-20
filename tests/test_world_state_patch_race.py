@@ -17,6 +17,7 @@ Acceptance criteria:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -122,6 +123,8 @@ class TestRenderWaitsForStateUpdate:
         # Enable sync_pipeline to test ordering
         orch.sync_pipeline = True
         await orch.handle_player_input("I go to the barn")
+        # Let background tasks run
+        await asyncio.sleep(0)
 
         # The render should have seen the UPDATED location
         assert render_saw_location == "The barn", (
@@ -163,6 +166,8 @@ class TestRenderWaitsForStateUpdate:
         orch.sessions["narrator"] = mock_narrator
 
         await orch.handle_player_input("I go to the barn")
+        # Let background tasks run
+        await asyncio.sleep(0)
 
         # State update must complete before render starts
         assert "state_update_end" in execution_order, "State update never completed"
