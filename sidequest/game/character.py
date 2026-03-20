@@ -1,10 +1,34 @@
 """Unified player character — narrative identity + mechanical stats."""
 
+import enum
+
 from pydantic import BaseModel, Field, field_validator
 
 from sidequest.game.item import Inventory
 from sidequest.game.narrative_character import NarrativeState, Relationship
 from sidequest.game.validators import migrate_inventory, validate_not_blank
+
+
+class HookType(str, enum.Enum):
+    """Types of narrative hooks extracted during character creation."""
+
+    ORIGIN = "origin"
+    WOUND = "wound"
+    RELATIONSHIP = "relationship"
+    GOAL = "goal"
+    TRAIT = "trait"
+    DEBT = "debt"
+    SECRET = "secret"
+    POSSESSION = "possession"
+
+
+class NarrativeHook(BaseModel):
+    """A typed, player-authored fact the narrator is authorized to reference."""
+
+    type: HookType
+    source_scene: str
+    text: str
+    mechanical_key: str | None = None
 
 
 class Character(BaseModel):
@@ -18,6 +42,7 @@ class Character(BaseModel):
     relationships: list[Relationship] = []
     narrative_state: NarrativeState = NarrativeState()
     statuses: list[str] = []
+    hooks: list[NarrativeHook] = []
 
     player_name: str = ""
 

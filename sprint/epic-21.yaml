@@ -25,6 +25,7 @@ stories:
     status: backlog
     workflow: tdd
     type: feature
+    review_verdict: approved
   - id: '21-2'
     title: "CharacterBuilder hook extraction from structured choices"
     description: >-

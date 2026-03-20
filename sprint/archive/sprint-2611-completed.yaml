@@ -839,3 +839,8 @@ completed_stories:
     title: "SceneInterpreter render dedup — location-aware cooldown"
     points: 3
     completed: '2026-03-19'
+  - id: 21-1
+    epic: ''
+    title: "NarrativeHook data model and Character integration"
+    points: 2
+    completed: '2026-03-19'
