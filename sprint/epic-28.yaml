@@ -20,10 +20,13 @@ stories:
     title: GameState integration and origin seeding
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith
     repos: sidequest
     workflow: tdd
     depends_on: 28-1
+    completed: '2026-03-20'
+    branch: feat/28-2-gamestate-integration-origin-seeding
   - id: 28-3
     title: World state agent graph awareness
     points: 3

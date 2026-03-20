@@ -1121,3 +1121,8 @@ completed_stories:
     title: Cartography data model and loader
     points: 3
     completed: '2026-03-20'
+  - id: 28-2
+    epic: ''
+    title: GameState integration and origin seeding
+    points: 3
+    completed: '2026-03-20'
