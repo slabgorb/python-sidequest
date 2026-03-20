@@ -26,9 +26,12 @@ stories:
     title: Wire combat narrative formatters into narrative panel
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/25-3-combat-narrative-formatters-tui
   - id: 25-4
     title: Image panel responsive overlay — viewable below 120 cols
     points: 2

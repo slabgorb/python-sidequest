@@ -22,6 +22,7 @@ completed_epics:
   - '24'
   - '17'
   - '19'
+  - '21'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1077,4 +1078,9 @@ completed_stories:
     epic: ''
     title: Orchestrator integration
     points: 3
+    completed: '2026-03-20'
+  - id: 25-3
+    epic: ''
+    title: Wire combat narrative formatters into narrative panel
+    points: 2
     completed: '2026-03-20'
