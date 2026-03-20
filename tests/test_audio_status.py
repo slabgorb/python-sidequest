@@ -241,15 +241,14 @@ class TestLayoutIntegration:
                 f"Expected AudioStatus, got {type(widget).__name__}"
             )
 
-    async def test_audio_status_in_info_bar_area(self):
-        """AudioStatus should be positioned in the info-bar dock area."""
+    async def test_audio_status_in_bottom_area(self):
+        """AudioStatus should be positioned in the bottom dock area."""
         app = SidequestApp()
         async with app.run_test(size=(120, 40)) as pilot:
             audio = pilot.app.query_one("#audio-status")
-            info_bar = pilot.app.query_one("#info-bar")
-            # Audio status should be near the info bar (both bottom-docked)
-            assert audio.region.y >= info_bar.region.y - 2, (
-                "Audio status should be near the info bar area"
+            # Audio status should be in the lower portion of the app
+            assert audio.region.y >= 20, (
+                "Audio status should be near the bottom of the app"
             )
 
 

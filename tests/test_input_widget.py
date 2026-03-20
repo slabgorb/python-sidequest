@@ -461,7 +461,6 @@ class TestAppIntegration:
                 "#party-status",
                 "#input-widget",
                 "#image-panel",
-                "#info-bar",
             ]
             for pid in panel_ids:
                 widget = pilot.app.query_one(pid)
@@ -818,7 +817,7 @@ class TestMultiLinePasteExistingBehavior:
             # Simulate processing cycle
             widget.set_processing()
             assert inner.disabled is True
-            assert inner.placeholder == "The DM council deliberates..."
+            assert inner.placeholder == "The Narrator council deliberates..."
 
             widget.set_ready()
             assert inner.disabled is False

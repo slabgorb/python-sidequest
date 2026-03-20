@@ -85,10 +85,6 @@ class TestCSSLayout:
         content = css_path.read_text()
         assert "#image-panel" in content or ".image-panel" in content
 
-    def test_css_defines_info_bar(self):
-        css_path = Path(__file__).parent.parent / "sidequest" / "ui" / "styles.css"
-        content = css_path.read_text()
-        assert "#info-bar" in content or ".info-bar" in content
 
 
 # ---------------------------------------------------------------------------
@@ -132,21 +128,14 @@ class TestPanelStructure:
             widget = pilot.app.query_one("#image-panel")
             assert widget is not None
 
-    async def test_info_bar_exists(self):
-        """AC8: Info bar is present in the DOM."""
-        async with SidequestApp().run_test() as pilot:
-            widget = pilot.app.query_one("#info-bar")
-            assert widget is not None
-
-    async def test_all_five_panels_present(self):
-        """AC3: All five panels co-exist in the composed app."""
+    async def test_all_four_panels_present(self):
+        """AC3: All four panels co-exist in the composed app."""
         async with SidequestApp().run_test() as pilot:
             panel_ids = [
                 "#narrative",
                 "#party-status",
                 "#input-widget",
                 "#image-panel",
-                "#info-bar",
             ]
             for pid in panel_ids:
                 widget = pilot.app.query_one(pid)
@@ -199,18 +188,6 @@ class TestInputWidget:
 # ---------------------------------------------------------------------------
 # AC8: Info bar specifics
 # ---------------------------------------------------------------------------
-
-
-class TestInfoBar:
-    """Info bar should be a footer-style status indicator."""
-
-    async def test_info_bar_is_static_or_footer(self):
-        """Info bar should be a Static widget or Footer."""
-        from textual.widgets import Footer, Static
-
-        async with SidequestApp().run_test() as pilot:
-            widget = pilot.app.query_one("#info-bar")
-            assert isinstance(widget, (Static, Footer))
 
 
 # ---------------------------------------------------------------------------

@@ -117,14 +117,14 @@ class CommandInput(Widget):
         yield _HistoryInput(placeholder="What do you do?")
 
     _DEFAULT_PLACEHOLDER = "What do you do?"
-    _PROCESSING_PLACEHOLDER = "The DM council deliberates..."
+    _PROCESSING_PLACEHOLDER = "The Narrator council deliberates..."
 
     def on_mount(self) -> None:
         inner = list(self.query(Input))[0]
         inner.focus()
 
     def set_processing(self) -> None:
-        """Lock the input while the DM is thinking."""
+        """Lock the input while the Narrator is thinking."""
         inner = list(self.query(Input))[0]
         inner.value = ""
         inner.placeholder = self._PROCESSING_PLACEHOLDER

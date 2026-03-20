@@ -40,6 +40,12 @@ class ImagePanel(Widget):
         super().__init__(**kwargs)
         self._image_data: bytes | None = None
         self.fallback_mode = not is_iterm2()
+        self.display = False  # hidden until an image is loaded
+
+    def watch_has_image(self, value: bool) -> None:
+        """Show the panel when an image arrives."""
+        if value:
+            self.display = True
 
     def set_degraded(self, *, reason: str = "") -> None:
         """Mark image service as unavailable with an optional reason."""

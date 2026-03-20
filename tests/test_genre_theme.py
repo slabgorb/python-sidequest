@@ -264,7 +264,6 @@ class TestThemeCSSGeneration:
         css = generate_theme_css(theme)
         assert "$primary" in css or "#8B7355" in css
         assert "$secondary" in css or "#6B4423" in css
-        assert "$accent" in css or "#CD853F" in css
 
     def test_css_sets_background_color(self):
         """Generated CSS must set background color on Screen."""
@@ -342,21 +341,6 @@ class TestThemeCSSGeneration:
         )
         css = generate_theme_css(theme)
         assert "#image-panel" in css
-
-    def test_css_targets_info_bar(self):
-        """Generated CSS must include rules for #info-bar."""
-        from sidequest.ui.theme import generate_theme_css
-
-        theme = GenreTheme(
-            primary="#8B7355",
-            secondary="#6B4423",
-            accent="#CD853F",
-            background="#1a1a1a",
-            surface="#2d2d2d",
-            text="#d4c5a9",
-        )
-        css = generate_theme_css(theme)
-        assert "#info-bar" in css
 
     def test_css_applies_panel_overrides(self):
         """Panel overrides should produce panel-specific CSS rules."""

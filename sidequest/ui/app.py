@@ -70,7 +70,7 @@ class _GenreThemeDescriptor:
 
 
 class SidequestApp(App):
-    """Textual app for the SideQuest AI Dungeon Master UI."""
+    """Textual app for the SideQuest AI Narrator UI."""
 
     TTSTextSync = TTSTextSync
 
@@ -137,7 +137,6 @@ class SidequestApp(App):
         yield CommandInput(id="input-widget")
         yield ImagePanel(id="image-panel")
         yield AudioStatus(id="audio-status")
-        yield Static("SideQuest — AI Dungeon Master", id="info-bar")
 
     def on_mount(self) -> None:
         """Set initial visibility based on terminal size and combat state."""
@@ -293,7 +292,7 @@ class SidequestApp(App):
         in_combat = self.game_state is not None and self.game_state.combat.in_combat
 
         # Responsive panels (non-combat)
-        for panel_id in ("image-panel", "quest-log", "party-status", "info-bar"):
+        for panel_id in ("image-panel", "quest-log", "party-status"):
             self.query_one(f"#{panel_id}").display = panel_id in visible
 
         # Combat panels: action-bar always visible during combat,
@@ -641,7 +640,7 @@ class SidequestApp(App):
         self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
         self.append_narrative(
-            "[bold]Summoning the DM council...[/bold]",
+            "[bold]Summoning the Narrator council...[/bold]",
             speaker="system",
         )
         self.run_worker(self._prime_orchestrator())

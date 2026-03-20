@@ -23,7 +23,6 @@ def generate_theme_css(theme: GenreTheme) -> str:
         ("#narrative", theme.primary),
         ("#party-status", theme.secondary),
         ("#image-panel", theme.secondary),
-        ("#info-bar", theme.accent),
     ]
 
     for selector, default_border in panels:

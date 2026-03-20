@@ -221,14 +221,6 @@ class TestTinyLayout:
                     f"{pid} should be visible at tiny (50 cols)"
                 )
 
-    async def test_info_bar_hidden_at_tiny(self):
-        """Info bar should be hidden at tiny to save vertical space."""
-        async with SidequestApp().run_test(size=(50, 30)) as pilot:
-            await pilot.pause()
-            widget = pilot.app.query_one("#info-bar")
-            assert widget.display is False, (
-                "Info bar should be hidden at 50 cols (tiny)"
-            )
 
 
 # ---------------------------------------------------------------------------
