@@ -906,3 +906,8 @@ completed_stories:
     title: Wealth descriptors — tier labels, genre-pack configurable thresholds
     points: 1
     completed: '2026-03-20'
+  - id: 21-7
+    epic: ''
+    title: "LLM-assisted hook refinement"
+    points: 5
+    completed: '2026-03-20'

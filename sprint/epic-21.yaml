@@ -82,9 +82,14 @@ stories:
       Optional Claude pass after all scenes complete: takes raw hooks + freeform text, produces polished hook text preserving player intent. Explicit instruction: "Do not add details. Only rephrase." Gated behind refine_hooks:true in genre pack config. Off by default. Uses claude -p consistent with other agents.
     points: 5
     priority: p3
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-20'
     type: feature
+    branch: feat/21-7-llm-assisted-hook-refinement
+    session_file: .session/21-7-session.md
+    review_findings: 'B1: asyncio.get_event_loop().run_until_complete() in build() fails silently in Discord async context. B2: bypassPermissions on subprocess with player text = prompt injection. H1-H5: zombie proc, non-dict crash, missing isinstance, dead genre_pack, double pack.yaml read.'
+    review_verdict: approved
   - id: '21-8'
     title: "Hook injection into all agents — combat, NPC, world_state"
     description: >-
