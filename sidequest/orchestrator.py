@@ -784,6 +784,9 @@ class Orchestrator:
                 state_block = state_block + "\n" + hooks_block
         elif agent_name == "combat" and char is not None:
             state_block = format_combat_context(char)
+            hooks_block = format_hooks_context(char)
+            if hooks_block:
+                state_block = state_block + "\n" + hooks_block
         elif agent_name == "npc":
             # Identify target NPC from player input
             target_npc = self.intent_router._extract_target_npc(
@@ -803,8 +806,16 @@ class Orchestrator:
             else:
                 # Fallback: full state when no specific NPC identified
                 state_block = self.state.to_json()
+            if char is not None:
+                hooks_block = format_hooks_context(char)
+                if hooks_block:
+                    state_block = state_block + "\n" + hooks_block
         elif agent_name == "world_state":
             state_block = format_world_state_context(self.state)
+            if char is not None:
+                hooks_block = format_hooks_context(char)
+                if hooks_block:
+                    state_block = state_block + "\n" + hooks_block
         else:
             state_block = self.state.to_json()
 
