@@ -10,9 +10,12 @@ stories:
     title: Core progression models — ProgressionState, AffinityState on Character
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/24-1-core-progression-models
+    assignee: keithavery
   - id: 24-2
     title: Genre pack progression schema — Pydantic models and low_fantasy definitions
     points: 2

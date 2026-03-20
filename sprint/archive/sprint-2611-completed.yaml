@@ -850,3 +850,8 @@ completed_stories:
     title: "Voice WebSocket connection cleanup"
     points: 1
     completed: '2026-03-20'
+  - id: 24-1
+    epic: ''
+    title: Core progression models — ProgressionState, AffinityState on Character
+    points: 2
+    completed: '2026-03-20'

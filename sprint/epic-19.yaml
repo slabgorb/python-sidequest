@@ -273,8 +273,8 @@ stories:
     priority: p2
     status: done
     workflow: tdd
-    type: enhancement
     completed: "2026-03-19"
+    type: enhancement
   - id: '19-29'
     title: "Wire /volume slash command registration on Discord bot"
     description: >-
@@ -283,8 +283,8 @@ stories:
     priority: p1
     status: done
     workflow: trivial
-    type: bug
     completed: "2026-03-19"
+    type: bug
   - id: '19-30'
     title: "Update /help text with all registered commands"
     description: >-
@@ -293,8 +293,8 @@ stories:
     priority: p2
     status: done
     workflow: trivial
-    type: bug
     completed: "2026-03-19"
+    type: bug
   - id: '19-31'
     title: "Rename /start command or add /load alias"
     description: >-
@@ -303,8 +303,8 @@ stories:
     priority: p3
     status: done
     workflow: trivial
-    type: enhancement
     completed: "2026-03-19"
+    type: enhancement
   - id: '19-32'
     title: "Fix geography duplication in narrator prompt"
     description: >-
@@ -313,8 +313,8 @@ stories:
     priority: p2
     status: done
     workflow: trivial
-    type: bug
     completed: "2026-03-19"
+    type: bug
   - id: '19-33'
     title: "Harden narrator agency — eliminate fabricated player dialogue"
     description: >-
@@ -350,5 +350,5 @@ stories:
     priority: p1
     status: done
     workflow: tdd
-    type: feature
     completed: "2026-03-19"
+    type: feature

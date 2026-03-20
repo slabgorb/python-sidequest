@@ -1,221 +1,157 @@
-# PRD: Character Progression System
+# Epic 24: Character Progression System
 
-## Context
+## Overview
 
-SideQuest characters are currently static after creation — level stays at 1, stats never change, skills don't grow. Players need to feel their characters becoming stronger, more specialized, and more individualized over time. This is the #1 retention mechanic in RPGs and the core promise of an AI DM that "pays attention."
+Add a fully invisible, AI-adjudicated progression system to SideQuest. Characters develop affinities through play actions, level up via narrative milestones, watch their gear earn names and grow in power, and receive a "Your Journey" ceremony at session end — all without a single number ever appearing on screen. The AI narrates everything. Players just play.
 
-The goal: a progression system that feels meaningful to players but requires zero math or spreadsheet management. The AI adjudicates everything. The player just... plays.
+The scope covers four interlocking systems: usage-based affinity growth (5–8 fuzzy categories per genre pack), milestone-driven leveling (3 milestones per level, genre-configurable), item evolution (coal-to-diamond with naming and `power_level` bumps), and wealth descriptors (tier labels replacing raw gold values in narration). All eight stories ship as a single epic because the systems share one model (`ProgressionState`) and one patch pathway.
 
-## Design Decisions
+**Priority:** P1
+**Repo:** sidequest
+**Stories:** 8 stories, 17 points total
 
-- **Affinity visibility:** Narrated only. Players never see affinity names, tiers, or numbers. All growth is woven into narration.
-- **Level-up experience:** AI narrates it naturally within the story flow. No popups, no announcements, no breaking immersion.
-- **Scope:** Full system (~17pt). All 8 stories ship as one epic: affinities, milestones, leveling, item evolution, wealth tiers, session-end ceremony.
+## Background
 
-## Design Principles
+### The Problem
 
-1. **Invisible mechanics, visible results** — Players never see numbers change. They see narration: "Your arrow flies truer than it used to."
-2. **Play = progress** — No grinding, no declared practice. Meaningful actions in-game drive growth.
-3. **Genre-paced** — Low fantasy = slow, gritty. High fantasy = fast, dramatic. Genre packs control the dial.
-4. **Session heartbeat** — Every 2-hour session should have at least ONE noticeable growth moment.
-5. **Parity across playstyles** — Pacifists, diplomats, and murder hobos progress at similar rates through different paths.
-6. **Never break immersion** — No mechanical popups or announcements. Progression is story, not UI.
+SideQuest characters are currently static after creation. `Character.level` is set at character creation and never changes. There is no concept of skill growth, item history, or session summary. For an AI DM that promises to "pay attention," this is the most conspicuous missing feature — and the #1 retention mechanic in RPGs.
 
----
+### Current State
 
-## System 1: Skill Affinities (Usage-Based Growth)
+The data layer already has partial support for the pieces this epic needs:
 
-### Concept
-Instead of discrete skill lists, characters develop **affinities** — fuzzy behavioral categories the AI infers from player actions. No skill menu. No skill points. The AI notices what you do and your character becomes better at it.
+- `Character.level` and the `hp_by_class` dict in `character.py` handle level-based HP calculation but level is never mutated after creation
+- `Item.power_level` (0–10 int), `Item.narrative_weight` (0.0–1.0 float), and `Item.lore` exist on the model but are never written by game logic
+- `Inventory.promote_unstructured()` implements the coal-to-diamond pattern — bare string items can be promoted to full `Item` objects — and this is already wired into `apply_patch()` via the `inventory_promote` key
+- `NarrativeHook` on `Character` records typed, player-authored facts from character creation; progression events could generate new hooks
+- `GameState.apply_patch()` handles all in-game state mutations and already processes `character_updates`, `inventory_promote`, HP changes, and relationship edits — progression patches will extend this same pathway
 
-### How It Works
-- Genre packs define 5-8 **affinity categories** (e.g., low fantasy: Iron, Shadow, Lore, Wild, Faith, Silver Tongue, Craft, Vigil)
-- Each affinity has a **tier**: Unawakened → Novice → Adept → Master
-- The AI tags significant player actions with relevant affinities during play
-- After enough tagged actions accumulate, the affinity tiers up
-- Tier-ups are narrated, not announced: "Your time in the shadows has changed you. You move differently now."
+### What's Missing
 
-### Genre Pack Schema Addition
-```yaml
-progression:
-  affinities:
-    - name: "Iron"
-      description: "Combat prowess, physical dominance, martial skill"
-      triggers: ["melee combat", "weapon training", "physical feats of strength"]
-      tier_thresholds: [3, 8, 15]  # actions needed per tier
-    - name: "Shadow"
-      description: "Stealth, deception, subterfuge"
-      triggers: ["sneaking", "lying", "pickpocketing", "ambush"]
-      tier_thresholds: [3, 8, 15]
-    # ... etc
+There are no `ProgressionState` or `AffinityState` models on `Character`. There is no progression schema in `GenrePack` — `genre_packs/low_fantasy/pack.yaml` has only four keys (`name`, `version`, `description`, `min_sidequest_version`). `apply_patch()` has no progression branch. There is no `sidequest/game/progression.py` module. The session-end ceremony has no trigger point or generator.
+
+## Technical Architecture
+
+### Component Map
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                         Genre Pack YAML                             │
+│  progression:                                                       │
+│    affinities: [{name, description, triggers, tier_thresholds}]    │
+│    milestones_per_level: 3                                          │
+│    max_level: 10                                                    │
+│    milestone_categories: [survival, discovery, connection, ...]    │
+│    wealth_tiers: [{max_gold, label}]                               │
+└────────────────────────────┬────────────────────────────────────────┘
+                             │ loaded by GenrePackLoader
+                             ▼
+┌────────────────────────────────────────────────────────────────────┐
+│                  genre/models.py  (GenrePack)                      │
+│  + ProgressionConfig (new Pydantic model)                          │
+│    AffinityDefinition, MilestoneConfig, WealthTier                 │
+└────────────────────────────┬───────────────────────────────────────┘
+                             │ read by agents + progression logic
+                             ▼
+┌────────────────────────────────────────────────────────────────────┐
+│              game/character.py  (Character)                        │
+│  + ProgressionState                                                │
+│      affinities: list[AffinityState]                               │
+│      milestones: list[str]                                         │
+│      milestone_count: int                                          │
+│  + AffinityState                                                   │
+│      name: str                                                     │
+│      tier: int  (0=Unawakened … 3=Master)                         │
+│      progress: int  (actions toward next tier)                     │
+└────────────────┬──────────────────────────────────────────────────┘
+                 │ mutated via
+                 ▼
+┌────────────────────────────────────────────────────────────────────┐
+│              game/state.py  (GameState.apply_patch)                │
+│  New patch keys:                                                   │
+│    progression.affinities.{name}.progress: "+N"                   │
+│    progression.milestones_add: ["survival:Silvermine rescue"]      │
+│    progression.level_up: true                                      │
+│    item_evolve: [{name, power_level_delta, lore_entry, new_name}]  │
+└────────────────┬──────────────────────────────────────────────────┘
+                 │ patch produced by
+                 ▼
+┌────────────────────────────────────────────────────────────────────┐
+│             game/progression.py  (new module)                      │
+│  check_affinity_thresholds(char, genre_pack) → tier_up events      │
+│  check_milestone_level_up(char, genre_pack) → level_up event       │
+│  evolve_items(char, genre_pack) → naming / power_level bump        │
+│  wealth_descriptor(gold, genre_pack) → str label                   │
+│  generate_journey_summary(char, session_events, genre_pack) → str  │
+└────────────────┬──────────────────────────────────────────────────┘
+                 │ called at session end by
+                 ▼
+┌────────────────────────────────────────────────────────────────────┐
+│                    Orchestrator / Session boundary                 │
+│  session_end() triggers generate_journey_summary()                │
+│  result sent to Discord channel as "Your Journey" block            │
+└────────────────────────────────────────────────────────────────────┘
 ```
 
-### Character Model Addition
-```python
-class AffinityState(BaseModel):
-    name: str
-    tier: int = 0  # 0=Unawakened, 1=Novice, 2=Adept, 3=Master
-    progress: int = 0  # actions toward next tier
+### Key Files
 
-class ProgressionState(BaseModel):
-    affinities: list[AffinityState] = []
-    milestones: list[str] = []  # narrative milestones achieved
-    milestone_count: int = 0  # toward next level
+| File | Role in this epic |
+|------|-------------------|
+| `sidequest/game/character.py` | Add `AffinityState` and `ProgressionState` models; attach `progression: ProgressionState` field to `Character` |
+| `sidequest/game/state.py` | Extend `apply_patch()` with progression branch (affinity progress, milestone append, level-up, item evolution) |
+| `sidequest/game/item.py` | `Item.power_level`, `Item.narrative_weight`, `Item.lore` are already present; item evolution writes to them via patch |
+| `sidequest/genre/models.py` | Add `ProgressionConfig`, `AffinityDefinition`, `MilestoneConfig`, `WealthTier`; attach to `GenrePack` |
+| `genre_packs/low_fantasy/pack.yaml` | Add `progression:` block defining 8 affinities (Iron, Shadow, Lore, Wild, Faith, Silver Tongue, Craft, Vigil), thresholds, milestone categories, wealth tiers |
+| `sidequest/game/progression.py` | New module — core logic: threshold checks, tier advancement, level-up grants, item naming, session-end summary |
+| `sidequest/orchestrator.py` | Wire session-end ceremony; agents read `ProgressionState` for narration context |
+
+### Data Flow: Affinity Tier-Up
+
+1. Player performs a meaningful action (e.g., ambushes a guard)
+2. Narrator/world-state agent includes a progression patch in its response: `{"progression": {"affinities": {"Shadow": {"progress": "+1"}}}}`
+3. `apply_patch()` increments `AffinityState.progress` for the `Shadow` affinity on the relevant character
+4. `progression.check_affinity_thresholds()` compares `progress` against `tier_thresholds` from the genre pack
+5. If threshold crossed: `AffinityState.tier` increments, `progress` resets; a narration event is queued
+6. Narrator weaves the tier-up into the next response: "Your time in the shadows has changed you. You move differently now."
+
+### Data Flow: Milestone Level-Up
+
+1. World-state agent detects a narrative milestone (e.g., completing a major quest) and patches: `{"progression": {"milestones_add": ["achievement:Silvermine rescue"]}}`
+2. `apply_patch()` appends to `ProgressionState.milestones` and increments `milestone_count`
+3. `progression.check_milestone_level_up()` compares `milestone_count` against `milestones_per_level` from genre pack
+4. If threshold reached: `Character.level` increments, HP recalculated via existing `hp_by_class`, `milestone_count` resets
+5. AI narrates level-up naturally; no popup, no announcement
+
+### Existing Code Reused
+
+- `Character.level` + `hp_by_class` dict — level-up HP calculation is already correct, just needs to be triggered
+- `Item.power_level`, `Item.narrative_weight`, `Item.lore` — item evolution writes directly to these fields
+- `Inventory.promote_unstructured()` — item naming flow: unstructured string promoted to named `Item` when narrative weight crosses threshold
+- `GameState.apply_patch()` `inventory_promote` key — coal-to-diamond already wired; item evolution follows the same pattern
+- `NarrativeHook` on `Character` — progression milestones and tier-ups can generate new hooks (typed narrative facts available to agents)
+- `GenrePackLoader` — validation and YAML loading require no changes; adding `progression:` to the schema follows the established pattern
+
+### Story Dependency Chain
+
+```
+24-1 (core models)
+  ├── 24-2 (genre pack schema + low_fantasy defs)
+  │     └── 24-8 (wealth descriptors)
+  └── 24-3 (patch integration)
+        ├── 24-4 (milestone tracking + level-up)
+        │     └── 24-6 (session-end ceremony)
+        ├── 24-5 (affinity tracking + narration)
+        └── 24-7 (item evolution)
 ```
 
-### AI Adjudication
-- During play: AI agents note affinity-relevant actions in state patches
-- Patch format: `{"progression": {"affinities": {"Shadow": {"progress": "+1"}}}}`
-- When threshold hit: AI narrates the tier-up naturally within the story
-- Genre pack triggers guide the AI on what counts — but the AI uses judgment, not strict matching
+Stories 24-2 and 24-3 can run in parallel after 24-1 ships. Stories 24-4, 24-5, and 24-7 can run in parallel after 24-3. Story 24-8 requires only 24-2.
 
----
+## Cross-Epic Dependencies
 
-## System 2: Milestone Leveling
+**Depends on:**
+- Epic 17 (Inventory System) — `Item.power_level`, `Item.narrative_weight`, `Inventory.promote_unstructured()`, and the `inventory_promote` patch key are the foundation for story 24-7 (item evolution). The coal-to-diamond pattern from 17-10 is directly extended, not reimplemented.
+- Epic 21 (Character Creation Depth) — `NarrativeHook` objects recorded during character creation feed into progression context; affinity triggers are calibrated against the character's established backstory and traits.
 
-### Concept
-Characters level up through narrative milestones, not XP math. The AI tracks story events that naturally qualify as growth moments. Three milestones = level up (genre-configurable).
-
-### Milestone Categories
-Genre packs define which categories count. Default set:
-- **Survival** — Overcame a life-threatening challenge
-- **Discovery** — Learned something that changed understanding of the world
-- **Connection** — Formed or fundamentally changed a meaningful relationship
-- **Achievement** — Completed a major quest objective
-- **Growth** — Had a significant character development moment (internal change)
-- **Sacrifice** — Gave up something important for something they believed in
-
-### What Leveling Grants (Phase 1 — Current Scope)
-- HP increase (already supported by `hp_by_class`)
-- +1 to one stat (player choice, narrated by AI)
-- Affinity tier thresholds become slightly more generous
-- Narrative descriptor evolves: "Farmer" → "Battle-hardened farmer" → "Veteran of the Silvermine"
-
-### What Leveling Grants (Phase 2 — Future)
-- New abilities / moves (genre-pack defined)
-- Class specialization options
-- Affinity-gated abilities (Shadow Master unlocks "Vanish")
-
-### Genre Pack Schema Addition
-```yaml
-progression:
-  milestones_per_level: 3
-  max_level: 10
-  level_bonuses:
-    stat_points: 1  # per level
-    hp_bonus: "class_based"  # uses existing hp_by_class
-  milestone_categories:
-    - "survival"
-    - "discovery"
-    - "connection"
-    - "achievement"
-    - "growth"
-    - "sacrifice"
-```
-
-### Session-End Ceremony
-At session end, the AI reviews what happened and proposes:
-1. Which milestones were earned (with narrative justification)
-2. Any affinity progress to apply
-3. A brief "Your Journey" summary
-
-This becomes the **session-end progression review** — a structured moment where the player sees how their character grew.
-
----
-
-## System 3: Item & Wealth Evolution
-
-### Item Growth (Named Items)
-Building on the existing coal-to-diamond pattern:
-- Items used frequently or in significant moments gain **narrative weight**
-- High narrative_weight items earn names: "Iron Sword" → "Old Reliable"
-- Named items can gain power_level bumps (already 0-10 scale)
-- Named items gain lore entries automatically
-- Genre pack defines how fast items evolve
-
-### Wealth Tiers (Complement to Gold)
-Keep existing gold tracking but add a **wealth descriptor** the AI uses for narration:
-- 0-20 gold: "Penniless"
-- 21-75: "Scraping by"
-- 76-200: "Comfortable"
-- 201-500: "Prosperous"
-- 501+: "Wealthy"
-
-Genre packs can redefine these thresholds and labels. The AI uses the descriptor, not the number, when narrating.
-
----
-
-## System 4: Session-End "Your Journey" Summary
-
-### What the Player Sees
-At session end, a brief narrative summary:
-
-> **Your Journey This Session**
->
-> Kael's comfort in the shadows deepened tonight. The ambush at the bridge, the whispered negotiation with the fence — each moment sharpened instincts that were always there. *(Shadow: Novice → Adept)*
->
-> Completing the Silvermine rescue marks a true milestone. Two more such achievements, and Kael will have grown into something more than a rogue from the River Towns. *(Milestone 2/3)*
->
-> Old Reliable earned its name tonight. That iron dagger has been with Kael since the beginning, and after the troll fight, it feels like part of the hand that holds it.
-
-### What the System Tracks
-The `ProgressionState` on Character stores all of this. The AI reads it at session start to maintain continuity.
-
----
-
-## Edge Cases
-
-| Case | Handling |
-|------|----------|
-| **Pacifist** | Milestones include non-combat categories (Discovery, Connection, Growth). Affinities include non-combat options (Silver Tongue, Lore, Craft). |
-| **One-session player** | Low tier thresholds (3 actions) ensure at least one affinity bump per session. |
-| **Grinder** ("I practice archery for 8 hours") | AI only counts *meaningful* usage — actions with stakes or narrative significance. Declared repetition doesn't count. Genre pack triggers guide this. |
-| **Multi-character parity** | Milestone categories are diverse enough that any playstyle earns them at similar rates. |
-| **Genre switching** | Affinities are genre-specific. If genre changes, affinities remap to closest equivalent. |
-
----
-
-## Files to Modify
-
-| File | Change |
-|------|--------|
-| `sidequest/game/character.py` | Add `ProgressionState` with affinities, milestones, milestone_count |
-| `sidequest/game/state.py` | Extend `apply_patch()` to handle progression patches |
-| `sidequest/genre/models.py` | Add progression schema to GenrePack model |
-| `genre_packs/low_fantasy/pack.yaml` | Define affinities, milestone categories, thresholds |
-| `sidequest/game/item.py` | Add item naming/evolution logic (extend existing) |
-| New: `sidequest/game/progression.py` | Core progression logic: threshold checks, tier advancement, session-end summary generation |
-
-## Existing Code to Reuse
-
-- `Character.level` and `hp_by_class` — already handle level-based HP calculation (`character.py`)
-- `Item.power_level`, `Item.rarity`, `Item.narrative_weight` — already support item progression (`item.py`)
-- `Inventory.promote_unstructured()` — coal-to-diamond pattern for item evolution (`item.py`)
-- `GameState.apply_patch()` — all progression changes flow through existing patch system (`state.py`)
-- `NarrativeHook` — progression could generate new hooks (authorized narrative facts) (`character.py`)
-- Genre pack loader — already validates and loads YAML schemas (`genre/loader.py`)
-
----
-
-## Verification Plan
-
-1. **Unit tests**: ProgressionState model, affinity tier-up logic, milestone counting, level-up stat grants
-2. **Genre pack validation**: Ensure low_fantasy pack loads with progression schema
-3. **Patch integration**: Verify progression patches apply correctly through GameState.apply_patch()
-4. **Playtest**: Run a session and verify the AI narrates progression moments naturally
-5. **Edge cases**: Test pacifist character, single-session play, grinder attempts
-
----
-
-## Epic Breakdown (Suggested Stories)
-
-1. **Core model** (2pt) — ProgressionState on Character, AffinityState model
-2. **Genre pack progression schema** (2pt) — Pydantic models, low_fantasy definitions
-3. **Patch integration** (2pt) — Extend apply_patch for progression mutations
-4. **Milestone tracking** (3pt) — AI adjudication prompts, milestone detection, level-up flow
-5. **Affinity tracking** (3pt) — Usage detection, tier advancement, narration integration
-6. **Session-end ceremony** (2pt) — "Your Journey" summary generation
-7. **Item evolution** (2pt) — Named items, power_level growth, narrative weight escalation
-8. **Wealth descriptors** (1pt) — Tier labels, genre-pack configurable thresholds
-
-**Total: ~17 points across 8 stories**
+**Depended on by:**
+- Future genre packs — the `progression:` schema block established here becomes a required contract for any pack that wants progression support.
+- Sunday 2026-03-22 game session — milestone tracking and session-end ceremony are the highest-visibility player-facing features for the live session.

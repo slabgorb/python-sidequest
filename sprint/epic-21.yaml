@@ -15,9 +15,9 @@ stories:
     priority: p1
     status: done
     workflow: tdd
+    completed: "2026-03-19"
     type: feature
     review_verdict: approved
-    completed: "2026-03-19"
   - id: '21-2'
     title: "CharacterBuilder hook extraction from structured choices"
     description: >-
@@ -50,8 +50,8 @@ stories:
     priority: p1
     status: done
     workflow: tdd
-    type: wiring
     completed: "2026-03-19"
+    type: wiring
   - id: '21-5'
     title: "Genre pack scene schema — hook_type and hook_prompt fields"
     description: >-
