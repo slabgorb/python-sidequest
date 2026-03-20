@@ -258,6 +258,7 @@ class TestOrchestratorItemInjection:
         orch.pacing_threshold = 3
         orch._theme = None
         orch._routing_config = None
+        orch._pending_escalation_beats = []
 
         context = orch._build_agent_context("narrator", "I examine my sword")
         assert "Blade of Aldric III" in context

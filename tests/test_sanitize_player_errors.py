@@ -99,6 +99,8 @@ def _make_orchestrator(
     orch.renderer = None
     orch._theme = None
     orch._routing_config = None
+    orch._pending_escalation_beats = []
+    orch.turn_count = 0
 
     # Mock intent router — always route to narrator
     mock_route = MagicMock()

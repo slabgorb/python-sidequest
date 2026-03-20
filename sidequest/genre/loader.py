@@ -22,6 +22,7 @@ from sidequest.genre.models import (
     TropeDefinition,
     VisualStyle,
     VoicePresets,
+    WorldHistory,
 )
 
 # Maps YAML filename to (model_class, genre_pack_field, is_required, is_list, item_class)
@@ -40,6 +41,7 @@ _FILE_MAP: dict[str, tuple] = {
     "inventory.yaml": (InventoryConfig, "inventory", False, False, None),
     "progression.yaml": (ProgressionConfig, "progression", False, False, None),
     "cartography.yaml": (CartographyConfig, "cartography", False, False, None),
+    "history.yaml": (WorldHistory, "history", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
@@ -145,6 +147,11 @@ class GenrePackLoader:
         # Extract top-level GenrePack fields from the already-parsed pack.yaml
         if "refine_hooks" in raw_pack_yaml:
             pack_data["refine_hooks"] = raw_pack_yaml["refine_hooks"]
+
+        # Discover world map if present
+        world_map_file = pack_dir / "maps" / "world_map.png"
+        if world_map_file.exists():
+            pack_data["world_map_path"] = world_map_file
 
         pack = GenrePack.model_validate(pack_data)
 
