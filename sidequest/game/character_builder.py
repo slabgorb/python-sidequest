@@ -28,6 +28,7 @@ class BuilderState(str, Enum):
 
     IDLE = "idle"
     IN_PROGRESS = "in_progress"
+    AWAITING_FOLLOWUP = "awaiting_followup"
     CONFIRMATION = "confirmation"
     COMPLETE = "complete"
 
@@ -237,7 +238,11 @@ class CharacterBuilder:
         self.choices_made.append(effects)
         self._scene_input_types.append("choice")
         self._extract_hooks(choice.description, scene.id, effects)
-        self._advance_scene()
+
+        if scene.hook_prompt:
+            self.state = BuilderState.AWAITING_FOLLOWUP
+        else:
+            self._advance_scene()
 
         return self.current_scene
 
@@ -270,9 +275,34 @@ class CharacterBuilder:
         else:
             self._scene_hook_counts.append(0)
 
-        self._advance_scene()
+        if scene.hook_prompt:
+            self.state = BuilderState.AWAITING_FOLLOWUP
+        else:
+            self._advance_scene()
 
         return {"text": text, "scene_id": scene.id}
+
+    def apply_followup(self, text: str) -> None:
+        """Deepen the existing hook for the current scene with the followup answer.
+
+        Appends the followup text to the hook created during the initial
+        choice/freeform, then advances to the next scene.
+        """
+        if self.state != BuilderState.AWAITING_FOLLOWUP:
+            raise InvalidChoiceError("Not awaiting a followup.")
+
+        scene = self.current_scene
+        if scene is None:
+            raise InvalidChoiceError("No current scene.")
+
+        # Find the hook for this scene and append the followup
+        for hook in self.hooks:
+            if hook.source_scene == scene.id:
+                hook.text = f"{hook.text} {text}"
+                break
+
+        self.state = BuilderState.IN_PROGRESS
+        self._advance_scene()
 
     def set_name(self, name: str) -> None:
         """Set the character's name."""
