@@ -487,6 +487,104 @@ class ProgressionConfig(BaseModel):
     item_evolution: ItemEvolutionConfig = Field(default_factory=ItemEvolutionConfig)
 
 
+class TravelDistance(str, Enum):
+    SHORT = "short"
+    MEDIUM = "medium"
+    LONG = "long"
+
+
+class DangerLevel(str, Enum):
+    SAFE = "safe"
+    MODERATE = "moderate"
+    DANGEROUS = "dangerous"
+    DEADLY = "deadly"
+
+
+class RegionDef(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str
+    origin: str | None = None
+    adjacent: list[str] = []
+
+
+class RouteDef(BaseModel):
+    model_config = ConfigDict(extra="allow", use_enum_values=True)
+
+    from_id: str
+    to_id: str
+    name: str
+    distance: TravelDistance
+    danger: DangerLevel
+    description: str | None = None
+
+
+class CartographyConfig(BaseModel):
+    model_config = ConfigDict(extra="allow", use_enum_values=True)
+
+    world_name: str
+    starting_region: str
+    map_style: str | None = None
+    map_resolution: list[int] | None = None
+    regions: dict[str, RegionDef] = {}
+    routes: list[RouteDef] = []
+
+    def validate_references(
+        self, char_creation_ids: set[str] | None = None
+    ) -> None:
+        """Validate region adjacency, route endpoints, origins, and duplicates."""
+        if not self.regions:
+            raise ValueError("Cartography has no regions (empty regions dict)")
+
+        region_ids = set(self.regions.keys())
+
+        # Check region adjacent references
+        for region_id, region in self.regions.items():
+            for adj in region.adjacent:
+                if adj not in region_ids:
+                    raise ValueError(
+                        f"Region '{region_id}' adjacent list references "
+                        f"unknown region '{adj}'. Valid regions: {sorted(region_ids)}"
+                    )
+
+        # Check route endpoints and duplicates
+        seen_routes: set[tuple[str, str]] = set()
+        for route in self.routes:
+            if route.from_id == route.to_id:
+                raise ValueError(
+                    f"Route '{route.name}' is a self-loop "
+                    f"(from_id and to_id are both '{route.from_id}')"
+                )
+            if route.from_id not in region_ids:
+                raise ValueError(
+                    f"Route '{route.name}' from_id '{route.from_id}' "
+                    f"references unknown region. Valid regions: {sorted(region_ids)}"
+                )
+            if route.to_id not in region_ids:
+                raise ValueError(
+                    f"Route '{route.name}' to_id '{route.to_id}' "
+                    f"references unknown region. Valid regions: {sorted(region_ids)}"
+                )
+            pair = (route.from_id, route.to_id)
+            if pair in seen_routes:
+                raise ValueError(
+                    f"Duplicate route from '{route.from_id}' to '{route.to_id}' "
+                    f"(route '{route.name}')"
+                )
+            seen_routes.add(pair)
+
+        # Check origin references
+        if char_creation_ids is not None:
+            for region_id, region in self.regions.items():
+                if region.origin is not None and region.origin not in char_creation_ids:
+                    raise ValueError(
+                        f"Region '{region_id}' origin '{region.origin}' "
+                        f"references unknown char_creation scene. "
+                        f"Valid scenes: {sorted(char_creation_ids)}"
+                    )
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -504,5 +602,6 @@ class GenrePack(BaseModel):
     tropes: list[TropeDefinition] = []
     inventory: InventoryConfig | None = None
     progression: ProgressionConfig | None = None
+    cartography: CartographyConfig | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False
