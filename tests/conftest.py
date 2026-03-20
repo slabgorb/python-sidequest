@@ -8,6 +8,7 @@ These fixtures depend on sidequest.testing which does not yet exist (RED state).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from pathlib import Path
@@ -15,6 +16,15 @@ from unittest.mock import AsyncMock, MagicMock
 
 import asyncio
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _ensure_event_loop():
+    """Ensure an asyncio event loop exists for tests using get_event_loop()."""
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError:
+        asyncio.set_event_loop(asyncio.new_event_loop())
 
 from sidequest.game.character import Character
 from sidequest.game.state import CombatState, GameState

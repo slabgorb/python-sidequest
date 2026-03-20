@@ -5,3 +5,4 @@ description: >-
   Inspired by the mud-and-blood realism of sword-and-sorcery fiction,
   where magic is rare, feared, and never flashy.
 min_sidequest_version: "0.1.0"
+refine_hooks: false

@@ -505,3 +505,4 @@ class GenrePack(BaseModel):
     inventory: InventoryConfig | None = None
     progression: ProgressionConfig | None = None
     required_voice_models: list[str] = []
+    refine_hooks: bool = False

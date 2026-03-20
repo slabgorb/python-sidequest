@@ -1,9 +1,12 @@
 """CharacterBuilder — state machine driving character creation through genre-defined scenes.
 
 Story 2-4: CharacterBuilder Model and State Machine.
-Pure logic, no LLM calls. Stores raw freeform text for later interpretation.
+Stores raw freeform text for later interpretation. Optionally refines hooks via LLM (21-7).
 """
 
+import asyncio
+import concurrent.futures
+import logging
 import random
 from enum import Enum
 from typing import Any
@@ -11,6 +14,8 @@ from typing import Any
 from sidequest.game.character import Character, HookType, NarrativeHook
 from sidequest.game.item import Inventory
 from sidequest.genre.models import CharCreationScene, GenrePack, StatGenMethod
+
+logger = logging.getLogger(__name__)
 
 # Maps mechanical_effects keys to the HookType they produce.
 _EFFECT_KEY_TO_HOOK_TYPE: dict[str, HookType] = {
@@ -410,6 +415,21 @@ class CharacterBuilder:
             for hint in effects.get("equipment_hints", []):
                 inv.unstructured.append(hint)
 
+        # Optionally refine hooks via LLM when genre pack enables it
+        final_hooks = list(self.hooks)
+        if self.genre_pack.refine_hooks and self.hooks:
+            try:
+                from sidequest.agents.hook_refiner import HookRefiner
+
+                refiner = HookRefiner(hooks=self.hooks)
+                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                    final_hooks = pool.submit(asyncio.run, refiner.refine()).result()
+            except Exception:
+                logger.warning(
+                    "Hook refinement failed — using raw hooks", exc_info=True
+                )
+                final_hooks = list(self.hooks)
+
         character = Character(
             name=self.name,
             race=race,
@@ -421,7 +441,7 @@ class CharacterBuilder:
             if self.personality_fragments
             else "",
             inventory=inv,
-            hooks=list(self.hooks),
+            hooks=final_hooks,
         )
 
         self.state = BuilderState.COMPLETE
