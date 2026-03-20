@@ -33,9 +33,10 @@ stories:
     title: Wire cartography context to world state agent in orchestrator
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-20'
   - id: 23-5
     title: Wire topology context to narrator via GamePromptComposer
     points: 3
