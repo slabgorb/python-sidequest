@@ -455,6 +455,24 @@ class WealthTier(BaseModel):
     label: str
 
 
+class ItemEvolutionConfig(BaseModel):
+    """Thresholds controlling when items gain names and power-level bumps."""
+
+    model_config = ConfigDict(extra="allow")
+
+    naming_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    power_up_threshold: float = Field(default=0.8, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _naming_before_power_up(self) -> ItemEvolutionConfig:
+        if self.naming_threshold > self.power_up_threshold:
+            raise ValueError(
+                f"naming_threshold ({self.naming_threshold}) must not exceed "
+                f"power_up_threshold ({self.power_up_threshold})"
+            )
+        return self
+
+
 class ProgressionConfig(BaseModel):
     """Genre-pack progression configuration — affinities, milestones, leveling, wealth."""
 
@@ -466,6 +484,7 @@ class ProgressionConfig(BaseModel):
     max_level: int = 10
     level_bonuses: dict[str, Any] = {}
     wealth_tiers: list[WealthTier] = []
+    item_evolution: ItemEvolutionConfig = Field(default_factory=ItemEvolutionConfig)
 
 
 class GenrePack(BaseModel):

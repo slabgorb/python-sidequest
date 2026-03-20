@@ -150,6 +150,118 @@ def check_affinity_thresholds(
 
 
 # ---------------------------------------------------------------------------
+# Item evolution — 24-7
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ItemEvolutionEvent:
+    """Result of a single evolve_item() call."""
+
+    item_name: str
+    old_power: int
+    new_power: int
+    lore_added: str
+    new_name: Optional[str] = None
+
+
+@dataclass
+class EvolveEvent:
+    """A single phase event produced by evolve_items()."""
+
+    phase: str          # "naming" or "power_up"
+    item_id: str
+    lore_entry: str
+    power_delta: int = 0
+
+
+def evolve_item(
+    item: object,
+    power_level_delta: int,
+    lore_entry: str,
+    new_name: Optional[str] = None,
+) -> ItemEvolutionEvent:
+    """Imperatively evolve a single item: bump power_level, append lore, optionally rename."""
+    old_name = item.name  # type: ignore[attr-defined]
+    old_power = item.power_level  # type: ignore[attr-defined]
+    new_power = min(10, old_power + power_level_delta)
+    item.power_level = new_power  # type: ignore[attr-defined]
+
+    # Append lore
+    existing_lore = item.lore  # type: ignore[attr-defined]
+    if existing_lore:
+        item.lore = existing_lore + " " + lore_entry  # type: ignore[attr-defined]
+    else:
+        item.lore = lore_entry  # type: ignore[attr-defined]
+
+    # Rename if requested
+    if new_name is not None:
+        item.name = new_name  # type: ignore[attr-defined]
+
+    # Bump narrative_weight
+    current_nw = item.narrative_weight  # type: ignore[attr-defined]
+    item.narrative_weight = min(1.0, current_nw + 0.1)  # type: ignore[attr-defined]
+
+    return ItemEvolutionEvent(
+        item_name=old_name,
+        old_power=old_power,
+        new_power=new_power,
+        lore_added=lore_entry,
+        new_name=new_name,
+    )
+
+
+def evolve_items(character: Character, genre_pack: GenrePack) -> list[EvolveEvent]:
+    """Check all items in character's inventory against evolution thresholds.
+
+    Fires naming phase (adds 'named' tag + lore) and power-up phase (increments
+    power_level, adds 'power_up' tag) when thresholds are met. Returns events list.
+    """
+    if genre_pack.progression is None:
+        return []
+
+    cfg = genre_pack.progression.item_evolution
+    naming_threshold = cfg.naming_threshold
+    power_up_threshold = cfg.power_up_threshold
+
+    events: list[EvolveEvent] = []
+
+    for item in character.inventory.items:
+        nw = item.narrative_weight
+
+        # Naming phase — gate is the 'named' tag
+        if nw >= naming_threshold and "named" not in item.tags:
+            lore_entry = f"Proven {item.name}"
+            if item.lore:
+                item.lore = item.lore + " " + lore_entry
+            else:
+                item.lore = lore_entry
+            item.tags = list(item.tags) + ["named"]
+            events.append(EvolveEvent(
+                phase="naming",
+                item_id=item.id,
+                lore_entry=lore_entry,
+                power_delta=0,
+            ))
+
+        # Power-up phase — gate is the 'power_up' tag
+        if nw >= power_up_threshold and "power_up" not in item.tags:
+            old_power = item.power_level
+            new_power = min(10, old_power + 1)
+            power_delta = new_power - old_power
+            item.power_level = new_power
+            item.tags = list(item.tags) + ["power_up"]
+            events.append(EvolveEvent(
+                phase="power_up",
+                item_id=item.id,
+                lore_entry="",
+                power_delta=power_delta,
+            ))
+
+    return events
+
+
+# ---------------------------------------------------------------------------
 # Session-end ceremony — 24-6
 # ---------------------------------------------------------------------------
 
