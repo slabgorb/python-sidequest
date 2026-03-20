@@ -2,9 +2,7 @@ id: '19'
 type: epic
 title: Integration Wiring Catch-Up
 description: >-
-  Connect built-but-disconnected subsystems to live entry points. Audit found 20+
-  complete, tested components that were never wired into the running application.
-  Each story connects one subsystem with minimal new code.
+  Connect built-but-disconnected subsystems to live entry points. Audit found 20+ complete, tested components that were never wired into the running application. Each story connects one subsystem with minimal new code.
 priority: p1
 status: backlog
 repos: sidequest
@@ -12,9 +10,7 @@ stories:
   - id: '19-1'
     title: Wire PromptComposer rule taxonomy into agent prompts
     description: >-
-      Implement the three-tier rule enforcement taxonomy (critical/firm/coherence)
-      with XML tags in agent system prompts. Add <before-you-respond> self-check
-      blocks. Wire through PromptComposer so genre packs can override/extend rules.
+      Implement the three-tier rule enforcement taxonomy (critical/firm/coherence) with XML tags in agent system prompts. Add <before-you-respond> self-check blocks. Wire through PromptComposer so genre packs can override/extend rules.
     points: 5
     status: done
     completed: '2026-03-19'
@@ -29,29 +25,21 @@ stories:
   - id: '19-2'
     title: Wire format_* context functions into orchestrator
     description: >-
-      Replace raw state.to_json() in orchestrator.handle_player_input with
-      role-specific format functions: format_character_context (narrator),
-      format_combat_context (combat), format_npc_context (npc),
-      format_world_state_context (world_state). All four functions exist and
-      are tested — just need calling in the orchestrator.
+      Replace raw state.to_json() in orchestrator.handle_player_input with role-specific format functions: format_character_context (narrator), format_combat_context (combat), format_npc_context (npc), format_world_state_context (world_state). All four functions exist and are tested — just need calling in the orchestrator.
     points: 3
     status: done
     completed: '2026-03-19'
   - id: '19-3'
     title: Wire SceneCache into render pipeline
     description: >-
-      Replace RenderQueue with CachedRenderQueue in the orchestrator. SceneCache
-      and CachedRenderQueue are built and tested — just need instantiation.
-      Eliminates redundant GPU renders for repeated scene descriptions.
+      Replace RenderQueue with CachedRenderQueue in the orchestrator. SceneCache and CachedRenderQueue are built and tested — just need instantiation. Eliminates redundant GPU renders for repeated scene descriptions.
     points: 2
     status: done
     completed: '2026-03-19'
   - id: '19-4'
     title: Register Discord slash commands
     description: >-
-      Register /start, /save, /map slash commands on the Discord bot. All three
-      are built in discord/commands/ and exported from __init__.py — just never
-      registered on the bot instance.
+      Register /start, /save, /map slash commands on the Discord bot. All three are built in discord/commands/ and exported from __init__.py — just never registered on the bot instance.
     points: 2
     status: done
     completed: '2026-03-19'
@@ -59,9 +47,7 @@ stories:
   - id: '19-5'
     title: Wire audio pipeline for Discord mode
     description: >-
-      Pass audio_base_path to Orchestrator in run_discord_async(). Instantiate
-      DiscordVoiceAdapter and assign to bot.voice_adapter. This connects the
-      existing AudioMixer/AudioQueue/MusicDirector chain to Discord.
+      Pass audio_base_path to Orchestrator in run_discord_async(). Instantiate DiscordVoiceAdapter and assign to bot.voice_adapter. This connects the existing AudioMixer/AudioQueue/MusicDirector chain to Discord.
     points: 3
     status: done
     completed: '2026-03-19'
@@ -69,9 +55,7 @@ stories:
   - id: '19-6'
     title: Wire NPC archetype instantiation at session start
     description: >-
-      Use genre pack NpcArchetype.instantiate() to seed the world with
-      genre-appropriate NPCs when a new session begins. Archetypes are loaded
-      from YAML but never used to populate the initial game state.
+      Use genre pack NpcArchetype.instantiate() to seed the world with genre-appropriate NPCs when a new session begins. Archetypes are loaded from YAML but never used to populate the initial game state.
     points: 3
     status: done
     completed: '2026-03-19'
@@ -80,10 +64,7 @@ stories:
   - id: '19-7'
     title: Logging cleanup and source labeling
     description: >-
-      Fix duplicate log handler attachment on restart. Ensure all modules use
-      __name__-based loggers for source identification. Update formatter to
-      bracket logger names for readability. Prevent test runs from polluting
-      the discord.log file.
+      Fix duplicate log handler attachment on restart. Ensure all modules use __name__-based loggers for source identification. Update formatter to bracket logger names for readability. Prevent test runs from polluting the discord.log file.
     points: 2
     status: done
     completed: '2026-03-19'
@@ -95,8 +76,7 @@ stories:
   - id: '19-8'
     title: Wire Discord character creation and selection flows
     description: >-
-      Import and connect character_create.py and character_select.py to the
-      Discord bot. These DM-based flows are fully built but never imported.
+      Import and connect character_create.py and character_select.py to the Discord bot. These DM-based flows are fully built but never imported.
     points: 3
     status: done
     completed: '2026-03-19'
@@ -105,20 +85,14 @@ stories:
   - id: '19-9'
     title: Clean up dead code stubs
     description: >-
-      Remove dead stubs: agents/scene_interpreter.py (real impl elsewhere),
-      game/encounter_tag.py (unused module), unused DC constants. Reduces
-      confusion and import surface.
+      Remove dead stubs: agents/scene_interpreter.py (real impl elsewhere), game/encounter_tag.py (unused module), unused DC constants. Reduces confusion and import surface.
     points: 1
     status: done
     completed: '2026-03-19'
   - id: '19-10'
     title: Add agency rules to all agent prompts
     description: >-
-      The agency and self-check rules from SOUL.md were added to the narrator
-      prompt but not combat, NPC, or world_state. All agents need these rules
-      to prevent puppeting player characters. Add <rule name="agency"> and
-      <rule name="self-check"> to combat, npc, and world_state sections in
-      prompts.yaml.
+      The agency and self-check rules from SOUL.md were added to the narrator prompt but not combat, NPC, or world_state. All agents need these rules to prevent puppeting player characters. Add <rule name="agency"> and <rule name="self-check"> to combat, npc, and world_state sections in prompts.yaml.
     points: 1
     status: done
     completed: '2026-03-19'
@@ -127,11 +101,7 @@ stories:
   - id: '19-11'
     title: Fix NPC agent context routing
     description: >-
-      _build_agent_context("npc") passes the player character to
-      format_npc_context when it should pass the NPC being interacted with.
-      Short-term: fall back to state.to_json() for NPC route. Long-term:
-      have the intent router identify which NPC is being addressed and pass
-      that NPC's data to format_npc_context.
+      _build_agent_context("npc") passes the player character to format_npc_context when it should pass the NPC being interacted with. Short-term: fall back to state.to_json() for NPC route. Long-term: have the intent router identify which NPC is being addressed and pass that NPC's data to format_npc_context.
     points: 3
     status: done
     completed: '2026-03-19'
@@ -140,9 +110,7 @@ stories:
   - id: '19-12'
     title: Isolate test logging from production discord.log
     description: >-
-      Test runs write to ~/.sidequest/logs/discord.log, polluting it with
-      mock tracebacks and voice adapter spam. Either configure tests to use
-      a separate log file, or disable file logging in test fixtures.
+      Test runs write to ~/.sidequest/logs/discord.log, polluting it with mock tracebacks and voice adapter spam. Either configure tests to use a separate log file, or disable file logging in test fixtures.
     points: 1
     status: done
     completed: '2026-03-19'
@@ -194,13 +162,7 @@ stories:
   - id: 19-18
     title: Background-first pipeline — move render, audio, and voice off critical path
     description: >-
-      Refactor handle_player_input() per ADR docs/adr-background-first-pipeline.md.
-      Extract inline render pipeline (SceneInterpreter → RenderQueue), audio pipeline
-      (MusicDirector → AudioInterpreter → AudioQueue), and TTS voice narration
-      (VoiceRouter → SynthesisStream) into named _bg_render(), _bg_audio(), _bg_voice()
-      methods. Fire each as asyncio.create_task(). Promote existing _bg_state_update
-      closure to a named method for consistency. Only IntentRouter + primary agent call
-      + voice digest remain on the critical path. Add --sync-pipeline flag for debugging.
+      Refactor handle_player_input() per ADR docs/adr-background-first-pipeline.md. Extract inline render pipeline (SceneInterpreter → RenderQueue), audio pipeline (MusicDirector → AudioInterpreter → AudioQueue), and TTS voice narration (VoiceRouter → SynthesisStream) into named _bg_render(), _bg_audio(), _bg_voice() methods. Fire each as asyncio.create_task(). Promote existing _bg_state_update closure to a named method for consistency. Only IntentRouter + primary agent call + voice digest remain on the critical path. Add --sync-pipeline flag for debugging.
     points: 5
     priority: p1
     status: done
@@ -253,9 +215,10 @@ stories:
     title: Starting equipment confirmation in Discord character creation DM
     points: 1
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: trivial
+    completed: "2026-03-19"
   - id: 19-23
     title: Instantiate SlashCommandRouter at orchestrator init with built-in commands
     points: 2
@@ -305,71 +268,57 @@ stories:
   - id: '19-28'
     title: "SceneInterpreter render dedup — location-aware cooldown"
     description: >-
-      SceneInterpreter fires LANDSCAPE cues on every narrator response with
-      location keywords, even when the player hasn't moved. Add location-aware
-      cooldown: track last_rendered_location and suppress LANDSCAPE cues when
-      location unchanged within N turns. Optionally add word-token similarity
-      check to catch near-duplicate subjects.
+      SceneInterpreter fires LANDSCAPE cues on every narrator response with location keywords, even when the player hasn't moved. Add location-aware cooldown: track last_rendered_location and suppress LANDSCAPE cues when location unchanged within N turns. Optionally add word-token similarity check to catch near-duplicate subjects.
     points: 3
     priority: p2
-    status: backlog
+    status: done
     workflow: tdd
     type: enhancement
+    completed: "2026-03-19"
   - id: '19-29'
     title: "Wire /volume slash command registration on Discord bot"
     description: >-
-      Story 20-7 implemented /volume command logic but it was never registered
-      via @self.slash_command() in bot.py._register_slash_commands(). Same
-      wiring pattern as 19-4 (which wired /start, /save, /map).
+      Story 20-7 implemented /volume command logic but it was never registered via @self.slash_command() in bot.py._register_slash_commands(). Same wiring pattern as 19-4 (which wired /start, /save, /map).
     points: 1
     priority: p1
-    status: backlog
+    status: done
     workflow: trivial
     type: bug
+    completed: "2026-03-19"
   - id: '19-30'
     title: "Update /help text with all registered commands"
     description: >-
-      The /help command lists only original commands. Missing: /inventory,
-      /character, /shop, /volume, /stats. Either hardcode full list or
-      dynamically enumerate registered slash commands.
+      The /help command lists only original commands. Missing: /inventory, /character, /shop, /volume, /stats. Either hardcode full list or dynamically enumerate registered slash commands.
     points: 1
     priority: p2
-    status: backlog
+    status: done
     workflow: trivial
     type: bug
+    completed: "2026-03-19"
   - id: '19-31'
     title: "Rename /start command or add /load alias"
     description: >-
-      /start currently loads a saved game session. Players expect /start to
-      begin a new game. Options: rename to /load, add /load as alias, or
-      make /start context-aware (no args = new game, with save_name = load).
+      /start currently loads a saved game session. Players expect /start to begin a new game. Options: rename to /load, add /load as alias, or make /start context-aware (no args = new game, with save_name = load).
     points: 1
     priority: p3
-    status: backlog
+    status: done
     workflow: trivial
     type: enhancement
+    completed: "2026-03-19"
   - id: '19-32'
     title: "Fix geography duplication in narrator prompt"
     description: >-
-      format_lore_context() includes geography, then orchestrator.py:370-371
-      appends it again as a separate [GEOGRAPHY] section. ~137 wasted tokens.
-      Remove the duplicate.
+      format_lore_context() includes geography, then orchestrator.py:370-371 appends it again as a separate [GEOGRAPHY] section. ~137 wasted tokens. Remove the duplicate.
     points: 1
     priority: p2
-    status: backlog
+    status: done
     workflow: trivial
     type: bug
+    completed: "2026-03-19"
   - id: '19-33'
     title: "Harden narrator agency — eliminate fabricated player dialogue"
     description: >-
-      Agency rules exist in narrator prompt but are structurally buried and
-      compete with narrative instructions. The narrator invents player dialogue
-      and backstory details. Fix: (1) Add <before-you-respond> block as LAST
-      section of composed prompt with The Test and WRONG/RIGHT examples.
-      (2) Reword narrative guidelines to avoid implicit agency tension.
-      (3) Add "end at the decision point" structural instruction.
-      (4) Add "don't invent character history the player didn't establish."
-      Apply to ALL agents, not just narrator.
+      Agency rules exist in narrator prompt but are structurally buried and compete with narrative instructions. The narrator invents player dialogue and backstory details. Fix: (1) Add <before-you-respond> block as LAST section of composed prompt with The Test and WRONG/RIGHT examples. (2) Reword narrative guidelines to avoid implicit agency tension. (3) Add "end at the decision point" structural instruction. (4) Add "don't invent character history the player didn't establish." Apply to ALL agents, not just narrator.
     points: 3
     priority: p0
     status: done
@@ -396,15 +345,10 @@ stories:
   - id: '19-34'
     title: "Narrator pacing — active hook injection and escalation"
     description: >-
-      Narrator is reactive — describes what the player encounters but doesn't
-      actively drive toward adventure. Two layers: (1) Prompt instructions for
-      planting hooks, NPC initiative, and forward momentum. (2) Orchestrator
-      pacing tracker — count quiet turns (no combat/NPC/location change) and
-      inject pacing hint after N turns nudging narrator to escalate. Genre pack
-      configurable threshold (default 3 turns). Lightweight — just a counter
-      and prompt injection.
+      Narrator is reactive — describes what the player encounters but doesn't actively drive toward adventure. Two layers: (1) Prompt instructions for planting hooks, NPC initiative, and forward momentum. (2) Orchestrator pacing tracker — count quiet turns (no combat/NPC/location change) and inject pacing hint after N turns nudging narrator to escalate. Genre pack configurable threshold (default 3 turns). Lightweight — just a counter and prompt injection.
     points: 5
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
     type: feature
+    completed: "2026-03-19"

@@ -2,11 +2,7 @@ id: '22'
 type: epic
 title: Voice Pipeline Activation
 description: >-
-  The entire voice pipeline scaffolding is built and well-designed — VoiceRouter,
-  NarrativeSegmentParser, VoicePresetRegistry, SynthesisStream, DigestProcessor,
-  EffectsPresetLibrary, DiscordVoiceAdapter — but PiperEngine and XTTSEngine are
-  stubs returning empty bytes. Install Piper TTS, wire it to the real engine, and
-  light up the full pipeline. Defer XTTS (voice cloning) to a later epic.
+  The entire voice pipeline scaffolding is built and well-designed — VoiceRouter, NarrativeSegmentParser, VoicePresetRegistry, SynthesisStream, DigestProcessor, EffectsPresetLibrary, DiscordVoiceAdapter — but PiperEngine and XTTSEngine are stubs returning empty bytes. Install Piper TTS, wire it to the real engine, and light up the full pipeline. Defer XTTS (voice cloning) to a later epic.
 priority: p2
 status: planning
 stories:
@@ -49,9 +45,10 @@ stories:
       DiscordVoiceAdapter was built in story 20-6 but never imported or called from discord/bot.py or orchestrator. The bot needs to join the user's voice channel and stream TTS audio through it. Wire the adapter into the bot lifecycle — join on game start, stream narration, leave on game end.
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
     type: wiring
+    completed: "2026-03-19"
   - id: 22-5
     title: "Voice WebSocket connection cleanup"
     description: |

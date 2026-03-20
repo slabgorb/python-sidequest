@@ -2,13 +2,7 @@ id: '21'
 type: epic
 title: "Character Creation Depth — Narrative Hooks as Authorized Material"
 description: >-
-  Upgrade character creation from a mechanical input form into the authorization
-  layer for narrator backstory references. Every choice and freeform answer during
-  creation generates structured narrative hooks — typed, player-authored facts that
-  the narrator may reference. Anything not in the hooks is off-limits. This solves
-  agency violations at the source: the narrator gets an explicit allowlist of
-  backstory material rather than inventing its own. Character creation is the
-  contract between the player and the narrator.
+  Upgrade character creation from a mechanical input form into the authorization layer for narrator backstory references. Every choice and freeform answer during creation generates structured narrative hooks — typed, player-authored facts that the narrator may reference. Anything not in the hooks is off-limits. This solves agency violations at the source: the narrator gets an explicit allowlist of backstory material rather than inventing its own. Character creation is the contract between the player and the narrator.
 priority: p1
 status: planning
 repos: sidequest
@@ -16,24 +10,18 @@ stories:
   - id: '21-1'
     title: "NarrativeHook data model and Character integration"
     description: >-
-      Add NarrativeHook Pydantic model with fields: type (origin, wound,
-      relationship, goal, trait, debt, secret, possession), source_scene,
-      text, mechanical_key. Add hooks: list[NarrativeHook] to Character model.
-      Serialize/deserialize in save/load. Backward compatible.
+      Add NarrativeHook Pydantic model with fields: type (origin, wound, relationship, goal, trait, debt, secret, possession), source_scene, text, mechanical_key. Add hooks: list[NarrativeHook] to Character model. Serialize/deserialize in save/load. Backward compatible.
     points: 2
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
     type: feature
     review_verdict: approved
+    completed: "2026-03-19"
   - id: '21-2'
     title: "CharacterBuilder hook extraction from structured choices"
     description: >-
-      Each CharCreationChoice.mechanical_effects generates typed hooks
-      automatically. race_hint + origins scene produces origin hook,
-      relationship + companion scene produces relationship hook, etc.
-      Hook text derived from choice description field. Builder accumulates
-      hooks in self.hooks list.
+      Each CharCreationChoice.mechanical_effects generates typed hooks automatically. race_hint + origins scene produces origin hook, relationship + companion scene produces relationship hook, etc. Hook text derived from choice description field. Builder accumulates hooks in self.hooks list.
     points: 3
     priority: p1
     status: done
@@ -45,11 +33,7 @@ stories:
   - id: '21-3'
     title: "CharacterBuilder hook extraction from freeform input"
     description: >-
-      When player types freeform text, create a hook with type inferred from
-      the scene's semantic category. Add hook_type field to CharCreationScene
-      model so genre packs declare what kind of hook each scene produces.
-      Freeform text stored verbatim as hook text — player's own words are
-      the strongest form of authorization.
+      When player types freeform text, create a hook with type inferred from the scene's semantic category. Add hook_type field to CharCreationScene model so genre packs declare what kind of hook each scene produces. Freeform text stored verbatim as hook text — player's own words are the strongest form of authorization.
     points: 3
     priority: p1
     status: done
@@ -61,25 +45,17 @@ stories:
   - id: '21-4'
     title: "Narrator prompt injection — CHARACTER HOOKS block"
     description: >-
-      Add format_hooks_context(character) producing [CHARACTER HOOKS —
-      AUTHORIZED BACKSTORY] XML block. Add boundary rule: "Reference ONLY
-      hooks listed. Never invent injuries, history, relationships, or
-      backstory not authorized by the player." Wire into
-      _build_agent_context("narrator"). Place AFTER character context,
-      BEFORE the before-you-respond self-check.
+      Add format_hooks_context(character) producing [CHARACTER HOOKS — AUTHORIZED BACKSTORY] XML block. Add boundary rule: "Reference ONLY hooks listed. Never invent injuries, history, relationships, or backstory not authorized by the player." Wire into _build_agent_context("narrator"). Place AFTER character context, BEFORE the before-you-respond self-check.
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
     type: wiring
+    completed: "2026-03-19"
   - id: '21-5'
     title: "Genre pack scene schema — hook_type and hook_prompt fields"
     description: >-
-      Add hook_type and optional hook_prompt to CharCreationScene model.
-      hook_prompt is a follow-up question to deepen the hook (e.g. after
-      picking "A Mentor Now Gone": "What did they teach you that no one
-      else could?"). Update low_fantasy char_creation.yaml. Backward
-      compatible — missing fields use scene-id inference.
+      Add hook_type and optional hook_prompt to CharCreationScene model. hook_prompt is a follow-up question to deepen the hook (e.g. after picking "A Mentor Now Gone": "What did they teach you that no one else could?"). Update low_fantasy char_creation.yaml. Backward compatible — missing fields use scene-id inference.
     points: 2
     priority: p2
     status: backlog
@@ -88,10 +64,7 @@ stories:
   - id: '21-6'
     title: "Deepening prompts — CharacterCreationDM follow-up questions"
     description: >-
-      After a player picks a choice or submits freeform, if the scene has
-      a hook_prompt, present it as a follow-up before advancing. Player's
-      answer appends detail to the existing hook. Adds AWAITING_FOLLOWUP
-      state to CharacterCreationDM.
+      After a player picks a choice or submits freeform, if the scene has a hook_prompt, present it as a follow-up before advancing. Player's answer appends detail to the existing hook. Adds AWAITING_FOLLOWUP state to CharacterCreationDM.
     points: 3
     priority: p2
     status: backlog
@@ -100,11 +73,7 @@ stories:
   - id: '21-7'
     title: "LLM-assisted hook refinement"
     description: >-
-      Optional Claude pass after all scenes complete: takes raw hooks +
-      freeform text, produces polished hook text preserving player intent.
-      Explicit instruction: "Do not add details. Only rephrase." Gated
-      behind refine_hooks:true in genre pack config. Off by default.
-      Uses claude -p consistent with other agents.
+      Optional Claude pass after all scenes complete: takes raw hooks + freeform text, produces polished hook text preserving player intent. Explicit instruction: "Do not add details. Only rephrase." Gated behind refine_hooks:true in genre pack config. Off by default. Uses claude -p consistent with other agents.
     points: 5
     priority: p3
     status: backlog
@@ -113,10 +82,7 @@ stories:
   - id: '21-8'
     title: "Hook injection into all agents — combat, NPC, world_state"
     description: >-
-      Extend _build_agent_context() for all four agent routes to include
-      hooks. Combat agent: hooks inform narration style. NPC agent: hooks
-      inform how NPCs react. World state agent: hooks inform plausible
-      changes. Same boundary rule applies to all agents.
+      Extend _build_agent_context() for all four agent routes to include hooks. Combat agent: hooks inform narration style. NPC agent: hooks inform how NPCs react. World state agent: hooks inform plausible changes. Same boundary rule applies to all agents.
     points: 2
     priority: p2
     status: backlog
@@ -125,12 +91,7 @@ stories:
   - id: '21-9'
     title: "Channel-based character creation trigger"
     description: >-
-      Fix wiring gap from playtest: channel messages in bot.py on_message()
-      bypass character creation entirely. Insert character existence check
-      before handle_player_input(). Start creation flow if no character
-      exists. Track active creation flows per user ID. Note: Ponder
-      hotfixed this during the playtest session — this story formalizes
-      and tests that fix.
+      Fix wiring gap from playtest: channel messages in bot.py on_message() bypass character creation entirely. Insert character existence check before handle_player_input(). Start creation flow if no character exists. Track active creation flows per user ID. Note: Ponder hotfixed this during the playtest session — this story formalizes and tests that fix.
     points: 3
     priority: p1
     status: backlog
