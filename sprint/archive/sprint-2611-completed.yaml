@@ -19,6 +19,7 @@ completed_epics:
   - '12'
   - '20'
   - '22'
+  - '24'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -899,4 +900,9 @@ completed_stories:
     epic: ''
     title: Item evolution — named items, power_level growth, narrative weight escalation
     points: 2
+    completed: '2026-03-20'
+  - id: 24-8
+    epic: ''
+    title: Wealth descriptors — tier labels, genre-pack configurable thresholds
+    points: 1
     completed: '2026-03-20'

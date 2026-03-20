@@ -3,7 +3,7 @@ type: epic
 title: Character Progression System
 description: Usage-based skill affinities, milestone leveling, item evolution, wealth tiers, and session-end ceremony. Players feel growth through narration, not numbers. ~17 points across 8 stories.
 priority: p1
-status: ready
+status: done
 repos: sidequest
 stories:
   - id: 24-1
@@ -84,7 +84,11 @@ stories:
     title: Wealth descriptors — tier labels, genre-pack configurable thresholds
     points: 1
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-20'
     repos: sidequest
     workflow: trivial
     depends_on: 24-2
+    completed: '2026-03-20'
+completed: '2026-03-20'
