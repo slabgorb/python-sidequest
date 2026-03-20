@@ -119,7 +119,12 @@ class CharacterBuilder:
     def _extract_hooks(
         self, description: str, scene_id: str, effects: dict[str, Any]
     ) -> None:
-        """Create NarrativeHook objects from mechanical_effects keys."""
+        """Create NarrativeHook objects from mechanical_effects keys.
+
+        Unknown keys that don't match _EFFECT_KEY_TO_HOOK_TYPE fall back to
+        HookType.TRAIT. Appends the per-scene hook count to _scene_hook_counts
+        for revert support.
+        """
         if not effects:
             self._scene_hook_counts.append(0)
             return
@@ -251,6 +256,7 @@ class CharacterBuilder:
         self.freeform_inputs.append(text)
         self.backstory_fragments.append(text)
         self._scene_input_types.append("freeform")
+        self._scene_hook_counts.append(0)
         self._advance_scene()
 
         return {"text": text, "scene_id": scene.id}

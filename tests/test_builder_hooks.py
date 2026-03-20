@@ -1,7 +1,6 @@
 """Tests for CharacterBuilder hook extraction from structured choices.
 
 Story 21-2: CharacterBuilder hook extraction from structured choices (3pts)
-TDD RED — all tests should fail until implementation exists.
 
 Acceptance criteria:
   AC1: Hook Type Mapping — mechanical_effects fields map to HookType enum values
@@ -420,6 +419,25 @@ class TestHookRevert:
         assert "mountain" in origin_hooks[0].text.lower()
 
 
+    def test_revert_after_freeform_preserves_earlier_hooks(
+        self, hook_pack: GenrePack
+    ) -> None:
+        """choice→freeform→revert(freeform) must not destroy choice's hooks."""
+        builder = CharacterBuilder(hook_pack)
+        builder.start()
+        builder.apply_choice(0)  # origins → adds hook(s)
+        hooks_after_choice = len(builder.hooks)
+        assert hooks_after_choice >= 1
+
+        # Scene 2 (crucible) allows freeform — use it instead of a structured choice
+        builder.apply_freeform("I was forged by hardship.")
+        assert len(builder.hooks) == hooks_after_choice  # freeform adds no hooks
+
+        builder.revert_last_scene()  # revert the freeform scene
+        # Hooks from the choice scene must survive
+        assert len(builder.hooks) == hooks_after_choice
+
+
 class TestHookSerialization:
     """to_dict()/from_dict() should include and restore hooks."""
 
@@ -674,8 +692,10 @@ class TestHookEdgeCases:
         builder = CharacterBuilder(pack)
         builder.start()
         builder.apply_choice(0)
-        # Unknown effects should still produce a hook (with a reasonable default type)
-        assert len(builder.hooks) >= 1
+        # Unknown effects should still produce a hook with TRAIT fallback
+        assert len(builder.hooks) == 1
+        assert builder.hooks[0].type == HookType.TRAIT
+        assert builder.hooks[0].mechanical_key == "magical_affinity"
 
     def test_multiple_hooks_from_single_choice_with_multiple_mappable_effects(
         self,
