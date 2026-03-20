@@ -354,6 +354,65 @@ class GameState(BaseModel):
                     if status in char.statuses:
                         char.statuses.remove(status)
 
+        # Progression patches (affinities, milestones, level-up)
+        if "progression" in patch:
+            prog_data = patch["progression"]
+            if isinstance(prog_data, dict):
+                # Determine target character
+                char_name = prog_data.get("character")
+                if char_name is not None:
+                    prog_char = next((c for c in self.characters if c.name == char_name), None)
+                else:
+                    prog_char = self.characters[0] if self.characters else None
+
+                if prog_char is not None and prog_char.progression is not None:
+                    # Affinity progress updates
+                    if "affinities" in prog_data and isinstance(prog_data["affinities"], dict):
+                        affinity_by_name = {a.name: a for a in prog_char.progression.affinities}
+                        for aff_name, aff_updates in prog_data["affinities"].items():
+                            affinity = affinity_by_name.get(aff_name)
+                            if affinity is None or not isinstance(aff_updates, dict):
+                                continue
+                            progress_val = aff_updates.get("progress")
+                            try:
+                                if isinstance(progress_val, str) and progress_val.startswith("+"):
+                                    affinity.progress = max(0, affinity.progress + int(progress_val[1:]))
+                                elif progress_val is not None:
+                                    affinity.progress = max(0, int(progress_val))
+                            except (ValueError, TypeError):
+                                pass  # Skip malformed values
+
+                    # Milestone appends (dedup)
+                    if "milestones_add" in prog_data:
+                        milestones_add = prog_data["milestones_add"]
+                        if isinstance(milestones_add, list):
+                            for milestone in milestones_add:
+                                if milestone not in prog_char.progression.milestones:
+                                    prog_char.progression.milestones.append(milestone)
+                                    prog_char.progression.milestone_count += 1
+
+                    # Level-up (only on exact True)
+                    if prog_data.get("level_up") is True:
+                        hp_by_class = {
+                            "Fighter": 10,
+                            "Barbarian": 12,
+                            "Wizard": 6,
+                            "Rogue": 8,
+                            "Cleric": 8,
+                            "Ranger": 10,
+                            "Paladin": 10,
+                            "Bard": 8,
+                            "Sorcerer": 6,
+                            "Warlock": 8,
+                            "Druid": 8,
+                            "Monk": 8,
+                        }
+                        prog_char.level += 1
+                        prog_char.max_hp = hp_by_class.get(prog_char.char_class, 8) * prog_char.level
+                        prog_char.hp = prog_char.max_hp
+                        prog_char.progression.milestone_count = 0
+                        self._emit(CharacterStatsChanged(self))
+
         # Emit reactive messages based on what changed
         if "hp_changes" in patch and patch["hp_changes"]:
             self._emit(CharacterStatsChanged(self))
