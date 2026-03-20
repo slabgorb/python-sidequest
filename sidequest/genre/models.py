@@ -106,6 +106,24 @@ class RulesConfig(BaseModel):
     magic_level: str = "low"
     hp_formula: str = "class_base * level"
     custom_rules: dict[str, str] = {}
+    class_hp_bases: dict[str, int] = Field(default_factory=dict)
+    default_class: str = ""
+    default_race: str = ""
+    default_hp: int = 0
+    default_ac: int = 0
+    ability_score_names: list[str] = Field(default_factory=list)
+    default_location: str = ""
+    default_time_of_day: str = ""
+    stat_display_fields: list[str] = Field(default_factory=lambda: ["hp", "max_hp"])
+
+    @model_validator(mode="after")
+    def _validate_class_hp_bases(self) -> RulesConfig:
+        for cls_name, hp_val in self.class_hp_bases.items():
+            if hp_val < 0:
+                raise ValueError(
+                    f"class_hp_bases[{cls_name!r}] must be non-negative, got {hp_val}"
+                )
+        return self
 
 
 class PackMeta(BaseModel):

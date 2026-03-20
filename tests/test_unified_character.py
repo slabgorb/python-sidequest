@@ -92,12 +92,12 @@ class TestUnifiedFields:
         assert char.narrative_state == NarrativeState()
 
     def test_mechanical_defaults(self):
-        """Mechanical fields keep their existing defaults."""
+        """Mechanical fields default to genre-agnostic empty/zero values."""
         char = Character(name="Elara")
-        assert char.char_class == "Fighter"
-        assert char.race == "Human"
+        assert char.char_class == ""
+        assert char.race == ""
         assert char.level == 1
-        assert char.ac == 10
+        assert char.ac == 0
         assert len(char.inventory) == 0
 
 
@@ -109,18 +109,19 @@ class TestUnifiedFields:
 class TestHPDefaults:
     """AC2: HP calculation by class is preserved."""
 
-    def test_fighter_hp_default(self):
-        char = Character(name="Gorm", char_class="Fighter", level=1)
+    def test_fighter_hp_explicit(self):
+        """HP must be set explicitly — genre pack supplies values at creation."""
+        char = Character(name="Gorm", char_class="Fighter", level=1, hp=10, max_hp=10)
         assert char.hp == 10
         assert char.max_hp == 10
 
-    def test_wizard_hp_default(self):
-        char = Character(name="Zara", char_class="Wizard", level=1)
+    def test_wizard_hp_explicit(self):
+        char = Character(name="Zara", char_class="Wizard", level=1, hp=6, max_hp=6)
         assert char.hp == 6
         assert char.max_hp == 6
 
-    def test_hp_scales_with_level(self):
-        char = Character(name="Gorm", char_class="Fighter", level=3)
+    def test_hp_scales_with_level_explicit(self):
+        char = Character(name="Gorm", char_class="Fighter", level=3, hp=30, max_hp=30)
         assert char.hp == 30
         assert char.max_hp == 30
 
@@ -194,7 +195,7 @@ class TestGameStateIntegration:
     def test_gamestate_hp_patch_works(self):
         from sidequest.game.state import GameState
 
-        char = Character(name="Elara", char_class="Fighter", level=1)
+        char = Character(name="Elara", char_class="Fighter", level=1, hp=10, max_hp=10)
         state = GameState(characters=[char])
         state.apply_patch({"hp_changes": {"Elara": -3}})
         assert state.characters[0].hp == 7

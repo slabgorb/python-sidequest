@@ -10,16 +10,28 @@ import pytest
 
 from sidequest.game.character import AffinityState, Character, ProgressionState
 from sidequest.game.state import GameState
+from sidequest.genre.models import GenrePack, Lore, PackMeta, PromptExtensions, RulesConfig
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
+_TEST_HP_BASES = {"Fighter": 10, "Barbarian": 12, "Wizard": 6, "Rogue": 8, "Cleric": 8, "Ranger": 10}
+
+
+def _test_genre_pack() -> GenrePack:
+    return GenrePack(
+        meta=PackMeta(name="Test", version="1.0", description="test"),
+        lore=Lore(world_name="Test"),
+        rules=RulesConfig(default_hp=8, class_hp_bases=_TEST_HP_BASES),
+        prompts=PromptExtensions(),
+    )
+
 
 def _make_character(**overrides) -> Character:
     """Create a Character with sensible defaults, supporting overrides."""
-    defaults = {"name": "Thorn", "char_class": "Rogue", "race": "Human"}
+    defaults = {"name": "Thorn", "char_class": "Rogue", "race": "Human", "hp": 8, "max_hp": 8}
     defaults.update(overrides)
     return Character(**defaults)
 
@@ -265,37 +277,37 @@ class TestLevelUpPatch:
 
     def test_fighter_level_up_increments_level(self):
         """Fighter goes from level 1 to level 2 after level_up patch."""
-        char = _make_character(char_class="Fighter")
+        char = _make_character(char_class="Fighter", hp=10, max_hp=10)
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         assert state.characters[0].level == 2
 
     def test_fighter_level_up_recalculates_max_hp(self):
         """Fighter level 1→2: max_hp becomes 20 (10 per level)."""
-        char = _make_character(char_class="Fighter")
+        char = _make_character(char_class="Fighter", hp=10, max_hp=10)
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         assert state.characters[0].max_hp == 20
 
     def test_fighter_level_up_sets_hp_to_max(self):
         """Fighter level 1→2: hp is set to max_hp (full heal on level-up)."""
-        char = _make_character(char_class="Fighter")
+        char = _make_character(char_class="Fighter", hp=10, max_hp=10)
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         assert state.characters[0].hp == state.characters[0].max_hp
 
     def test_wizard_level_up_recalculates_hp(self):
         """Wizard level 2→3: max_hp becomes 18 (6 per level)."""
-        char = _make_character(char_class="Wizard", level=2)
+        char = _make_character(char_class="Wizard", level=2, hp=12, max_hp=12)
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         assert state.characters[0].level == 3
         assert state.characters[0].max_hp == 18
@@ -303,10 +315,10 @@ class TestLevelUpPatch:
 
     def test_unknown_class_defaults_to_8_hp_per_level(self):
         """Unknown char_class defaults to 8 HP per level on level-up."""
-        char = _make_character(char_class="Alchemist")
+        char = _make_character(char_class="Alchemist", hp=8, max_hp=8)
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         assert state.characters[0].max_hp == 16  # 8 * 2
 
@@ -326,24 +338,24 @@ class TestLevelUpPatch:
         """CharacterStatsChanged is emitted after a level-up."""
         from sidequest.ui.messages import CharacterStatsChanged
 
-        char = _make_character(char_class="Fighter")
+        char = _make_character(char_class="Fighter", hp=10, max_hp=10)
         messages = []
         state = _make_state(char)
         state.on_message = messages.append
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         emitted_types = [type(m) for m in messages]
         assert CharacterStatsChanged in emitted_types
 
     def test_level_up_resets_milestone_count(self):
         """milestone_count resets to 0 after a level-up."""
-        char = _make_character(char_class="Fighter")
+        char = _make_character(char_class="Fighter", hp=10, max_hp=10)
         char.progression.milestone_count = 5
         char.progression.milestones = ["a", "b", "c", "d", "e"]
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         assert state.characters[0].progression.milestone_count == 0
 
@@ -440,10 +452,10 @@ class TestProgressionPersistence:
 
     def test_level_up_persists(self, tmp_path: Path):
         """Level-up patch (level, max_hp, hp) survives save/load round-trip."""
-        char = _make_character(char_class="Fighter")
+        char = _make_character(char_class="Fighter", hp=10, max_hp=10)
         state = _make_state(char)
 
-        state.apply_patch({"progression": {"level_up": True}})
+        state.apply_patch({"progression": {"level_up": True}}, genre_pack=_test_genre_pack())
 
         save_path = tmp_path / "state.json"
         state.save(save_path)

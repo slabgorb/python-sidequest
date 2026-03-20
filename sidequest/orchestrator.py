@@ -1064,6 +1064,6 @@ class Orchestrator:
         """Validate and apply a JSON state patch from the world_state agent."""
         try:
             validated = validate_patch(raw_update)
-            self.state.apply_patch(validated.model_dump(exclude_none=True))
+            self.state.apply_patch(validated.model_dump(exclude_none=True), genre_pack=self.genre_pack)
         except Exception as exc:
             log.warning("Failed to apply state update: %s", exc)

@@ -9,7 +9,7 @@ stories:
     title: Extract hardcoded agent setting prompts to genre pack
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: pennyfarthing
     workflow: tdd
     type: refactor
@@ -17,7 +17,7 @@ stories:
     title: Extract hardcoded class/race/HP tables to genre pack
     points: 2
     priority: p1
-    status: backlog
+    status: canceled
     repos: pennyfarthing
     workflow: tdd
     type: refactor
@@ -25,7 +25,7 @@ stories:
     title: Extract hardcoded defaults (Fighter, Human, starting location) to genre pack
     points: 2
     priority: p2
-    status: backlog
+    status: canceled
     repos: pennyfarthing
     workflow: trivial
     type: refactor
@@ -33,7 +33,7 @@ stories:
     title: Extract D&D references and mechanical system assumptions
     points: 2
     priority: p1
-    status: backlog
+    status: canceled
     repos: pennyfarthing
     workflow: tdd
     type: refactor
@@ -41,7 +41,7 @@ stories:
     title: Extract hardcoded visual tags to genre pack visual style
     points: 1
     priority: p2
-    status: backlog
+    status: canceled
     repos: pennyfarthing
     workflow: trivial
     type: refactor
@@ -49,7 +49,16 @@ stories:
     title: Deduplicate HP-by-class table (character.py vs progression.py)
     points: 1
     priority: p1
-    status: backlog
+    status: canceled
     repos: pennyfarthing
     workflow: trivial
     type: refactor
+  - id: 31-7
+    title: Genre decoupling — extract all hardcoded content to genre packs
+    points: 11
+    priority: p1
+    status: in_progress
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+    branch: feat/31-7-genre-decoupling-extract-all

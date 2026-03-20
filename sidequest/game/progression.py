@@ -8,20 +8,6 @@ from typing import Optional
 from sidequest.game.character import AffinityState, Character
 from sidequest.genre.models import GenrePack
 
-_HP_BY_CLASS = {
-    "Fighter": 10,
-    "Barbarian": 12,
-    "Wizard": 6,
-    "Rogue": 8,
-    "Cleric": 8,
-    "Ranger": 10,
-    "Paladin": 10,
-    "Bard": 8,
-    "Sorcerer": 6,
-    "Warlock": 8,
-    "Druid": 8,
-    "Monk": 8,
-}
 
 
 @dataclass
@@ -63,7 +49,7 @@ def check_milestone_level_up(
 
     old_level = character.level
     new_level = old_level + 1
-    base = _HP_BY_CLASS.get(character.char_class, 8)
+    base = genre_pack.rules.class_hp_bases.get(character.char_class, genre_pack.rules.default_hp or 8)
     old_max_hp = base * old_level
     new_max_hp = base * new_level
     hp_delta = new_max_hp - old_max_hp

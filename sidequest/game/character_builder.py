@@ -333,7 +333,7 @@ class CharacterBuilder:
     def generate_stats(self) -> dict[str, int]:
         """Generate ability scores using the genre pack's stat generation method."""
         method = self.genre_pack.rules.stat_generation
-        stat_names = ["STR", "DEX", "CON", "INT", "WIS", "CHA"]
+        stat_names = list(self.genre_pack.rules.ability_score_names)
 
         if method == StatGenMethod.POINT_BUY:
             self.stats = self._point_buy(
@@ -390,9 +390,9 @@ class CharacterBuilder:
         if not self.name:
             raise BuilderIncompleteError("Character name is required.")
 
-        # Apply defaults
-        race = self.race or "Human"
-        char_class = self.char_class or "Fighter"
+        # Apply defaults from genre pack
+        race = self.race or self.genre_pack.rules.default_race or ""
+        char_class = self.char_class or self.genre_pack.rules.default_class or ""
 
         # Build starting inventory from genre pack config
         inv = Inventory()

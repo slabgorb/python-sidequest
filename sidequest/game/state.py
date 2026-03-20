@@ -57,8 +57,8 @@ class GameState(BaseModel):
 
     characters: list[Character] = []
     npc_registry: NPCRegistry = NPCRegistry()
-    location: str = "The crossroads outside a small village"
-    time_of_day: str = "dusk"
+    location: str = ""
+    time_of_day: str = ""
     quest_log: dict[str, str] = {}
     notes: list[str] = []
     narrative_log: list[dict] = []
@@ -285,7 +285,7 @@ class GameState(BaseModel):
         if hp_changes:
             self._emit(CharacterStatsChanged(self))
 
-    def apply_patch(self, patch: dict) -> None:
+    def apply_patch(self, patch: dict, genre_pack: object | None = None) -> None:
         """Apply a partial update from the world_state agent."""
         from sidequest.ui.messages import (
             CharacterStatsChanged,
@@ -523,22 +523,14 @@ class GameState(BaseModel):
 
                     # Level-up (only on exact True)
                     if prog_data.get("level_up") is True:
-                        hp_by_class = {
-                            "Fighter": 10,
-                            "Barbarian": 12,
-                            "Wizard": 6,
-                            "Rogue": 8,
-                            "Cleric": 8,
-                            "Ranger": 10,
-                            "Paladin": 10,
-                            "Bard": 8,
-                            "Sorcerer": 6,
-                            "Warlock": 8,
-                            "Druid": 8,
-                            "Monk": 8,
-                        }
+                        class_hp_bases: dict[str, int] = {}
+                        default_hp = 8
+                        if genre_pack is not None:
+                            class_hp_bases = genre_pack.rules.class_hp_bases  # type: ignore[attr-defined]
+                            default_hp = genre_pack.rules.default_hp or 8  # type: ignore[attr-defined]
+                        base = class_hp_bases.get(prog_char.char_class, default_hp)
                         prog_char.level += 1
-                        prog_char.max_hp = hp_by_class.get(prog_char.char_class, 8) * prog_char.level
+                        prog_char.max_hp = base * prog_char.level
                         prog_char.hp = prog_char.max_hp
                         prog_char.progression.milestone_count = 0
                         self._emit(CharacterStatsChanged(self))

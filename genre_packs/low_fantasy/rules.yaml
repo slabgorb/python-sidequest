@@ -36,3 +36,37 @@ custom_rules:
   rest_variant: gritty_realism
   encumbrance: variant
   injuries: lingering
+
+default_class: Fighter
+default_race: Human
+default_hp: 10
+default_ac: 10
+default_location: "The crossroads outside a small village"
+default_time_of_day: dusk
+
+class_hp_bases:
+  Fighter: 10
+  Barbarian: 12
+  Wizard: 6
+  Rogue: 8
+  Cleric: 8
+  Ranger: 10
+  Paladin: 10
+  Bard: 8
+  Sorcerer: 6
+  Warlock: 8
+  Druid: 8
+  Monk: 8
+
+ability_score_names:
+  - STR
+  - DEX
+  - CON
+  - INT
+  - WIS
+  - CHA
+
+stat_display_fields:
+  - hp
+  - max_hp
+  - ac

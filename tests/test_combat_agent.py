@@ -32,8 +32,8 @@ class TestCombatPrompt:
     def test_prompt_mentions_narrative(self):
         assert "narrative" in COMBAT_SYSTEM_PROMPT.lower()
 
-    def test_prompt_mentions_low_fantasy(self):
-        assert "low fantasy" in COMBAT_SYSTEM_PROMPT.lower()
+    def test_prompt_is_genre_agnostic(self):
+        assert "genre pack" in COMBAT_SYSTEM_PROMPT.lower()
 
     def test_prompt_wraps_mechanics_in_story(self):
         """AC3: Prompt instructs wrapping dice results in narrative."""

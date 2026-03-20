@@ -39,9 +39,9 @@ class TestWorldStatePrompt:
         """AC2: Prompt references relationship context."""
         assert "relationship" in WORLD_STATE_SYSTEM_PROMPT.lower()
 
-    def test_prompt_mentions_low_fantasy(self):
-        """Low fantasy tone consistent with other agents."""
-        assert "low fantasy" in WORLD_STATE_SYSTEM_PROMPT.lower()
+    def test_prompt_is_genre_agnostic(self):
+        """Prompt defers tone to genre pack, not hardcoded."""
+        assert "genre pack" in WORLD_STATE_SYSTEM_PROMPT.lower()
 
     def test_prompt_mentions_consistency(self):
         """AC3: Prompt instructs maintaining narrative consistency."""
