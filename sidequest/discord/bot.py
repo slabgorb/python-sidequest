@@ -151,6 +151,11 @@ class SidequestBot(nextcord.Client):
             await map_command(
                 interaction,
                 state=self.orchestrator.state,
+                cartography=(
+                    self.orchestrator.genre_pack.cartography
+                    if self.orchestrator.genre_pack
+                    else None
+                ),
                 render_queue=self.orchestrator.render_queue,
             )
 

@@ -102,7 +102,9 @@ def generate_world_map(
     """Generate a world map image (or return plan in dry-run mode)."""
     prompt = compose_map_prompt(cartography)
     seed = compute_seed(pack_name)
-    output_path = output_dir / "world_map.png"
+    output_path = resolve_output_path(
+        pack_name=pack_name, output_dir=output_dir, pack_dir=output_dir,
+    )
 
     if dry_run:
         return {
@@ -111,8 +113,7 @@ def generate_world_map(
             "output_path": str(output_path),
         }
 
-    # Actual generation would call Flux Dev API here
-    return None
+    raise NotImplementedError("Flux Dev API generation not yet wired")
 
 
 def format_map_description(world_name: str) -> str:

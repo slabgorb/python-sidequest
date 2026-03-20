@@ -22,24 +22,22 @@ def _build_region_table(
     """Build a text table of discovered regions and routes."""
     lines: list[str] = []
 
+    # Pre-compute IDs adjacent to any discovered region
+    adjacent_ids: set[str] = set()
+    for rid in state.discovered_regions:
+        r = cartography.regions.get(rid)
+        if r and r.adjacent:
+            adjacent_ids.update(r.adjacent)
+
     # Region table
     lines.append("**Regions**")
     for region_id, region in cartography.regions.items():
         if region_id in state.discovered_regions:
             marker = "\u2605" if region_id == state.current_region else " "
             lines.append(f"  {marker} {region.name} — {region.description}")
-        elif region_id in [
-            adj
-            for r in cartography.regions.values()
-            if r.name in [
-                cartography.regions[rid].name
-                for rid in state.discovered_regions
-                if rid in cartography.regions
-            ]
-            for adj in (r.adjacent or [])
-        ]:
+        elif region_id in adjacent_ids:
             # Adjacent to a discovered region — show as undiscovered
-            lines.append(f"    ??? (undiscovered)")
+            lines.append("    ??? (undiscovered)")
         # Completely unknown regions are hidden
 
     # Route table

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -29,7 +29,7 @@ from sidequest.genre.models import (
     RouteDef,
     TravelDistance,
 )
-from sidequest.renderer.models import RenderTier, StageCue
+from sidequest.renderer.models import RenderTier
 
 
 # ---------------------------------------------------------------------------
@@ -541,10 +541,12 @@ class TestMapCommandRegionTable:
         # This tests the progressive reveal
         msg_lower = msg.lower()
         # Drowned Marches should either not appear or be marked as undiscovered
-        if "drowned" in msg_lower:
-            assert "unknown" in msg_lower or "undiscovered" in msg_lower or "???" in msg, (
-                "Undiscovered regions should be marked as unknown"
-            )
+        assert (
+            "drowned" not in msg_lower
+            or "unknown" in msg_lower
+            or "undiscovered" in msg_lower
+            or "???" in msg
+        ), "Undiscovered regions should be hidden or marked as unknown"
 
 
 class TestMapCommandTextFallback:
@@ -630,11 +632,11 @@ class TestMapCommandRouteDetails:
 
         msg = interaction.response.send_message.call_args[0][0]
         # South Track should not appear with full details
-        if "South Track" in msg:
-            # If it appears, it should be marked as undiscovered
-            assert "unknown" in msg.lower() or "???" in msg, (
-                "Undiscovered routes should not reveal full details"
-            )
+        assert (
+            "South Track" not in msg
+            or "unknown" in msg.lower()
+            or "???" in msg
+        ), "Undiscovered routes should not reveal full details"
 
 
 # ===========================================================================

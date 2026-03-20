@@ -161,6 +161,13 @@ class SidequestApp(App):
             self.AUDIO_POLL_INTERVAL, self._poll_audio_status
         )
         self._audio_poll_timer._stopped = False
+        # Display world map at session start if available
+        if self.genre_pack is not None and getattr(self.genre_pack, "world_map_path", None) is not None:
+            from sidequest.tools.generate_maps import display_world_map_at_start
+
+            panel = self.query_one("#image-panel", ImagePanel)
+            world_name = self.genre_pack.lore.world_name if self.genre_pack.lore else "Unknown"
+            display_world_map_at_start(panel, self.genre_pack.world_map_path, world_name)
         if self.game_state is None and self.genre_pack is not None:
             from sidequest.ui.character_creation import CharacterCreationScreen
 
