@@ -756,3 +756,175 @@ class TestRuleEnforcement:
         assert result is None, (
             "handle_response should return None (async completion, not a coroutine object)"
         )
+
+
+# ---------------------------------------------------------------------------
+# Reviewer round-trip: state machine integrity gaps
+# ---------------------------------------------------------------------------
+
+
+class TestStateGuardDuringFollowup:
+    """Reviewer HIGH: apply_choice/apply_freeform must reject AWAITING_FOLLOWUP."""
+
+    def test_apply_choice_rejected_during_awaiting_followup(self) -> None:
+        """apply_choice raises InvalidChoiceError when state is AWAITING_FOLLOWUP."""
+        from sidequest.game.character_builder import CharacterBuilder, InvalidChoiceError
+
+        genre_pack = _make_genre_pack_with_hook_prompt()
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        # Apply first choice — enters AWAITING_FOLLOWUP because scene has hook_prompt
+        builder.apply_choice(0)
+        assert builder.state == BuilderState.AWAITING_FOLLOWUP
+
+        # Trying to apply another choice should be rejected
+        with pytest.raises(InvalidChoiceError):
+            builder.apply_choice(0)
+
+    def test_apply_freeform_rejected_during_awaiting_followup(self) -> None:
+        """apply_freeform raises InvalidChoiceError when state is AWAITING_FOLLOWUP."""
+        from sidequest.game.character_builder import CharacterBuilder, InvalidChoiceError
+
+        genre_pack = _make_genre_pack_with_hook_prompt()
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        # Apply first choice — enters AWAITING_FOLLOWUP
+        builder.apply_choice(0)
+        assert builder.state == BuilderState.AWAITING_FOLLOWUP
+
+        # Trying freeform should also be rejected
+        with pytest.raises(InvalidChoiceError):
+            builder.apply_freeform("some text")
+
+    def test_state_not_corrupted_by_rejected_choice_during_followup(self) -> None:
+        """After rejected apply_choice during followup, state remains AWAITING_FOLLOWUP."""
+        from sidequest.game.character_builder import CharacterBuilder, InvalidChoiceError
+
+        genre_pack = _make_genre_pack_with_hook_prompt()
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        builder.apply_choice(0)
+        hooks_before = len(builder.hooks)
+        scene_index_before = builder.current_scene_index
+
+        with pytest.raises(InvalidChoiceError):
+            builder.apply_choice(0)
+
+        assert builder.state == BuilderState.AWAITING_FOLLOWUP, (
+            "State should remain AWAITING_FOLLOWUP after rejected call"
+        )
+        assert len(builder.hooks) == hooks_before, (
+            "Hooks should not be modified by rejected call"
+        )
+        assert builder.current_scene_index == scene_index_before, (
+            "Scene index should not change after rejected call"
+        )
+
+
+class TestFollowupSilentFailure:
+    """Reviewer HIGH: apply_followup must not silently discard text."""
+
+    def test_apply_followup_raises_when_no_hook_matches(self) -> None:
+        """apply_followup raises error when no hook exists for the current scene."""
+        from sidequest.game.character_builder import CharacterBuilder, InvalidChoiceError
+
+        # Create a scene with hook_prompt but NO hook_type (freeform won't create a hook)
+        scenes = [
+            CharCreationScene(
+                id="origins",
+                title="Where Do You Come From?",
+                narration="The old woman asks about your origins.",
+                choices=[],
+                allows_freeform=True,
+                hook_type=None,  # No hook_type — freeform creates no hook
+                hook_prompt="What did you leave behind?",
+            ),
+            CharCreationScene(
+                id="confirmation",
+                title="Done",
+                narration="Your story begins.",
+                choices=[],
+                allows_freeform=False,
+            ),
+        ]
+        genre_pack = _make_genre_pack_with_hook_prompt(scenes=scenes)
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        # Freeform with no hook_type creates no hook, but hook_prompt triggers followup
+        builder.apply_freeform("I grew up in a fishing village")
+        assert builder.state == BuilderState.AWAITING_FOLLOWUP
+
+        # No hooks match this scene — followup should raise, not silently discard
+        with pytest.raises(InvalidChoiceError):
+            builder.apply_followup("My grandmother's stories")
+
+    def test_followup_text_not_silently_lost(self) -> None:
+        """When a hook exists, followup text is actually appended (not lost)."""
+        from sidequest.game.character_builder import CharacterBuilder
+
+        genre_pack = _make_genre_pack_with_hook_prompt()
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        # Choice creates a hook via mechanical_effects
+        builder.apply_choice(0)
+        assert builder.state == BuilderState.AWAITING_FOLLOWUP
+
+        origin_hooks = [h for h in builder.hooks if h.source_scene == "origins"]
+        assert len(origin_hooks) >= 1
+        original_text = origin_hooks[0].text
+
+        builder.apply_followup("the sound of my mother's voice")
+
+        updated_hooks = [h for h in builder.hooks if h.source_scene == "origins"]
+        assert "mother" in updated_hooks[0].text.lower(), (
+            "Followup text must appear in the hook"
+        )
+        assert original_text in updated_hooks[0].text, (
+            "Original text must be preserved"
+        )
+
+
+class TestRevertDuringFollowup:
+    """Reviewer MEDIUM: revert_last_scene during AWAITING_FOLLOWUP."""
+
+    def test_revert_from_awaiting_followup_returns_to_in_progress(self) -> None:
+        """Reverting from AWAITING_FOLLOWUP should return to IN_PROGRESS on same scene."""
+        from sidequest.game.character_builder import CharacterBuilder
+
+        genre_pack = _make_genre_pack_with_hook_prompt()
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        # Apply choice → AWAITING_FOLLOWUP
+        builder.apply_choice(0)
+        assert builder.state == BuilderState.AWAITING_FOLLOWUP
+
+        # Revert should undo the choice and return to IN_PROGRESS
+        scene = builder.revert_last_scene()
+        assert scene is not None, "Revert should return the current scene"
+        assert builder.state == BuilderState.IN_PROGRESS, (
+            "After revert from AWAITING_FOLLOWUP, should be IN_PROGRESS"
+        )
+
+    def test_revert_from_awaiting_followup_undoes_hooks(self) -> None:
+        """Reverting from AWAITING_FOLLOWUP should remove hooks added by that choice."""
+        from sidequest.game.character_builder import CharacterBuilder
+
+        genre_pack = _make_genre_pack_with_hook_prompt()
+        builder = CharacterBuilder(genre_pack)
+        builder.start()
+
+        hooks_before = len(builder.hooks)
+        builder.apply_choice(0)
+        hooks_after_choice = len(builder.hooks)
+        assert hooks_after_choice > hooks_before, "Choice should have added hooks"
+
+        builder.revert_last_scene()
+        assert len(builder.hooks) == hooks_before, (
+            "Revert should remove hooks added during the choice"
+        )
