@@ -36,9 +36,12 @@ stories:
     title: Image panel responsive overlay — viewable below 120 cols
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/25-4-image-panel-responsive-overlay
   - id: 25-5
     title: Audio status real-time updates via periodic poll or event push
     points: 2
