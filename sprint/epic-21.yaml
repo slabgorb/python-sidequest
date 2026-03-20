@@ -36,8 +36,9 @@ stories:
       hooks in self.hooks list.
     points: 3
     priority: p1
-    status: in_review
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     type: feature
     branch: feat/21-2-characterbuilder-hook-extraction-structured
     session_file: .session/21-2-session.md
