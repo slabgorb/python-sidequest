@@ -1084,3 +1084,8 @@ completed_stories:
     title: Agency rule deduplication
     points: 2
     completed: '2026-03-20'
+  - id: 27-6
+    epic: ''
+    title: Per-turn message composition
+    points: 3
+    completed: '2026-03-20'

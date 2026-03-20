@@ -55,10 +55,12 @@ stories:
     title: Per-turn message composition
     points: 3
     priority: p1
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
     depends_on: 27-4
+    branch: feat/27-6-per-turn-message-composition
+    assigned_to: keithavery
   - id: 27-7
     title: Heatmap tool and prompt manifest
     points: 2
