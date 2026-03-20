@@ -58,8 +58,9 @@ stories:
       Add hook_type and optional hook_prompt to CharCreationScene model. hook_prompt is a follow-up question to deepen the hook (e.g. after picking "A Mentor Now Gone": "What did they teach you that no one else could?"). Update low_fantasy char_creation.yaml. Backward compatible — missing fields use scene-id inference.
     points: 2
     priority: p2
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-20'
     type: feature
     review_verdict: approved
   - id: '21-6'
@@ -107,7 +108,8 @@ stories:
       Fix wiring gap from playtest: channel messages in bot.py on_message() bypass character creation entirely. Insert character existence check before handle_player_input(). Start creation flow if no character exists. Track active creation flows per user ID. Note: Ponder hotfixed this during the playtest session — this story formalizes and tests that fix.
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-20'
     type: wiring
     review_verdict: approved

@@ -10,16 +10,18 @@ stories:
     title: Switch CLI entry point from old REPL to TUI
     points: 1
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-20'
   - id: 25-2
     title: Wire SessionPickerScreen — save/load commands, auto-save fix, orchestrator reinit
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
   - id: 25-3
     title: Wire combat narrative formatters into narrative panel
     points: 2
