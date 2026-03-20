@@ -47,6 +47,7 @@ from sidequest.agents.narrator import (
     NARRATOR_SYSTEM_PROMPT,
     compose_prompt as narrator_compose,
     format_character_context,
+    format_hooks_context,
 )
 from sidequest.agents.combat import (
     COMBAT_SYSTEM_PROMPT,
@@ -764,6 +765,9 @@ class Orchestrator:
 
         if agent_name == "narrator" and char is not None:
             state_block = format_character_context(char)
+            hooks_block = format_hooks_context(char)
+            if hooks_block:
+                state_block = state_block + "\n" + hooks_block
         elif agent_name == "combat" and char is not None:
             state_block = format_combat_context(char)
         elif agent_name == "npc":

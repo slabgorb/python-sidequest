@@ -333,4 +333,5 @@ class TestRuleCoverage:
         import inspect
 
         sig = inspect.signature(format_hooks_context)
-        assert sig.return_annotation is str
+        # Python 3.14 with `from __future__ import annotations` stores as string
+        assert sig.return_annotation is str or sig.return_annotation == "str"

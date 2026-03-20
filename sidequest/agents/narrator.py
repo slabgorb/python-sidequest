@@ -48,6 +48,11 @@ Character context:
 - Do not make world-altering decisions — defer to the world_state agent for changes to the game world.
 - Present options and consequences, never force outcomes.
 
+[Authorized Backstory]
+- Reference ONLY hooks listed in the CHARACTER HOOKS block. Never invent injuries, history,
+  relationships, or backstory not authorized by the player.
+- If no CHARACTER HOOKS block is present, do not fabricate backstory details.
+
 Respond ONLY with the narrative description. No meta-commentary, no dice rolls,
 no mechanical talk. Pure story.
 </system>
@@ -143,6 +148,26 @@ def format_character_context(character: Character) -> str:
         lines.append(f"\n### Equipment & Inventory\n{item_context}")
 
     lines.append("<!-- END: character -->")
+    return "\n".join(lines)
+
+
+def format_hooks_context(character: Character) -> str:
+    """Format a character's narrative hooks for narrator context.
+
+    Returns empty string when the character has no hooks.
+    Otherwise returns an [CHARACTER HOOKS — AUTHORIZED BACKSTORY] block
+    listing each hook's type and text.
+    """
+    if not character.hooks:
+        return ""
+
+    lines = [
+        "<!-- START: hooks -->",
+        "[CHARACTER HOOKS — AUTHORIZED BACKSTORY]",
+    ]
+    for hook in character.hooks:
+        lines.append(f"- {hook.type.value}: {hook.text}")
+    lines.append("<!-- END: hooks -->")
     return "\n".join(lines)
 
 
