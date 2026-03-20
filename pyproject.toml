@@ -26,6 +26,7 @@ dependencies = [
 [project.scripts]
 sidequest = "sidequest.main:main"
 sidequest-discord = "sidequest.discord.bot:main"
+sidequest-renderer = "sidequest.media.daemon:main"
 
 [build-system]
 requires = ["hatchling"]
