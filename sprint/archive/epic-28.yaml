@@ -3,7 +3,7 @@ type: epic
 title: World Cartography
 description: 'Navigable world graph with progressive reveal. Regions, routes, travel via narrative beats, origin-seeded discovery, and pre-generated world map. The graph is the truth; the map is a view.'
 priority: p1
-status: ready
+status: done
 repos: sidequest
 jira: MSSCI-28
 stories:
@@ -43,19 +43,21 @@ stories:
     title: Narrator topology context
     points: 3
     priority: p1
-    status: in-progress
+    status: done
     assigned_to: keith
     repos: sidequest
     workflow: tdd
     depends_on: 28-2
+    completed: '2026-03-20'
     branch: feat/28-4-narrator-topology-context
   - id: 28-5
     title: World map generation and display
     points: 3
     priority: p2
-    status: in-progress
+    status: done
+    assigned_to: keith
     repos: sidequest
     workflow: tdd
     depends_on: 28-1
-    assigned_to: keith
-    jira: MSSCI-28-5
+    completed: '2026-03-20'
+completed: '2026-03-20'

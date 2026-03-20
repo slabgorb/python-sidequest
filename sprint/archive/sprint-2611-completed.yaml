@@ -26,6 +26,7 @@ completed_epics:
   - '27'
   - '25'
   - '31'
+  - '28'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1176,4 +1177,9 @@ completed_stories:
     epic: '31'
     title: Test suite — WorldBuilder, trope escalation, schema drift, in medias res
     points: 5
+    completed: '2026-03-20'
+  - id: 28-5
+    epic: ''
+    title: World map generation and display
+    points: 3
     completed: '2026-03-20'
