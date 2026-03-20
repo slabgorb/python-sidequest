@@ -3,7 +3,7 @@ type: epic
 title: Game Prompt Composer
 description: 'Wire the existing PromptComposer into the orchestrator. Single assembly point for all agent prompts with attention-aware section placement, SOUL.md injection, agency rule deduplication, and heatmap tooling.'
 priority: p1
-status: ready
+status: done
 repos: sidequest
 stories:
   - id: 27-1
@@ -55,17 +55,20 @@ stories:
     title: Per-turn message composition
     points: 3
     priority: p1
-    status: in-progress
+    status: done
+    assigned_to: keithavery
     repos: sidequest
     workflow: tdd
     depends_on: 27-4
+    completed: '2026-03-20'
     branch: feat/27-6-per-turn-message-composition
-    assigned_to: keithavery
   - id: 27-7
     title: Heatmap tool and prompt manifest
     points: 2
     priority: p3
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 27-2
+    completed: '2026-03-20'
+completed: '2026-03-20'
