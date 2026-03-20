@@ -52,7 +52,7 @@ class TestActionTrack:
         combatants = _healthy_party()
         # First turn, boring (miss) — but boring_streak starts at 0
         # so this turn's action tension = base + 0.15 * 0 = base
-        dw = tracker.update(events=[], combatants=combatants, is_boring=True)
+        tracker.update(events=[], combatants=combatants, is_boring=True)
         # After this turn boring_streak becomes 1, but the tension for
         # THIS turn should use streak=0 (pre-increment)
         assert tracker.boring_streak == 1
