@@ -1203,3 +1203,8 @@ completed_stories:
     title: Wire trope engine and achievement tracker into orchestrator game loop
     points: 3
     completed: '2026-03-20'
+  - id: 23-2
+    epic: ''
+    title: Fix world state patch race — render fires before location update lands
+    points: 3
+    completed: '2026-03-20'
