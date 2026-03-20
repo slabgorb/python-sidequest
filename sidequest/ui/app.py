@@ -64,6 +64,7 @@ class SidequestApp(App):
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
     BINDINGS = [Binding("i", "view_image", "View Image")]
+    AUDIO_POLL_INTERVAL = 2.0
 
     # Shadow Textual's reactive 'theme' with our descriptor
     theme = _GenreThemeDescriptor()
@@ -127,6 +128,10 @@ class SidequestApp(App):
             self.game_state.on_message = self.post_message
         self._apply_responsive_layout()
         self._show_degraded_banner()
+        self._audio_poll_timer = self.set_interval(
+            self.AUDIO_POLL_INTERVAL, self._poll_audio_status
+        )
+        self._audio_poll_timer._stopped = False
         if self.game_state is None and self.genre_pack is not None:
             from sidequest.ui.character_creation import CharacterCreationScreen
 
@@ -161,6 +166,16 @@ class SidequestApp(App):
             self.query_one("#audio-status", AudioStatus).set_degraded(
                 reason=status["audio"].get("reason", ""),
             )
+
+    def _poll_audio_status(self) -> None:
+        """Poll orchestrator for current audio state and update the widget."""
+        if self.orchestrator is None:
+            return
+        try:
+            snapshot = self.orchestrator.audio_snapshot()
+        except Exception:
+            return
+        self.query_one("#audio-status", AudioStatus).update_state(snapshot)
 
     async def on_unmount(self) -> None:
         """Clean up orchestrator on app exit."""
