@@ -1073,3 +1073,8 @@ completed_stories:
     title: SOUL.md parser and injection
     points: 2
     completed: '2026-03-20'
+  - id: 27-4
+    epic: ''
+    title: Orchestrator integration
+    points: 3
+    completed: '2026-03-20'
