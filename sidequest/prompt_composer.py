@@ -376,11 +376,13 @@ class GamePromptComposer:
         self,
         genre_pack: GenrePack | None = None,
         soul_path: Path | None = None,
+        lore_config: dict[str, bool] | None = None,
     ) -> None:
         self._genre_pack = genre_pack
         self._sections: dict[str, list[PromptSection]] = defaultdict(list)
         self._prompt_composer = PromptComposer(genre_pack)
         self._soul_path = soul_path
+        self._lore_config = lore_config
 
     def register_section(self, agent_name: str, section: PromptSection) -> None:
         """Register a section for an agent, maintaining zone order."""
@@ -521,17 +523,20 @@ class GamePromptComposer:
             ))
 
         # ---- VALLEY ----
+        lore_enabled = self._lore_enabled(agent_name)
         s.append(PromptSection(
             name="lore", category=SectionCategory.GENRE,
-            zone=SectionZone.VALLEY, content=self._get_lore(),
+            zone=SectionZone.VALLEY,
+            content=self._get_lore() if lore_enabled else "",
             source="genre_pack",
         ))
         s.append(PromptSection(
             name="geography", category=SectionCategory.GENRE,
-            zone=SectionZone.VALLEY, content=self._get_geography(),
+            zone=SectionZone.VALLEY,
+            content=self._get_geography() if lore_enabled else "",
             source="genre_pack",
         ))
-        if agent_name == "npc":
+        if agent_name == "npc" and lore_enabled:
             s.append(PromptSection(
                 name="factions", category=SectionCategory.GENRE,
                 zone=SectionZone.VALLEY, content=self._get_factions(),
@@ -574,6 +579,12 @@ class GamePromptComposer:
     # ------------------------------------------------------------------
     # Content formatters
     # ------------------------------------------------------------------
+
+    def _lore_enabled(self, agent_name: str) -> bool:
+        """Check if lore injection is enabled for the given agent."""
+        if self._lore_config is None:
+            return True
+        return self._lore_config.get(agent_name, True)
 
     def _get_soul_content(self) -> str:
         """Format parsed SOUL.md principles, or return empty string."""

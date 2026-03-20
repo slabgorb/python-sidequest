@@ -437,10 +437,10 @@ class TestOrchestratorLifecycle:
         state = GameState()
         orch = Orchestrator(state)
 
-        assert orch.sessions["narrator"].system_prompt.startswith(NARRATOR_SYSTEM_PROMPT)
-        assert orch.sessions["combat"].system_prompt.startswith(COMBAT_SYSTEM_PROMPT)
-        assert orch.sessions["npc"].system_prompt.startswith(NPC_SYSTEM_PROMPT)
-        assert orch.sessions["world_state"].system_prompt.startswith(WORLD_STATE_SYSTEM_PROMPT)
+        assert NARRATOR_SYSTEM_PROMPT in orch.sessions["narrator"].system_prompt
+        assert COMBAT_SYSTEM_PROMPT in orch.sessions["combat"].system_prompt
+        assert NPC_SYSTEM_PROMPT in orch.sessions["npc"].system_prompt
+        assert WORLD_STATE_SYSTEM_PROMPT in orch.sessions["world_state"].system_prompt
 
     def test_orchestrator_accepts_mode(self):
         """Orchestrator accepts an execution mode for all agents."""

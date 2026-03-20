@@ -44,24 +44,12 @@ from typing import Any, TypedDict, TYPE_CHECKING
 from sidequest.renderer.null import NullRenderer
 
 from sidequest.agents.narrator import (
-    NARRATOR_SYSTEM_PROMPT,
-    compose_prompt as narrator_compose,
     format_character_context,
     format_hooks_context,
 )
-from sidequest.agents.combat import (
-    COMBAT_SYSTEM_PROMPT,
-    compose_prompt as combat_compose,
-    format_combat_context,
-)
-from sidequest.agents.npc import (
-    NPC_SYSTEM_PROMPT,
-    compose_prompt as npc_compose,
-    format_npc_context,
-)
+from sidequest.agents.combat import format_combat_context
+from sidequest.agents.npc import format_npc_context
 from sidequest.agents.world_state import (
-    WORLD_STATE_SYSTEM_PROMPT,
-    compose_prompt as ws_compose,
     format_world_state_context,
     validate_patch,
 )
@@ -75,7 +63,7 @@ from sidequest.comms.channel import Channel
 from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.voice.registry import VoicePresetRegistry
 from sidequest.voice.router import VoiceRouter
-from sidequest.genre.lore import format_factions_context, format_lore_context
+from sidequest.prompt_composer import GamePromptComposer
 from sidequest.scene_interpreter import SceneInterpreter
 from sidequest.media.subject_extractor import SubjectExtractor
 from sidequest.media.cache import SceneCache
@@ -327,47 +315,18 @@ class Orchestrator:
         # Write initial game state so agents can read it
         self._sync_state()
 
-        # Compose prompts — genre extensions augment base prompts
+        # Compose prompts via GamePromptComposer
+        soul_path = Path(__file__).resolve().parent.parent / "SOUL.md"
+        self.composer = GamePromptComposer(
+            genre_pack=genre_pack,
+            soul_path=soul_path if soul_path.is_file() else None,
+            lore_config=lore_config,
+        )
+        agent_names = ("narrator", "combat", "npc", "world_state")
         prompts: dict[str, str] = {
-            "narrator": NARRATOR_SYSTEM_PROMPT,
-            "combat": COMBAT_SYSTEM_PROMPT,
-            "npc": NPC_SYSTEM_PROMPT,
-            "world_state": WORLD_STATE_SYSTEM_PROMPT,
+            name: self.composer.compose_system_prompt(name, state)
+            for name in agent_names
         }
-
-        compose_fns = {
-            "narrator": narrator_compose,
-            "combat": combat_compose,
-            "npc": npc_compose,
-            "world_state": ws_compose,
-        }
-
-        if genre_pack:
-            genre_extensions = {
-                "narrator": genre_pack.prompts.narrator,
-                "combat": genre_pack.prompts.combat,
-                "npc": genre_pack.prompts.npc,
-                "world_state": genre_pack.prompts.world_state,
-            }
-            for agent_name in prompts:
-                prompts[agent_name] = compose_fns[agent_name](
-                    prompts[agent_name], genre_extensions[agent_name]
-                )
-
-            # Inject lore sections into agent prompts
-            lore = genre_pack.lore
-            for agent_name in prompts:
-                if not self._lore_enabled(agent_name):
-                    continue
-
-                lore_text = format_lore_context(lore)
-                prompts[agent_name] += f"\n\n{lore_text}"
-
-                # NPC agent gets a dedicated [FACTIONS] section
-                if agent_name == "npc" and lore.factions:
-                    factions_text = format_factions_context(lore.factions)
-                    prompts[agent_name] += f"\n\n{factions_text}"
-
 
         # Pacing tracker: count quiet turns and inject escalation hints
         self.quiet_turn_count: int = 0
@@ -594,12 +553,6 @@ class Orchestrator:
         router.register("stats", _cmd_stats)
 
         return router
-
-    def _lore_enabled(self, agent_name: str) -> bool:
-        """Check if lore injection is enabled for the given agent."""
-        if self.lore_config is None:
-            return True
-        return self.lore_config.get(agent_name, True)
 
     @property
     def theme(self) -> GenreTheme | None:

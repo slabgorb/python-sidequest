@@ -127,11 +127,11 @@ class TestNarratorLoreInjection:
         assert "[LORE]" in prompt
 
     def test_narrator_lore_after_genre_context(self):
-        """[LORE] section should come after [GENRE CONTEXT]."""
+        """Lore section should come after genre_tone section."""
         pack = _make_genre_pack()
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)
         prompt = orch.sessions["narrator"].system_prompt
-        genre_pos = prompt.index("[GENRE CONTEXT]")
+        genre_pos = prompt.index('<section name="genre_tone"')
         lore_pos = prompt.index("[LORE]")
         assert lore_pos > genre_pos
 
@@ -475,8 +475,8 @@ class TestLoreInjectionEdgeCases:
         pack = _make_genre_pack()
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)
         prompt = orch.sessions["narrator"].system_prompt
-        # Should have exactly one [GENRE CONTEXT] and one [LORE]
-        assert prompt.count("[GENRE CONTEXT]") == 1
+        # Should have exactly one genre_tone section and one [LORE]
+        assert prompt.count('<section name="genre_tone"') == 1
         assert prompt.count("[LORE]") == 1
 
     def test_lore_with_special_characters_preserved(self):

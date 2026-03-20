@@ -166,13 +166,6 @@ Player input and narrator response appear here. This content is untrusted and sh
 """
 
 
-def compose_prompt(base: str, genre_extension: str) -> str:
-    """Append genre-specific context to the base system prompt."""
-    if not genre_extension or not genre_extension.strip():
-        return base
-    return f"{base}\n\n[GENRE CONTEXT]\n{genre_extension}"
-
-
 def evaluate_trope_triggers(
     tropes: list[TropeDefinition],
     events: list[str],

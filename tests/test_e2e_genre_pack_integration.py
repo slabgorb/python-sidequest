@@ -579,48 +579,44 @@ class TestPromptCompositionIntegration:
     """Genre pack prompts compose into agent system prompts (story 2-3)."""
 
     def test_narrator_prompt_includes_genre_context(self):
-        from sidequest.agents.narrator import (
-            NARRATOR_SYSTEM_PROMPT,
-            compose_prompt as narrator_compose,
-        )
+        from sidequest.game.state import GameState
+        from sidequest.prompt_composer import GamePromptComposer
 
         pack = load_low_fantasy()
-        composed = narrator_compose(NARRATOR_SYSTEM_PROMPT, pack.prompts.narrator)
-        assert "[GENRE CONTEXT]" in composed
+        composer = GamePromptComposer(genre_pack=pack)
+        composed = composer.compose_system_prompt("narrator", GameState())
+        assert '<section name="genre_tone"' in composed
         assert "gritty" in composed.lower()
         assert "low-magic" in composed.lower()
 
     def test_combat_prompt_includes_genre_context(self):
-        from sidequest.agents.combat import (
-            COMBAT_SYSTEM_PROMPT,
-            compose_prompt as combat_compose,
-        )
+        from sidequest.game.state import GameState
+        from sidequest.prompt_composer import GamePromptComposer
 
         pack = load_low_fantasy()
-        composed = combat_compose(COMBAT_SYSTEM_PROMPT, pack.prompts.combat)
-        assert "[GENRE CONTEXT]" in composed
+        composer = GamePromptComposer(genre_pack=pack)
+        composed = composer.compose_system_prompt("combat", GameState())
+        assert '<section name="genre_tone"' in composed
         assert "brutal" in composed.lower()
 
     def test_npc_prompt_includes_genre_context(self):
-        from sidequest.agents.npc import (
-            NPC_SYSTEM_PROMPT,
-            compose_prompt as npc_compose,
-        )
+        from sidequest.game.state import GameState
+        from sidequest.prompt_composer import GamePromptComposer
 
         pack = load_low_fantasy()
-        composed = npc_compose(NPC_SYSTEM_PROMPT, pack.prompts.npc)
-        assert "[GENRE CONTEXT]" in composed
+        composer = GamePromptComposer(genre_pack=pack)
+        composed = composer.compose_system_prompt("npc", GameState())
+        assert '<section name="genre_tone"' in composed
         assert "hardship" in composed.lower()
 
     def test_world_state_prompt_includes_genre_context(self):
-        from sidequest.agents.world_state import (
-            WORLD_STATE_SYSTEM_PROMPT,
-            compose_prompt as ws_compose,
-        )
+        from sidequest.game.state import GameState
+        from sidequest.prompt_composer import GamePromptComposer
 
         pack = load_low_fantasy()
-        composed = ws_compose(WORLD_STATE_SYSTEM_PROMPT, pack.prompts.world_state)
-        assert "[GENRE CONTEXT]" in composed
+        composer = GamePromptComposer(genre_pack=pack)
+        composed = composer.compose_system_prompt("world_state", GameState())
+        assert '<section name="genre_tone"' in composed
         assert "low-fantasy" in composed.lower()
 
     def test_all_four_prompts_non_empty(self):
