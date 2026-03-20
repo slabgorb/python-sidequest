@@ -3,7 +3,7 @@ type: epic
 title: TUI as Primary Local Play Experience
 description: 'Make the Textual TUI the default entry point. Wire session picker, combat formatters, responsive image panel, real-time audio, and voice/TTS. Enables local playtesting without Discord. Issue #180.'
 priority: p1
-status: ready
+status: done
 repos: sidequest
 stories:
   - id: 25-1
@@ -56,7 +56,11 @@ stories:
     title: Voice/TTS integration in TUI via Piper pipeline
     points: 3
     priority: p3
-    status: backlog
+    status: done
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
     depends_on: 25-5
+    completed: '2026-03-20'
+    branch: feat/25-6-voice-tts-tui-piper
+completed: '2026-03-20'
