@@ -11,17 +11,10 @@
       "owner": null
     },
     {
-      "pane_id": "%281",
-      "role": "worker",
-      "title": "Worker 1",
-      "protected": false,
-      "owner": null
-    },
-    {
-      "pane_id": "%282",
-      "role": "worker",
-      "title": "finish-preflight",
-      "protected": false,
+      "pane_id": "%257",
+      "role": "tui",
+      "title": "TUI",
+      "protected": true,
       "owner": null
     }
   ]
