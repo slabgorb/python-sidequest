@@ -68,9 +68,14 @@ stories:
       After a player picks a choice or submits freeform, if the scene has a hook_prompt, present it as a follow-up before advancing. Player's answer appends detail to the existing hook. Adds AWAITING_FOLLOWUP state to CharacterCreationDM.
     points: 3
     priority: p2
-    status: backlog
-    workflow: tdd
+    status: done
+    workflow: 2party-tdd
+    completed: '2026-03-20'
     type: feature
+    branch: feat/21-6-deepening-prompts-follow-up
+    session_file: .session/21-6-session.md
+    review_findings: '2 HIGH: (1) _validate_state_for_action missing AWAITING_FOLLOWUP guard, (2) apply_followup silent no-op when no hook matches scene'
+    review_verdict: approved
   - id: '21-7'
     title: "LLM-assisted hook refinement"
     description: >-

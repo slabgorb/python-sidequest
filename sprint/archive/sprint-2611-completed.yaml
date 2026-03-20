@@ -855,3 +855,8 @@ completed_stories:
     title: Core progression models — ProgressionState, AffinityState on Character
     points: 2
     completed: '2026-03-20'
+  - id: 21-6
+    epic: ''
+    title: "Deepening prompts — CharacterCreationDM follow-up questions"
+    points: 3
+    completed: '2026-03-20'
