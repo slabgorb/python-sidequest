@@ -24,7 +24,10 @@ def _make_genre_pack(
     return GenrePack(
         meta=PackMeta(name="Test Pack", version="1.0", description="test"),
         lore=Lore(world_name="Testworld"),
-        rules=RulesConfig(),
+        rules=RulesConfig(
+            default_hp=8,
+            class_hp_bases={"Fighter": 10, "Barbarian": 12, "Wizard": 6, "Rogue": 8, "Cleric": 8, "Ranger": 10},
+        ),
         prompts=PromptExtensions(),
         progression=ProgressionConfig(
             milestones_per_level=milestones_per_level,
@@ -294,7 +297,10 @@ def test_check_level_up_no_progression_config_returns_none() -> None:
     genre_pack = GenrePack(
         meta=PackMeta(name="Old Pack", version="0.1", description="legacy"),
         lore=Lore(world_name="Old World"),
-        rules=RulesConfig(),
+        rules=RulesConfig(
+            default_hp=8,
+            class_hp_bases={"Fighter": 10, "Barbarian": 12, "Wizard": 6, "Rogue": 8, "Cleric": 8, "Ranger": 10},
+        ),
         prompts=PromptExtensions(),
         progression=None,
     )

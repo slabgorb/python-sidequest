@@ -12,3 +12,25 @@ magic_level: low
 hp_formula: "class_base * level"
 custom_rules:
   rest_variant: gritty_realism
+
+default_class: Fighter
+default_race: Human
+default_hp: 10
+default_ac: 10
+
+class_hp_bases:
+  Fighter: 10
+  Ranger: 10
+
+ability_score_names:
+  - STR
+  - DEX
+  - CON
+  - INT
+  - WIS
+  - CHA
+
+stat_display_fields:
+  - hp
+  - max_hp
+  - ac

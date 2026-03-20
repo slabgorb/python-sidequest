@@ -71,13 +71,13 @@ class Character(BaseModel):
 
     player_name: str = ""
 
-    # Mechanical stats
-    char_class: str = "Fighter"
-    race: str = "Human"
+    # Mechanical stats — defaults are genre-agnostic; genre pack overrides at creation
+    char_class: str = ""
+    race: str = ""
     level: int = 1
-    hp: int = 10
-    max_hp: int = 10
-    ac: int = 10
+    hp: int = 0
+    max_hp: int = 0
+    ac: int = 0
     inventory: Inventory = Field(default_factory=Inventory)
     progression: ProgressionState = Field(default_factory=ProgressionState)
 
@@ -97,23 +97,10 @@ class Character(BaseModel):
 
         return _wd(self.inventory.gold, genre_pack)
 
-    def model_post_init(self, __context: object) -> None:
-        # Rough HP defaults by class if not set explicitly
-        hp_by_class = {
-            "Fighter": 10,
-            "Barbarian": 12,
-            "Wizard": 6,
-            "Rogue": 8,
-            "Cleric": 8,
-            "Ranger": 10,
-            "Paladin": 10,
-            "Bard": 8,
-            "Sorcerer": 6,
-            "Warlock": 8,
-            "Druid": 8,
-            "Monk": 8,
-        }
-        base = hp_by_class.get(self.char_class, 8)
-        if self.hp == 10 and self.max_hp == 10:
+    def apply_genre_defaults(self, genre_pack: object) -> None:
+        """Apply genre pack defaults for HP based on class_hp_bases."""
+        rules = genre_pack.rules  # type: ignore[attr-defined]
+        if self.hp == 0 and self.max_hp == 0 and rules.class_hp_bases:
+            base = rules.class_hp_bases.get(self.char_class, rules.default_hp or 8)
             self.hp = base * self.level
             self.max_hp = base * self.level

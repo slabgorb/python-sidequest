@@ -40,9 +40,9 @@ class TestNpcPrompt:
     def test_prompt_mentions_emotional_state(self):
         assert "emotional" in NPC_SYSTEM_PROMPT.lower()
 
-    def test_prompt_mentions_low_fantasy(self):
-        """Low fantasy tone consistent with other agents."""
-        assert "low fantasy" in NPC_SYSTEM_PROMPT.lower()
+    def test_prompt_is_genre_agnostic(self):
+        """Prompt defers tone to genre pack, not hardcoded."""
+        assert "genre pack" in NPC_SYSTEM_PROMPT.lower()
 
     def test_prompt_instructs_personality_driven_tone(self):
         """AC3: Prompt instructs NPC to vary tone based on personality."""

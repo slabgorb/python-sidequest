@@ -38,9 +38,9 @@ class TestNarratorPrompt:
     def test_prompt_mentions_emotional_state(self):
         assert "emotional" in NARRATOR_SYSTEM_PROMPT.lower()
 
-    def test_prompt_mentions_low_fantasy(self):
-        """AC3: Low fantasy tone."""
-        assert "low fantasy" in NARRATOR_SYSTEM_PROMPT.lower()
+    def test_prompt_is_genre_agnostic(self):
+        """AC3: Prompt defers tone to genre pack, not hardcoded."""
+        assert "genre pack" in NARRATOR_SYSTEM_PROMPT.lower()
 
 
 # ---------------------------------------------------------------------------

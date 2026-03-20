@@ -75,8 +75,8 @@ def parse_freeform_character(
 def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character:
     """Build a Character from parsed data, validating against genre rules."""
     # Validate class/race against genre rules
-    char_class = parsed.get("char_class", "Fighter")
-    race = parsed.get("race", "Human")
+    char_class = parsed.get("char_class", genre_pack.rules.default_class or "")
+    race = parsed.get("race", genre_pack.rules.default_race or "")
 
     if (
         genre_pack.rules.allowed_classes
@@ -111,10 +111,14 @@ def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character
 
     name = parsed.get("name", "") or "Unnamed Wanderer"
 
+    base_hp = genre_pack.rules.class_hp_bases.get(char_class, genre_pack.rules.default_hp or 0)
     return Character(
         name=name,
         race=race,
         char_class=char_class,
+        hp=base_hp,
+        max_hp=base_hp,
+        ac=genre_pack.rules.default_ac or 0,
         backstory=parsed.get("backstory", ""),
         personality=parsed.get("personality", ""),
         relationships=relationships,
@@ -130,14 +134,14 @@ def fallback_keyword_parse(text: str, genre_pack: GenrePack) -> dict[str, Any]:
     lower = text.lower()
 
     # Extract class by keyword matching against allowed_classes (word boundaries)
-    result["char_class"] = "Fighter"  # default
+    result["char_class"] = genre_pack.rules.default_class or ""
     for cls in genre_pack.rules.allowed_classes:
         if re.search(r"\b" + re.escape(cls.lower()) + r"\b", lower):
             result["char_class"] = cls
             break
 
     # Extract race by keyword matching against allowed_races (word boundaries)
-    result["race"] = "Human"  # default
+    result["race"] = genre_pack.rules.default_race or ""
     for race in genre_pack.rules.allowed_races:
         if re.search(r"\b" + re.escape(race.lower()) + r"\b", lower):
             result["race"] = race
