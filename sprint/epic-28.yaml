@@ -10,9 +10,12 @@ stories:
     title: Cartography data model and loader
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/28-1-cartography-data-model
   - id: 28-2
     title: GameState integration and origin seeding
     points: 3

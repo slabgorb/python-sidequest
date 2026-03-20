@@ -71,4 +71,26 @@ stories:
     workflow: tdd
     depends_on: 27-2
     completed: '2026-03-20'
+  - id: 27-8
+    title: Pre-resolve config injection — agents receive content, not options
+    description: |-
+      Refactor GamePromptComposer to pre-resolve all configuration (tone, theme, genre settings, genre axes) into concrete prompt content BEFORE delivering to game agents. Agents should never receive configuration options they must interpret at runtime.
+
+      Current state: agents may receive settings and choose how to apply them, wasting tokens and introducing inconsistency.
+
+      Target pattern: config → resolve → inject content (not config → inject options → let agent decide).
+
+      Scope:
+      - Tone/style settings resolved to specific prompt language before agent sees it
+      - Theme selection resolved to concrete character voice, not 'pick from these options'
+      - Genre rules flattened into the specific rules that apply, not the full rule set
+      - Genre pack loader resolves active pack at session start
+      - Prompt composer assembles right sections based on resolved config
+      - Prepare for Epic 26 (Genre Axes) to resolve axis values to concrete prompt content before injection
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: refactor
 completed: '2026-03-20'

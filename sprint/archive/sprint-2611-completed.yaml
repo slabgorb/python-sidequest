@@ -1116,3 +1116,8 @@ completed_stories:
     title: Voice/TTS integration in TUI via Piper pipeline
     points: 3
     completed: '2026-03-20'
+  - id: 28-1
+    epic: ''
+    title: Cartography data model and loader
+    points: 3
+    completed: '2026-03-20'
