@@ -226,10 +226,28 @@ class SidequestApp(App):
     def on_command_input_submitted(self, event: CommandInput.Submitted) -> None:
         """Handle player command submission — route through orchestrator."""
         command = event.command
+        cmd_lower = command.strip().lower()
 
         # Handle /party toggle before orchestrator routing
-        if command.strip().lower() == "/party":
+        if cmd_lower == "/party":
             self._toggle_character_sheet()
+            return
+
+        # Handle /save and /load — push SessionPickerScreen
+        if cmd_lower == "/save":
+            from sidequest.ui.session_picker import SessionPickerScreen
+
+            self.push_screen(
+                SessionPickerScreen(saves_dir=self.saves_dir, game_state=self.game_state)
+            )
+            return
+
+        if cmd_lower == "/load":
+            from sidequest.ui.session_picker import SessionPickerScreen
+
+            self.push_screen(
+                SessionPickerScreen(saves_dir=self.saves_dir, game_state=self.game_state)
+            )
             return
 
         if self.orchestrator is None or not self._agents_ready:
@@ -277,8 +295,19 @@ class SidequestApp(App):
             self.query_one("#audio-status", AudioStatus).update_state(snapshot)
         self.query_one("#input-widget", CommandInput).set_ready()
         if self.saves_dir and self.game_state:
-            self.saves_dir.mkdir(parents=True, exist_ok=True)
-            self.game_state.save(self.saves_dir / "autosave.json")
+            import json
+            from datetime import datetime
+
+            autosave_dir = self.saves_dir / "autosave"
+            autosave_dir.mkdir(parents=True, exist_ok=True)
+            self.game_state.save(autosave_dir / "state.json")
+            metadata = {
+                "timestamp": datetime.now().isoformat(),
+                "character_names": [c.name for c in self.game_state.characters],
+                "location": self.game_state.location,
+                "save_name": "autosave",
+            }
+            (autosave_dir / "metadata.json").write_text(json.dumps(metadata, indent=2))
 
     async def _render_scene_images(self, narrative: str) -> None:
         """Extract StageCues from narrative and render them, bypassing the queue.
@@ -315,6 +344,17 @@ class SidequestApp(App):
     def on_session_loaded(self, event: SessionLoaded) -> None:
         """Handle SessionLoaded message from SessionPickerScreen."""
         self.game_state = event.game_state
+        self.game_state.on_message = self.post_message
+
+        # Update orchestrator state
+        if self.orchestrator is not None:
+            self.orchestrator.state = event.game_state
+
+        # Update child widgets with the new game state
+        self.query_one("#party-status", PartyStatusPanel).game_state = event.game_state
+        self.query_one("#quest-log", QuestLogPanel).game_state = event.game_state
+        self.query_one("#party-status", PartyStatusPanel).refresh_party()
+        self.query_one("#quest-log", QuestLogPanel).refresh_quests()
 
     def on_new_session_requested(self, event: NewSessionRequested) -> None:
         """Handle NewSessionRequested message from SessionPickerScreen."""
