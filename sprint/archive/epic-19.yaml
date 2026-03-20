@@ -4,7 +4,7 @@ title: Integration Wiring Catch-Up
 description: >-
   Connect built-but-disconnected subsystems to live entry points. Audit found 20+ complete, tested components that were never wired into the running application. Each story connects one subsystem with minimal new code.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: '19-1'
@@ -339,9 +339,13 @@ stories:
       Both workers currently define a tactical_sketch tier config, which is confusing. Split into two distinct tiers in RenderTier enum: TACTICAL_MAP (routed to Flux Schnell with text/label prompt framing) and SCENE_THUMBNAIL (routed to SDXL LCM for quick scene illustrations). Update SceneInterpreter to emit the correct tier. Update PromptComposer tier-specific framing (story 19-17 added tactical sketch as top-down battle map — verify this matches the new TACTICAL_MAP tier). Playtest finding: tactical maps look cool but are hard to read. Text labels and top-down clarity are the priority for the map tier. Key advantage: Flux uses T5-XXL (512 token limit) vs SDXL's CLIP (77 tokens). Geography renders can include detailed layout descriptions. For SDXL scene tiers, add Compel long-prompt weighting to handle prompts that exceed 77 tokens gracefully.
     points: 3
     priority: p2
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-20'
     type: refactor
+    assignee: keithavery
+    branch: feat/19-35-split-tactical-sketch-tier
+    review_verdict: approved
   - id: '19-34'
     title: "Narrator pacing — active hook injection and escalation"
     description: >-
@@ -352,3 +356,4 @@ stories:
     workflow: tdd
     completed: "2026-03-19"
     type: feature
+completed: '2026-03-20'
