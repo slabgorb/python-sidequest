@@ -206,14 +206,13 @@ class SidequestApp(App):
                     self.post_message(RenderResultReady(result))
 
             from sidequest.orchestrator import Orchestrator
-            from sidequest.renderer.null import NullRenderer
 
             self.orchestrator = Orchestrator(
                 state=self.game_state,
                 genre_pack=self.genre_pack,
                 save_dir=self.saves_dir,
                 audio_base_path=self._genre_pack_dir,
-                renderer=NullRenderer(),
+                renderer=None,
                 on_render_complete=_post_render_result,
                 voice_adapter=self._voice_adapter,
             )
@@ -457,8 +456,10 @@ class SidequestApp(App):
         log = logging.getLogger(__name__)
         if self.orchestrator is None or self.game_state is None:
             return
+        from sidequest.renderer.null import NullRenderer
+
         renderer = self.orchestrator.renderer
-        if renderer is None:
+        if renderer is None or isinstance(renderer, NullRenderer):
             return
         try:
             cues = self.orchestrator.scene_interpreter.interpret(
@@ -660,17 +661,16 @@ class SidequestApp(App):
                 self.post_message(RenderResultReady(result))
 
         audio_base = self._genre_pack_dir
-        # Renderer created async in _prime_orchestrator; use NullRenderer as placeholder
-        from sidequest.renderer.null import NullRenderer
-
-        placeholder = NullRenderer()
+        # Renderer starts as None — _prime_orchestrator sets the real one.
+        # This keeps render_queue=None so _bg_render no-ops; only
+        # _render_scene_images (in Textual's event loop) does actual renders.
         voice_adapter = self._create_voice_adapter()
         self.orchestrator = Orchestrator(
             state=self.game_state,
             genre_pack=self.genre_pack,
             save_dir=self.saves_dir,
             audio_base_path=audio_base,
-            renderer=placeholder,
+            renderer=None,
             on_render_complete=_post_render_result,
             voice_adapter=voice_adapter,
         )
@@ -741,6 +741,8 @@ class SidequestApp(App):
             )
             self._hide_thinking()
             self.append_narrative(str(opening).strip(), speaker="dm")
+            # Render scene images for the opening narration
+            await self._render_scene_images(str(opening))
             self.append_narrative(
                 "[bold green]What do you do?[/bold green]",
                 speaker="system",
