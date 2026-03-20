@@ -613,7 +613,8 @@ class SidequestApp(App):
         try:
             from sidequest.media.renderer_factory import create_renderer
 
-            renderer = await create_renderer()
+            vs = self.genre_pack.visual_style if self.genre_pack else None
+            renderer = await create_renderer(visual_style=vs)
             await renderer.warm_up()
             self._prewarmed_renderer = renderer
             log.info("Renderer pre-warmed successfully")
@@ -706,7 +707,8 @@ class SidequestApp(App):
                 log.info("Using pre-warmed renderer")
             else:
                 from sidequest.media.renderer_factory import create_renderer
-                renderer = await create_renderer()
+                vs = self.genre_pack.visual_style if self.genre_pack else None
+                renderer = await create_renderer(visual_style=vs)
             self.orchestrator.renderer = renderer
 
             # Warm up voice adapter if present

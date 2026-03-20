@@ -57,16 +57,19 @@ class WorkerPool:
         return {"worker": "sdxl", "status": "warm", **result}
 
     def warm_up_flux(self) -> dict:
-        """Load and warm up Flux worker."""
+        """Load and warm up Flux worker (both schnell and dev variants)."""
         if self._flux_loaded:
             return {"worker": "flux", "status": "already_warm", "warmup_ms": 0}
         from sidequest.media.workers.flux_worker import FluxWorker
         self._flux = FluxWorker(self.output_dir / "flux")
-        self._flux.load_model()
+        log.info("Loading Flux schnell (text overlays)...")
+        self._flux.load_model("schnell")
+        log.info("Loading Flux dev (cartography)...")
+        self._flux.load_model("dev")
         result = self._flux.warm_up()
         self._flux_loaded = True
-        log.info("Flux warm (%.1fs)", result.get("warmup_ms", 0) / 1000)
-        return {"worker": "flux", "status": "warm", **result}
+        log.info("Flux warm — both variants (%.1fs)", result.get("warmup_ms", 0) / 1000)
+        return {"worker": "flux", "status": "warm", "variants": ["schnell", "dev"], **result}
 
     def _ensure_sdxl(self) -> None:
         if not self._sdxl_loaded:

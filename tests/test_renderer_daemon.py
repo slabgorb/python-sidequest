@@ -192,11 +192,10 @@ class TestFactoryDaemonIntegration:
                 renderer = await create_renderer()
                 assert isinstance(renderer, SubprocessRenderer)
                 assert renderer.name == "renderer-daemon"
-                # Close client connection so handler exits
                 await renderer.shutdown()
         finally:
             server.close()
-            await server.wait_closed()
+            # Don't await server.wait_closed() — handler tasks may linger
             sock_path.unlink(missing_ok=True)
 
     @pytest.mark.asyncio

@@ -24,7 +24,11 @@ _MAX_CUES = 2
 # Each rule returns a StageCue or None.
 
 _LOCATION_PATTERNS = re.compile(
-    r"\b(?:enters?|arrives?|step\s+into|emerges?|come[s]?\s+upon)\b",
+    r"\b(?:enters?|arrives?\s+(?:at|in)|steps?\s+(?:into|through|inside)|"
+    r"emerges?\s+(?:into|from)|come[s]?\s+upon|"
+    r"reaches?\s+(?:the|a)|walks?\s+(?:into|through)|"
+    r"passes?\s+through|heads?\s+(?:to|toward|for)|"
+    r"cross(?:es)?\s+(?:into|through)|approaches?\s+(?:the|a))\b",
     re.IGNORECASE,
 )
 
@@ -39,18 +43,34 @@ _COMBAT_PATTERNS = re.compile(
 )
 
 _PORTRAIT_INDICATORS = re.compile(
-    r"\b(?:woman|man|figure|person|stranger|elf|dwarf|orc)\b.*"
-    r"\b(?:wear|cloak|armor|scar|eye|face|pendant|tall|short)\b",
+    r"\b(?:woman|man|figure|person|stranger|elf|dwarf|orc|"
+    r"priest|priestess|sister|brother|elder|knight|guard|"
+    r"merchant|thief|mage|wizard|witch|nun|monk|soldier|"
+    r"captain|lord|lady|queen|king|prince|princess|"
+    r"child|girl|boy|old\s+(?:man|woman))\b.*"
+    r"\b(?:wear|cloak|armor|armour|scar|eye|face|pendant|"
+    r"tall|short|crouch|kneel|stand|lean|sit|hood|robe|"
+    r"hair|beard|voice|gaze|stare|look|grin|smile|frown)\b",
     re.IGNORECASE | re.DOTALL,
 )
 
 _ATMOSPHERE_PATTERNS = re.compile(
-    r"\b(?:fog|mist|darkness|shadow|torchlight|flicker|gloom|fades|rolls?\s+in)\b",
+    r"\b(?:fog|mist|darkness|shadow|torchlight|flicker|gloom|fades|"
+    r"rolls?\s+in|dusk|dawn|moonlight|starlight|candlelight|"
+    r"silence|wind|rain|storm|thunder|lightning|"
+    r"cold|chill|warmth|heat|smoke|ash|dust|"
+    r"ruins?|crumbl|decay|overgrown|abandoned|"
+    r"pulse[sd]?|glow(?:s|ed|ing)?|shimmer|dark(?:ened|ening)?|"
+    r"eeri[ely]*|haunted|desolat|bleak|foreboding)\b",
     re.IGNORECASE,
 )
 
 _MAGIC_PATTERNS = re.compile(
-    r"\b(?:arcane|magic|spell|shimmer|portal|divine|radiance|glyph|explosion|enchant)\b",
+    r"\b(?:arcane|magic(?:al)?|spell|shimmer|portal|divine|radiance|glyph|"
+    r"explosion|enchant|ward|rune|ritual|summon|conjur|"
+    r"crystal|amulet|talisman|curse|hex|bless|"
+    r"sorcery|incantation|mystic|occult|ethereal|"
+    r"standing\s+stone|ley\s+line|ancient\s+power)\b",
     re.IGNORECASE,
 )
 
