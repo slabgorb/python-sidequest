@@ -51,9 +51,10 @@ stories:
     title: Call seed_discovery_from_origins at new game start
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-20'
   - id: 23-7
     title: Wire merchant context to NPC agent for shopping interactions
     points: 2
