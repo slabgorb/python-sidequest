@@ -22,6 +22,7 @@ from sidequest.genre.models import (
     TropeDefinition,
     VisualStyle,
     VoicePresets,
+    WorldHistory,
 )
 
 # Maps YAML filename to (model_class, genre_pack_field, is_required, is_list, item_class)
@@ -40,6 +41,7 @@ _FILE_MAP: dict[str, tuple] = {
     "inventory.yaml": (InventoryConfig, "inventory", False, False, None),
     "progression.yaml": (ProgressionConfig, "progression", False, False, None),
     "cartography.yaml": (CartographyConfig, "cartography", False, False, None),
+    "history.yaml": (WorldHistory, "history", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
