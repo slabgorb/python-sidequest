@@ -8,9 +8,19 @@ import random
 from enum import Enum
 from typing import Any
 
-from sidequest.game.character import Character
+from sidequest.game.character import Character, HookType, NarrativeHook
 from sidequest.game.item import Inventory
 from sidequest.genre.models import CharCreationScene, GenrePack, StatGenMethod
+
+# Maps mechanical_effects keys to the HookType they produce.
+_EFFECT_KEY_TO_HOOK_TYPE: dict[str, HookType] = {
+    "race_hint": HookType.ORIGIN,
+    "class_hint": HookType.TRAIT,
+    "personality_trait": HookType.TRAIT,
+    "relationship": HookType.RELATIONSHIP,
+    "goals": HookType.GOAL,
+    "equipment_hints": HookType.POSSESSION,
+}
 
 
 class BuilderState(str, Enum):
@@ -51,7 +61,8 @@ class CharacterBuilder:
         self.race: str = ""
         self.char_class: str = ""
         self.stats: dict[str, int] = {}
-        self._scene_input_types: list[str] = []
+        self.hooks: list[NarrativeHook] = []
+        self._scene_hook_counts: list[int] = []
 
     @property
     def current_scene(self) -> CharCreationScene | None:
@@ -105,6 +116,48 @@ class CharacterBuilder:
         if "personality_trait" in effects:
             self.personality_fragments.append(effects["personality_trait"])
 
+    def _extract_hooks(
+        self, description: str, scene_id: str, effects: dict[str, Any]
+    ) -> None:
+        """Create NarrativeHook objects from mechanical_effects keys.
+
+        Unknown keys that don't match _EFFECT_KEY_TO_HOOK_TYPE fall back to
+        HookType.TRAIT. Appends the per-scene hook count to _scene_hook_counts
+        for revert support.
+        """
+        if not effects:
+            self._scene_hook_counts.append(0)
+            return
+
+        count = 0
+        for key in effects:
+            hook_type = _EFFECT_KEY_TO_HOOK_TYPE.get(key)
+            if hook_type is not None:
+                self.hooks.append(
+                    NarrativeHook(
+                        type=hook_type,
+                        source_scene=scene_id,
+                        text=description,
+                        mechanical_key=key,
+                    )
+                )
+                count += 1
+
+        # Unknown keys that didn't match any mapping — still produce a hook
+        if count == 0:
+            first_key = next(iter(effects))
+            self.hooks.append(
+                NarrativeHook(
+                    type=HookType.TRAIT,
+                    source_scene=scene_id,
+                    text=description,
+                    mechanical_key=first_key,
+                )
+            )
+            count = 1
+
+        self._scene_hook_counts.append(count)
+
     def _advance_scene(self) -> None:
         """Move to the next scene and update state if needed."""
         self.current_scene_index += 1
@@ -130,6 +183,12 @@ class CharacterBuilder:
         # Decrement scene index
         self.current_scene_index -= 1
         self.state = BuilderState.IN_PROGRESS
+
+        # Revert hooks added by the reverted scene
+        if self._scene_hook_counts:
+            hooks_to_remove = self._scene_hook_counts.pop()
+            if hooks_to_remove > 0:
+                self.hooks = self.hooks[:-hooks_to_remove]
 
         # Pop the last accumulated entry — could be a choice or freeform
         # We track which type was used per scene via _scene_input_types
@@ -177,6 +236,7 @@ class CharacterBuilder:
         self._apply_effects(effects)
         self.choices_made.append(effects)
         self._scene_input_types.append("choice")
+        self._extract_hooks(choice.description, scene.id, effects)
         self._advance_scene()
 
         return self.current_scene
@@ -196,6 +256,20 @@ class CharacterBuilder:
         self.freeform_inputs.append(text)
         self.backstory_fragments.append(text)
         self._scene_input_types.append("freeform")
+
+        if scene.hook_type is not None:
+            self.hooks.append(
+                NarrativeHook(
+                    type=HookType(scene.hook_type),
+                    source_scene=scene.id,
+                    text=text,
+                    mechanical_key="freeform",
+                )
+            )
+            self._scene_hook_counts.append(1)
+        else:
+            self._scene_hook_counts.append(0)
+
         self._advance_scene()
 
         return {"text": text, "scene_id": scene.id}
@@ -302,6 +376,7 @@ class CharacterBuilder:
             if self.personality_fragments
             else "",
             inventory=inv,
+            hooks=list(self.hooks),
         )
 
         self.state = BuilderState.COMPLETE
@@ -321,6 +396,8 @@ class CharacterBuilder:
             "race": self.race,
             "char_class": self.char_class,
             "stats": self.stats,
+            "hooks": [h.model_dump() for h in self.hooks],
+            "scene_hook_counts": self._scene_hook_counts,
         }
 
     @classmethod
@@ -340,4 +417,8 @@ class CharacterBuilder:
         builder.race = data.get("race", "")
         builder.char_class = data.get("char_class", "")
         builder.stats = data.get("stats", {})
+        builder.hooks = [
+            NarrativeHook(**h) for h in data.get("hooks", [])
+        ]
+        builder._scene_hook_counts = data.get("scene_hook_counts", [])
         return builder

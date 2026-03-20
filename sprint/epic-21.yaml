@@ -36,9 +36,12 @@ stories:
       hooks in self.hooks list.
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     type: feature
+    branch: feat/21-2-characterbuilder-hook-extraction-structured
+    session_file: .session/21-2-session.md
   - id: '21-3'
     title: "CharacterBuilder hook extraction from freeform input"
     description: >-
@@ -49,9 +52,12 @@ stories:
       the strongest form of authorization.
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-19'
     type: feature
+    branch: feat/21-3-characterbuilder-hook-extraction-freeform
+    session_file: .session/21-3-session.md
   - id: '21-4'
     title: "Narrator prompt injection — CHARACTER HOOKS block"
     description: >-
