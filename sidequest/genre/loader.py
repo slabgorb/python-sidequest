@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from sidequest.genre.models import (
     AudioConfig,
+    CartographyConfig,
     CharCreationScene,
     GenrePack,
     GenreTheme,
@@ -38,6 +39,7 @@ _FILE_MAP: dict[str, tuple] = {
     "tropes.yaml": (None, "tropes", False, True, TropeDefinition),
     "inventory.yaml": (InventoryConfig, "inventory", False, False, None),
     "progression.yaml": (ProgressionConfig, "progression", False, False, None),
+    "cartography.yaml": (CartographyConfig, "cartography", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
@@ -153,6 +155,18 @@ class GenrePackLoader:
             except ValueError as e:
                 raise ValueError(
                     f"Validation error in 'inventory.yaml' of genre pack '{pack_name}': {e}"
+                ) from e
+
+        # Cross-validate cartography references after full pack is assembled
+        if pack.cartography is not None:
+            try:
+                char_creation_ids = {scene.id for scene in pack.char_creation}
+                pack.cartography.validate_references(
+                    char_creation_ids=char_creation_ids if char_creation_ids else None
+                )
+            except ValueError as e:
+                raise ValueError(
+                    f"Validation error in 'cartography.yaml' of genre pack '{pack_name}': {e}"
                 ) from e
 
         # Validate variation file paths exist on disk

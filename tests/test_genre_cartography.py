@@ -309,10 +309,10 @@ class TestLoaderCartographyLoading:
         pack_dir = tmp_path / "minimal_pack"
         pack_dir.mkdir()
         (pack_dir / "pack.yaml").write_text(
-            "name: minimal\ntagline: test\ndescription: test\n"
+            "name: minimal\ntagline: test\ndescription: test\nversion: '1.0'\n"
         )
         (pack_dir / "lore.yaml").write_text(
-            "geography: test\nhistory: test\nculture: test\nmagic: test\n"
+            "world_name: test\ngeography: test\nhistory: test\nculture: test\nmagic: test\n"
         )
         (pack_dir / "rules.yaml").write_text(
             "combat_style: theater_of_mind\nlethality: medium\ntone: neutral\n"
@@ -437,7 +437,7 @@ class TestCrossValidation:
                 ),
             ],
         )
-        with pytest.raises(ValueError, match="duplicate"):
+        with pytest.raises(ValueError, match="[Dd]uplicate"):
             config.validate_references()
 
     def test_self_loop_route_raises(self):
