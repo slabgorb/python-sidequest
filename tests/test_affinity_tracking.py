@@ -48,7 +48,8 @@ def _make_genre_pack(
     if progression is ...:
         progression = ProgressionConfig(
             affinities=affinities
-            or [
+            if affinities is not None
+            else [
                 _make_affinity("Shadow", [3, 8, 15]),
                 _make_affinity("Iron", [5, 12, 20]),
             ],
