@@ -10,33 +10,37 @@ stories:
     title: PromptSection model and section registry
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
   - id: 27-2
     title: GamePromptComposer core and system prompt assembly
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 27-1
+    completed: '2026-03-20'
   - id: 27-3
     title: SOUL.md parser and injection
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 27-2
+    completed: '2026-03-20'
   - id: 27-4
     title: Orchestrator integration
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 27-2
+    completed: '2026-03-20'
   - id: 27-5
     title: Agency rule deduplication
     points: 2
