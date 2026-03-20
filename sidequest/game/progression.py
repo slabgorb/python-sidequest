@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from sidequest.game.character import Character
+from sidequest.game.character import AffinityState, Character
 from sidequest.genre.models import GenrePack
 
 _HP_BY_CLASS = {
@@ -73,3 +73,76 @@ def check_milestone_level_up(
     character.progression.milestone_count = 0
 
     return LevelUpEvent(old_level=old_level, new_level=new_level, hp_delta=hp_delta)
+
+
+# ---------------------------------------------------------------------------
+# Affinity tracking — 24-5
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class AffinityTierUpEvent:
+    affinity_name: str
+    old_tier: int
+    new_tier: int
+    character_name: str
+    narration_hint: str
+
+
+def initialize_affinities(character: Character, genre_pack: GenrePack) -> None:
+    """Seed character affinities from the genre pack (idempotent)."""
+    if genre_pack.progression is None:
+        return
+    if character.progression.affinities:
+        return
+    character.progression.affinities = [
+        AffinityState(name=aff_def.name, tier=0, progress=0)
+        for aff_def in genre_pack.progression.affinities
+    ]
+
+
+def check_affinity_thresholds(
+    character: Character, genre_pack: GenrePack
+) -> list[AffinityTierUpEvent]:
+    """Check each affinity for tier advancement. Mutates character state. Returns events."""
+    if genre_pack.progression is None:
+        return []
+
+    def_by_name = {aff.name: aff for aff in genre_pack.progression.affinities}
+    events: list[AffinityTierUpEvent] = []
+
+    for aff_state in character.progression.affinities:
+        if aff_state.tier >= 3:
+            continue
+        aff_def = def_by_name.get(aff_state.name)
+        if aff_def is None:
+            continue
+        threshold = aff_def.tier_thresholds[aff_state.tier]
+        if aff_state.progress < threshold:
+            continue
+
+        old_tier = aff_state.tier
+        aff_state.progress -= threshold
+        aff_state.tier += 1
+        new_tier = aff_state.tier
+
+        # Narration hint: prefer tier_narration_hints[old_tier] if present
+        hints = getattr(aff_def, "tier_narration_hints", None)
+        if hints and old_tier < len(hints):
+            narration_hint = hints[old_tier]
+        else:
+            narration_hint = (
+                f"{character.name}'s {aff_state.name} affinity has grown to tier {new_tier}"
+            )
+
+        events.append(
+            AffinityTierUpEvent(
+                affinity_name=aff_state.name,
+                old_tier=old_tier,
+                new_tier=new_tier,
+                character_name=character.name,
+                narration_hint=narration_hint,
+            )
+        )
+
+    return events
