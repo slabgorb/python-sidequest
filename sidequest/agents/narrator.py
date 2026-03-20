@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from sidequest.game.character import Character
     from sidequest.game.item import Inventory
     from sidequest.game.state import GameState
-    from sidequest.genre.models import TropeDefinition
+    from sidequest.genre.models import CartographyConfig, TropeDefinition
 
 NARRATOR_SYSTEM_PROMPT = """\
 <system>
@@ -217,10 +217,23 @@ def format_trope_context(
     return f"{header}\n{tone}\n\n" + "\n\n".join(sections) + "\n<!-- END: tropes -->"
 
 
+def format_topology_context(
+    game_state: GameState,
+    cartography: CartographyConfig | None,
+) -> str:
+    """Format world topology for narrator context.
+
+    Party position, known regions, route descriptions with narrative beats contract.
+    Returns empty string if no cartography or no current region.
+    """
+    raise NotImplementedError("28-4: format_topology_context not yet implemented")
+
+
 def compose_narrator_prompt(
     game_state: GameState,
     trope_defs: list[TropeDefinition],
     genre_extension: str = "",
+    cartography: CartographyConfig | None = None,
 ) -> str:
     """Compose the full narrator system prompt with trope and genre context."""
     prompt = NARRATOR_SYSTEM_PROMPT
