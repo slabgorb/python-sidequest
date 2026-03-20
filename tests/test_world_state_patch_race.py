@@ -18,9 +18,8 @@ Acceptance criteria:
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -408,8 +407,6 @@ class TestRuleEnforcement:
 
     def test_bg_state_update_exception_logged_not_swallowed(self, caplog):
         """Rule #1: _bg_state_update outer try/except must log failures."""
-        import asyncio
-
         async def _run():
             orch = _make_orchestrator()
             # Force world_state session to raise

@@ -1096,8 +1096,6 @@ class Orchestrator:
         Simple heuristic: look for phrases like "enter the X", "step inside the X",
         "arrive at the X" and use the matched noun as a fallback location.
         """
-        import re
-
         patterns = [
             r"(?:enter|step inside|arrive at|walk into|push open|go to)\s+(?:the\s+)?(.{3,40}?)(?:\.|,|\s+and\s)",
             r"(?:inside|in)\s+(?:the\s+)?(\w[\w\s]{2,30}?)(?:\.|,)",
