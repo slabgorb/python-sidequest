@@ -375,3 +375,128 @@ class TestAsyncCorrectness:
         import asyncio
 
         assert not asyncio.iscoroutinefunction(bot.find_voice_channel)
+
+
+# ---------------------------------------------------------------------------
+# 22-5: Voice WebSocket connection cleanup
+# ---------------------------------------------------------------------------
+
+
+class TestVoiceCleanup:
+    """VoiceClient.cleanup() is called after disconnect to release media resources."""
+
+    @pytest.mark.asyncio
+    async def test_disconnect_calls_cleanup_on_voice_client(self):
+        """disconnect() must call vc.cleanup() after vc.disconnect()."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        adapter = DiscordVoiceAdapter()
+        mock_vc = AsyncMock()
+        mock_vc.cleanup = MagicMock()
+        adapter._voice_client = mock_vc
+
+        await adapter.disconnect()
+
+        mock_vc.disconnect.assert_awaited_once()
+        mock_vc.cleanup.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_cleanup_called_after_disconnect(self):
+        """cleanup() must be called after disconnect(), not before."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        call_order: list[str] = []
+
+        adapter = DiscordVoiceAdapter()
+        mock_vc = AsyncMock()
+
+        async def track_disconnect():
+            call_order.append("disconnect")
+
+        mock_vc.disconnect = AsyncMock(side_effect=track_disconnect)
+        mock_vc.cleanup = MagicMock(side_effect=lambda: call_order.append("cleanup"))
+        adapter._voice_client = mock_vc
+
+        await adapter.disconnect()
+
+        assert call_order == ["disconnect", "cleanup"]
+
+    @pytest.mark.asyncio
+    async def test_shutdown_calls_disconnect_with_cleanup(self):
+        """shutdown() should trigger disconnect which calls cleanup."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        adapter = DiscordVoiceAdapter()
+        mock_vc = AsyncMock()
+        mock_vc.cleanup = MagicMock()
+        adapter._voice_client = mock_vc
+
+        await adapter.shutdown()
+
+        mock_vc.disconnect.assert_awaited_once()
+        mock_vc.cleanup.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_shutdown_reaps_ffmpeg_processes(self):
+        """shutdown() must kill and wait for FFmpeg processes."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        adapter = DiscordVoiceAdapter()
+        mock_proc = MagicMock()
+        mock_proc.pid = 12345
+        mock_proc.wait = AsyncMock()
+        adapter._ffmpeg_processes = [mock_proc]
+
+        await adapter.shutdown()
+
+        mock_proc.kill.assert_called_once()
+        mock_proc.wait.assert_awaited_once()
+        assert adapter._ffmpeg_processes == []
+
+    @pytest.mark.asyncio
+    async def test_disconnect_resilient_to_cleanup_error(self):
+        """disconnect() should not raise if cleanup() fails."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        adapter = DiscordVoiceAdapter()
+        mock_vc = AsyncMock()
+        mock_vc.cleanup = MagicMock(side_effect=RuntimeError("already cleaned"))
+        adapter._voice_client = mock_vc
+
+        # Should not raise
+        await adapter.disconnect()
+
+        mock_vc.disconnect.assert_awaited_once()
+        assert adapter._voice_client is None
+
+    @pytest.mark.asyncio
+    async def test_disconnect_resilient_to_disconnect_error(self):
+        """disconnect() should still call cleanup if vc.disconnect() fails."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        adapter = DiscordVoiceAdapter()
+        mock_vc = AsyncMock()
+        mock_vc.disconnect = AsyncMock(side_effect=OSError("connection reset"))
+        mock_vc.cleanup = MagicMock()
+        adapter._voice_client = mock_vc
+
+        await adapter.disconnect()
+
+        mock_vc.cleanup.assert_called_once()
+        assert adapter._voice_client is None
+
+    @pytest.mark.asyncio
+    async def test_shutdown_idempotent(self):
+        """Calling shutdown() twice should be safe."""
+        from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+
+        adapter = DiscordVoiceAdapter()
+        mock_vc = AsyncMock()
+        mock_vc.cleanup = MagicMock()
+        adapter._voice_client = mock_vc
+
+        await adapter.shutdown()
+        await adapter.shutdown()
+
+        # Only called once due to shutdown flag
+        mock_vc.disconnect.assert_awaited_once()
