@@ -562,6 +562,7 @@ class SidequestApp(App):
             return  # user cancelled
 
         self.game_state = GameState(characters=[character])
+        self.game_state.seed_discovery_from_origins(self.genre_pack.cartography)
         self.game_state.on_message = self.post_message
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
