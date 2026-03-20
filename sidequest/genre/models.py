@@ -216,6 +216,14 @@ class VisualStyle(BaseModel):
 class VoicePresets(BaseModel):
     model_config = ConfigDict(extra="allow")
 
+    def referenced_models(self) -> list[str]:
+        """Return unique model names referenced across all voice presets."""
+        models: set[str] = set()
+        for _key, value in self.__pydantic_extra__.items() if self.__pydantic_extra__ else []:
+            if isinstance(value, dict) and "model" in value:
+                models.add(value["model"])
+        return sorted(models)
+
 
 class GenreTheme(BaseModel):
     model_config = ConfigDict(extra="allow")
@@ -424,3 +432,4 @@ class GenrePack(BaseModel):
     audio: AudioConfig = AudioConfig()
     tropes: list[TropeDefinition] = []
     inventory: InventoryConfig | None = None
+    required_voice_models: list[str] = []

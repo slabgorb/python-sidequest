@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sidequest.voice.errors import ModelLoadError, SynthesisFailedError
 from sidequest.voice.protocol import (
@@ -12,6 +14,9 @@ from sidequest.voice.protocol import (
     VoicePreset,
 )
 
+if TYPE_CHECKING:
+    from sidequest.voice.model_manager import PiperModelManager
+
 
 class PiperEngine(SynthesisEngine):
     """Text-to-speech engine backed by Piper TTS."""
@@ -19,8 +24,14 @@ class PiperEngine(SynthesisEngine):
     DEFAULT_MODEL = "en_US-lessac-medium"
     SAMPLE_RATE = 22050
 
-    def __init__(self, *, model: str | None = None) -> None:
+    def __init__(
+        self,
+        *,
+        model: str | None = None,
+        model_manager: PiperModelManager | None = None,
+    ) -> None:
         self._default_model = model or self.DEFAULT_MODEL
+        self._model_manager = model_manager
         self._is_ready = False
 
     # -- SynthesisEngine interface -------------------------------------------
@@ -52,8 +63,16 @@ class PiperEngine(SynthesisEngine):
         return AudioSegment(data=raw, sample_rate=self.SAMPLE_RATE, channels=1)
 
     async def warm_up(self) -> None:
+        if self._model_manager is not None:
+            await self._model_manager.ensure_model(self._default_model)
         self._load_model()
         self._is_ready = True
+
+    def resolved_model_path(self, name: str) -> "Path":
+        """Resolve model path through the model manager."""
+        if self._model_manager is None:
+            raise ModelLoadError("No model manager configured")
+        return self._model_manager.model_path(name)
 
     async def shutdown(self) -> None:
         self._is_ready = False
