@@ -195,9 +195,40 @@ class SidequestApp(App):
                 callback=self._on_character_created,
             )
         elif self._preset_maturity is not None and self.game_state is not None:
+            # Wire preset state into Orchestrator and widgets (mirrors _on_character_created)
+            async def _post_render_result(result: object) -> None:
+                from sidequest.renderer.models import RenderResult
+
+                if isinstance(result, RenderResult):
+                    self.post_message(RenderResultReady(result))
+
+            from sidequest.orchestrator import Orchestrator
+            from sidequest.renderer.null import NullRenderer
+
+            self.orchestrator = Orchestrator(
+                state=self.game_state,
+                genre_pack=self.genre_pack,
+                save_dir=self.saves_dir,
+                audio_base_path=self._genre_pack_dir,
+                renderer=NullRenderer(),
+                on_render_complete=_post_render_result,
+                voice_adapter=self._voice_adapter,
+            )
+            # Refresh child widgets with the preset state
+            self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
+            self.query_one("#quest-log", QuestLogPanel).game_state = self.game_state
+            self.query_one("#turn-order", TurnOrderDisplay)._game_state = self.game_state
+            self.query_one("#action-bar", ActionBar)._game_state = self.game_state
+            self.query_one("#party-status", PartyStatusPanel).refresh_party()
+            self.query_one("#quest-log", QuestLogPanel).refresh_quests()
             self.append_narrative(
                 f"Loaded preset: {self._preset_maturity.value}", speaker="system",
             )
+            self.append_narrative(
+                "[bold]Summoning the Narrator council...[/bold]",
+                speaker="system",
+            )
+            self.run_worker(self._prime_orchestrator())
 
     def _show_degraded_banner(self) -> None:
         """Show a degraded-mode banner in narrative and update widgets when services are unavailable."""
