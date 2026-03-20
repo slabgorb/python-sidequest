@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from sidequest.game.character import Character
     from sidequest.game.item import Inventory
     from sidequest.game.state import GameState
-    from sidequest.genre.models import TropeDefinition
+    from sidequest.genre.models import CartographyConfig, TropeDefinition
 
 NARRATOR_SYSTEM_PROMPT = """\
 <system>
@@ -217,16 +217,128 @@ def format_trope_context(
     return f"{header}\n{tone}\n\n" + "\n\n".join(sections) + "\n<!-- END: tropes -->"
 
 
+_DANGER_TENSION: dict[str, float] = {
+    "safe": 0.2,
+    "moderate": 0.5,
+    "dangerous": 0.8,
+    "deadly": 0.95,
+}
+
+_NARRATIVE_BEATS: dict[str, str] = {
+    "short": "Brief transition. Skip forward—brief moment of arrival.",
+    "medium": "Single scene. Describe the journey in a single scene.",
+    "long": "Multi-scene. Journey spans multiple narrative beats.",
+}
+
+
+def _routes_from_region(
+    region_id: str, cartography: CartographyConfig
+) -> list[tuple[str, object]]:
+    """Return (other_region_id, route) pairs for routes touching region_id."""
+    results = []
+    for route in cartography.routes:
+        if route.from_id == region_id:
+            results.append((route.to_id, route))
+        elif route.to_id == region_id:
+            results.append((route.from_id, route))
+    return results
+
+
+def format_topology_context(
+    game_state: GameState,
+    cartography: CartographyConfig | None,
+) -> str:
+    """Format world topology for narrator context.
+
+    Party position, known regions, route descriptions with narrative beats contract.
+    Returns empty string if no cartography or no current region.
+    """
+    if not cartography or not game_state.current_region:
+        return ""
+
+    region_id = game_state.current_region
+    if region_id not in cartography.regions:
+        return ""
+
+    current = cartography.regions[region_id]
+    lines: list[str] = []
+
+    # Collect routes from current region for tone computation
+    routes = _routes_from_region(region_id, cartography)
+    max_danger = 0.0
+    for _, route in routes:
+        danger_str = route.danger if isinstance(route.danger, str) else route.danger.value
+        max_danger = max(max_danger, _DANGER_TENSION.get(danger_str, 0.0))
+
+    # Header
+    lines.append("<!-- START: topology -->")
+    lines.append("[TOPOLOGY CONTEXT]")
+    lines.append(f"Overall tone guidance: {_tension_guidance(max_danger)}")
+    lines.append("")
+
+    # Current position
+    lines.append("**Current Position:**")
+    lines.append(f"★ {current.name} (you are here) — {current.description}")
+    lines.append("")
+
+    # Known regions
+    lines.append("**Known Regions:**")
+    # Gather all relevant region IDs: discovered + adjacent undiscovered
+    all_region_ids = list(dict.fromkeys(
+        game_state.discovered_regions + current.adjacent
+    ))
+    for rid in all_region_ids:
+        if rid not in cartography.regions:
+            continue
+        reg = cartography.regions[rid]
+        if rid in game_state.discovered_regions:
+            if reg.origin and rid == cartography.starting_region:
+                lines.append(f"● {reg.name} (home)")
+            else:
+                lines.append(f"○ {reg.name} (discovered)")
+        else:
+            lines.append(f"◌ {reg.name} (not yet explored)")
+    lines.append("")
+
+    # Routes
+    lines.append(f"**Routes from {current.name}:**")
+    for other_id, route in routes:
+        other = cartography.regions.get(other_id)
+        if not other:
+            continue
+        distance_str = route.distance if isinstance(route.distance, str) else route.distance.value
+        danger_str = route.danger if isinstance(route.danger, str) else route.danger.value
+        beats = _NARRATIVE_BEATS.get(distance_str, "")
+        desc = f" {route.description}" if route.description else ""
+        lines.append(f"→ **{other.name}** via {route.name} ({distance_str}, {danger_str})")
+        lines.append(f"  {beats}{desc}")
+
+    # Undiscovered adjacent with no route info
+    for adj_id in current.adjacent:
+        if adj_id not in game_state.discovered_regions and adj_id not in [r[0] for r in routes]:
+            adj_reg = cartography.regions.get(adj_id)
+            if adj_reg:
+                lines.append(f"→ ◌ **{adj_reg.name}** (not yet explored)")
+
+    lines.append("<!-- END: topology -->")
+    return "\n".join(lines)
+
+
 def compose_narrator_prompt(
     game_state: GameState,
     trope_defs: list[TropeDefinition],
     genre_extension: str = "",
+    cartography: CartographyConfig | None = None,
 ) -> str:
     """Compose the full narrator system prompt with trope and genre context."""
     prompt = NARRATOR_SYSTEM_PROMPT
 
     if genre_extension and genre_extension.strip():
         prompt = f"{prompt}\n\n[GENRE CONTEXT]\n{genre_extension}"
+
+    topo_section = format_topology_context(game_state, cartography)
+    if topo_section:
+        prompt = f"{prompt}\n\n{topo_section}"
 
     trope_section = format_trope_context(game_state, trope_defs)
     if trope_section:
