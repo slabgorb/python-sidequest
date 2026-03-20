@@ -560,6 +560,10 @@ class SidequestApp(App):
 
     def _show_thinking(self) -> None:
         """Mount a native loading indicator while the narrator deliberates."""
+        try:
+            self.query_one("#thinking").remove()
+        except Exception:
+            pass
         narrative = self.query_one("#narrative", VerticalScroll)
         narrative.mount(LoadingIndicator(id="thinking"))
         narrative.scroll_end(animate=False)
