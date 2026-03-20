@@ -21,6 +21,7 @@ completed_epics:
   - '22'
   - '24'
   - '17'
+  - '19'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -956,4 +957,104 @@ completed_stories:
     epic: ''
     title: Switch CLI entry point from old REPL to TUI
     points: 1
+    completed: '2026-03-20'
+  - id: 19-35
+    epic: ''
+    title: "Split tactical_sketch tier into tactical_map and scene_thumbnail"
+    points: 3
+    completed: '2026-03-20'
+  - id: '19-3'
+    epic: '19'
+    title: Wire SceneCache into render pipeline
+    points: 2
+    completed: '2026-03-19'
+  - id: '19-4'
+    epic: '19'
+    title: Register Discord slash commands
+    points: 2
+    completed: '2026-03-19'
+  - id: '19-5'
+    epic: '19'
+    title: Wire audio pipeline for Discord mode
+    points: 3
+    completed: '2026-03-19'
+  - id: '19-9'
+    epic: '19'
+    title: Clean up dead code stubs
+    points: 1
+    completed: '2026-03-19'
+  - id: '19-12'
+    epic: '19'
+    title: Isolate test logging from production discord.log
+    points: 1
+    completed: '2026-03-19'
+  - id: 19-13
+    epic: '19'
+    title: Pass player input + intent route to SlashCommandRouter
+    points: 2
+    completed: '2026-03-19'
+  - id: 19-15
+    epic: '19'
+    title: NullRenderer UX — placeholder text when no GPU
+    points: 1
+    completed: '2026-03-19'
+  - id: 19-16
+    epic: '19'
+    title: Embed render tier labels and titles in image delivery
+    points: 2
+    completed: '2026-03-19'
+  - id: 19-17
+    epic: '19'
+    title: Tier-specific prompt framing in PromptComposer — tactical sketch as top-down battle map
+    points: 2
+    completed: '2026-03-19'
+  - id: 19-18
+    epic: '19'
+    title: Background-first pipeline — move render, audio, and voice off critical path
+    points: 5
+    completed: '2026-03-19'
+  - id: 19-19
+    epic: '19'
+    title: Harden agent system prompts against prompt injection and context contamination
+    points: 3
+    completed: '2026-03-19'
+  - id: 19-20
+    epic: '19'
+    title: Sanitize all player-facing error messages — no Python internals to Discord
+    points: 3
+    completed: '2026-03-19'
+  - id: '19-28'
+    epic: '19'
+    title: "SceneInterpreter render dedup — location-aware cooldown"
+    points: 3
+    completed: "2026-03-19"
+  - id: '19-29'
+    epic: '19'
+    title: "Wire /volume slash command registration on Discord bot"
+    points: 1
+    completed: "2026-03-19"
+  - id: '19-30'
+    epic: '19'
+    title: "Update /help text with all registered commands"
+    points: 1
+    completed: "2026-03-19"
+  - id: '19-31'
+    epic: '19'
+    title: "Rename /start command or add /load alias"
+    points: 1
+    completed: "2026-03-19"
+  - id: '19-32'
+    epic: '19'
+    title: "Fix geography duplication in narrator prompt"
+    points: 1
+    completed: "2026-03-19"
+  - id: '19-34'
+    epic: '19'
+    title: "Narrator pacing — active hook injection and escalation"
+    points: 5
+    completed: "2026-03-19"
+  - id: 25-2
+    epic: ''
+    title: Wire SessionPickerScreen — save/load commands, auto-save fix, orchestrator reinit
+    points: 2
     completed: '2026-03-20'
