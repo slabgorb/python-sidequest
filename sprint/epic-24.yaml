@@ -1,0 +1,71 @@
+id: '24'
+type: epic
+title: Character Progression System
+description: Usage-based skill affinities, milestone leveling, item evolution, wealth tiers, and session-end ceremony. Players feel growth through narration, not numbers. ~17 points across 8 stories.
+priority: p1
+status: ready
+repos: sidequest
+stories:
+  - id: 24-1
+    title: Core progression models — ProgressionState, AffinityState on Character
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 24-2
+    title: Genre pack progression schema — Pydantic models and low_fantasy definitions
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 24-1
+  - id: 24-3
+    title: Patch integration — extend apply_patch for progression mutations
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 24-1
+  - id: 24-4
+    title: Milestone tracking — AI adjudication, milestone detection, level-up flow
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 24-3
+  - id: 24-5
+    title: Affinity tracking — usage detection, tier advancement, narration integration
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 24-3
+  - id: 24-6
+    title: Session-end ceremony — Your Journey summary generation
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 24-4
+  - id: 24-7
+    title: Item evolution — named items, power_level growth, narrative weight escalation
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 24-3
+  - id: 24-8
+    title: Wealth descriptors — tier labels, genre-pack configurable thresholds
+    points: 1
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    depends_on: 24-2
