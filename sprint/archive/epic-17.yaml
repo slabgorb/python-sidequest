@@ -3,7 +3,7 @@ type: epic
 title: Inventory System
 description: Persistent, genre-configurable inventory with structured items, currency, progression, shopping-as-dialogue, and narrative weight. 31 points across 10 stories.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 17-1
@@ -109,6 +109,12 @@ stories:
     title: Ad-hoc item promotion
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/17-10-ad-hoc-item-promotion
+    review_verdict: approved
+completed: '2026-03-20'

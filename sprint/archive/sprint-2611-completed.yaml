@@ -20,6 +20,7 @@ completed_epics:
   - '20'
   - '22'
   - '24'
+  - '17'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -910,4 +911,44 @@ completed_stories:
     epic: ''
     title: "LLM-assisted hook refinement"
     points: 5
+    completed: '2026-03-20'
+  - id: 17-10
+    epic: ''
+    title: Ad-hoc item promotion
+    points: 3
+    completed: '2026-03-20'
+  - id: 17-3
+    epic: '17'
+    title: Genre pack inventory configuration
+    points: 3
+    completed: '2026-03-19'
+  - id: 17-4
+    epic: '17'
+    title: Per-character inventory targeting
+    points: 2
+    completed: '2026-03-19'
+  - id: 17-5
+    epic: '17'
+    title: Item catalog and NPC archetype integration
+    points: 3
+    completed: '2026-03-19'
+  - id: 17-6
+    epic: '17'
+    title: Starting equipment from character creation
+    points: 3
+    completed: '2026-03-19'
+  - id: 17-7
+    epic: '17'
+    title: Orchestrator item context and narrative weight
+    points: 2
+    completed: '2026-03-20'
+  - id: 17-8
+    epic: '17'
+    title: Merchant shopping flow
+    points: 5
+    completed: '2026-03-20'
+  - id: 17-9
+    epic: '17'
+    title: Inventory philosophy enforcement
+    points: 2
     completed: '2026-03-20'
