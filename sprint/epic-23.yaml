@@ -29,3 +29,31 @@ stories:
     repos: pennyfarthing
     workflow: tdd
     type: bug
+  - id: 23-4
+    title: Wire cartography context to world state agent in orchestrator
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 23-5
+    title: Wire topology context to narrator via GamePromptComposer
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 23-6
+    title: Call seed_discovery_from_origins at new game start
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 23-7
+    title: Wire merchant context to NPC agent for shopping interactions
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
