@@ -42,10 +42,12 @@ stories:
     title: Narrator topology context
     points: 3
     priority: p1
-    status: backlog
+    status: in-progress
+    assigned_to: keith
     repos: sidequest
     workflow: tdd
     depends_on: 28-2
+    branch: feat/28-4-narrator-topology-context
   - id: 28-5
     title: World map generation and display
     points: 3
