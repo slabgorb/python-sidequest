@@ -50,8 +50,8 @@ stories:
     priority: p1
     status: done
     workflow: tdd
-    type: wiring
     completed: "2026-03-19"
+    type: wiring
   - id: 22-5
     title: "Voice WebSocket connection cleanup"
     description: |
@@ -59,8 +59,9 @@ stories:
     points: 1
     priority: p2
     status: done
+    started: '2026-03-20T00:10:00Z'
     workflow: trivial
+    completed: '2026-03-20'
     type: bug
     branch: feat/22-5-voice-websocket-cleanup
-    started: '2026-03-20T00:10:00Z'
-    completed: '2026-03-20'
+completed: '2026-03-20'

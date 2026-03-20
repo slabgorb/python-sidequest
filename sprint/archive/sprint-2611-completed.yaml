@@ -18,6 +18,7 @@ completed_epics:
   - '11'
   - '12'
   - '20'
+  - '22'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -824,3 +825,28 @@ completed_stories:
     title: "Piper model auto-download and management"
     points: 2
     completed: '2026-03-19'
+  - id: 21-5
+    epic: ''
+    title: "Genre pack scene schema — hook_type and hook_prompt fields"
+    points: 2
+    completed: '2026-03-20'
+  - id: 22-1
+    epic: '22'
+    title: "Install Piper TTS and implement PiperEngine"
+    points: 5
+    completed: '2026-03-19'
+  - id: 22-3
+    epic: '22'
+    title: "Wire pedalboard effects chain to voice pipeline"
+    points: 3
+    completed: '2026-03-19'
+  - id: 22-4
+    epic: '22'
+    title: "Wire DiscordVoiceAdapter to bot voice channel"
+    points: 3
+    completed: "2026-03-19"
+  - id: 22-5
+    epic: '22'
+    title: "Voice WebSocket connection cleanup"
+    points: 1
+    completed: '2026-03-20'

@@ -61,6 +61,7 @@ stories:
     status: backlog
     workflow: tdd
     type: feature
+    review_verdict: approved
   - id: '21-6'
     title: "Deepening prompts — CharacterCreationDM follow-up questions"
     description: >-
