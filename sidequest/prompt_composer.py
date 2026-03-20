@@ -465,6 +465,22 @@ class GamePromptComposer:
         """Placeholder — real implementation in story 27-6."""
         return ""
 
+    def register_narrator_topology(self, game_state: GameState) -> PromptSection | None:
+        """Register a topology section for narrator from format_topology_context().
+
+        Returns the PromptSection if topology data exists, None otherwise.
+        """
+        content = self._get_topology("narrator", game_state)
+        if not content:
+            return None
+        section = PromptSection(
+            name="topology", category=SectionCategory.STATE,
+            zone=SectionZone.VALLEY, content=content,
+            source="narrator_topology",
+        )
+        self.register_section("narrator", section)
+        return section
+
     # ------------------------------------------------------------------
     # Private section builders
     # ------------------------------------------------------------------
@@ -542,13 +558,6 @@ class GamePromptComposer:
                 zone=SectionZone.VALLEY, content=self._get_factions(),
                 source="genre_pack",
             ))
-        topology_content = self._get_topology(agent_name, game_state)
-        if topology_content:
-            s.append(PromptSection(
-                name="topology", category=SectionCategory.STATE,
-                zone=SectionZone.VALLEY, content=topology_content,
-                source="narrator_topology",
-            ))
         s.append(PromptSection(
             name="active_tropes", category=SectionCategory.STATE,
             zone=SectionZone.VALLEY, content=self._fmt_tropes(game_state),
@@ -559,6 +568,13 @@ class GamePromptComposer:
             zone=SectionZone.VALLEY, content=self._fmt_game_state(game_state),
             source="game_state",
         ))
+        topology_content = self._get_topology(agent_name, game_state)
+        if topology_content:
+            s.append(PromptSection(
+                name="topology", category=SectionCategory.STATE,
+                zone=SectionZone.VALLEY, content=topology_content,
+                source="narrator_topology",
+            ))
         s.append(PromptSection(
             name="character_context", category=SectionCategory.STATE,
             zone=SectionZone.VALLEY, content=self._fmt_characters(game_state),

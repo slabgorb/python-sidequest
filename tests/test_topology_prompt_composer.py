@@ -193,15 +193,14 @@ class TestTopologyZoneAndCategory:
         genre_pack_with_cartography: GenrePack,
         game_state_with_region: GameState,
     ) -> None:
-        """Topology section is placed among other VALLEY sections."""
+        """Topology section is placed among other VALLEY sections, after game_state."""
         composer = GamePromptComposer(genre_pack=genre_pack_with_cartography)
         prompt = composer.compose_system_prompt("narrator", game_state_with_region)
         names = _section_names(prompt)
-        # topology should be after geography and before or among other valley sections
         assert "topology" in names
         topo_idx = names.index("topology")
-        geo_idx = names.index("geography")
-        assert topo_idx > geo_idx, "topology should come after geography"
+        gs_idx = names.index("game_state")
+        assert topo_idx > gs_idx, "topology should come after game_state"
 
 
 # ---------------------------------------------------------------------------
