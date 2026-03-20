@@ -115,9 +115,10 @@ class TestOrchestratorVoiceAdapter:
 
         assert orch.voice_adapter is mock_adapter
 
-    def test_orchestrator_voice_adapter_defaults_none(self):
-        """Orchestrator without voice_adapter should have None."""
+    def test_orchestrator_voice_adapter_defaults_to_local(self):
+        """Orchestrator without explicit voice_adapter should auto-create LocalVoiceAdapter."""
         from sidequest.orchestrator import Orchestrator
+        from sidequest.voice.local_adapter import LocalVoiceAdapter
 
         mock_state = MagicMock()
         mock_state.characters = []
@@ -126,7 +127,7 @@ class TestOrchestratorVoiceAdapter:
 
         orch = Orchestrator(mock_state)
 
-        assert orch.voice_adapter is None
+        assert isinstance(orch.voice_adapter, LocalVoiceAdapter)
 
     def test_orchestrator_passes_voice_adapter_to_audio_queue(self):
         """When voice_adapter is set, it should be passed to AudioQueue."""
@@ -252,8 +253,8 @@ class TestOrchestratorVoicePresetLoading:
         # Should have a voice_router attribute
         assert hasattr(orch, "voice_router")
 
-    def test_orchestrator_voice_router_is_none_without_adapter(self):
-        """Voice router should not be created when no adapter provided."""
+    def test_orchestrator_voice_router_exists_with_default_adapter(self):
+        """Voice router should be created with the default LocalVoiceAdapter."""
         from sidequest.orchestrator import Orchestrator
 
         mock_state = MagicMock()
@@ -263,7 +264,7 @@ class TestOrchestratorVoicePresetLoading:
 
         orch = Orchestrator(mock_state)
 
-        assert orch.voice_router is None
+        assert orch.voice_router is not None
 
 
 # ---------------------------------------------------------------------------

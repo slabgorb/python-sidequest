@@ -26,10 +26,21 @@ from sidequest.ui.combat_narrative import format_combat_event, format_healing
 from sidequest.ui.narrative import CombatMessage, NarratorMessage, PlayerMessage, SystemMessage
 from sidequest.ui.turn_order import TurnOrderDisplay
 
+from dataclasses import dataclass as _dataclass
+
 if TYPE_CHECKING:
     from sidequest.genre.models import GenrePack, GenreTheme
     from sidequest.orchestrator import Orchestrator
     from sidequest.ui.session_picker import NewSessionRequested, SessionLoaded
+
+
+@_dataclass
+class TTSTextSync:
+    """Message for TTS-to-UI text synchronization."""
+
+    text: str
+    segment_index: int
+    total_segments: int
 
 
 class _GenreThemeDescriptor:
@@ -61,6 +72,8 @@ class _GenreThemeDescriptor:
 class SidequestApp(App):
     """Textual app for the SideQuest AI Dungeon Master UI."""
 
+    TTSTextSync = TTSTextSync
+
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
     BINDINGS = [Binding("i", "view_image", "View Image")]
@@ -89,6 +102,8 @@ class SidequestApp(App):
         self.genre_pack = genre_pack
         self._genre_pack_dir = genre_pack_dir
         self._agents_ready = orchestrator is not None
+        # Eagerly create voice adapter for the orchestrator to use later
+        self._voice_adapter = self._create_voice_adapter()
         self._image_hint_visible = False
         if theme is not None:
             self.theme = theme
@@ -128,6 +143,20 @@ class SidequestApp(App):
             self.game_state.on_message = self.post_message
         self._apply_responsive_layout()
         self._show_degraded_banner()
+        # Ensure orchestrator exists with voice adapter for TUI TTS support
+        if self.orchestrator is None:
+            from sidequest.orchestrator import Orchestrator
+
+            state = self.game_state or GameState()
+            self.orchestrator = Orchestrator(
+                state=state,
+                voice_adapter=self._voice_adapter,
+            )
+        elif self.orchestrator.voice_adapter is None:
+            self.orchestrator.voice_adapter = self._voice_adapter
+        # Warm up voice adapter
+        if self._voice_adapter is not None:
+            self.run_worker(self._warm_up_voice())
         self._audio_poll_timer = self.set_interval(
             self.AUDIO_POLL_INTERVAL, self._poll_audio_status
         )
@@ -464,6 +493,23 @@ class SidequestApp(App):
 
         self.push_screen(CharacterSheetScreen(characters=characters, index=0))
 
+    def _create_voice_adapter(self):
+        """Create a LocalVoiceAdapter for TUI-based TTS playback."""
+        from sidequest.voice.local_adapter import LocalVoiceAdapter
+
+        return LocalVoiceAdapter()
+
+    async def _warm_up_voice(self) -> None:
+        """Warm up the voice adapter in the background."""
+        import logging
+
+        log = logging.getLogger(__name__)
+        try:
+            if self._voice_adapter is not None:
+                await self._voice_adapter.warm_up()
+        except Exception as exc:
+            log.warning("Voice adapter warm-up failed: %s", exc)
+
     def _on_character_created(self, character: object) -> None:
         """Handle completed character creation — build state and start orchestrator."""
         from sidequest.game.character import Character
@@ -488,6 +534,7 @@ class SidequestApp(App):
         from sidequest.renderer.null import NullRenderer
 
         placeholder = NullRenderer()
+        voice_adapter = self._create_voice_adapter()
         self.orchestrator = Orchestrator(
             state=self.game_state,
             genre_pack=self.genre_pack,
@@ -495,6 +542,7 @@ class SidequestApp(App):
             audio_base_path=audio_base,
             renderer=placeholder,
             on_render_complete=_post_render_result,
+            voice_adapter=voice_adapter,
         )
         # Update ALL child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
@@ -522,6 +570,13 @@ class SidequestApp(App):
 
             renderer = await create_renderer()
             self.orchestrator.renderer = renderer
+
+            # Warm up voice adapter if present
+            if self.orchestrator.voice_adapter is not None:
+                try:
+                    await self.orchestrator.voice_adapter.warm_up()
+                except Exception as exc:
+                    log.warning("Voice adapter warm-up failed: %s", exc)
 
             log.info("Priming orchestrator agents...")
             await self.orchestrator.start()
