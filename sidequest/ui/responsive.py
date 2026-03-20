@@ -38,3 +38,13 @@ def get_visible_panels(width: int) -> set[str]:
     # Tiny (<NARROW_MIN): only priority panels
 
     return visible
+
+
+def should_use_image_overlay(width: int) -> bool:
+    """Return True if the image panel is hidden and overlay is the right UX."""
+    return width < WIDE_MIN
+
+
+def is_image_overlay_available(width: int) -> bool:
+    """Return True if the image overlay feature is available at this width."""
+    return True

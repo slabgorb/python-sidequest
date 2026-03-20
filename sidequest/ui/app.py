@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from textual.app import App, ComposeResult
+from textual.binding import Binding
 from textual.containers import VerticalScroll
 from textual.events import Resize
 from textual.geometry import Size
@@ -16,12 +17,13 @@ from sidequest.game.state import GameState
 from sidequest.ui.action_bar import ActionBar
 from sidequest.ui.audio_status import AudioStatus
 from sidequest.ui.command_input import CommandInput
-from sidequest.ui.image_panel import ImagePanel
+from sidequest.ui.image_panel import ImageOverlayScreen, ImagePanel
 from sidequest.ui.messages import RenderResultReady
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
-from sidequest.ui.narrative import NarratorMessage, PlayerMessage, SystemMessage
+from sidequest.ui.combat_narrative import format_combat_event, format_healing
+from sidequest.ui.narrative import CombatMessage, NarratorMessage, PlayerMessage, SystemMessage
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
@@ -61,6 +63,7 @@ class SidequestApp(App):
 
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
+    BINDINGS = [Binding("i", "view_image", "View Image")]
 
     # Shadow Textual's reactive 'theme' with our descriptor
     theme = _GenreThemeDescriptor()
@@ -85,6 +88,7 @@ class SidequestApp(App):
         self.genre_pack = genre_pack
         self._genre_pack_dir = genre_pack_dir
         self._agents_ready = orchestrator is not None
+        self._image_hint_visible = False
         if theme is not None:
             self.theme = theme
             from sidequest.ui.theme import generate_theme_css
@@ -194,6 +198,19 @@ class SidequestApp(App):
             in_combat and "turn-order" in visible
         )
 
+        # Track image hint visibility
+        panel = self.query_one("#image-panel", ImagePanel)
+        self._image_hint_visible = (
+            "image-panel" not in visible and panel.has_image
+        )
+
+    def action_view_image(self) -> None:
+        """Open the image overlay screen."""
+        if isinstance(self.screen, ImageOverlayScreen):
+            return
+        panel = self.query_one("#image-panel", ImagePanel)
+        self.push_screen(ImageOverlayScreen(panel))
+
     def on_render_result_ready(self, event: RenderResultReady) -> None:
         """Handle RenderResultReady — display rendered image in the image panel."""
         panel = self.query_one("#image-panel", ImagePanel)
@@ -227,6 +244,11 @@ class SidequestApp(App):
         """Handle player command submission — route through orchestrator."""
         command = event.command
         cmd_lower = command.strip().lower()
+
+        # Handle /image overlay
+        if cmd_lower == "/image":
+            self.action_view_image()
+            return
 
         # Handle /party toggle before orchestrator routing
         if cmd_lower == "/party":
@@ -365,6 +387,21 @@ class SidequestApp(App):
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
             )
+
+    def append_combat_event(self, event: dict) -> None:
+        """Format a combat event and append it as a CombatMessage to the narrative."""
+        try:
+            if event.get("type") == "healing":
+                amount = event.get("amount", 0)
+                target = event.get("target", "Unknown")
+                text = f"{target} heals for {format_healing(amount)}"
+            else:
+                text = format_combat_event(event)
+        except Exception:
+            text = str(event)
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.mount(CombatMessage(text))
+        narrative.scroll_end(animate=False)
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a typed message widget to the narrative panel."""

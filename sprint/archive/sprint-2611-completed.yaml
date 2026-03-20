@@ -1094,3 +1094,13 @@ completed_stories:
     title: Heatmap tool and prompt manifest
     points: 2
     completed: '2026-03-20'
+  - id: 25-3
+    epic: ''
+    title: Wire combat narrative formatters into narrative panel
+    points: 2
+    completed: '2026-03-20'
+  - id: 25-4
+    epic: ''
+    title: Image panel responsive overlay — viewable below 120 cols
+    points: 2
+    completed: '2026-03-20'

@@ -35,6 +35,12 @@ Screen {
     color: $text-muted;
 }
 
+.combat-message {
+    margin: 0;
+    padding: 0 1;
+    border-left: thick $error;
+}
+
 #thinking {
     height: 1;
     margin: 0 1;

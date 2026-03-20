@@ -148,6 +148,31 @@ class CommandInput(Widget):
             self._on_command_submitted(msg)
         self.post_message(self.Submitted(text))
 
+    @property
+    def value(self) -> str:
+        """Return the current text in the inner input."""
+        inner = list(self.query(Input))[0]
+        return inner.value
+
+    @value.setter
+    def value(self, text: str) -> None:
+        """Set the text of the inner input."""
+        inner = list(self.query(Input))[0]
+        inner.value = text
+
+    async def action_submit(self) -> None:
+        """Programmatically submit the current input value."""
+        text = self.value.strip()
+        if not text:
+            return
+        inner = list(self.query(Input))[0]
+        inner.value = ""
+        self.history.add(text)
+        msg = CommandSubmitted(command=text)
+        if self._on_command_submitted:
+            self._on_command_submitted(msg)
+        self.post_message(self.Submitted(text))
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Handle Enter key on the inner Input."""
         event.stop()
