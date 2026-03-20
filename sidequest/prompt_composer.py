@@ -13,6 +13,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sidequest.genre.models import GenrePack, RuleDefinition, RuleTierConfig
@@ -371,10 +372,15 @@ _OUTPUT_FORMATS: dict[str, str] = {
 class GamePromptComposer:
     """Prompt composer with per-agent section registries."""
 
-    def __init__(self, genre_pack: GenrePack | None = None) -> None:
+    def __init__(
+        self,
+        genre_pack: GenrePack | None = None,
+        soul_path: Path | None = None,
+    ) -> None:
         self._genre_pack = genre_pack
         self._sections: dict[str, list[PromptSection]] = defaultdict(list)
         self._prompt_composer = PromptComposer(genre_pack)
+        self._soul_path = soul_path
 
     def register_section(self, agent_name: str, section: PromptSection) -> None:
         """Register a section for an agent, maintaining zone order."""
@@ -491,7 +497,8 @@ class GamePromptComposer:
         # ---- EARLY ----
         s.append(PromptSection(
             name="soul_principles", category=SectionCategory.SOUL,
-            zone=SectionZone.EARLY, content="", source="soul_md",
+            zone=SectionZone.EARLY, content=self._get_soul_content(),
+            source="soul_md",
         ))
         s.append(PromptSection(
             name="genre_tone", category=SectionCategory.GENRE,
@@ -567,6 +574,17 @@ class GamePromptComposer:
     # ------------------------------------------------------------------
     # Content formatters
     # ------------------------------------------------------------------
+
+    def _get_soul_content(self) -> str:
+        """Format parsed SOUL.md principles, or return empty string."""
+        if self._soul_path is None:
+            return ""
+        from sidequest.soul import parse_soul_md
+
+        principles = parse_soul_md(self._soul_path)
+        if not principles:
+            return ""
+        return "\n".join(f"- {p.name}: {p.text}" for p in principles)
 
     @staticmethod
     def _fmt_agency_rules() -> str:
