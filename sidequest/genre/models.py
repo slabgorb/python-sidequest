@@ -201,6 +201,18 @@ class CharCreationScene(BaseModel):
     choices: list[CharCreationChoice] = []
     allows_freeform: bool = True
     hook_type: str | None = None
+    hook_prompt: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_hook_type(self) -> CharCreationScene:
+        if self.hook_type is not None:
+            from sidequest.game.character import HookType
+
+            valid_values = {ht.value for ht in HookType}
+            if self.hook_type not in valid_values:
+                msg = f"Invalid hook_type '{self.hook_type}'. Must be one of: {sorted(valid_values)}"
+                raise ValueError(msg)
+        return self
 
 
 class VisualStyle(BaseModel):
