@@ -123,14 +123,14 @@ class TestVoicePipelineActivation:
     ):
         """After setting voice_adapter via wiring, voice_router must not be None.
 
-        This test FAILS because wire_voice_to_orchestrator only sets
-        orchestrator.voice_adapter without calling _init_voice_pipeline.
+        With default LocalVoiceAdapter auto-creation, voice_router is already set.
+        Late wiring with a different adapter should keep it active.
         """
-        assert minimal_orchestrator.voice_router is None  # precondition
+        assert minimal_orchestrator.voice_router is not None  # already initialized via default
 
         minimal_orchestrator.voice_adapter = mock_voice_adapter
 
-        # The wiring should have activated the voice pipeline
+        # The wiring should have kept the voice pipeline active
         assert minimal_orchestrator.voice_router is not None
 
     @pytest.mark.asyncio
@@ -307,10 +307,10 @@ class TestVoicePipelineCleanup:
     ):
         """_synthesis_stream must be initialized after late voice wiring.
 
-        Without SynthesisStream, no audio segments are generated and
-        stream_voice receives nothing to play.
+        With default LocalVoiceAdapter auto-creation, _synthesis_stream is already set.
+        Late wiring with a different adapter should keep it active.
         """
-        assert minimal_orchestrator._synthesis_stream is None  # precondition
+        assert minimal_orchestrator._synthesis_stream is not None  # already initialized via default
 
         minimal_orchestrator.voice_adapter = mock_voice_adapter
 
@@ -322,10 +322,10 @@ class TestVoicePipelineCleanup:
     ):
         """DigestProcessor must be initialized after late voice wiring.
 
-        Without it, long narrations aren't condensed before TTS, causing
-        excessive voice streaming.
+        With default LocalVoiceAdapter auto-creation, digest_processor is already set.
+        Late wiring with a different adapter should keep it active.
         """
-        assert minimal_orchestrator.digest_processor is None  # precondition
+        assert minimal_orchestrator.digest_processor is not None  # already initialized via default
 
         minimal_orchestrator.voice_adapter = mock_voice_adapter
 

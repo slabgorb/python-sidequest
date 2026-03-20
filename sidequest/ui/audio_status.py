@@ -29,6 +29,14 @@ class AudioState(Enum):
     PAUSED = "paused"
 
 
+class TTSState(Enum):
+    """Possible states for the TTS subsystem."""
+
+    IDLE = "idle"
+    BUFFERING = "buffering"
+    STREAMING = "streaming"
+
+
 @dataclass
 class TrackInfo:
     """Information about the currently loaded audio track."""
@@ -49,6 +57,7 @@ class MixerSnapshot:
     master_volume: float
     ducked: bool
     mood: MoodCategory | None
+    tts_state: str | None = None
 
 
 def format_time(seconds: int) -> str:
@@ -75,6 +84,7 @@ class AudioStatus(Widget):
         self._mixer_snapshot: MixerSnapshot | None = None
         self._degraded: bool = False
         self._degraded_reason: str = ""
+        self._tts_state: TTSState = TTSState.IDLE
 
     @property
     def state(self) -> AudioState:
@@ -90,6 +100,20 @@ class AudioStatus(Widget):
     def track_info(self) -> TrackInfo | None:
         """Current track information."""
         return self._track_info
+
+    @property
+    def tts_state(self) -> TTSState:
+        """Current TTS state."""
+        return self._tts_state
+
+    @tts_state.setter
+    def tts_state(self, value: TTSState) -> None:
+        self._tts_state = value
+        self.refresh()
+
+    def update_tts_state(self, state: TTSState) -> None:
+        """Update the TTS state."""
+        self.tts_state = state
 
     @property
     def mixer_snapshot(self) -> MixerSnapshot | None:
@@ -112,6 +136,14 @@ class AudioStatus(Widget):
         self._degraded_reason = reason
         self.refresh()
 
+    def _render_tts_suffix(self) -> str:
+        """Return TTS state suffix for appending to status output."""
+        if self._tts_state == TTSState.BUFFERING:
+            return " | Voice: Buffering"
+        if self._tts_state == TTSState.STREAMING:
+            return " | Voice: Streaming"
+        return ""
+
     def render(self) -> str:
         """Render the audio status indicator."""
         if self._degraded:
@@ -125,8 +157,10 @@ class AudioStatus(Widget):
             return self._render_mixer()
 
         # Legacy 4-12 rendering path
+        tts = self._render_tts_suffix()
+
         if self._state == AudioState.STOPPED:
-            return "■ Stopped"
+            return f"■ Stopped{tts}"
 
         if self._state == AudioState.PLAYING:
             icon = "▶"
@@ -138,9 +172,9 @@ class AudioStatus(Widget):
         if self._track_info is not None:
             elapsed = format_time(self._track_info.elapsed_seconds)
             duration = format_time(self._track_info.duration_seconds)
-            return f"{icon} {label}: {self._track_info.title} [{elapsed}/{duration}]"
+            return f"{icon} {label}: {self._track_info.title} [{elapsed}/{duration}]{tts}"
 
-        return f"{icon} {label}"
+        return f"{icon} {label}{tts}"
 
     def _render_mixer(self) -> str:
         """Render from MixerSnapshot data."""

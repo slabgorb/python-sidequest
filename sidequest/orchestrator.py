@@ -380,7 +380,14 @@ class Orchestrator:
         else:
             self.render_queue = None
 
-        # Voice adapter (Discord voice streaming)
+        # Voice adapter: use provided, or default to LocalVoiceAdapter for TUI
+        if voice_adapter is None:
+            try:
+                from sidequest.voice.local_adapter import LocalVoiceAdapter
+
+                voice_adapter = LocalVoiceAdapter()
+            except Exception:
+                pass
         self._voice_adapter = voice_adapter
 
         # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
@@ -604,7 +611,11 @@ class Orchestrator:
         if self.audio_mixer is None:
             return None
         mood = self.audio_queue.current_mood if self.audio_queue else None
-        return self.audio_mixer.snapshot(mood=mood)
+        snap = self.audio_mixer.snapshot(mood=mood)
+        # Inject TTS state from voice adapter if available
+        if self.voice_adapter is not None and hasattr(self.voice_adapter, "tts_state"):
+            snap.tts_state = self.voice_adapter.tts_state
+        return snap
 
     def _sync_state(self) -> None:
         """Write current game state to disk so all agents can reference it."""
@@ -921,6 +932,8 @@ class Orchestrator:
 
     async def _process_voice_narration(self, narration: str) -> None:
         """Route narration text through TTS pipeline to voice adapter."""
+        if not narration or not narration.strip():
+            return
         if self.voice_adapter is None or self.voice_router is None:
             return
         if not getattr(self.voice_adapter, "is_connected", False):
