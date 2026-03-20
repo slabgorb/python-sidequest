@@ -81,6 +81,7 @@ from sidequest.media.subject_extractor import SubjectExtractor
 from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
+from sidequest.game.progression import ProgressionEvent, generate_journey_summary
 
 
 from collections.abc import Awaitable, Callable
@@ -429,6 +430,9 @@ class Orchestrator:
         # TTS pipeline: VoiceRouter + SynthesisStream (only when voice_adapter set)
         self._init_voice_pipeline(genre_pack)
 
+        # Session-end ceremony event buffer
+        self._progression_events: list = []
+
     @property
     def voice_adapter(self) -> Any | None:
         """The voice adapter for Discord voice streaming."""
@@ -671,6 +675,20 @@ class Orchestrator:
 
     async def stop(self) -> None:
         """Stop audio queue, shut down mixer, and release renderer resources."""
+        # Session-end ceremony — generate journey summary if there are events
+        if self._progression_events and self.state.characters:
+            try:
+                char = self.state.characters[0]
+                summary = generate_journey_summary(
+                    char, self._progression_events, self.genre_pack
+                )
+                await self.channel.send(summary)
+                if self.save_dir is not None:
+                    self.save_dir.mkdir(parents=True, exist_ok=True)
+                    (self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")
+            except Exception as exc:
+                log.warning("Session-end ceremony failed (non-fatal): %s", exc)
+
         if self.audio_queue is not None:
             await self.audio_queue.stop()
         if self.audio_mixer is not None:

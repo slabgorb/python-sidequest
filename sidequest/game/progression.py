@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Optional
 
 from sidequest.game.character import AffinityState, Character
 from sidequest.genre.models import GenrePack
@@ -146,3 +147,64 @@ def check_affinity_thresholds(
         )
 
     return events
+
+
+# ---------------------------------------------------------------------------
+# Session-end ceremony — 24-6
+# ---------------------------------------------------------------------------
+
+_TIER_NAMES = ["Unawakened", "Novice", "Adept", "Master"]
+
+
+@dataclass
+class ProgressionEvent:
+    """A discrete progression event recorded during a session."""
+
+    char_name: str
+    event_type: str
+    detail: str
+    before: Optional[str] = None
+    after: Optional[str] = None
+
+
+def generate_journey_summary(
+    character: Character,
+    session_events: list[ProgressionEvent],
+    genre_pack: GenrePack,
+) -> str:
+    """Build a plain-text journey summary for a session. Deterministic, no markup."""
+    if not session_events:
+        return f"{character.name}'s session passed quietly, with no major milestones recorded."
+
+    lines: list[str] = [f"{character.name}'s Journey This Session", ""]
+
+    for event in session_events:
+        if event.event_type == "affinity_tier_up":
+            before_label = event.before or "Unknown"
+            after_label = event.after or "Unknown"
+            # Extract affinity name from detail if possible, else use "affinity"
+            aff_name = event.detail.split()[0] if event.detail else "Affinity"
+            lines.append(
+                f"{character.name}'s {aff_name} affinity advanced"
+                f" ({before_label} \u2192 {after_label})."
+            )
+        elif event.event_type == "milestone":
+            # detail may be "category:description"
+            if ":" in event.detail:
+                category, desc = event.detail.split(":", 1)
+                lines.append(
+                    f"Milestone ({category}): {desc.strip()}"
+                )
+            else:
+                lines.append(f"Milestone: {event.detail}")
+        elif event.event_type == "level_up":
+            before_label = event.before or "?"
+            after_label = event.after or "?"
+            lines.append(
+                f"{character.name} reached level {after_label}"
+                f" (level {before_label} \u2192 {after_label})."
+            )
+        else:
+            lines.append(f"{event.detail}")
+
+    return "\n".join(lines)

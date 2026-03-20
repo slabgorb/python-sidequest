@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
+import asyncio
 import pytest
 
 from sidequest.game.character import Character
@@ -131,3 +132,20 @@ def _isolate_log_file_handlers(monkeypatch):
             if isinstance(h, (_real_file_handler, _NullFileHandler)):
                 logger.removeHandler(h)
                 h.close()
+
+
+@pytest.fixture(autouse=True)
+def _ensure_event_loop():
+    """Ensure there is a current event loop for sync test code that calls
+    asyncio.get_event_loop().run_until_complete().  Python 3.14 removed the
+    implicit loop, so we create one if absent and clean it up after the test.
+    """
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_closed():
+            raise RuntimeError("closed")
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    yield
+    # Leave cleanup to the loop; closing here can break async test suites
