@@ -28,6 +28,8 @@ def _ensure_event_loop():
 
 from sidequest.game.character import Character
 from sidequest.game.state import CombatState, GameState
+from sidequest.game.world_builder import WorldBuilder
+from sidequest.genre.models import Maturity
 
 
 # ---------------------------------------------------------------------------
@@ -159,3 +161,20 @@ def _ensure_event_loop():
         asyncio.set_event_loop(loop)
     yield
     # Leave cleanup to the loop; closing here can break async test suites
+
+
+# ---------------------------------------------------------------------------
+# WorldBuilder fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(params=[Maturity.FRESH, Maturity.EARLY, Maturity.MID, Maturity.VETERAN])
+def world_at_every_maturity(request):
+    """GameState at every maturity level."""
+    return WorldBuilder("low_fantasy").at_maturity(request.param).build()
+
+
+@pytest.fixture
+def veteran_world():
+    """Dense veteran-level GameState for testing late-game features."""
+    return WorldBuilder("low_fantasy").at_maturity(Maturity.VETERAN).build()

@@ -42,6 +42,8 @@ def _make_orchestrator():
         orc.music_director = None
         orc.audio_interpreter = None
         orc.genre_pack = None
+        orc.turn_count = 0
+        orc._pending_escalation_beats = []
         orc.voice_adapter = None
         orc.voice_router = None
         orc.digest_processor = None

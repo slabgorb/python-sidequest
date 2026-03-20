@@ -14,6 +14,13 @@ if TYPE_CHECKING:
     from sidequest.game.npc import NPC
 
 
+class Maturity(str, Enum):
+    FRESH = "fresh"
+    EARLY = "early"
+    MID = "mid"
+    VETERAN = "veteran"
+
+
 class TropeCategory(str, Enum):
     ORIGIN = "origin"
     CONFLICT = "conflict"
@@ -21,6 +28,26 @@ class TropeCategory(str, Enum):
     CLIMAX = "climax"
     RESOLUTION = "resolution"
     RECURRING = "recurring"
+
+
+class EscalationBeat(BaseModel):
+    """A plot beat that fires when a trope crosses a progression threshold."""
+
+    at: float = Field(ge=0.0, le=1.0)
+    event: str
+    npcs_involved: list[str] = []
+    stakes: str = ""
+
+
+class PassiveProgression(BaseModel):
+    """How a trope advances without player action."""
+
+    rate_per_turn: float = Field(default=0.0, ge=0.0, le=0.1)
+    rate_per_day: float = Field(default=0.0, ge=0.0)
+    accelerators: list[str] = []
+    decelerators: list[str] = []
+    accelerator_bonus: float = Field(default=0.05, ge=0.0, le=0.2)
+    decelerator_penalty: float = Field(default=0.03, ge=0.0, le=0.2)
 
 
 class TropeDefinition(BaseModel):
@@ -35,6 +62,8 @@ class TropeDefinition(BaseModel):
     tension_level: float = Field(default=0.5, ge=0.0, le=1.0)
     resolution_hints: list[str] = []
     tags: list[str] = []
+    escalation: list[EscalationBeat] = []
+    passive_progression: PassiveProgression | None = None
 
     def model_post_init(self, __context: object) -> None:
         if not self.id:
@@ -585,6 +614,32 @@ class CartographyConfig(BaseModel):
                     )
 
 
+class HistoryChapter(BaseModel):
+    """One chapter of campaign history — the shared primitive."""
+
+    id: str
+    label: str
+    session_range: list[int]
+    character: dict[str, Any] = {}
+    npcs: list[dict[str, Any]] = []
+    quests: dict[str, str] = {}
+    lore: list[str] = []
+    notes: list[str] = []
+    narrative_log: list[dict[str, str]] = []
+    location: str = ""
+    time_of_day: str = ""
+    atmosphere: str = ""
+    active_stakes: str = ""
+    points_of_interest: list[dict[str, Any]] = []
+    tropes: list[dict[str, Any]] = []
+
+
+class WorldHistory(BaseModel):
+    """Root model for history.yaml."""
+
+    chapters: list[HistoryChapter] = []
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -603,5 +658,6 @@ class GenrePack(BaseModel):
     inventory: InventoryConfig | None = None
     progression: ProgressionConfig | None = None
     cartography: CartographyConfig | None = None
+    history: WorldHistory | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False

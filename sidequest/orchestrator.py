@@ -332,6 +332,10 @@ class Orchestrator:
         self.quiet_turn_count: int = 0
         self.pacing_threshold: int = getattr(genre_pack, "pacing_threshold", 3) if genre_pack else 3
 
+        # Active trope system: track turn count and pending escalation beats
+        self.turn_count: int = 0
+        self._pending_escalation_beats: list[tuple] = []
+
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
         self.intent_router = IntentRouter()
         self._routing_config: IntentRoutingConfig | None = (
@@ -815,6 +819,17 @@ class Orchestrator:
             if hint:
                 context = f"{hint}\n\n{context}"
 
+            # Inject pending escalation beats
+            if self._pending_escalation_beats:
+                for ts, beat in self._pending_escalation_beats:
+                    context = (
+                        f"[ESCALATION] Trope '{ts.trope_definition_id}' at "
+                        f"{beat.at:.0%}: {beat.event}"
+                        f"{' (Stakes: ' + beat.stakes + ')' if beat.stakes else ''}"
+                        f"\n\n{context}"
+                    )
+                self._pending_escalation_beats.clear()
+
         return context
 
     async def handle_player_input(self, player_input: str) -> str:
@@ -916,7 +931,7 @@ class Orchestrator:
             log.warning("Voice pipeline failed: %s", exc)
 
     async def _bg_state_update(self, player_input: str, response: str) -> None:
-        """Background: world_state agent update, sync, auto-save."""
+        """Background: world_state agent update, sync, auto-save, passive trope tick."""
         try:
             state_update = await self.sessions["world_state"].send(
                 f"Given this player action and Narrator response, output ONLY a JSON "
@@ -924,6 +939,36 @@ class Orchestrator:
                 f"Response: {response}"
             )
             self._apply_state_update(state_update)
+
+            # Passive trope tick — pure computation, zero API cost
+            self.turn_count += 1
+            if self.genre_pack and self.genre_pack.tropes:
+                # Accelerator/decelerator keyword matching
+                combined_text = (player_input + " " + response).lower()
+                for ts in self.state.active_tropes:
+                    if ts.status.value in ("resolved", "dormant"):
+                        continue
+                    td = next(
+                        (t for t in self.genre_pack.tropes
+                         if t.id == ts.trope_definition_id),
+                        None,
+                    )
+                    if td is None or td.passive_progression is None:
+                        continue
+                    pp = td.passive_progression
+                    for keyword in pp.accelerators:
+                        if keyword.lower() in combined_text:
+                            ts.progression = min(1.0, ts.progression + pp.accelerator_bonus)
+                            break
+                    for keyword in pp.decelerators:
+                        if keyword.lower() in combined_text:
+                            ts.progression = max(0.0, ts.progression - pp.decelerator_penalty)
+                            break
+
+                fired = self.state.tick_passive_progression(self.genre_pack.tropes)
+                if fired:
+                    self._pending_escalation_beats.extend(fired)
+
             self._sync_state()
             self._auto_save()
             self.audio_snapshot()

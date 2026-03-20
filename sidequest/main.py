@@ -16,7 +16,7 @@ from sidequest.game.character import Character
 from sidequest.game.character_builder import CharacterBuilder
 from sidequest.game.state import GameState
 from sidequest.genre.loader import GenrePackLoader
-from sidequest.genre.models import CharCreationScene, GenrePack
+from sidequest.genre.models import CharCreationScene, GenrePack, Maturity
 from sidequest.agents.npc import instantiate_npcs_from_genre_pack
 from sidequest.orchestrator import Orchestrator
 from sidequest.scene_interpreter import SceneInterpreter
@@ -67,6 +67,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         default=False,
         help="Launch in Discord bot mode",
+    )
+    parser.add_argument(
+        "--preset",
+        choices=["fresh", "early", "mid", "veteran"],
+        default=None,
+        help="Start at a campaign maturity level (skips character creation)",
     )
     return parser.parse_args()
 
@@ -126,6 +132,18 @@ def run_discord() -> None:
     save_file = save_dir / "state.json"
     if save_file.exists():
         state = GameState.load(save_file)
+        # Between-session trope advancement
+        if state.last_saved_at is not None and genre_pack.tropes:
+            from datetime import datetime, timezone
+
+            now = datetime.now(tz=timezone.utc)
+            elapsed_days = (now - state.last_saved_at).total_seconds() / 86400
+            if elapsed_days > 0.01:  # >~15 min
+                fired = state.advance_between_sessions(genre_pack.tropes, elapsed_days)
+                if fired:
+                    console.print(
+                        f"[dim]{len(fired)} trope escalation(s) occurred while you were away.[/dim]"
+                    )
         console.print("[dim]Resumed session from saved state.[/dim]")
     else:
         default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
@@ -311,19 +329,29 @@ async def _async_main() -> None:
         console.print(f"[red]Genre pack '{args.genre}' not found.[/red]")
         return
 
-    characters = character_creation_flow(genre_pack)
+    if args.preset:
+        from sidequest.game.world_builder import WorldBuilder
 
-    if not characters:
-        console.print("[yellow]No characters — nothing to quest for![/yellow]")
-        return
+        maturity = Maturity(args.preset)
+        console.print(f"[bold cyan]Loading preset: {maturity.value}[/bold cyan]")
+        state = WorldBuilder(args.genre).at_maturity(maturity).build()
+        if not state.characters:
+            console.print("[yellow]Preset produced no characters.[/yellow]")
+            return
+    else:
+        characters = character_creation_flow(genre_pack)
 
-    state = GameState(characters=characters)
+        if not characters:
+            console.print("[yellow]No characters — nothing to quest for![/yellow]")
+            return
 
-    # Seed world with genre-appropriate NPCs
-    npcs = instantiate_npcs_from_genre_pack(genre_pack)
-    for npc in npcs:
-        state.npc_registry.add(npc)
-    state.npc_registry.load_archetypes(genre_pack.archetypes)
+        state = GameState(characters=characters)
+
+        # Seed world with genre-appropriate NPCs
+        npcs = instantiate_npcs_from_genre_pack(genre_pack)
+        for npc in npcs:
+            state.npc_registry.add(npc)
+        state.npc_registry.load_archetypes(genre_pack.archetypes)
 
     # Persist state immediately so character creation isn't lost on crash
     save_dir = Path.home() / ".sidequest" / "saves"
@@ -413,10 +441,13 @@ def main() -> None:
     genre_pack_dir = loader.base_dir / args.genre
     theme = genre_pack.theme if genre_pack.theme else None
 
+    preset_maturity: Maturity | None = Maturity(args.preset) if args.preset else None
+
     app = SidequestApp(
         genre_pack=genre_pack,
         genre_pack_dir=genre_pack_dir,
         theme=theme,
+        preset_maturity=preset_maturity,
     )
     app.run()
 

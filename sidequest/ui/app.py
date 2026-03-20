@@ -90,6 +90,7 @@ class SidequestApp(App):
         saves_dir: Path | None = None,
         genre_pack: GenrePack | None = None,
         genre_pack_dir: Path | None = None,
+        preset_maturity: "Maturity | None" = None,
         **kwargs,
     ) -> None:
         # Pre-set _genre_theme so descriptor works during super().__init__()
@@ -101,6 +102,7 @@ class SidequestApp(App):
         self.saves_dir = saves_dir or Path.home() / ".sidequest" / "saves"
         self.genre_pack = genre_pack
         self._genre_pack_dir = genre_pack_dir
+        self._preset_maturity = preset_maturity
         self._agents_ready = orchestrator is not None
         # Eagerly create voice adapter for the orchestrator to use later
         self._voice_adapter = self._create_voice_adapter()
@@ -162,12 +164,26 @@ class SidequestApp(App):
         )
         self._audio_poll_timer._stopped = False
         if self.game_state is None and self.genre_pack is not None:
-            from sidequest.ui.character_creation import CharacterCreationScreen
+            if self._preset_maturity is not None:
+                from sidequest.game.world_builder import WorldBuilder
 
-            self.push_screen(
-                CharacterCreationScreen(self.genre_pack),
-                callback=self._on_character_created,
-            )
+                state = WorldBuilder(
+                    genre=self.genre_pack.meta.name.lower().replace(" ", "_"),
+                    genre_packs_dir=self._genre_pack_dir.parent if self._genre_pack_dir else None,
+                ).at_maturity(self._preset_maturity).build()
+                self.game_state = state
+                state.on_message = self.post_message
+                self.orchestrator.state = state
+                self.append_narrative(
+                    f"Loaded preset: {self._preset_maturity.value}", speaker="system",
+                )
+            else:
+                from sidequest.ui.character_creation import CharacterCreationScreen
+
+                self.push_screen(
+                    CharacterCreationScreen(self.genre_pack),
+                    callback=self._on_character_created,
+                )
 
     def _show_degraded_banner(self) -> None:
         """Show a degraded-mode banner in narrative and update widgets when services are unavailable."""
@@ -411,6 +427,26 @@ class SidequestApp(App):
         """Handle SessionLoaded message from SessionPickerScreen."""
         self.game_state = event.game_state
         self.game_state.on_message = self.post_message
+
+        # Between-session trope advancement
+        if (
+            event.game_state.last_saved_at is not None
+            and self.genre_pack is not None
+            and self.genre_pack.tropes
+        ):
+            from datetime import datetime, timezone
+
+            now = datetime.now(tz=timezone.utc)
+            elapsed_days = (now - event.game_state.last_saved_at).total_seconds() / 86400
+            if elapsed_days > 0.01:
+                fired = event.game_state.advance_between_sessions(
+                    self.genre_pack.tropes, elapsed_days,
+                )
+                if fired:
+                    self.append_narrative(
+                        f"{len(fired)} trope escalation(s) occurred while you were away.",
+                        speaker="system",
+                    )
 
         # Update orchestrator state
         if self.orchestrator is not None:

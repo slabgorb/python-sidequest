@@ -35,6 +35,7 @@ class TropeState(BaseModel):
     activated_at: datetime | None = None
     resolved_at: datetime | None = None
     notes: list[str] = Field(default_factory=list)
+    fired_beats: list[float] = Field(default_factory=list)
 
 
 class CombatState(BaseModel):
@@ -71,6 +72,7 @@ class GameState(BaseModel):
     discovered_regions: list[str] = Field(default_factory=list)
     discovered_routes: list[str] = Field(default_factory=list)
     active_tropes: list[TropeState] = Field(default_factory=list)
+    last_saved_at: datetime | None = None
     inventory_philosophy: InventoryPhilosophy = Field(
         default_factory=lambda: InventoryPhilosophy(carry_limit=30)
     )
@@ -180,6 +182,62 @@ class GameState(BaseModel):
         # Set current_region to starting_region
         self.current_region = cartography.starting_region
 
+    def check_escalation_beats(
+        self, trope_defs: list["TropeDefinition"],
+    ) -> list[tuple[TropeState, "EscalationBeat"]]:
+        """Check active tropes for newly crossed thresholds. Marks beats as fired."""
+        from sidequest.genre.models import EscalationBeat, TropeDefinition
+
+        defs_by_id = {td.id: td for td in trope_defs}
+        fired: list[tuple[TropeState, EscalationBeat]] = []
+        for ts in self.active_tropes:
+            if ts.status in (TropeStatus.RESOLVED, TropeStatus.DORMANT):
+                continue
+            td = defs_by_id.get(ts.trope_definition_id)
+            if td is None:
+                continue
+            for beat in td.escalation:
+                if beat.at <= ts.progression and beat.at not in ts.fired_beats:
+                    ts.fired_beats.append(beat.at)
+                    fired.append((ts, beat))
+        return fired
+
+    def tick_passive_progression(
+        self, trope_defs: list["TropeDefinition"],
+    ) -> list[tuple[TropeState, "EscalationBeat"]]:
+        """Advance all active tropes by passive rate. Returns newly fired beats."""
+        from sidequest.genre.models import TropeDefinition
+
+        defs_by_id = {td.id: td for td in trope_defs}
+        for ts in self.active_tropes:
+            if ts.status in (TropeStatus.RESOLVED, TropeStatus.DORMANT):
+                continue
+            td = defs_by_id.get(ts.trope_definition_id)
+            if td is None or td.passive_progression is None:
+                continue
+            rate = td.passive_progression.rate_per_turn
+            if rate > 0:
+                ts.progression = min(1.0, ts.progression + rate)
+        return self.check_escalation_beats(trope_defs)
+
+    def advance_between_sessions(
+        self, trope_defs: list["TropeDefinition"], elapsed_days: float,
+    ) -> list[tuple[TropeState, "EscalationBeat"]]:
+        """Advance tropes by elapsed real-time days since last session."""
+        from sidequest.genre.models import TropeDefinition
+
+        defs_by_id = {td.id: td for td in trope_defs}
+        for ts in self.active_tropes:
+            if ts.status in (TropeStatus.RESOLVED, TropeStatus.DORMANT):
+                continue
+            td = defs_by_id.get(ts.trope_definition_id)
+            if td is None or td.passive_progression is None:
+                continue
+            rate = td.passive_progression.rate_per_day
+            if rate > 0:
+                ts.progression = min(1.0, ts.progression + rate * elapsed_days)
+        return self.check_escalation_beats(trope_defs)
+
     def _emit(self, msg: Any) -> None:
         """Send a message via the on_message callback if set."""
         if self.on_message is not None:
@@ -190,6 +248,7 @@ class GameState(BaseModel):
 
     def save(self, path: Path) -> None:
         """Save game state to a JSON file."""
+        self.last_saved_at = datetime.now(tz=timezone.utc)
         path.write_text(self.model_dump_json(indent=2))
 
     @classmethod
