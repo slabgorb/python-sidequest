@@ -238,6 +238,17 @@ def main() -> None:
             if model_loaded:
                 worker.cleanup()
             break
+        elif method == "warm_up":
+            try:
+                if not model_loaded:
+                    worker.load_model()
+                    warmup_result = worker.warm_up()
+                    model_loaded = True
+                    _respond(req_id, result={"status": "warm", **warmup_result})
+                else:
+                    _respond(req_id, result={"status": "warm", "warmup_ms": 0})
+            except Exception as e:
+                _respond(req_id, error={"code": "WARMUP_FAILED", "message": str(e)})
         elif method == "render":
             try:
                 if not model_loaded:

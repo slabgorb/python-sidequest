@@ -194,6 +194,9 @@ class SidequestApp(App):
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
             )
+            # Pre-warm renderer while user is in character creation
+            self._prewarmed_renderer = None
+            self.run_worker(self._prewarm_renderer())
         elif self._preset_maturity is not None and self.game_state is not None:
             # Wire preset state into Orchestrator and widgets (mirrors _on_character_created)
             async def _post_render_result(result: object) -> None:
@@ -601,6 +604,22 @@ class SidequestApp(App):
 
         return LocalVoiceAdapter()
 
+    async def _prewarm_renderer(self) -> None:
+        """Pre-warm the SDXL renderer in the background during character creation."""
+        import logging
+
+        log = logging.getLogger(__name__)
+        try:
+            from sidequest.media.renderer_factory import create_renderer
+
+            renderer = await create_renderer()
+            await renderer.warm_up()
+            self._prewarmed_renderer = renderer
+            log.info("Renderer pre-warmed successfully")
+        except Exception as exc:
+            log.warning("Renderer pre-warm failed: %s", exc)
+            self._prewarmed_renderer = None
+
     async def _warm_up_voice(self) -> None:
         """Warm up the voice adapter in the background."""
         import logging
@@ -677,13 +696,17 @@ class SidequestApp(App):
 
         log = logging.getLogger(__name__)
         try:
-            # Replace placeholder NullRenderer with real renderer (async-safe)
-            from sidequest.media.renderer_factory import create_renderer
-
+            # Use pre-warmed renderer if available, otherwise create fresh
             self.append_narrative(
                 "[dim]Preparing scene renderer...[/dim]", speaker="system",
             )
-            renderer = await create_renderer()
+            if getattr(self, "_prewarmed_renderer", None) is not None:
+                renderer = self._prewarmed_renderer
+                self._prewarmed_renderer = None
+                log.info("Using pre-warmed renderer")
+            else:
+                from sidequest.media.renderer_factory import create_renderer
+                renderer = await create_renderer()
             self.orchestrator.renderer = renderer
 
             # Warm up voice adapter if present

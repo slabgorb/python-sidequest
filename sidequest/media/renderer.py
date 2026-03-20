@@ -44,11 +44,14 @@ class SubprocessRenderer(Renderer):
         return tier in self._supported_tiers
 
     async def warm_up(self) -> None:
-        from sidequest.media.protocol import WorkerStatus
+        from sidequest.media.protocol import WorkerRequest, WorkerStatus
 
         if self._worker.status == WorkerStatus.READY:
             return
         await self._worker.start()
+        # Send warm_up to pre-load model and compile MPS graph
+        request = WorkerRequest(method="warm_up", params={})
+        await self._worker.send(request)
 
     async def shutdown(self) -> None:
         await self._worker.stop()
