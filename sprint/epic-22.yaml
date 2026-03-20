@@ -4,7 +4,7 @@ title: Voice Pipeline Activation
 description: >-
   The entire voice pipeline scaffolding is built and well-designed — VoiceRouter, NarrativeSegmentParser, VoicePresetRegistry, SynthesisStream, DigestProcessor, EffectsPresetLibrary, DiscordVoiceAdapter — but PiperEngine and XTTSEngine are stubs returning empty bytes. Install Piper TTS, wire it to the real engine, and light up the full pipeline. Defer XTTS (voice cloning) to a later epic.
 priority: p2
-status: planning
+status: done
 stories:
   - id: 22-1
     title: "Install Piper TTS and implement PiperEngine"
@@ -58,6 +58,9 @@ stories:
       Bot leaks Discord media WebSocket connections — 10 unclosed connections observed during a 20-minute playtest. shutdown_voice() doesn't clean up all connections. Long sessions will accumulate these and degrade the process.
     points: 1
     priority: p2
-    status: backlog
+    status: done
     workflow: trivial
     type: bug
+    branch: feat/22-5-voice-websocket-cleanup
+    started: '2026-03-20T00:10:00Z'
+    completed: '2026-03-20'
