@@ -533,8 +533,18 @@ class SidequestApp(App):
         narrative.mount(CombatMessage(text))
         narrative.scroll_end(animate=False)
 
+    _SHELL_NOISE_RE = __import__("re").compile(
+        r"^(?:direnv:|export |source |Loading \.envrc|eval |Using |WARNING:).*$",
+        __import__("re").MULTILINE,
+    )
+
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a typed message widget to the narrative panel."""
+        # Strip shell/direnv noise that may leak from subprocess stdout
+        if speaker == "dm":
+            text = self._SHELL_NOISE_RE.sub("", text).strip()
+            if not text:
+                return
         narrative = self.query_one("#narrative", VerticalScroll)
         if speaker == "dm":
             narrative.mount(NarratorMessage(f"**Narrator:** {text}"))
@@ -602,7 +612,15 @@ class SidequestApp(App):
         from sidequest.orchestrator import Orchestrator
 
         if not isinstance(character, Character):
-            return  # user cancelled
+            # User pressed Escape — re-push if they'd be stranded with no game state
+            if self.game_state is None and getattr(self, "genre_pack", None) is not None:
+                from sidequest.ui.character_creation import CharacterCreationScreen
+
+                self.push_screen(
+                    CharacterCreationScreen(self.genre_pack),
+                    callback=self._on_character_created,
+                )
+            return
 
         self.game_state = GameState(characters=[character])
         self.game_state.seed_discovery_from_origins(self.genre_pack.cartography)
@@ -655,22 +673,34 @@ class SidequestApp(App):
             # Replace placeholder NullRenderer with real renderer (async-safe)
             from sidequest.media.renderer_factory import create_renderer
 
+            self.append_narrative(
+                "[dim]Preparing scene renderer...[/dim]", speaker="system",
+            )
             renderer = await create_renderer()
             self.orchestrator.renderer = renderer
 
             # Warm up voice adapter if present
             if self.orchestrator.voice_adapter is not None:
+                self.append_narrative(
+                    "[dim]Warming up voice synthesis...[/dim]", speaker="system",
+                )
                 try:
                     await self.orchestrator.voice_adapter.warm_up()
                 except Exception as exc:
                     log.warning("Voice adapter warm-up failed: %s", exc)
 
+            self.append_narrative(
+                "[dim]Waking the Narrator agents...[/dim]", speaker="system",
+            )
             log.info("Priming orchestrator agents...")
             await self.orchestrator.start()
             self._agents_ready = True
             log.info("Orchestrator agents ready")
 
             # Generate opening narration (mirrors main.py game loop start)
+            self.append_narrative(
+                "[dim]Generating opening scene...[/dim]", speaker="system",
+            )
             self._show_thinking()
             prompt = (
                 "The adventure begins. Narrate the opening scene — set the atmosphere, "

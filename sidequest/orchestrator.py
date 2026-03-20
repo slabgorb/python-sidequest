@@ -88,6 +88,20 @@ RESPONSE_TIMEOUT = 120
 _SECTION_TAGS = re.compile(r"<(/?)(?:system|context|user-input)(?:\s[^>]*)?>", re.IGNORECASE)
 
 
+_SHELL_NOISE = re.compile(
+    r"^(?:direnv:|export |source |Loading \.envrc|eval |Using |WARNING:).*$",
+    re.MULTILINE,
+)
+
+
+def _strip_shell_noise(text: str) -> str:
+    """Remove direnv/shell startup lines that leak into subprocess stdout."""
+    cleaned = _SHELL_NOISE.sub("", text)
+    # Collapse blank lines left behind
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned
+
+
 def _sanitize_player_input(text: str) -> str:
     """Escape XML-like section tags in player input to prevent injection."""
     return _SECTION_TAGS.sub(lambda m: m.group(0).replace("<", "&lt;").replace(">", "&gt;"), text)
@@ -230,6 +244,7 @@ class ClaudeAgent:
 
         # Parse JSON output, fall back to raw text
         raw = stdout.decode()
+        raw = _strip_shell_noise(raw)
         try:
             data = json.loads(raw)
             return data.get("result", raw)

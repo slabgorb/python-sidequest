@@ -75,10 +75,12 @@ class ImagePanel(Widget):
         except (OSError, FileNotFoundError):
             self.loading = False
             self.has_image = False
+            self.current_description = ""
             return
         if not validate_image(data):
             self.loading = False
             self.has_image = False
+            self.current_description = ""
             return
         self._image_data = data
         self.loading = False
@@ -97,7 +99,6 @@ class ImagePanel(Widget):
         description = " — ".join(parts) if parts else result.cue.subject
 
         self.current_description = description
-        # Try to load the actual image; if it fails, description is still set
         self.display_image(result.image_path, description=description)
 
     def clear_image(self) -> None:
