@@ -165,26 +165,31 @@ class DiscordVoiceAdapter(AudioBackend):
         pass
 
     async def shutdown(self) -> None:
-        """Release all resources — voice connection and FFmpeg processes."""
+        """Release all resources — voice connection, FFmpeg processes, async tasks."""
         if self._shutdown_flag:
             return
         self._shutdown_flag = True
+        logger.info("Voice adapter shutdown started")
 
-        # Terminate any running FFmpeg processes
+        # Terminate any running FFmpeg processes with timeout
         for proc in self._ffmpeg_processes:
             try:
                 proc.kill()
-                await proc.wait()
+                await asyncio.wait_for(proc.wait(), timeout=5.0)
+                logger.debug("FFmpeg process %s reaped", proc.pid)
             except ProcessLookupError:
                 logger.debug("FFmpeg process already terminated")
+            except asyncio.TimeoutError:
+                logger.warning("FFmpeg process %s did not exit within timeout", proc.pid)
         self._ffmpeg_processes.clear()
 
         # Clear music state
         self.current_mood = None
         self.current_music_track = None
 
-        # Disconnect from voice
+        # Disconnect from voice (includes VoiceClient cleanup)
         await self.disconnect()
+        logger.info("Voice adapter shutdown complete")
 
     def supports_lane(self, lane: AudioLane) -> bool:
         """Discord voice adapter supports both music and SFX lanes."""
@@ -208,13 +213,27 @@ class DiscordVoiceAdapter(AudioBackend):
         logger.info("Connected to voice channel: %s", voice_channel.name)
 
     async def disconnect(self) -> None:
-        """Leave the current voice channel."""
+        """Leave the current voice channel and release media resources."""
         if self._voice_client is None:
             return
 
         vc = self._voice_client
         self._voice_client = None
-        await vc.disconnect()
+
+        # Disconnect the WebSocket/gateway connection
+        try:
+            await vc.disconnect()
+            logger.debug("Voice channel disconnected")
+        except Exception:
+            logger.warning("Error during voice disconnect", exc_info=True)
+
+        # Release media resources (closes underlying transport/sockets)
+        try:
+            vc.cleanup()
+            logger.debug("VoiceClient cleanup complete")
+        except Exception:
+            logger.warning("Error during VoiceClient cleanup", exc_info=True)
+
         logger.info("Disconnected from voice channel")
 
     # -- Voice streaming -------------------------------------------------------
