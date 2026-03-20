@@ -50,6 +50,7 @@ from sidequest.agents.narrator import (
 from sidequest.agents.combat import format_combat_context
 from sidequest.agents.npc import format_npc_context
 from sidequest.agents.world_state import (
+    format_cartography_context,
     format_world_state_context,
     validate_patch,
 )
@@ -798,6 +799,9 @@ class Orchestrator:
                     state_block = state_block + "\n" + hooks_block
         elif agent_name == "world_state":
             state_block = format_world_state_context(self.state)
+            carto_block = format_cartography_context(self.state, self.genre_pack) if self.genre_pack else ""
+            if carto_block:
+                state_block = state_block + "\n" + carto_block
             if char is not None:
                 hooks_block = format_hooks_context(char)
                 if hooks_block:
