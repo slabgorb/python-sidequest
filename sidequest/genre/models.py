@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import uuid
 from enum import Enum
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -658,6 +659,7 @@ class GenrePack(BaseModel):
     inventory: InventoryConfig | None = None
     progression: ProgressionConfig | None = None
     cartography: CartographyConfig | None = None
+    world_map_path: Path | None = None
     history: WorldHistory | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False

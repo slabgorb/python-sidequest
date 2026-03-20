@@ -5,6 +5,7 @@ description: 'Navigable world graph with progressive reveal. Regions, routes, tr
 priority: p1
 status: ready
 repos: sidequest
+jira: MSSCI-28
 stories:
   - id: 28-1
     title: Cartography data model and loader
@@ -52,7 +53,9 @@ stories:
     title: World map generation and display
     points: 3
     priority: p2
-    status: backlog
+    status: in-progress
     repos: sidequest
     workflow: tdd
     depends_on: 28-1
+    assigned_to: keith
+    jira: MSSCI-28-5

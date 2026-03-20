@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from sidequest.game.state import GameState
+from sidequest.genre.models import CartographyConfig
 from sidequest.renderer.models import RenderTier, StageCue
 
 if TYPE_CHECKING:
@@ -14,11 +15,56 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _build_region_table(
+    state: GameState,
+    cartography: CartographyConfig,
+) -> str:
+    """Build a text table of discovered regions and routes."""
+    lines: list[str] = []
+
+    # Pre-compute IDs adjacent to any discovered region
+    adjacent_ids: set[str] = set()
+    for rid in state.discovered_regions:
+        r = cartography.regions.get(rid)
+        if r and r.adjacent:
+            adjacent_ids.update(r.adjacent)
+
+    # Region table
+    lines.append("**Regions**")
+    for region_id, region in cartography.regions.items():
+        if region_id in state.discovered_regions:
+            marker = "\u2605" if region_id == state.current_region else " "
+            lines.append(f"  {marker} {region.name} — {region.description}")
+        elif region_id in adjacent_ids:
+            # Adjacent to a discovered region — show as undiscovered
+            lines.append("    ??? (undiscovered)")
+        # Completely unknown regions are hidden
+
+    # Route table
+    lines.append("")
+    lines.append("**Routes**")
+    for route in cartography.routes:
+        if route.name in state.discovered_routes:
+            from_name = cartography.regions.get(route.from_id)
+            to_name = cartography.regions.get(route.to_id)
+            from_label = from_name.name if from_name else route.from_id
+            to_label = to_name.name if to_name else route.to_id
+            distance = route.distance if route.distance else "unknown"
+            danger = route.danger if route.danger else "unknown"
+            lines.append(
+                f"  {route.name}: {from_label} → {to_label} "
+                f"(distance: {distance}, danger: {danger})"
+            )
+
+    return "\n".join(lines)
+
+
 async def map_command(
     interaction,
     *,
-    state: GameState | None,
-    render_queue: RenderQueue | None = None,
+    state: GameState | None = None,
+    cartography: CartographyConfig | None = None,
+    render_queue: "RenderQueue | None" = None,
 ) -> None:
     """Display the current area map with player positions."""
     logger.debug("map command invoked by %s", getattr(interaction.user, "name", "?"))
@@ -27,6 +73,12 @@ async def map_command(
         await interaction.response.send_message(
             "No active game session. Use /start to begin."
         )
+        return
+
+    # Cartography-aware table output
+    if cartography is not None and state.current_region:
+        table_text = _build_region_table(state, cartography)
+        await interaction.response.send_message(table_text)
         return
 
     if render_queue is not None:
