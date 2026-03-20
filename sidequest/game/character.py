@@ -31,6 +31,31 @@ class NarrativeHook(BaseModel):
     mechanical_key: str | None = None
 
 
+class AffinityState(BaseModel):
+    """A single affinity's tier (0–3) and progress toward next tier.
+
+    Tier values: 0=Unawakened, 1=Novice, 2=Adept, 3=Master.
+    Progress is a raw action counter; thresholds live in the genre pack.
+    """
+
+    name: str
+    tier: int = 0
+    progress: int = 0
+
+
+class ProgressionState(BaseModel):
+    """All progression data for a character.
+
+    affinities: per-affinity tier and progress tracking.
+    milestones: full history of narrative milestones (category:label strings).
+    milestone_count: running counter toward next level-up (resets on level-up).
+    """
+
+    affinities: list[AffinityState] = []
+    milestones: list[str] = []
+    milestone_count: int = 0
+
+
 class Character(BaseModel):
     """A player character combining narrative identity and mechanical stats."""
 
@@ -54,6 +79,7 @@ class Character(BaseModel):
     max_hp: int = 10
     ac: int = 10
     inventory: Inventory = Field(default_factory=Inventory)
+    progression: ProgressionState = Field(default_factory=ProgressionState)
 
     @field_validator("inventory", mode="before")
     @classmethod
