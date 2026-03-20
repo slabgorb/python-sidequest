@@ -952,3 +952,8 @@ completed_stories:
     title: Inventory philosophy enforcement
     points: 2
     completed: '2026-03-20'
+  - id: 25-1
+    epic: ''
+    title: Switch CLI entry point from old REPL to TUI
+    points: 1
+    completed: '2026-03-20'
