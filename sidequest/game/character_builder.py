@@ -28,6 +28,7 @@ class BuilderState(str, Enum):
 
     IDLE = "idle"
     IN_PROGRESS = "in_progress"
+    AWAITING_FOLLOWUP = "awaiting_followup"
     CONFIRMATION = "confirmation"
     COMPLETE = "complete"
 
@@ -86,6 +87,8 @@ class CharacterBuilder:
             raise InvalidChoiceError("Cannot apply choices before starting.")
         if self.state == BuilderState.COMPLETE:
             raise InvalidChoiceError("Builder is already complete.")
+        if self.state == BuilderState.AWAITING_FOLLOWUP:
+            raise InvalidChoiceError("Must answer the followup question first.")
 
     def _validate_choice_against_rules(self, effects: dict[str, Any]) -> None:
         """Check class_hint and race_hint against genre pack allowed lists."""
@@ -175,14 +178,20 @@ class CharacterBuilder:
 
         Returns the scene we reverted to, or None if we can't go back further.
         """
-        if self.current_scene_index <= 0:
-            return None
         if self.state == BuilderState.IDLE or self.state == BuilderState.COMPLETE:
             return None
 
-        # Decrement scene index
-        self.current_scene_index -= 1
-        self.state = BuilderState.IN_PROGRESS
+        # During AWAITING_FOLLOWUP, scene index hasn't advanced — undo the
+        # current scene's choice/freeform without decrementing the index.
+        if self.state == BuilderState.AWAITING_FOLLOWUP:
+            self.state = BuilderState.IN_PROGRESS
+            # Fall through to revert hooks and input tracking below
+        else:
+            if self.current_scene_index <= 0:
+                return None
+            # Decrement scene index
+            self.current_scene_index -= 1
+            self.state = BuilderState.IN_PROGRESS
 
         # Revert hooks added by the reverted scene
         if self._scene_hook_counts:
@@ -237,7 +246,11 @@ class CharacterBuilder:
         self.choices_made.append(effects)
         self._scene_input_types.append("choice")
         self._extract_hooks(choice.description, scene.id, effects)
-        self._advance_scene()
+
+        if scene.hook_prompt:
+            self.state = BuilderState.AWAITING_FOLLOWUP
+        else:
+            self._advance_scene()
 
         return self.current_scene
 
@@ -270,9 +283,41 @@ class CharacterBuilder:
         else:
             self._scene_hook_counts.append(0)
 
-        self._advance_scene()
+        if scene.hook_prompt:
+            self.state = BuilderState.AWAITING_FOLLOWUP
+        else:
+            self._advance_scene()
 
         return {"text": text, "scene_id": scene.id}
+
+    def apply_followup(self, text: str) -> None:
+        """Deepen the existing hook for the current scene with the followup answer.
+
+        Appends the followup text to the hook created during the initial
+        choice/freeform, then advances to the next scene.
+        """
+        if self.state != BuilderState.AWAITING_FOLLOWUP:
+            raise InvalidChoiceError("Not awaiting a followup.")
+
+        scene = self.current_scene
+        if scene is None:
+            raise InvalidChoiceError("No current scene.")
+
+        # Find the hook for this scene and append the followup
+        matched = False
+        for hook in self.hooks:
+            if hook.source_scene == scene.id:
+                hook.text = f"{hook.text} {text}"
+                matched = True
+                break
+
+        if not matched:
+            raise InvalidChoiceError(
+                f"No hook found for scene '{scene.id}' to deepen."
+            )
+
+        self.state = BuilderState.IN_PROGRESS
+        self._advance_scene()
 
     def set_name(self, name: str) -> None:
         """Set the character's name."""

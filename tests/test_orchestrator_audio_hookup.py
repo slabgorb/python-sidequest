@@ -265,6 +265,9 @@ class TestHandlePlayerInputAudio:
                 audio_base_path=Path("/tmp/audio"),
             )
 
+        # Enable sync pipeline for testing
+        orch.sync_pipeline = True
+
         # Mock the audio components
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.return_value = []
@@ -300,6 +303,9 @@ class TestHandlePlayerInputAudio:
                 audio_base_path=Path("/tmp/audio"),
             )
 
+        # Enable sync pipeline for testing
+        orch.sync_pipeline = True
+
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.return_value = cues
         orch.audio_queue = AsyncMock()
@@ -325,6 +331,9 @@ class TestHandlePlayerInputAudio:
                 genre_pack=genre_pack,
                 audio_base_path=Path("/tmp/audio"),
             )
+
+        # Enable sync pipeline for testing
+        orch.sync_pipeline = True
 
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.return_value = []
@@ -461,6 +470,9 @@ class TestAudioErrorIsolation:
                 audio_base_path=Path("/tmp/audio"),
             )
 
+        # Enable sync pipeline for testing
+        orch.sync_pipeline = True
+
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.side_effect = RuntimeError("Interpreter boom")
         orch.audio_queue = AsyncMock()
@@ -508,6 +520,9 @@ class TestAudioErrorIsolation:
                 genre_pack=genre_pack,
                 audio_base_path=Path("/tmp/audio"),
             )
+
+        # Enable sync pipeline for testing
+        orch.sync_pipeline = True
 
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.side_effect = RuntimeError("Audio dead")

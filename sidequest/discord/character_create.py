@@ -124,6 +124,10 @@ class CharacterCreationDM:
             await self._handle_name(text)
             return
 
+        if self.builder.state == BuilderState.AWAITING_FOLLOWUP:
+            await self._handle_followup(text)
+            return
+
         # IN_PROGRESS: try numeric choice first, then freeform
         scene = self.builder.current_scene
         if scene is None:
@@ -157,11 +161,25 @@ class CharacterCreationDM:
 
     async def _after_advance(self) -> None:
         """After advancing the builder, present next scene or ask for name."""
-        if self.builder.state == BuilderState.CONFIRMATION:
+        if self.builder.state == BuilderState.AWAITING_FOLLOWUP:
+            scene = self.builder.current_scene
+            if scene and scene.hook_prompt:
+                await self.user.send(scene.hook_prompt)
+        elif self.builder.state == BuilderState.CONFIRMATION:
             self._awaiting_name = True
             await self.user.send("What is your character's name?")
         elif self.builder.state == BuilderState.IN_PROGRESS:
             await self._present_scene()
+
+    async def _handle_followup(self, text: str) -> None:
+        """Handle the player's answer to a deepening followup question."""
+        stripped = text.strip()
+        if not stripped:
+            await self.user.send("Please share a bit more — even a short answer helps deepen your character.")
+            return
+
+        self.builder.apply_followup(stripped)
+        await self._after_advance()
 
     async def _handle_name(self, text: str) -> None:
         """Handle name input at the confirmation stage."""

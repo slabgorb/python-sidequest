@@ -125,6 +125,9 @@ def _make_orchestrator(
     orch.music_director = None
     orch.audio_mixer = None
     orch.effects_library = None
+    orch.quiet_turn_count = 0
+    orch.pacing_threshold = 3
+    orch._voice_adapter = None
 
     return orch
 

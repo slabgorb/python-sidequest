@@ -50,6 +50,14 @@ def _make_orchestrator():
         # Sync pipeline flag — default False (background mode)
         orc.sync_pipeline = False
 
+        # Pacing tracker attributes
+        orc.quiet_turn_count = 0
+        orc.pacing_threshold = 3
+        orc._voice_adapter = None
+        orc._theme = None
+        orc.intent_router = MagicMock()
+        orc._routing_config = None
+
         return orc
 
 
@@ -131,7 +139,7 @@ class TestBgAudio:
         orc.audio_queue = AsyncMock()
         orc.music_director = MagicMock()
         audio_cue = MagicMock()
-        orc.music_director.interpret.return_value = [audio_cue]
+        orc.music_director.interpret = AsyncMock(return_value=[audio_cue])
 
         await orc._bg_audio("A battle cry echoes!")
 
@@ -144,7 +152,7 @@ class TestBgAudio:
         orc = _make_orchestrator()
         orc.audio_queue = AsyncMock()
         orc.music_director = MagicMock()
-        orc.music_director.interpret.side_effect = RuntimeError("director failed")
+        orc.music_director.interpret = AsyncMock(side_effect=RuntimeError("director failed"))
         orc.audio_interpreter = MagicMock()
         orc.genre_pack = MagicMock()
         audio_cue = MagicMock()

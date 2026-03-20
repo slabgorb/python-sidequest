@@ -254,6 +254,10 @@ class TestOrchestratorItemInjection:
         orch = Orchestrator.__new__(Orchestrator)
         orch.state = state
         orch.genre_pack = None
+        orch.quiet_turn_count = 0
+        orch.pacing_threshold = 3
+        orch._theme = None
+        orch._routing_config = None
 
         context = orch._build_agent_context("narrator", "I examine my sword")
         assert "Blade of Aldric III" in context
