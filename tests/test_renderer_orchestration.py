@@ -242,14 +242,14 @@ class TestAsyncGameLoop:
             "to support concurrent media rendering alongside the game loop"
         )
 
-    def test_main_uses_asyncio_run(self):
-        """main() should use asyncio.run() to start the event loop."""
+    def test_main_launches_tui_app(self):
+        """main() should launch the Textual TUI app for local play."""
         import inspect
         import sidequest.main as main_mod
 
         source = inspect.getsource(main_mod.main)
-        assert "asyncio" in source, (
-            "main() should reference asyncio to run the game loop as async"
+        assert "SidequestApp" in source, (
+            "main() should launch SidequestApp for the local TUI experience"
         )
 
 

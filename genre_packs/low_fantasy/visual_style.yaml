@@ -4,13 +4,12 @@
 # genre. The positive_suffix is appended to every generated prompt;
 # the negative_prompt steers the model away from unwanted aesthetics.
 #
-# Low fantasy visual identity: dark pen-and-ink etching with subtle
-# watercolor washes. Think Tony DiTerlizzi's Planescape work and
-# 2e Monster Manual — intricate crosshatching, delicate linework,
-# muted washes of sepia and ochre over ink. Figures have character
-# and weight but an otherworldly strangeness. Backgrounds fade into
-# sketched suggestion. The darkness comes from heavy ink, not from
-# digital post-processing.
+# Low fantasy visual identity: watercolor painting on rough paper.
+# Soft washes of warm, muted color — ochre, sienna, slate blue —
+# with visible paper texture bleeding through. Figures have weight
+# and character but an otherworldly softness. Backgrounds dissolve
+# into loose wet-on-wet suggestion. The mood comes from pigment
+# and paper grain, not from digital post-processing.
 
 # ── Core Style ────────────────────────────────────────────────
 
@@ -20,18 +19,15 @@
 # scene content. PromptComposer prepends scene subject + location
 # tags before appending this suffix.
 positive_suffix: >-
-  dark pen and ink etching, crosshatching, subtle watercolor wash,
-  sepia tones, parchment texture, TSR Planescape art,
-  Arthur Rackham and Tenniel, intaglio engraving
+  watercolor painting on rough paper, soft washes,
+  visible paper texture, warm muted palette
 
 # Always excluded from generation. Prevents the model from drifting
 # toward painterly, digital, or high-fantasy aesthetics.
 # Negative prompt also has 77-token limit. Keep to ~45 tokens.
 negative_prompt: >-
-  anime, cartoon, cel-shaded, oil painting, digital painting,
-  photorealistic, HDR, bright colors, 3D render, CGI,
-  glowing weapons, magical sparkles, modern clothing,
-  Alice in Wonderland, whimsical creatures
+  photorealistic, glossy, 3d render, digital art,
+  smooth skin, airbrushed, photograph, sharp focus
 
 # Default image model — SDXL for most tiers, Flux forced for
 # text_overlay and cartography tiers automatically.

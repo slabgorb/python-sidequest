@@ -20,6 +20,7 @@ from sidequest.genre.models import CharCreationScene, GenrePack
 from sidequest.agents.npc import instantiate_npcs_from_genre_pack
 from sidequest.orchestrator import Orchestrator
 from sidequest.scene_interpreter import SceneInterpreter
+from sidequest.ui.app import SidequestApp
 
 console = Console()
 log = logging.getLogger(__name__)
@@ -401,7 +402,23 @@ def main() -> None:
     if args.discord:
         run_discord()
         return
-    asyncio.run(_async_main())
+
+    loader = GenrePackLoader()
+    try:
+        genre_pack = loader.load(args.genre)
+    except FileNotFoundError:
+        console.print(f"[red]Genre pack '{args.genre}' not found.[/red]")
+        raise SystemExit(1)
+
+    genre_pack_dir = loader.base_dir / args.genre
+    theme = genre_pack.theme if genre_pack.theme else None
+
+    app = SidequestApp(
+        genre_pack=genre_pack,
+        genre_pack_dir=genre_pack_dir,
+        theme=theme,
+    )
+    app.run()
 
 
 if __name__ == "__main__":
