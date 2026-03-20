@@ -170,6 +170,7 @@ class SidequestApp(App):
                 state=state,
                 voice_adapter=self._voice_adapter,
             )
+            self.orchestrator.sync_pipeline = True
         elif self.orchestrator.voice_adapter is None:
             self.orchestrator.voice_adapter = self._voice_adapter
         # Warm up voice adapter
@@ -213,6 +214,7 @@ class SidequestApp(App):
                 on_render_complete=_post_render_result,
                 voice_adapter=self._voice_adapter,
             )
+            self.orchestrator.sync_pipeline = True
             # Refresh child widgets with the preset state
             self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
             self.query_one("#quest-log", QuestLogPanel).game_state = self.game_state
@@ -649,6 +651,7 @@ class SidequestApp(App):
             on_render_complete=_post_render_result,
             voice_adapter=voice_adapter,
         )
+        self.orchestrator.sync_pipeline = True
         # Update ALL child widgets with new game state
         self.query_one("#party-status", PartyStatusPanel).game_state = self.game_state
         self.query_one("#quest-log", QuestLogPanel).game_state = self.game_state
