@@ -8,7 +8,7 @@ from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
-from sidequest.genre.models import TropeDefinition
+from sidequest.genre.models import GenrePack, TropeDefinition
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
@@ -31,6 +31,11 @@ class WorldStatePatch(BaseModel):
     narrative_log_entry: dict[str, str] | None = None
     combat: dict[str, Any] | None = None
     character_updates: dict[str, dict[str, Any]] | None = None
+
+    # Cartography / travel fields
+    current_region: str | None = None
+    discover_regions: list[str] | None = None
+    discover_routes: list[str] | None = None
 
     # Persistent scene context fields
     atmosphere: str | None = None
@@ -59,6 +64,71 @@ def validate_patch(raw: Any) -> WorldStatePatch:
         raise TypeError(f"Expected dict, got {type(raw).__name__}")
 
     return WorldStatePatch(**raw)
+
+
+def format_cartography_context(state: GameState, pack: GenrePack) -> str:
+    """Format cartography data as structured context for the world state agent.
+
+    Returns empty string when the genre pack has no cartography config.
+    """
+    cart = pack.cartography
+    if cart is None:
+        return ""
+
+    region_id = state.current_region
+    region = cart.regions.get(region_id) if region_id else None
+
+    if not region_id or region is None:
+        return "<!-- START: cartography -->\nCurrent region: unknown\n<!-- END: cartography -->"
+
+    lines = ["<!-- START: cartography -->", "## Cartography"]
+    lines.append(f"World: {cart.world_name}")
+    lines.append(f"Current region: {region.name} ({region_id})")
+    lines.append(f"Description: {region.description}")
+
+    # Adjacent regions
+    if region.adjacent:
+        lines.append("\n### Adjacent Regions")
+        for adj_id in region.adjacent:
+            adj = cart.regions.get(adj_id)
+            if adj:
+                discovered = adj_id in state.discovered_regions
+                status = "discovered" if discovered else "unknown"
+                lines.append(f"- {adj.name} ({adj_id}) [{status}]")
+
+    # Routes from/to current region (bidirectional)
+    relevant_routes = [
+        r for r in cart.routes
+        if r.from_id == region_id or r.to_id == region_id
+    ]
+    if relevant_routes:
+        lines.append("\n### Available Routes")
+        for route in relevant_routes:
+            dest_id = route.to_id if route.from_id == region_id else route.from_id
+            dest = cart.regions.get(dest_id)
+            dest_name = dest.name if dest else dest_id
+            route_key = f"{route.from_id}→{route.to_id}"
+            traveled = route_key in state.discovered_routes
+            status = " (discovered)" if traveled else ""
+            distance = route.distance.value if hasattr(route.distance, 'value') else route.distance
+            danger = route.danger.value if hasattr(route.danger, 'value') else route.danger
+            line = f"- {route.name}: → {dest_name} ({dest_id}) | distance: {distance}, danger: {danger}{status}"
+            if route.description:
+                line += f" — {route.description}"
+            lines.append(line)
+
+    # Discovery summary
+    total_regions = len(cart.regions)
+    discovered_count = len(state.discovered_regions)
+    lines.append(f"\n### Discovery")
+    lines.append(f"Regions discovered: {discovered_count}/{total_regions}")
+    if state.discovered_regions:
+        lines.append(f"Known regions: {', '.join(state.discovered_regions)}")
+    if state.discovered_routes:
+        lines.append(f"Known routes: {', '.join(state.discovered_routes)}")
+
+    lines.append("<!-- END: cartography -->")
+    return "\n".join(lines)
 
 
 WORLD_STATE_SYSTEM_PROMPT = """\
@@ -146,6 +216,28 @@ narrative development matches a trope trigger, activate the trope in game state.
 Track trope progression as the narrative evolves — advance active tropes toward
 resolution based on story developments. Trope activation and progression inform
 the narrative tone and help maintain dramatic coherence.
+
+[CARTOGRAPHY]
+The world has a graph of regions connected by named routes. You will receive a
+[CARTOGRAPHY] context block showing the party's current region, adjacent regions,
+and available routes with distance and danger labels.
+
+When a player expresses travel intent ("Let's head to the Iron Hills",
+"We travel along the River Road", "Can we reach the coast?"):
+1. Check whether a direct route exists from the current region to the destination.
+2. If a valid route exists: patch current_region to the destination, add the
+   destination to discover_regions, and add the route key (e.g. "heartland→iron_hills")
+   to discover_routes. Include distance and danger in your notes.
+3. If no direct route exists: do NOT change current_region. Add a note explaining
+   there is no direct route and which intermediate regions might connect them.
+
+Travel patch fields:
+- "current_region": the region id the party moves to
+- "discover_regions": list of newly discovered region ids
+- "discover_routes": list of newly discovered route keys ("from→to")
+
+Routes are bidirectional — a route defined as heartland→iron_hills can also be
+traveled as iron_hills→heartland.
 
 [Agency Rules]
 - Never control the player character — the player controls their character's actions, thoughts, and feelings.
