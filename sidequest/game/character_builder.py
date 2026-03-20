@@ -256,7 +256,20 @@ class CharacterBuilder:
         self.freeform_inputs.append(text)
         self.backstory_fragments.append(text)
         self._scene_input_types.append("freeform")
-        self._scene_hook_counts.append(0)
+
+        if scene.hook_type is not None:
+            self.hooks.append(
+                NarrativeHook(
+                    type=HookType(scene.hook_type),
+                    source_scene=scene.id,
+                    text=text,
+                    mechanical_key="freeform",
+                )
+            )
+            self._scene_hook_counts.append(1)
+        else:
+            self._scene_hook_counts.append(0)
+
         self._advance_scene()
 
         return {"text": text, "scene_id": scene.id}

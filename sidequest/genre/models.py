@@ -200,6 +200,7 @@ class CharCreationScene(BaseModel):
     narration: str
     choices: list[CharCreationChoice] = []
     allows_freeform: bool = True
+    hook_type: str | None = None
 
 
 class VisualStyle(BaseModel):
