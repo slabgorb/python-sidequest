@@ -1,0 +1,154 @@
+"""Dual-track tension model for combat pacing (Epic 29).
+
+Combines a gambler's ramp action track with HP-based stakes to produce
+a drama_weight signal (0.0-1.0) that drives narration length, voice
+delivery, and rendering decisions.
+
+PRD: docs/prd-combat-pacing.md
+"""
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sidequest.game.character import Character
+
+
+class CombatEvent(str, enum.Enum):
+    """Events that inject temporary tension spikes."""
+
+    CRITICAL_HIT = "critical_hit"
+    KILLING_BLOW = "killing_blow"
+    DEATH_SAVE_FAIL = "death_save_fail"
+    DEATH_SAVE_SUCCESS = "death_save_success"
+    FIRST_BLOOD = "first_blood"
+    LAST_STANDING = "last_standing"
+    NEAR_MISS = "near_miss"
+
+
+# Spike magnitude and per-turn decay for each event type.
+_SPIKE_TABLE: dict[CombatEvent, tuple[float, float]] = {
+    CombatEvent.CRITICAL_HIT: (0.30, 0.15),
+    CombatEvent.KILLING_BLOW: (0.40, 0.20),
+    CombatEvent.DEATH_SAVE_FAIL: (0.35, 0.15),
+    CombatEvent.DEATH_SAVE_SUCCESS: (0.25, 0.10),
+    CombatEvent.FIRST_BLOOD: (0.20, 0.10),
+    CombatEvent.LAST_STANDING: (0.40, 0.15),
+    CombatEvent.NEAR_MISS: (0.10, 0.05),
+}
+
+
+@dataclass
+class _ActiveSpike:
+    remaining: float
+    decay: float
+
+
+@dataclass
+class TensionTracker:
+    """Tracks combat tension across turns via dual-track model.
+
+    Args:
+        encounter_base: Starting tension floor (0.0-1.0). Defaults to 0.10
+            for random encounters; higher for boss fights, ambushes, etc.
+    """
+
+    encounter_base: float = 0.10
+    boring_streak: int = field(default=0, init=False)
+    _active_spikes: list[_ActiveSpike] = field(default_factory=list, init=False)
+    _cooldown_remaining: int = field(default=0, init=False)
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.encounter_base <= 1.0:
+            raise ValueError(
+                f"encounter_base must be between 0.0 and 1.0, got {self.encounter_base}"
+            )
+
+    def update(
+        self,
+        events: list[CombatEvent],
+        combatants: list[Character],
+        is_boring: bool,
+    ) -> float:
+        """Compute drama_weight for this combat turn.
+
+        Args:
+            events: Combat events that occurred this turn.
+            combatants: All combatants (PCs and enemies) with current HP.
+            is_boring: Whether this turn was uneventful (miss, block, etc.).
+
+        Returns:
+            drama_weight float in [0.0, 1.0].
+
+        Raises:
+            ValueError: If no active combatants remain.
+        """
+        # Decay existing spikes before this turn's calculation.
+        self._decay_spikes()
+
+        # --- Action track (gambler's ramp) ---
+        action_tension = min(
+            self.encounter_base + 0.15 * self.boring_streak, 0.85
+        )
+
+        # --- Stakes track (HP thresholds) ---
+        stakes_tension = self._compute_stakes(combatants)
+
+        # --- Event spikes ---
+        for event in events:
+            magnitude, decay = _SPIKE_TABLE[event]
+            self._active_spikes.append(_ActiveSpike(remaining=magnitude, decay=decay))
+
+        total_spike = sum(s.remaining for s in self._active_spikes)
+
+        # --- Compose drama_weight ---
+        drama_weight = min(max(action_tension, stakes_tension) + total_spike, 1.0)
+
+        # --- Cooldown after climax ---
+        if self._cooldown_remaining > 0:
+            # Only reset cooldown if new climactic events occur during cooldown
+            if events and drama_weight > 0.80:
+                self._cooldown_remaining = 2  # reset counter on new climax
+            else:
+                self._cooldown_remaining -= 1
+            drama_weight = min(drama_weight, 0.35)
+        elif drama_weight > 0.80:
+            self._cooldown_remaining = 2
+
+        # --- Update boring streak ---
+        if events:
+            self.boring_streak = 0
+        elif is_boring and not self._active_spikes:
+            self.boring_streak += 1
+
+        return drama_weight
+
+    def _decay_spikes(self) -> None:
+        """Decay all active spikes and remove expired ones."""
+        for spike in self._active_spikes:
+            spike.remaining -= spike.decay
+        self._active_spikes = [s for s in self._active_spikes if s.remaining > 0.001]
+
+    @staticmethod
+    def _compute_stakes(combatants: list[Character]) -> float:
+        """Compute stakes tension from HP thresholds across all active combatants."""
+        active = [c for c in combatants if c.hp > 0]
+        if not active:
+            if not combatants:
+                raise ValueError("No combatants provided")
+            raise ValueError("No active combatants remain")
+
+        min_hp_pct = min(c.hp / c.max_hp for c in active)
+
+        if min_hp_pct <= 0.10:
+            return 0.90
+        if min_hp_pct <= 0.25:
+            return 0.70
+        if min_hp_pct <= 0.50:
+            return 0.50
+        if min_hp_pct <= 0.75:
+            return 0.30
+        return 0.10

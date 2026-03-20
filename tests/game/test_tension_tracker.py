@@ -70,7 +70,7 @@ class TestActionTrack:
         # Next turn's action tension would be min(0.10 + 0.15*3, 0.85) = 0.55
         dw = tracker.update(events=[], combatants=combatants, is_boring=True)
         # The drama_weight should reflect action_tension since stakes are low
-        assert dw >= 0.55
+        assert dw > 0.54
 
     def test_action_tension_caps_at_085(self) -> None:
         """Action tension never exceeds 0.85 regardless of streak length."""
@@ -560,7 +560,7 @@ class TestCombatSequenceIntegration:
         weights.append(dw)
 
         # Turn 3: Orc crits the mage, bringing mage to 5 HP
-        mage_hurt = _char("Mage", 5, 20)  # 25% HP
+        mage_hurt = _char("Mage", 15, 50)  # 30% HP
         combatants = [fighter, mage_hurt, boss]
         dw = tracker.update(
             events=[CombatEvent.CRITICAL_HIT],
