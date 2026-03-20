@@ -21,7 +21,8 @@ from sidequest.ui.messages import RenderResultReady
 from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
-from sidequest.ui.narrative import NarratorMessage, PlayerMessage, SystemMessage
+from sidequest.ui.combat_narrative import format_combat_event, format_healing
+from sidequest.ui.narrative import CombatMessage, NarratorMessage, PlayerMessage, SystemMessage
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 if TYPE_CHECKING:
@@ -365,6 +366,21 @@ class SidequestApp(App):
                 CharacterCreationScreen(self.genre_pack),
                 callback=self._on_character_created,
             )
+
+    def append_combat_event(self, event: dict) -> None:
+        """Format a combat event and append it as a CombatMessage to the narrative."""
+        try:
+            if event.get("type") == "healing":
+                amount = event.get("amount", 0)
+                target = event.get("target", "Unknown")
+                text = f"{target} heals for {format_healing(amount)}"
+            else:
+                text = format_combat_event(event)
+        except Exception:
+            text = str(event)
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.mount(CombatMessage(text))
+        narrative.scroll_end(animate=False)
 
     def append_narrative(self, text: str, *, speaker: str | None = None) -> None:
         """Append a typed message widget to the narrative panel."""

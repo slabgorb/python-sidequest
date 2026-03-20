@@ -33,3 +33,13 @@ class SystemMessage(Static):
     def __init__(self, text: str, **kwargs) -> None:
         super().__init__(text, **kwargs)
         self.renderable: str = text
+
+
+class CombatMessage(Static):
+    """A combat event rendered with Rich markup."""
+
+    DEFAULT_CLASSES = "combat-message"
+
+    def __init__(self, text: str, **kwargs) -> None:
+        super().__init__(text, **kwargs)
+        self.renderable: str = text
