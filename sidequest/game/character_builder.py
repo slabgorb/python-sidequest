@@ -430,10 +430,17 @@ class CharacterBuilder:
                 )
                 final_hooks = list(self.hooks)
 
+        # Compute HP from genre pack class_hp_bases
+        base_hp = self.genre_pack.rules.class_hp_bases.get(
+            char_class, self.genre_pack.rules.default_hp or 0
+        )
         character = Character(
             name=self.name,
             race=race,
             char_class=char_class,
+            hp=base_hp,
+            max_hp=base_hp,
+            ac=self.genre_pack.rules.default_ac or 0,
             backstory=" ".join(self.backstory_fragments)
             if self.backstory_fragments
             else "",
