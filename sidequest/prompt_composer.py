@@ -2,11 +2,16 @@
 
 Assembles structured system prompts with critical/firm/coherence rule tiers
 and <before-you-respond> self-check blocks. Supports genre pack overrides.
+
+Also defines PromptSection, SectionCategory, SectionZone, and
+GamePromptComposer for attention-aware prompt assembly (Epic 27).
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, field
+from enum import Enum
 
 from sidequest.genre.models import GenrePack, RuleDefinition, RuleTierConfig
 
@@ -239,3 +244,111 @@ class PromptComposer:
             lines.append(f"- Check {rule.name}: does your response comply?")
         lines.append("</before-you-respond>")
         return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Section enums and dataclass (Epic 27 — Game Prompt Composer)
+# ---------------------------------------------------------------------------
+
+
+class SectionCategory(Enum):
+    """Closed set of prompt section categories."""
+
+    IDENTITY = "identity"
+    GUARDRAIL = "guardrail"
+    SOUL = "soul"
+    GENRE = "genre"
+    STATE = "state"
+    ACTION = "action"
+    FORMAT = "format"
+
+
+class SectionZone(Enum):
+    """Attention zones ordered from primacy to recency."""
+
+    PRIMACY = "primacy"
+    EARLY = "early"
+    VALLEY = "valley"
+    LATE = "late"
+    RECENCY = "recency"
+
+
+_ZONE_ORDER = {zone: i for i, zone in enumerate(SectionZone)}
+
+
+@dataclass(frozen=True)
+class PromptSection:
+    """A named, categorized, zone-labeled unit of prompt content."""
+
+    name: str
+    category: SectionCategory
+    zone: SectionZone
+    content: str
+    source: str | None = None
+    tokens: int = field(init=False)  # word count; rough proxy for token count
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.category, SectionCategory):
+            raise ValueError(
+                f"Invalid category: {self.category!r}. "
+                f"Must be a SectionCategory enum member."
+            )
+        if not isinstance(self.zone, SectionZone):
+            raise ValueError(
+                f"Invalid zone: {self.zone!r}. "
+                f"Must be a SectionZone enum member."
+            )
+        object.__setattr__(self, "tokens", len(self.content.split()) if self.content else 0)
+
+
+# ---------------------------------------------------------------------------
+# GamePromptComposer — section registry (Epic 27)
+# ---------------------------------------------------------------------------
+
+
+class GamePromptComposer:
+    """Prompt composer with per-agent section registries."""
+
+    def __init__(self, genre_pack: GenrePack | None = None) -> None:
+        self._genre_pack = genre_pack
+        self._sections: dict[str, list[PromptSection]] = defaultdict(list)
+
+    def register_section(self, agent_name: str, section: PromptSection) -> None:
+        """Register a section for an agent, maintaining zone order."""
+        bucket = self._sections[agent_name]
+        # Insert in zone-order position while preserving registration order within zone
+        target_order = _ZONE_ORDER[section.zone]
+        # Find insertion point: after last section with same or earlier zone
+        insert_at = len(bucket)
+        for i, existing in enumerate(bucket):
+            if _ZONE_ORDER[existing.zone] > target_order:
+                insert_at = i
+                break
+        bucket.insert(insert_at, section)
+
+    def registry(self, agent_name: str) -> list[PromptSection]:
+        """Return the ordered section list for an agent."""
+        return list(self._sections.get(agent_name, []))
+
+    def get_sections(
+        self,
+        agent_name: str,
+        *,
+        category: SectionCategory | None = None,
+        zone: SectionZone | None = None,
+    ) -> list[PromptSection]:
+        """Return sections filtered by optional category and/or zone."""
+        result = list(self._sections.get(agent_name, []))
+        if category is not None:
+            result = [s for s in result if s.category == category]
+        if zone is not None:
+            result = [s for s in result if s.zone == zone]
+        return result
+
+    def get_manifest(self) -> dict[str, list[PromptSection]]:
+        """Return all registries as a dict of agent_name -> ordered sections."""
+        return {agent: list(sections) for agent, sections in self._sections.items()}
+
+    def clear_registry(self, agent_name: str) -> None:
+        """Remove all sections for an agent."""
+        self._sections.pop(agent_name, None)
