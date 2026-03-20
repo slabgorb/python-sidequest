@@ -161,6 +161,24 @@ def _extract_location_subject(narrative: str) -> str:
     return narrative[:80]
 
 
+def _word_tokens(text: str) -> set[str]:
+    """Tokenize text into lowercase word tokens for similarity comparison."""
+    return {w.lower() for w in re.findall(r'\w+', text)} - {
+        'the', 'a', 'an', 'of', 'in', 'at', 'to', 'and', 'or', 'you', 'your',
+    }
+
+
+def _token_similarity(a: str, b: str) -> float:
+    """Jaccard similarity over word tokens."""
+    ta, tb = _word_tokens(a), _word_tokens(b)
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / len(ta | tb)
+
+
+_SIMILARITY_THRESHOLD = 0.4
+
+
 class SceneInterpreter:
     """Extract StageCue objects from narrative text using pattern-matching rules."""
 
@@ -169,9 +187,13 @@ class SceneInterpreter:
         genre_pack: GenrePack | None = None,
         *,
         extractor: SubjectExtractor | None = None,
+        location_cooldown_turns: int = 2,
     ) -> None:
         self._genre_pack = genre_pack
         self._extractor = extractor
+        self._location_cooldown_turns = location_cooldown_turns
+        self.last_rendered_location: str | None = None
+        self.location_cooldown_remaining: int = 0
 
     def _run_extractor(self, narrative: str) -> dict | None:
         """Run the async extractor from sync context."""
@@ -221,6 +243,21 @@ class SceneInterpreter:
 
         if _is_dialogue_only(narrative):
             return []
+
+        # Decrement location cooldown each turn
+        if self.location_cooldown_remaining > 0:
+            self.location_cooldown_remaining -= 1
+
+        # Detect location change
+        current_location = state.location or ""
+        location_changed = (
+            self.last_rendered_location is not None
+            and current_location
+            and current_location != self.last_rendered_location
+            and _token_similarity(current_location, self.last_rendered_location) < _SIMILARITY_THRESHOLD
+        )
+        if location_changed:
+            self.location_cooldown_remaining = 0
 
         # Try LLM extraction if extractor is available
         llm_result = None
@@ -318,6 +355,35 @@ class SceneInterpreter:
                 location=state.location,
                 characters=character_names,
             ))
+
+        # Location-aware LANDSCAPE dedup
+        if self._location_cooldown_turns > 0:
+            filtered_cues: list[StageCue] = []
+            for cue in cues:
+                if cue.tier == RenderTier.LANDSCAPE:
+                    same_location = (
+                        self.last_rendered_location is not None
+                        and current_location
+                        and (
+                            current_location == self.last_rendered_location
+                            or _token_similarity(current_location, self.last_rendered_location) >= _SIMILARITY_THRESHOLD
+                        )
+                    )
+                    if same_location and self.location_cooldown_remaining > 0:
+                        continue  # suppress
+                    # LANDSCAPE fires — update tracking
+                    self.last_rendered_location = current_location if current_location else cue.location
+                    self.location_cooldown_remaining = self._location_cooldown_turns
+                    filtered_cues.append(cue)
+                else:
+                    filtered_cues.append(cue)
+            cues = filtered_cues
+        else:
+            # cooldown=0: no suppression, but still track location
+            for cue in cues:
+                if cue.tier == RenderTier.LANDSCAPE:
+                    self.last_rendered_location = current_location if current_location else cue.location
+                    break
 
         return cues[:_MAX_CUES]
 

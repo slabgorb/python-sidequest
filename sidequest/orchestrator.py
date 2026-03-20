@@ -366,9 +366,10 @@ class Orchestrator:
                     factions_text = format_factions_context(lore.factions)
                     prompts[agent_name] += f"\n\n{factions_text}"
 
-                # All agents get [GEOGRAPHY] if available
-                if lore.geography:
-                    prompts[agent_name] += f"\n\n[GEOGRAPHY]\n{lore.geography}"
+
+        # Pacing tracker: count quiet turns and inject escalation hints
+        self.quiet_turn_count: int = 0
+        self.pacing_threshold: int = getattr(genre_pack, "pacing_threshold", 3) if genre_pack else 3
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
         self.intent_router = IntentRouter()
@@ -707,6 +708,56 @@ class Orchestrator:
 
         return route
 
+    def _is_quiet_turn(self, state_before: GameState, state_after: GameState) -> bool:
+        """Detect if a turn had no combat, NPC interaction, or location change."""
+        if state_before.location != state_after.location:
+            return False
+        if state_after.combat.in_combat and not state_before.combat.in_combat:
+            return False
+        if len(state_after.npc_registry.npcs) != len(state_before.npc_registry.npcs):
+            return False
+        return True
+
+    def _update_quiet_turn_count(self, *, is_quiet: bool) -> None:
+        """Increment quiet turn counter on quiet turns, reset on active turns."""
+        if is_quiet:
+            self.quiet_turn_count += 1
+        else:
+            self.quiet_turn_count = 0
+
+    def _build_pacing_hint(self) -> str | None:
+        """Build a pacing hint when quiet turns reach the threshold.
+
+        Prefers trope-driven escalation over generic hooks.
+        """
+        if self.quiet_turn_count < self.pacing_threshold:
+            return None
+
+        # Check for active/progressing tropes
+        active_tropes = self.state.get_active_tropes()
+        if active_tropes and self.genre_pack is not None:
+            # Match active trope states to their definitions for narrative_hints
+            trope_defs = {t.id: t for t in self.genre_pack.tropes}
+            matched = []
+            for ts in active_tropes:
+                td = trope_defs.get(ts.trope_definition_id)
+                if td is not None and td.narrative_hints:
+                    matched.append((td.tension_level, td))
+            if matched:
+                matched.sort(key=lambda x: x[0], reverse=True)
+                best = matched[0][1]
+                hints = "; ".join(best.narrative_hints)
+                return (
+                    f"[PACING] {self.quiet_turn_count} quiet turns detected. "
+                    f"Escalate tension using the active trope '{best.name}': {hints}"
+                )
+
+        # Generic fallback
+        return (
+            f"[PACING] {self.quiet_turn_count} quiet turns detected. "
+            f"Introduce a complication, threat, or hook to escalate tension and re-engage the player."
+        )
+
     def _build_agent_context(self, agent_name: str, player_input: str) -> str:
         """Build role-specific context for the given agent."""
         char = self.state.characters[0] if self.state.characters else None
@@ -742,10 +793,18 @@ class Orchestrator:
         # Sanitize player input: escape XML-like tags to prevent injection
         sanitized_input = _sanitize_player_input(player_input)
 
-        return (
+        context = (
             f"<context>\n{state_block}\n</context>\n\n"
             f"<user-input>\n{sanitized_input}\n</user-input>"
         )
+
+        # Inject pacing hint for narrator
+        if agent_name == "narrator":
+            hint = self._build_pacing_hint()
+            if hint:
+                context = f"{hint}\n\n{context}"
+
+        return context
 
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""

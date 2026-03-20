@@ -145,6 +145,12 @@ starting_equipment:
     - rope_hemp
     - torch
 
+starting_gold:
+  fighter: 50
+  wizard: 30
+  rogue: 40
+  ranger: 35
+
 philosophy:
   carry_limit: 30
   restricted_categories: []
