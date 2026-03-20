@@ -26,9 +26,12 @@ stories:
       On first warm_up(), check if the requested model exists locally. If not, download from Piper GitHub releases or HuggingFace. Cache in ~/.sidequest/models/piper/. Show download progress in logs. Genre packs declare which models they need; the loader verifies at load time.
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-20T03:43:54Z'
     workflow: tdd
+    completed: '2026-03-19'
     type: feature
+    branch: feat/22-2-piper-model-auto-download
   - id: 22-3
     title: "Wire pedalboard effects chain to voice pipeline"
     description: |

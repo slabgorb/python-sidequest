@@ -814,3 +814,13 @@ completed_stories:
     title: "Narrator prompt injection — CHARACTER HOOKS block"
     points: 3
     completed: '2026-03-19'
+  - id: 21-1
+    epic: ''
+    title: "NarrativeHook data model and Character integration"
+    points: 2
+    completed: '2026-03-19'
+  - id: 22-2
+    epic: ''
+    title: "Piper model auto-download and management"
+    points: 2
+    completed: '2026-03-19'
