@@ -355,9 +355,9 @@ class TestImagePanelDisplaysFromQueue:
         await queue.stop()
 
         # NullRenderer produces /dev/null path which won't load as image,
-        # but the callback should still have been invoked
-        # The panel description should be set even if image loading fails
-        assert "Ancient ruins" in panel.current_description
+        # callback was invoked but description cleared on failed load
+        assert panel.current_description == ""
+        assert panel.has_image is False
 
 
 # ---------------------------------------------------------------------------

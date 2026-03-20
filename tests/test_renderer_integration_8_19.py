@@ -511,9 +511,9 @@ class TestNonBlockingErrorHandling:
         )
         panel.display_render_result(result)
 
-        # Image should not load, but description should be set as fallback
+        # Image should not load, description cleared to avoid text overlay
         assert panel.has_image is False
-        assert "Scene that failed to render" in panel.current_description
+        assert panel.current_description == ""
 
     def test_image_panel_shows_description_when_render_fails(self):
         """Even when image file is missing, the cue description should display."""
@@ -532,8 +532,8 @@ class TestNonBlockingErrorHandling:
         panel.display_render_result(result)
 
         rendered = panel.render()
-        # Should show the description text, not crash
-        assert "Dragon breathing fire" in rendered
+        # Should show placeholder, not cue text overlay
+        assert rendered == panel.placeholder_text
 
     @pytest.mark.asyncio
     async def test_tui_render_scene_images_survives_renderer_error(self):

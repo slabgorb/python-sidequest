@@ -45,6 +45,7 @@ class SDXLWorker:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.pipe = None
         self.lcm_loaded = False
+        self.lcm_available = True  # set to False if peft is missing
         self._default_scheduler_config = None
 
     def load_model(self) -> None:
@@ -89,10 +90,15 @@ class SDXLWorker:
         if tier_name not in self.TIER_CONFIGS:
             raise ValueError(f"Unsupported tier: {tier_name!r}")
 
-        tier_cfg = self.TIER_CONFIGS[tier_name]
+        tier_cfg = dict(self.TIER_CONFIGS[tier_name])
         positive, negative = self._compose_prompt(params)
 
-        self._set_scheduler_for_tier(use_lcm=tier_cfg["lcm"])
+        use_lcm = tier_cfg["lcm"]
+        self._set_scheduler_for_tier(use_lcm=use_lcm)
+        # If LCM was requested but unavailable, bump steps for Euler quality
+        if use_lcm and not self.lcm_available:
+            tier_cfg["steps"] = max(tier_cfg["steps"], 20)
+            tier_cfg["guidance"] = 7.5
 
         seed = params.get("seed") or 0
         generator = torch.Generator("mps").manual_seed(seed)
@@ -125,24 +131,32 @@ class SDXLWorker:
 
     def _set_scheduler_for_tier(self, use_lcm: bool) -> None:
         """Swap between LCMScheduler and EulerDiscreteScheduler."""
-        if use_lcm:
+        if use_lcm and self.lcm_available:
             from diffusers import LCMScheduler
 
             self._ensure_lcm()
-            self.pipe.scheduler = LCMScheduler.from_config(self.pipe.scheduler.config)
-        else:
-            from diffusers import EulerDiscreteScheduler
+            if self.lcm_available:  # re-check after _ensure_lcm may have disabled it
+                self.pipe.scheduler = LCMScheduler.from_config(self.pipe.scheduler.config)
+                return
+        # Fall back to Euler for non-LCM tiers or when LCM is unavailable
+        from diffusers import EulerDiscreteScheduler
 
-            self._remove_lcm()
-            self.pipe.scheduler = EulerDiscreteScheduler.from_config(
-                self._default_scheduler_config
-            )
+        self._remove_lcm()
+        self.pipe.scheduler = EulerDiscreteScheduler.from_config(
+            self._default_scheduler_config
+        )
 
     def _ensure_lcm(self) -> None:
         """Load LCM-LoRA adapter if not already loaded."""
+        if not self.lcm_available:
+            return
         if not self.lcm_loaded:
-            self.pipe.load_lora_weights(self.LCM_LORA_ID)
-            self.lcm_loaded = True
+            try:
+                self.pipe.load_lora_weights(self.LCM_LORA_ID)
+                self.lcm_loaded = True
+            except Exception:
+                # peft not installed or LoRA download failed — disable LCM
+                self.lcm_available = False
 
     def _remove_lcm(self) -> None:
         """Unload LCM-LoRA adapter if loaded."""
