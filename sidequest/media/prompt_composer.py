@@ -51,8 +51,18 @@ class ComposedPrompt(BaseModel):
 class PromptComposer:
     """Composes image-generation prompts from StageCue + VisualStyle."""
 
-    def __init__(self, visual_tag_overrides: dict[str, str] | None = None) -> None:
+    def __init__(
+        self,
+        visual_tag_overrides: dict[str, str] | None = None,
+        *,
+        location_weight: float = 1.0,
+        subject_weight: float = 1.0,
+    ) -> None:
         self._tag_overrides = visual_tag_overrides or {}
+        self.weights = {
+            "location": max(0.0, min(1.0, location_weight)),
+            "subject": max(0.0, min(1.0, subject_weight)),
+        }
 
     def compose(self, cue: StageCue, style: VisualStyle) -> ComposedPrompt:
         positive = self._build_positive(cue, style)
@@ -90,19 +100,32 @@ class PromptComposer:
 
     def _resolve_location_tags(self, location: str) -> str:
         loc_lower = location.lower()
+        tags: str | None = None
 
         # Check overrides first.
-        for key, tags in self._tag_overrides.items():
+        for key, tag_str in self._tag_overrides.items():
             if key in loc_lower:
-                return tags
+                tags = tag_str
+                break
 
         # Check default tags.
-        for key, tags in _DEFAULT_LOCATION_TAGS.items():
-            if key in loc_lower:
-                return tags
+        if tags is None:
+            for key, tag_str in _DEFAULT_LOCATION_TAGS.items():
+                if key in loc_lower:
+                    tags = tag_str
+                    break
 
-        # Fallback: use the raw location string.
-        return location
+        if tags is None:
+            return location
+
+        # Apply location weight — truncate tag list when weight < 1.0
+        weight = self.weights.get("location", 1.0)
+        if weight < 1.0:
+            parts = [p.strip() for p in tags.split(",")]
+            keep = max(1, int(len(parts) * weight))
+            return ", ".join(parts[:keep])
+
+        return tags
 
     def _build_negative(self, cue: StageCue, style: VisualStyle) -> str:
         parts: list[str] = [_BASE_NEGATIVES]
