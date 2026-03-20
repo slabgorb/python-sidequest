@@ -9,11 +9,16 @@ GamePromptComposer for attention-aware prompt assembly (Epic 27).
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from sidequest.genre.models import GenrePack, RuleDefinition, RuleTierConfig
+
+if TYPE_CHECKING:
+    from sidequest.game.state import GameState
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +307,63 @@ class PromptSection:
 
 
 # ---------------------------------------------------------------------------
+# Helpers for GamePromptComposer content extraction (Epic 27)
+# ---------------------------------------------------------------------------
+
+
+_AGENT_PROMPT_CACHE: dict[str, str] = {}
+
+
+def _load_agent_prompts() -> dict[str, str]:
+    """Lazy-load agent system prompt constants to avoid circular imports."""
+    if not _AGENT_PROMPT_CACHE:
+        from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT
+        from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT
+        from sidequest.agents.npc import NPC_SYSTEM_PROMPT
+        from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT
+
+        _AGENT_PROMPT_CACHE.update({
+            "narrator": NARRATOR_SYSTEM_PROMPT,
+            "combat": COMBAT_SYSTEM_PROMPT,
+            "npc": NPC_SYSTEM_PROMPT,
+            "world_state": WORLD_STATE_SYSTEM_PROMPT,
+        })
+    return _AGENT_PROMPT_CACHE
+
+
+def _extract_block(text: str, marker: str) -> str:
+    """Extract text from *marker* to the next blank line."""
+    idx = text.find(marker)
+    if idx < 0:
+        return ""
+    rest = text[idx:]
+    m = re.search(r"\n\n", rest)
+    if m:
+        return rest[: m.start()].strip()
+    return rest.strip()
+
+
+_OUTPUT_FORMATS: dict[str, str] = {
+    "narrator": (
+        "Respond ONLY with the narrative description. "
+        "No meta-commentary, no dice rolls, no mechanical talk. Pure story."
+    ),
+    "combat": (
+        "Respond with narrative combat description "
+        "that includes dice rolls and outcomes."
+    ),
+    "npc": (
+        "Respond in character as the NPC, "
+        "with brief stage directions in italics."
+    ),
+    "world_state": (
+        "Respond ONLY with the JSON object. "
+        "No prose, no markdown fences, no explanation."
+    ),
+}
+
+
+# ---------------------------------------------------------------------------
 # GamePromptComposer — section registry (Epic 27)
 # ---------------------------------------------------------------------------
 
@@ -312,6 +374,7 @@ class GamePromptComposer:
     def __init__(self, genre_pack: GenrePack | None = None) -> None:
         self._genre_pack = genre_pack
         self._sections: dict[str, list[PromptSection]] = defaultdict(list)
+        self._prompt_composer = PromptComposer(genre_pack)
 
     def register_section(self, agent_name: str, section: PromptSection) -> None:
         """Register a section for an agent, maintaining zone order."""
@@ -352,3 +415,230 @@ class GamePromptComposer:
     def clear_registry(self, agent_name: str) -> None:
         """Remove all sections for an agent."""
         self._sections.pop(agent_name, None)
+
+    # ------------------------------------------------------------------
+    # compose_system_prompt and stubs (Epic 27-2)
+    # ------------------------------------------------------------------
+
+    def compose_system_prompt(
+        self,
+        agent_name: str,
+        game_state: GameState,
+    ) -> str:
+        """Assemble a full system prompt from named sections in attention-optimal zone order.
+
+        Side-effect: populates ``_sections[agent_name]`` for manifest/heatmap.
+        """
+        if agent_name not in _VALID_AGENTS:
+            raise ValueError(f"unknown agent: {agent_name}")
+
+        self.clear_registry(agent_name)
+
+        sections = self._assemble_sections(agent_name, game_state)
+        parts: list[str] = []
+        for section in sections:
+            self.register_section(agent_name, section)
+            parts.append(
+                f'<section name="{section.name}" category="{section.category.value}">'
+                f"{section.content}"
+                f"</section>"
+            )
+        return "\n\n".join(parts)
+
+    def manifest(self, agent_name: str) -> list[PromptSection]:
+        """Return the section registry for *agent_name* (populated by compose_system_prompt)."""
+        return self.registry(agent_name)
+
+    def heatmap(self, agent_name: str) -> str:  # noqa: ARG002
+        """Placeholder — real implementation in story 27-7."""
+        return ""
+
+    def compose_turn_message(self) -> str:
+        """Placeholder — real implementation in story 27-6."""
+        return ""
+
+    # ------------------------------------------------------------------
+    # Private section builders
+    # ------------------------------------------------------------------
+
+    def _assemble_sections(
+        self,
+        agent_name: str,
+        game_state: GameState,
+    ) -> list[PromptSection]:
+        """Build the full ordered list of PromptSections for *agent_name*."""
+        s: list[PromptSection] = []
+        prompts = _load_agent_prompts()
+
+        # ---- PRIMACY ----
+        s.append(PromptSection(
+            name="system_preamble", category=SectionCategory.IDENTITY,
+            zone=SectionZone.PRIMACY, content=prompts[agent_name],
+            source="agent_module",
+        ))
+        s.append(PromptSection(
+            name="agency_rules", category=SectionCategory.GUARDRAIL,
+            zone=SectionZone.PRIMACY, content=self._fmt_agency_rules(),
+            source="base_critical",
+        ))
+        s.append(PromptSection(
+            name="role_definition", category=SectionCategory.IDENTITY,
+            zone=SectionZone.PRIMACY,
+            content=_extract_block(prompts[agent_name], "Your role:"),
+            source="agent_module",
+        ))
+
+        # ---- EARLY ----
+        s.append(PromptSection(
+            name="soul_principles", category=SectionCategory.SOUL,
+            zone=SectionZone.EARLY, content="", source="soul_md",
+        ))
+        s.append(PromptSection(
+            name="genre_tone", category=SectionCategory.GENRE,
+            zone=SectionZone.EARLY, content=self._get_genre_tone(agent_name),
+            source="genre_pack",
+        ))
+        s.append(PromptSection(
+            name="genre_rules", category=SectionCategory.GENRE,
+            zone=SectionZone.EARLY, content=self._fmt_genre_rules(agent_name),
+            source="genre_pack",
+        ))
+        if agent_name == "narrator":
+            s.append(PromptSection(
+                name="narrative_guidelines", category=SectionCategory.GENRE,
+                zone=SectionZone.EARLY,
+                content=_extract_block(
+                    prompts[agent_name], "Narrative-first guidelines:",
+                ),
+                source="agent_module",
+            ))
+
+        # ---- VALLEY ----
+        s.append(PromptSection(
+            name="lore", category=SectionCategory.GENRE,
+            zone=SectionZone.VALLEY, content=self._get_lore(),
+            source="genre_pack",
+        ))
+        s.append(PromptSection(
+            name="geography", category=SectionCategory.GENRE,
+            zone=SectionZone.VALLEY, content=self._get_geography(),
+            source="genre_pack",
+        ))
+        if agent_name == "npc":
+            s.append(PromptSection(
+                name="factions", category=SectionCategory.GENRE,
+                zone=SectionZone.VALLEY, content=self._get_factions(),
+                source="genre_pack",
+            ))
+        s.append(PromptSection(
+            name="active_tropes", category=SectionCategory.STATE,
+            zone=SectionZone.VALLEY, content=self._fmt_tropes(game_state),
+            source="game_state",
+        ))
+        s.append(PromptSection(
+            name="game_state", category=SectionCategory.STATE,
+            zone=SectionZone.VALLEY, content=self._fmt_game_state(game_state),
+            source="game_state",
+        ))
+        s.append(PromptSection(
+            name="character_context", category=SectionCategory.STATE,
+            zone=SectionZone.VALLEY, content=self._fmt_characters(game_state),
+            source="game_state",
+        ))
+
+        # ---- LATE ----
+        s.append(PromptSection(
+            name="output_format", category=SectionCategory.FORMAT,
+            zone=SectionZone.LATE, content=_OUTPUT_FORMATS.get(agent_name, ""),
+            source="agent_module",
+        ))
+
+        # ---- RECENCY ----
+        rules = self._prompt_composer.get_agent_rules(agent_name)
+        s.append(PromptSection(
+            name="before_you_respond", category=SectionCategory.GUARDRAIL,
+            zone=SectionZone.RECENCY,
+            content=PromptComposer._format_before_you_respond(rules.critical),
+            source="prompt_composer",
+        ))
+
+        return s
+
+    # ------------------------------------------------------------------
+    # Content formatters
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _fmt_agency_rules() -> str:
+        """Format _BASE_CRITICAL rules as a bullet list."""
+        return "\n".join(f"- {r.name}: {r.text}" for r in _BASE_CRITICAL)
+
+    def _get_genre_tone(self, agent_name: str) -> str:
+        if self._genre_pack is None:
+            return ""
+        return getattr(self._genre_pack.prompts, agent_name, "") or ""
+
+    def _fmt_genre_rules(self, agent_name: str) -> str:
+        """Format firm + coherence rules (excludes critical/agency)."""
+        rules = self._prompt_composer.get_agent_rules(agent_name)
+        lines = [f"- {r.name}: {r.text}" for r in rules.firm]
+        lines.extend(f"- {r.name}: {r.text}" for r in rules.coherence)
+        return "\n".join(lines)
+
+    def _get_lore(self) -> str:
+        if self._genre_pack is None:
+            return ""
+        from sidequest.genre.lore import format_lore_context
+
+        return format_lore_context(self._genre_pack.lore)
+
+    def _get_geography(self) -> str:
+        if self._genre_pack is None:
+            return ""
+        return self._genre_pack.lore.geography or ""
+
+    def _get_factions(self) -> str:
+        if self._genre_pack is None:
+            return ""
+        from sidequest.genre.lore import format_factions_context
+
+        return format_factions_context(self._genre_pack.lore.factions)
+
+    @staticmethod
+    def _fmt_tropes(game_state: GameState) -> str:
+        active = game_state.get_active_tropes()
+        if not active:
+            return ""
+        lines = []
+        for t in active:
+            line = f"- {t.trope_definition_id} ({t.status.value})"
+            if t.progression > 0:
+                line += f" progression: {t.progression}"
+            lines.append(line)
+        return "\n".join(lines)
+
+    @staticmethod
+    def _fmt_game_state(game_state: GameState) -> str:
+        lines = []
+        if game_state.location:
+            lines.append(f"Location: {game_state.location}")
+        if game_state.time_of_day:
+            lines.append(f"Time: {game_state.time_of_day}")
+        if game_state.atmosphere:
+            lines.append(f"Atmosphere: {game_state.atmosphere}")
+        if game_state.quest_log:
+            quests = ", ".join(
+                f"{k}: {v}" for k, v in game_state.quest_log.items()
+            )
+            lines.append(f"Quests: {quests}")
+        return "\n".join(lines) if lines else ""
+
+    @staticmethod
+    def _fmt_characters(game_state: GameState) -> str:
+        if not game_state.characters:
+            return ""
+        from sidequest.agents.narrator import format_character_context
+
+        return "\n\n".join(
+            format_character_context(c) for c in game_state.characters
+        )
