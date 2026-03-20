@@ -1058,3 +1058,18 @@ completed_stories:
     title: Wire SessionPickerScreen — save/load commands, auto-save fix, orchestrator reinit
     points: 2
     completed: '2026-03-20'
+  - id: 27-1
+    epic: ''
+    title: PromptSection model and section registry
+    points: 2
+    completed: '2026-03-20'
+  - id: 27-2
+    epic: ''
+    title: GamePromptComposer core and system prompt assembly
+    points: 5
+    completed: '2026-03-20'
+  - id: 27-3
+    epic: ''
+    title: SOUL.md parser and injection
+    points: 2
+    completed: '2026-03-20'
