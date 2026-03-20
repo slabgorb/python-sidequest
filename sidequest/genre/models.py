@@ -428,6 +428,46 @@ class AudioConfig(BaseModel):
         return CreatureVoicePreset()
 
 
+class AffinityDefinition(BaseModel):
+    """A genre-pack-defined affinity category (e.g., Iron, Shadow, Lore)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str
+    triggers: list[str] = []
+    tier_thresholds: list[int] = []
+
+    @model_validator(mode="after")
+    def _validate_tier_thresholds(self) -> AffinityDefinition:
+        if len(self.tier_thresholds) != 3:
+            msg = f"tier_thresholds must have exactly 3 elements (for tiers 1, 2, 3), got {len(self.tier_thresholds)}"
+            raise ValueError(msg)
+        return self
+
+
+class WealthTier(BaseModel):
+    """A wealth descriptor tier — max_gold=None means uncapped top tier."""
+
+    model_config = ConfigDict(extra="allow")
+
+    max_gold: int | None = None
+    label: str
+
+
+class ProgressionConfig(BaseModel):
+    """Genre-pack progression configuration — affinities, milestones, leveling, wealth."""
+
+    model_config = ConfigDict(extra="allow")
+
+    affinities: list[AffinityDefinition] = []
+    milestone_categories: list[str] = []
+    milestones_per_level: int = 3
+    max_level: int = 10
+    level_bonuses: dict[str, Any] = {}
+    wealth_tiers: list[WealthTier] = []
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -444,4 +484,5 @@ class GenrePack(BaseModel):
     audio: AudioConfig = AudioConfig()
     tropes: list[TropeDefinition] = []
     inventory: InventoryConfig | None = None
+    progression: ProgressionConfig | None = None
     required_voice_models: list[str] = []
