@@ -1,73 +1,66 @@
 id: '31'
 type: epic
-title: WorldBuilder, Active Tropes & In Medias Res
-description: Materialize dense GameState for testing/development, in medias res entry, and active trope system with passive progression and escalation beats. 31pts across 8 stories.
+title: Genre Decoupling — Extract Hardcoded Content to Packs
 priority: p1
 status: done
-repos: sidequest
+repos: pennyfarthing
 stories:
   - id: 31-1
-    title: Genre models — Maturity, HistoryChapter, WorldHistory, EscalationBeat, PassiveProgression
+    title: Extract hardcoded agent setting prompts to genre pack
     points: 3
     priority: p1
-    status: done
-    repos: sidequest
-    workflow: trivial
-    completed: '2026-03-20'
+    status: canceled
+    repos: pennyfarthing
+    workflow: tdd
+    type: refactor
   - id: 31-2
-    title: Loader + TropeState extensions — history.yaml, fired_beats, escalation methods
+    title: Extract hardcoded class/race/HP tables to genre pack
     points: 2
     priority: p1
-    status: done
-    repos: sidequest
-    workflow: trivial
-    completed: '2026-03-20'
+    status: canceled
+    repos: pennyfarthing
+    workflow: tdd
+    type: refactor
   - id: 31-3
-    title: WorldBuilder core — chapter application, NPC/item resolution, fluent API
-    points: 5
-    priority: p1
-    status: done
-    repos: sidequest
+    title: Extract hardcoded defaults (Fighter, Human, starting location) to genre pack
+    points: 2
+    priority: p2
+    status: canceled
+    repos: pennyfarthing
     workflow: trivial
-    completed: '2026-03-20'
+    type: refactor
   - id: 31-4
-    title: tropes.yaml content — 6 tropes with escalation beats for Shattered Reach
-    points: 3
+    title: Extract D&D references and mechanical system assumptions
+    points: 2
     priority: p1
-    status: done
-    repos: sidequest
-    workflow: trivial
-    completed: '2026-03-20'
+    status: canceled
+    repos: pennyfarthing
+    workflow: tdd
+    type: refactor
   - id: 31-5
-    title: history.yaml content — 3 chapters producing dense veteran world state
-    points: 5
-    priority: p1
-    status: done
-    repos: sidequest
+    title: Extract hardcoded visual tags to genre pack visual style
+    points: 1
+    priority: p2
+    status: canceled
+    repos: pennyfarthing
     workflow: trivial
-    completed: '2026-03-20'
+    type: refactor
   - id: 31-6
-    title: Orchestrator wiring — passive tick, escalation injection, accel/decel
-    points: 5
+    title: Deduplicate HP-by-class table (character.py vs progression.py)
+    points: 1
     priority: p1
-    status: done
-    repos: sidequest
+    status: canceled
+    repos: pennyfarthing
     workflow: trivial
-    completed: '2026-03-20'
+    type: refactor
   - id: 31-7
-    title: Between-session advancement + CLI --preset flag
-    points: 3
+    title: Genre decoupling — extract all hardcoded content to genre packs
+    points: 11
     priority: p1
     status: done
     repos: sidequest
-    workflow: trivial
+    workflow: tdd
     completed: '2026-03-20'
-  - id: 31-8
-    title: Test suite — WorldBuilder, trope escalation, schema drift, in medias res
-    points: 5
-    priority: p1
-    status: done
-    repos: sidequest
-    workflow: trivial
-    completed: '2026-03-20'
+    type: refactor
+    branch: feat/31-7-genre-decoupling-extract-all
 completed: '2026-03-20'
