@@ -895,3 +895,8 @@ completed_stories:
     title: Session-end ceremony — Your Journey summary generation
     points: 2
     completed: '2026-03-20'
+  - id: 24-7
+    epic: ''
+    title: Item evolution — named items, power_level growth, narrative weight escalation
+    points: 2
+    completed: '2026-03-20'

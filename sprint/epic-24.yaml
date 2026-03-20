@@ -73,10 +73,13 @@ stories:
     title: Item evolution — named items, power_level growth, narrative weight escalation
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 24-3
+    completed: '2026-03-20'
+    branch: feat/24-7-item-evolution
+    assignee: keithavery
   - id: 24-8
     title: Wealth descriptors — tier labels, genre-pack configurable thresholds
     points: 1
