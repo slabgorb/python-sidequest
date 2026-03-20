@@ -437,7 +437,7 @@ class Orchestrator:
     @voice_adapter.setter
     def voice_adapter(self, adapter: Any | None) -> None:
         """Set voice adapter; reinitialize voice pipeline on late wiring."""
-        prev = self._voice_adapter
+        prev = getattr(self, '_voice_adapter', None)
         self._voice_adapter = adapter
         # Late wiring: adapter set after construction → activate pipeline
         if adapter is not None and prev is None:

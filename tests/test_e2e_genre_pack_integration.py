@@ -349,7 +349,7 @@ class TestGenrePackToNPCSystem:
         assert npc.disposition == archetype.disposition_default  # 5
         assert npc.personality == "stoic, pragmatic, haunted by past violence"
         assert "speaks in short, clipped sentences" in npc.dialogue_quirks
-        assert "worn sword" in npc.inventory
+        assert "sword_iron" in npc.inventory.unstructured
 
         # Stats should be within archetype ranges
         for stat, (lo, hi) in archetype.stat_ranges.items():

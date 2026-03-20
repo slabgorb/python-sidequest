@@ -359,6 +359,8 @@ class TestCharacterBuilderInventory:
 
         pack = MagicMock()
         pack.char_creation = []  # empty list: list(pack.char_creation) == []
+        # Mock inventory config with starting_gold
+        pack.inventory.starting_gold = {'fighter': 0, 'rogue': 0}
         return CharacterBuilder(pack)
 
     def test_built_character_inventory_is_inventory_type(self):

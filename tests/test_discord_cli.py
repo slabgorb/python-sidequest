@@ -113,16 +113,16 @@ class TestDiscordModeRouting:
     """AC2: --discord flag routes to Discord mode instead of CLI game."""
 
     @pytest.mark.asyncio
-    async def test_async_main_routes_to_discord(self):
-        """_async_main calls run_discord when --discord flag is set."""
-        from sidequest.main import _async_main
+    def test_async_main_routes_to_discord(self):
+        """main calls run_discord when --discord flag is set."""
+        from sidequest.main import main
 
         with (
             patch("sys.argv", ["sidequest", "--discord"]),
             patch.dict(os.environ, {"DISCORD_TOKEN": "test-token"}),
             patch("sidequest.main.run_discord") as mock_run_discord,
         ):
-            await _async_main()
+            main()
             mock_run_discord.assert_called_once()
 
     @pytest.mark.asyncio

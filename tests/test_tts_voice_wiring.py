@@ -189,6 +189,8 @@ class TestOrchestratorTTSPipeline:
         mock_adapter.is_connected = True
 
         orch = Orchestrator(mock_state, voice_adapter=mock_adapter)
+        # Enable sync pipeline for testing
+        orch.sync_pipeline = True
         # Stub the agent send to return narration text
         mock_session = AsyncMock()
         mock_session.send.return_value = "The forest is dark and quiet."
