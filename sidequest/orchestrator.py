@@ -873,8 +873,12 @@ class Orchestrator:
             context = self._build_agent_context(agent_name, player_input)
             response = await session.send(context)
 
-            # Fire pipelines — background by default, sequential if sync_pipeline
+            # Fire pipelines — state update FIRST so render sees fresh state
             if self.sync_pipeline:
+                try:
+                    await self._bg_state_update(player_input, response)
+                except Exception:
+                    pass
                 try:
                     await self._bg_render(response)
                 except Exception:
@@ -887,16 +891,16 @@ class Orchestrator:
                     await self._bg_voice(response)
                 except Exception:
                     pass
+            else:
+                # Await state update before firing render/audio/voice in background
                 try:
                     await self._bg_state_update(player_input, response)
                 except Exception:
                     pass
-            else:
                 for coro in [
                     self._bg_render(response),
                     self._bg_audio(response),
                     self._bg_voice(response),
-                    self._bg_state_update(player_input, response),
                 ]:
                     task = asyncio.create_task(coro)
                     task.add_done_callback(
@@ -962,7 +966,11 @@ class Orchestrator:
                 f"patch to the game state. Action: {player_input} | "
                 f"Response: {response}"
             )
-            self._apply_state_update(state_update)
+            patch_ok = self._apply_state_update(state_update)
+
+            # Fallback: extract location from narrative when patch fails
+            if not patch_ok:
+                self._fallback_location_from_narrative(response)
 
             # Passive trope tick — pure computation, zero API cost
             self.turn_count += 1
@@ -1065,10 +1073,40 @@ class Orchestrator:
         except Exception as exc:
             log.warning("Failed to apply combat update: %s", exc)
 
-    def _apply_state_update(self, raw_update: str) -> None:
-        """Validate and apply a JSON state patch from the world_state agent."""
+    def _apply_state_update(self, raw_update: str) -> bool:
+        """Validate and apply a JSON state patch from the world_state agent.
+
+        Returns True if the patch was applied successfully, False otherwise.
+        """
         try:
             validated = validate_patch(raw_update)
             self.state.apply_patch(validated.model_dump(exclude_none=True), genre_pack=self.genre_pack)
+            return True
         except Exception as exc:
-            log.warning("Failed to apply state update: %s", exc)
+            log.warning(
+                "Failed to apply state update: %s | raw output: %.500s",
+                exc,
+                raw_update,
+            )
+            return False
+
+    def _fallback_location_from_narrative(self, narrative: str) -> None:
+        """Extract a location hint from narrative text when state patch fails.
+
+        Simple heuristic: look for phrases like "enter the X", "step inside the X",
+        "arrive at the X" and use the matched noun as a fallback location.
+        """
+        import re
+
+        patterns = [
+            r"(?:enter|step inside|arrive at|walk into|push open|go to)\s+(?:the\s+)?(.{3,40}?)(?:\.|,|\s+and\s)",
+            r"(?:inside|in)\s+(?:the\s+)?(\w[\w\s]{2,30}?)(?:\.|,)",
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, narrative, re.IGNORECASE)
+            if match:
+                location = match.group(1).strip().rstrip(".")
+                if location:
+                    log.info("Fallback location extracted from narrative: %s", location)
+                    self.state.location = location
+                    return
