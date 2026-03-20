@@ -176,7 +176,7 @@ class TestCharacterCreationFlowExists:
 
 
 class TestMainGenrePackWiring:
-    """main() should load the genre pack and pass it to the creation flow."""
+    """main() should load the genre pack and launch the TUI app."""
 
     def test_main_loads_genre_pack(self):
         """main() should use GenrePackLoader with the --genre argument."""
@@ -184,72 +184,61 @@ class TestMainGenrePackWiring:
 
         with (
             patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
-            patch("sidequest.main.character_creation_flow") as mock_flow,
-            patch("sidequest.main.Orchestrator"),
-            patch("sidequest.main.welcome"),
+            patch("sidequest.main.SidequestApp") as mock_app_cls,
             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
         ):
             mock_loader = MagicMock()
             mock_pack = _make_genre_pack()
             mock_loader.load.return_value = mock_pack
             mock_loader_cls.return_value = mock_loader
-            mock_flow.return_value = []  # no characters -> exits early
+            mock_app = MagicMock()
+            mock_app_cls.return_value = mock_app
 
             main()
 
             mock_loader.load.assert_called_once_with("low_fantasy")
 
-    def test_main_passes_genre_pack_to_creation_flow(self):
-        """The loaded genre pack should be passed to character_creation_flow."""
+    def test_main_passes_genre_pack_to_tui(self):
+        """The loaded genre pack should be passed to SidequestApp."""
         from sidequest.main import main
 
         with (
             patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
-            patch("sidequest.main.character_creation_flow") as mock_flow,
-            patch("sidequest.main.welcome"),
+            patch("sidequest.main.SidequestApp") as mock_app_cls,
             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
         ):
             mock_loader = MagicMock()
             mock_pack = _make_genre_pack()
             mock_loader.load.return_value = mock_pack
             mock_loader_cls.return_value = mock_loader
-            mock_flow.return_value = []
+            mock_app = MagicMock()
+            mock_app_cls.return_value = mock_app
 
             main()
 
-            mock_flow.assert_called_once_with(mock_pack)
+            mock_app_cls.assert_called_once()
+            call_kwargs = mock_app_cls.call_args.kwargs
+            assert call_kwargs["genre_pack"] is mock_pack
 
-    def test_main_passes_genre_pack_to_orchestrator(self):
-        """Orchestrator should receive the genre pack."""
+    def test_main_launches_tui_app(self):
+        """main() should call app.run() to launch the TUI."""
         from sidequest.main import main
 
         with (
             patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
-            patch("sidequest.main.character_creation_flow") as mock_flow,
-            patch("sidequest.main.Orchestrator") as mock_orch_cls,
-            patch("sidequest.main.welcome"),
-            patch("sidequest.main.Prompt.ask", side_effect=["quit"]),
+            patch("sidequest.main.SidequestApp") as mock_app_cls,
             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
         ):
             mock_loader = MagicMock()
             mock_pack = _make_genre_pack()
             mock_loader.load.return_value = mock_pack
             mock_loader_cls.return_value = mock_loader
-            char = Character(name="Test", char_class="Fighter")
-            mock_flow.return_value = [char]
-            mock_orch = MagicMock()
-            mock_orch.start = AsyncMock()
-            mock_orch.handle_player_input = AsyncMock()
-            mock_orch.stop = AsyncMock()
-            mock_orch_cls.return_value = mock_orch
+            mock_app = MagicMock()
+            mock_app_cls.return_value = mock_app
 
             main()
 
-            # Orchestrator should be created with genre_pack
-            call_kwargs = mock_orch_cls.call_args
-            assert call_kwargs.kwargs.get("genre_pack") is mock_pack or (
-                len(call_kwargs.args) > 1 and call_kwargs.args[1] is mock_pack
-            )
+            mock_app.run.assert_called_once()
 
 
 # ---------------------------------------------------------------------------
@@ -634,40 +623,26 @@ class TestDisplayCharacterSummary:
 class TestCharacterAddedToGameState:
     """Created characters should be added to GameState for the game loop."""
 
-    def test_characters_passed_to_game_state(self, genre_pack):
-        """main() should create a GameState with the created characters."""
+    def test_tui_receives_genre_pack(self, genre_pack):
+        """main() should pass genre_pack to SidequestApp (TUI handles character creation)."""
         from sidequest.main import main
 
         with (
             patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
-            patch("sidequest.main.character_creation_flow") as mock_flow,
-            patch("sidequest.main.Orchestrator") as mock_orch_cls,
-            patch("sidequest.main.welcome"),
-            patch("sidequest.main.Prompt.ask", side_effect=["quit"]),
+            patch("sidequest.main.SidequestApp") as mock_app_cls,
             patch("sys.argv", ["sidequest", "--genre", "low_fantasy"]),
         ):
             mock_loader = MagicMock()
-            mock_loader.load.return_value = _make_genre_pack()
+            mock_pack = _make_genre_pack()
+            mock_loader.load.return_value = mock_pack
             mock_loader_cls.return_value = mock_loader
-
-            char = Character(name="Gareth", char_class="Fighter")
-            mock_flow.return_value = [char]
-            mock_orch = MagicMock()
-            mock_orch.start = AsyncMock()
-            mock_orch.handle_player_input = AsyncMock()
-            mock_orch.stop = AsyncMock()
-            mock_orch_cls.return_value = mock_orch
+            mock_app = MagicMock()
+            mock_app_cls.return_value = mock_app
 
             main()
 
-            # GameState should have been created with our character
-            state_arg = (
-                mock_orch_cls.call_args.kwargs.get("state")
-                or mock_orch_cls.call_args.args[0]
-            )
-            assert isinstance(state_arg, GameState)
-            assert len(state_arg.characters) == 1
-            assert state_arg.characters[0].name == "Gareth"
+            call_kwargs = mock_app_cls.call_args.kwargs
+            assert call_kwargs["genre_pack"] is mock_pack
 
     def test_multiple_characters_in_game_state(self, genre_pack):
         """Multiple created characters should all appear in GameState."""
@@ -730,7 +705,6 @@ class TestEdgeCases:
 
         with (
             patch("sidequest.main.GenrePackLoader") as mock_loader_cls,
-            patch("sidequest.main.welcome"),
             patch("sys.argv", ["sidequest", "--genre", "nonexistent"]),
         ):
             mock_loader = MagicMock()
