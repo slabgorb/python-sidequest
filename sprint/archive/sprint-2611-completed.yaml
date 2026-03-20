@@ -1198,3 +1198,8 @@ completed_stories:
     title: Call seed_discovery_from_origins at new game start
     points: 2
     completed: '2026-03-20'
+  - id: 23-1
+    epic: ''
+    title: Wire trope engine and achievement tracker into orchestrator game loop
+    points: 3
+    completed: '2026-03-20'

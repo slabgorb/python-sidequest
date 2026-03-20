@@ -10,9 +10,13 @@ stories:
     title: Wire trope engine and achievement tracker into orchestrator game loop
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-20'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/23-1-wire-trope-achievement
+    assignee: keithavery
   - id: 23-2
     title: Fix world state patch race — render fires before location update lands
     points: 3
