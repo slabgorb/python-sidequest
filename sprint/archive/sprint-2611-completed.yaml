@@ -860,3 +860,8 @@ completed_stories:
     title: "Deepening prompts — CharacterCreationDM follow-up questions"
     points: 3
     completed: '2026-03-20'
+  - id: 24-2
+    epic: ''
+    title: Genre pack progression schema — Pydantic models and low_fantasy definitions
+    points: 2
+    completed: '2026-03-20'
