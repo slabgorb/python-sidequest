@@ -45,10 +45,12 @@ stories:
     title: Agency rule deduplication
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
     depends_on: 27-4
+    completed: '2026-03-20'
+    branch: feat/27-5-agency-rule-dedup
   - id: 27-6
     title: Per-turn message composition
     points: 3
