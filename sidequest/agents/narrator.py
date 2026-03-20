@@ -156,7 +156,7 @@ def format_hooks_context(character: Character) -> str:
 
     Returns empty string when the character has no hooks.
     Otherwise returns an [CHARACTER HOOKS — AUTHORIZED BACKSTORY] block
-    listing each hook's type and text.
+    listing each hook's type and text, with a boundary rule instruction.
     """
     if not character.hooks:
         return ""
@@ -164,6 +164,7 @@ def format_hooks_context(character: Character) -> str:
     lines = [
         "<!-- START: hooks -->",
         "[CHARACTER HOOKS — AUTHORIZED BACKSTORY]",
+        "Reference ONLY these authorized hooks. Never invent backstory details not listed here.",
     ]
     for hook in character.hooks:
         lines.append(f"- {hook.type.value}: {hook.text}")
