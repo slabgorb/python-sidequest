@@ -51,10 +51,13 @@ stories:
     title: Affinity tracking — usage detection, tier advancement, narration integration
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 24-3
+    completed: '2026-03-20'
+    branch: feat/24-5-affinity-tracking-tier-advancement
+    assignee: keithavery
   - id: 24-6
     title: Session-end ceremony — Your Journey summary generation
     points: 2

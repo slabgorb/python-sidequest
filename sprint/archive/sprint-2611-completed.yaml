@@ -885,3 +885,8 @@ completed_stories:
     title: "Channel-based character creation trigger"
     points: 3
     completed: '2026-03-20'
+  - id: 24-5
+    epic: ''
+    title: Affinity tracking — usage detection, tier advancement, narration integration
+    points: 3
+    completed: '2026-03-20'
