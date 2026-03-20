@@ -1,0 +1,55 @@
+id: '26'
+type: epic
+title: Genre Alignment Axes
+description: 'Configurable tone/style axes layered on genre packs. Operators select presets (Pratchett, Abercrombie) or dial individual axes (comedy, gravity, outlook) at session start and mid-session. Eliminates genre pack duplication for tone variants.'
+priority: p2
+status: ready
+repos: sidequest
+stories:
+  - id: 26-1
+    title: Axis definition data model and loader
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 26-2
+    title: Axis values in GameState
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 26-1
+  - id: 26-3
+    title: Tone context composition
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 26-1
+  - id: 26-4
+    title: Orchestrator tone injection
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 26-2
+  - id: 26-5
+    title: Low fantasy axes reference implementation
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    depends_on: 26-1
+  - id: 26-6
+    title: Operator tone command
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 26-4
