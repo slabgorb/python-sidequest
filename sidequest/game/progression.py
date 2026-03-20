@@ -262,6 +262,26 @@ def evolve_items(character: Character, genre_pack: GenrePack) -> list[EvolveEven
 
 
 # ---------------------------------------------------------------------------
+# Wealth descriptors — 24-8
+# ---------------------------------------------------------------------------
+
+_FALLBACK_WEALTH_LABEL = "Of modest means"
+
+
+def wealth_descriptor(gold: int, genre_pack: GenrePack) -> str:
+    """Return the wealth tier label for a given gold amount."""
+    if genre_pack.progression is None or not genre_pack.progression.wealth_tiers:
+        return "unknown"
+    for tier in genre_pack.progression.wealth_tiers:
+        if tier.max_gold is None:
+            return tier.label  # uncapped top tier
+        if gold <= tier.max_gold:
+            return tier.label
+    # Shouldn't reach here if tiers are well-formed, but fallback to last tier
+    return genre_pack.progression.wealth_tiers[-1].label
+
+
+# ---------------------------------------------------------------------------
 # Session-end ceremony — 24-6
 # ---------------------------------------------------------------------------
 

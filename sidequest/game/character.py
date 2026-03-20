@@ -91,6 +91,12 @@ class Character(BaseModel):
     def name_must_not_be_blank(cls, v: str) -> str:
         return validate_not_blank(v, "name")
 
+    def wealth_descriptor(self, genre_pack: "GenrePack") -> str:
+        """Return the wealth tier label for this character's current gold."""
+        from sidequest.game.progression import wealth_descriptor as _wd
+
+        return _wd(self.inventory.gold, genre_pack)
+
     def model_post_init(self, __context: object) -> None:
         # Rough HP defaults by class if not set explicitly
         hp_by_class = {
