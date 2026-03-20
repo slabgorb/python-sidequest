@@ -70,6 +70,7 @@ from sidequest.media.subject_extractor import SubjectExtractor
 from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
+from sidequest.game.achievements import AchievementTracker
 from sidequest.game.progression import ProgressionEvent, generate_journey_summary
 
 
@@ -415,6 +416,10 @@ class Orchestrator:
 
         # TTS pipeline: VoiceRouter + SynthesisStream (only when voice_adapter set)
         self._init_voice_pipeline(genre_pack)
+
+        # Achievement tracker: watches trope transitions and fires achievements
+        pack_achievements = getattr(genre_pack, "achievements", None) or []
+        self.achievement_tracker = AchievementTracker(achievements=list(pack_achievements))
 
         # Session-end ceremony event buffer
         self._progression_events: list = []
