@@ -91,7 +91,7 @@ stories:
       Extend _build_agent_context() for all four agent routes to include hooks. Combat agent: hooks inform narration style. NPC agent: hooks inform how NPCs react. World state agent: hooks inform plausible changes. Same boundary rule applies to all agents.
     points: 2
     priority: p2
-    status: in-progress
+    status: done
     workflow: tdd
     type: wiring
     branch: feat/21-8-hook-injection-all-agents
@@ -105,3 +105,4 @@ stories:
     status: backlog
     workflow: tdd
     type: wiring
+    review_verdict: approved

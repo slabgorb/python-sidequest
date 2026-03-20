@@ -880,3 +880,8 @@ completed_stories:
     title: Milestone tracking — AI adjudication, milestone detection, level-up flow
     points: 3
     completed: '2026-03-20'
+  - id: 21-9
+    epic: ''
+    title: "Channel-based character creation trigger"
+    points: 3
+    completed: '2026-03-20'
