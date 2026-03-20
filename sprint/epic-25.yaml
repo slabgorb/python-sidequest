@@ -46,9 +46,12 @@ stories:
     title: Audio status real-time updates via periodic poll or event push
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/25-5-audio-status-realtime-updates
   - id: 25-6
     title: Voice/TTS integration in TUI via Piper pipeline
     points: 3
