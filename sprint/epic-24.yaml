@@ -40,10 +40,13 @@ stories:
     title: Milestone tracking — AI adjudication, milestone detection, level-up flow
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 24-3
+    completed: '2026-03-20'
+    branch: feat/24-4-milestone-tracking-level-up
+    assignee: keithavery
   - id: 24-5
     title: Affinity tracking — usage detection, tier advancement, narration integration
     points: 3
