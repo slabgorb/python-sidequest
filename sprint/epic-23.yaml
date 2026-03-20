@@ -33,10 +33,14 @@ stories:
     title: Rebalance renderer prompt weighting — location overwhelms narrative action
     points: 2
     priority: p2
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    started: '2026-03-20'
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
     type: bug
+    branch: feat/23-3-rebalance-renderer-prompt-weighting
+    assignee: keithavery
   - id: 23-4
     title: Wire cartography context to world state agent in orchestrator
     points: 3
