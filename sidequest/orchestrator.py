@@ -420,13 +420,27 @@ class Orchestrator:
             self.render_queue = None
 
         # Voice adapter (Discord voice streaming)
-        self.voice_adapter = voice_adapter
+        self._voice_adapter = voice_adapter
 
         # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
         self._init_audio_pipeline(genre_pack, audio_base_path)
 
         # TTS pipeline: VoiceRouter + SynthesisStream (only when voice_adapter set)
         self._init_voice_pipeline(genre_pack)
+
+    @property
+    def voice_adapter(self) -> Any | None:
+        """The voice adapter for Discord voice streaming."""
+        return self._voice_adapter
+
+    @voice_adapter.setter
+    def voice_adapter(self, adapter: Any | None) -> None:
+        """Set voice adapter; reinitialize voice pipeline on late wiring."""
+        prev = self._voice_adapter
+        self._voice_adapter = adapter
+        # Late wiring: adapter set after construction → activate pipeline
+        if adapter is not None and prev is None:
+            self._init_voice_pipeline(self.genre_pack)
 
     def _init_audio_pipeline(
         self,
