@@ -76,7 +76,7 @@ class SidequestApp(App):
 
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
-    BINDINGS = [Binding("ctrl+i", "view_image", "View Image")]
+    BINDINGS = [Binding("i", "view_image", "View Image")]
     AUDIO_POLL_INTERVAL = 2.0
 
     # Shadow Textual's reactive 'theme' with our descriptor
@@ -280,6 +280,12 @@ class SidequestApp(App):
 
     def action_view_image(self) -> None:
         """Open the image overlay screen."""
+        from textual.widgets import Input
+
+        from sidequest.ui.character_creation import CharacterCreationScreen
+
+        if isinstance(self.focused, Input) and isinstance(self.screen, CharacterCreationScreen):
+            return
         if isinstance(self.screen, ImageOverlayScreen):
             return
         panel = self.query_one("#image-panel", ImagePanel)
