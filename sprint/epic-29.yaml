@@ -1,0 +1,76 @@
+id: '29'
+type: epic
+title: Combat Pacing — Drama Weight & Tension Arc
+description: "Dual-track tension model (gambler's ramp + HP stakes) producing drama_weight signal that drives narration length, voice delivery, TUI streaming, and image rendering. PRD: docs/prd-combat-pacing.md"
+priority: p1
+status: ready
+repos: sidequest
+stories:
+  - id: 29-1
+    title: TensionTracker — dual-track tension model
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 29-2
+    title: CombatPatch drama_weight field and combat agent wiring
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 29-1
+  - id: 29-3
+    title: Genre pack encounter_base_tension schema
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+  - id: 29-4
+    title: Narrator pacing_hint driven by drama_weight
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 29-2
+  - id: 29-5
+    title: Pacing telemetry — time_to_next_input
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+  - id: 29-6
+    title: DigestProcessor drama_weight integration
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 29-2
+  - id: 29-7
+    title: TUI drama-aware narrative delivery modes
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 29-2
+  - id: 29-8
+    title: Drama-weighted narrative panel visual treatment
+    points: 1
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+  - id: 29-9
+    title: Voice-synced text streaming
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 29-7
