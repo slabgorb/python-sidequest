@@ -8,7 +8,7 @@ import asyncio
 import json
 import logging
 
-from sidequest.game.character import HookType, NarrativeHook
+from sidequest.game.character import NarrativeHook
 from sidequest.genre.models import GenrePack
 
 logger = logging.getLogger(__name__)

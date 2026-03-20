@@ -10,11 +10,11 @@ import random
 from enum import Enum
 from typing import Any
 
-logger = logging.getLogger(__name__)
-
 from sidequest.game.character import Character, HookType, NarrativeHook
 from sidequest.game.item import Inventory
 from sidequest.genre.models import CharCreationScene, GenrePack, StatGenMethod
+
+logger = logging.getLogger(__name__)
 
 # Maps mechanical_effects keys to the HookType they produce.
 _EFFECT_KEY_TO_HOOK_TYPE: dict[str, HookType] = {
