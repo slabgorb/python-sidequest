@@ -1,0 +1,63 @@
+id: '27'
+type: epic
+title: Game Prompt Composer
+description: 'Wire the existing PromptComposer into the orchestrator. Single assembly point for all agent prompts with attention-aware section placement, SOUL.md injection, agency rule deduplication, and heatmap tooling.'
+priority: p1
+status: ready
+repos: sidequest
+stories:
+  - id: 27-1
+    title: PromptSection model and section registry
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 27-2
+    title: GamePromptComposer core and system prompt assembly
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 27-1
+  - id: 27-3
+    title: SOUL.md parser and injection
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 27-2
+  - id: 27-4
+    title: Orchestrator integration
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 27-2
+  - id: 27-5
+    title: Agency rule deduplication
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    depends_on: 27-4
+  - id: 27-6
+    title: Per-turn message composition
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 27-4
+  - id: 27-7
+    title: Heatmap tool and prompt manifest
+    points: 2
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 27-2
