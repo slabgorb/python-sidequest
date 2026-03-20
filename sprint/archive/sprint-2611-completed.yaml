@@ -890,3 +890,8 @@ completed_stories:
     title: Affinity tracking — usage detection, tier advancement, narration integration
     points: 3
     completed: '2026-03-20'
+  - id: 24-6
+    epic: ''
+    title: Session-end ceremony — Your Journey summary generation
+    points: 2
+    completed: '2026-03-20'
