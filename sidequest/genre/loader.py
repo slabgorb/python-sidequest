@@ -116,6 +116,13 @@ class GenrePackLoader:
                     f"Validation error in '{filename}' of genre pack '{pack_name}': {e}"
                 ) from e
 
+        # Extract top-level GenrePack fields from pack.yaml (e.g. refine_hooks)
+        pack_yaml = pack_dir / "pack.yaml"
+        if pack_yaml.exists():
+            raw_pack = yaml.safe_load(pack_yaml.read_text()) or {}
+            if isinstance(raw_pack, dict) and "refine_hooks" in raw_pack:
+                pack_data["refine_hooks"] = raw_pack["refine_hooks"]
+
         pack = GenrePack.model_validate(pack_data)
 
         # Cross-validate inventory references after full pack is assembled

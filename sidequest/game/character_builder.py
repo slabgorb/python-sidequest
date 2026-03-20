@@ -4,9 +4,13 @@ Story 2-4: CharacterBuilder Model and State Machine.
 Pure logic, no LLM calls. Stores raw freeform text for later interpretation.
 """
 
+import asyncio
+import logging
 import random
 from enum import Enum
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 from sidequest.game.character import Character, HookType, NarrativeHook
 from sidequest.game.item import Inventory
@@ -410,6 +414,21 @@ class CharacterBuilder:
             for hint in effects.get("equipment_hints", []):
                 inv.unstructured.append(hint)
 
+        # Optionally refine hooks via LLM when genre pack enables it
+        final_hooks = list(self.hooks)
+        if self.genre_pack.refine_hooks and self.hooks:
+            try:
+                from sidequest.agents.hook_refiner import HookRefiner
+
+                refiner = HookRefiner(hooks=self.hooks, genre_pack=self.genre_pack)
+                loop = asyncio.get_event_loop()
+                final_hooks = loop.run_until_complete(refiner.refine())
+            except Exception:
+                logger.warning(
+                    "Hook refinement failed — using raw hooks", exc_info=True
+                )
+                final_hooks = list(self.hooks)
+
         character = Character(
             name=self.name,
             race=race,
@@ -421,7 +440,7 @@ class CharacterBuilder:
             if self.personality_fragments
             else "",
             inventory=inv,
-            hooks=list(self.hooks),
+            hooks=final_hooks,
         )
 
         self.state = BuilderState.COMPLETE
