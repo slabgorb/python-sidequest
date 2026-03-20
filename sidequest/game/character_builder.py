@@ -63,7 +63,6 @@ class CharacterBuilder:
         self.stats: dict[str, int] = {}
         self.hooks: list[NarrativeHook] = []
         self._scene_hook_counts: list[int] = []
-        self._scene_input_types: list[str] = []
 
     @property
     def current_scene(self) -> CharCreationScene | None:
