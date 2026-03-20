@@ -87,6 +87,16 @@ python -m pytest -k "pattern"          # Run specific tests
 python -m pytest --tb=short            # Shorter tracebacks
 ```
 
+## CRITICAL: No Anthropic SDK — Claude CLI Only
+
+This project runs on a **Claude Max subscription**, not API credits. All LLM calls MUST use the `claude` CLI subprocess pattern (`claude -p`), never the `anthropic` Python SDK.
+
+- **DO:** `asyncio.create_subprocess_exec("claude", "-p", prompt, ...)`
+- **DO NOT:** `from anthropic import Anthropic` / `client.messages.create(...)`
+- **DO NOT:** Reference `ANTHROPIC_API_KEY` anywhere
+- See `sidequest/agents/music_director.py` `_call_claude()` for the canonical pattern
+- Test: `tests/test_music_director_subprocess.py` enforces this rule
+
 ## Architecture
 
 See `docs/architecture.md` for the full system design. Key points:
@@ -95,4 +105,4 @@ See `docs/architecture.md` for the full system design. Key points:
 - **Orchestrator** coordinates game agents with genre-aware prompt composition
 - **Genre packs** are swappable YAML directories that configure tone, rules, NPCs, and character creation. See `docs/genre-packs.md`
 - **CharacterBuilder** is a state machine that drives character creation through genre-defined scenes
-- Uses pexpect for process communication, Rich for terminal UI, Pydantic for data models
+- Uses `claude` CLI for LLM communication, Rich for terminal UI, Pydantic for data models

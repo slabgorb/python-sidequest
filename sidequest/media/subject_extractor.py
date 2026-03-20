@@ -1,11 +1,12 @@
 """SubjectExtractor — LLM-based subject extraction for the render pipeline.
 
-Uses Claude API to extract structured visual subjects from narrative text,
+Uses Claude CLI to extract structured visual subjects from narrative text,
 producing richer StageCue data than regex rules alone.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from typing import Any
@@ -33,11 +34,14 @@ _PROMPT_TEMPLATE = (
     "\nNarrative: {narrative}"
 )
 
+_RESPONSE_TIMEOUT = 30
+
 
 class SubjectExtractor:
-    """Extract structured visual subjects from narrative text via Claude API."""
+    """Extract structured visual subjects from narrative text via Claude CLI."""
 
     def __init__(self, client: Any = None) -> None:
+        # client param kept for test injection compatibility
         self._client = client
 
     async def extract(self, narrative: str) -> dict | None:
@@ -50,24 +54,35 @@ class SubjectExtractor:
             return None
 
         try:
-            if self._client is None:
-                from anthropic import AsyncAnthropic
-
-                self._client = AsyncAnthropic()
-
             tier_names = ", ".join(t.name for t in RenderTier)
             prompt = _PROMPT_TEMPLATE.format(tiers=tier_names, narrative=narrative)
 
-            response = await self._client.messages.create(
-                model="claude-haiku-4-5-20251001",
-                max_tokens=256,
-                messages=[{"role": "user", "content": prompt}],
+            # Use claude CLI subprocess (Claude Max subscription)
+            cmd = [
+                "claude",
+                "-p",
+                prompt,
+                "--output-format", "json",
+                "--max-tokens", "256",
+            ]
+
+            proc = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            stdout, stderr = await asyncio.wait_for(
+                proc.communicate(), timeout=_RESPONSE_TIMEOUT,
             )
 
-            if not response.content:
+            if proc.returncode != 0:
                 return None
 
-            text = response.content[0].text
+            envelope = json.loads(stdout)
+            text = envelope.get("result", "")
+
+            if not text:
+                return None
 
             # Handle markdown-wrapped JSON
             md_match = re.search(r"```(?:json)?\s*\n?(.*?)\n?```", text, re.DOTALL)
