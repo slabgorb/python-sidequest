@@ -146,6 +146,11 @@ class GenrePackLoader:
         if "refine_hooks" in raw_pack_yaml:
             pack_data["refine_hooks"] = raw_pack_yaml["refine_hooks"]
 
+        # Discover world map if present
+        world_map_file = pack_dir / "maps" / "world_map.png"
+        if world_map_file.exists():
+            pack_data["world_map_path"] = world_map_file
+
         pack = GenrePack.model_validate(pack_data)
 
         # Cross-validate inventory references after full pack is assembled
