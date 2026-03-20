@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from textual.binding import Binding
+from textual.screen import Screen
 from textual.widget import Widget
 from textual.reactive import reactive
+from textual.widgets import Static
 
 from sidequest.renderer.models import RenderResult
 from sidequest.ui.imgcat import imgcat_encode, is_iterm2, validate_image
@@ -96,3 +99,54 @@ class ImagePanel(Widget):
         self._image_data = None
         self.current_description = ""
         self.has_image = False
+
+
+class ImageOverlayScreen(Screen):
+    """Full-screen overlay for viewing the current scene image."""
+
+    BINDINGS = [Binding("escape", "dismiss", "Close")]
+
+    DEFAULT_CSS = """
+    ImageOverlayScreen {
+        align: center middle;
+        background: $surface 90%;
+    }
+
+    ImageOverlayScreen #overlay-content {
+        width: 90%;
+        height: auto;
+        max-height: 80%;
+        border: solid $accent;
+        padding: 1 2;
+        background: $surface;
+    }
+    """
+
+    def __init__(self, panel: ImagePanel, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._panel = panel
+
+    def compose(self):
+        yield Static(id="overlay-content")
+
+    def on_mount(self) -> None:
+        self.query_one("#overlay-content", Static).update(self.get_display_text())
+
+    def get_display_text(self) -> str:
+        """Return the text content the overlay should display."""
+        panel = self._panel
+        if panel.degraded:
+            msg = "Image generation unavailable"
+            if panel.degraded_reason:
+                msg += f" — {panel.degraded_reason}"
+            return msg
+        if panel.loading:
+            return "Rendering scene image..."
+        if panel.has_image and panel._image_data and not panel.fallback_mode:
+            return imgcat_encode(panel._image_data)
+        if panel.current_description:
+            return panel.current_description
+        return panel.placeholder_text
+
+    def action_dismiss(self) -> None:
+        self.app.pop_screen()
