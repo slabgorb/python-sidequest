@@ -67,6 +67,9 @@ class GameState(BaseModel):
     points_of_interest: list[dict[str, Any]] = []
     active_stakes: str = ""
     lore_established: list[str] = []
+    current_region: str = ""
+    discovered_regions: list[str] = Field(default_factory=list)
+    discovered_routes: list[str] = Field(default_factory=list)
     active_tropes: list[TropeState] = Field(default_factory=list)
     inventory_philosophy: InventoryPhilosophy = Field(
         default_factory=lambda: InventoryPhilosophy(carry_limit=30)
@@ -125,6 +128,57 @@ class GameState(BaseModel):
     def get_tropes_by_status(self, status: TropeStatus) -> list[TropeState]:
         """Return tropes matching the given status."""
         return [t for t in self.active_tropes if t.status == status]
+
+    def seed_discovery_from_origins(
+        self, cartography: Any | None
+    ) -> None:
+        """Seed discovered regions from character origin hooks.
+
+        For each character, find the ORIGIN narrative hook and map its text to
+        a region whose ``origin`` field matches.  Discover that region and its
+        adjacents.  If no match is found, fall back to the starting region.
+        Also sets ``current_region`` to ``starting_region`` when characters exist.
+        """
+        if cartography is None or not self.characters:
+            return
+
+        from sidequest.game.character import HookType
+
+        # Build origin→region_id lookup
+        origin_to_region: dict[str, str] = {}
+        for region_id, region in cartography.regions.items():
+            if region.origin is not None:
+                origin_to_region[region.origin] = region_id
+
+        for char in self.characters:
+            # Extract origin text from NarrativeHook(type=ORIGIN)
+            origin_text: str | None = None
+            for hook in char.hooks:
+                if hook.type == HookType.ORIGIN:
+                    origin_text = hook.text
+                    break
+
+            if origin_text is None:
+                continue
+
+            matched_region = origin_to_region.get(origin_text)
+            if matched_region is None:
+                # Fallback to starting region
+                matched_region = cartography.starting_region
+
+            # Discover the matched region
+            if matched_region not in self.discovered_regions:
+                self.discovered_regions.append(matched_region)
+
+            # Discover adjacents
+            region_def = cartography.regions.get(matched_region)
+            if region_def is not None:
+                for adj in region_def.adjacent:
+                    if adj not in self.discovered_regions:
+                        self.discovered_regions.append(adj)
+
+        # Set current_region to starting_region
+        self.current_region = cartography.starting_region
 
     def _emit(self, msg: Any) -> None:
         """Send a message via the on_message callback if set."""
@@ -185,6 +239,23 @@ class GameState(BaseModel):
 
         if "time_of_day" in patch:
             self.time_of_day = patch["time_of_day"]
+
+        # Cartography discovery patches
+        if "current_region" in patch:
+            region = patch["current_region"]
+            self.current_region = region
+            if region and region not in self.discovered_regions:
+                self.discovered_regions.append(region)
+
+        if "discover_regions" in patch:
+            for entry in patch["discover_regions"]:
+                if entry not in self.discovered_regions:
+                    self.discovered_regions.append(entry)
+
+        if "discover_routes" in patch:
+            for entry in patch["discover_routes"]:
+                if entry not in self.discovered_routes:
+                    self.discovered_routes.append(entry)
 
         if "quest_updates" in patch:
             self.quest_log.update(patch["quest_updates"])
