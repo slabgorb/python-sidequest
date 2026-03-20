@@ -48,6 +48,7 @@ class PartyStatusPanel(Widget):
         self._game_state = value
 
     def compose(self) -> ComposeResult:
+        self.display = bool(self._game_state.characters)
         yield from self._build_entries()
 
     def _build_entries(self) -> list[Widget]:
@@ -57,7 +58,9 @@ class PartyStatusPanel(Widget):
         entries: list[Widget] = []
         for char in characters:
             pct = hp_ratio(char.hp, char.max_hp) * 100
-            label = Label(f"{char.name}  {format_hp(char.hp, char.max_hp)}")
+            class_info = f" {char.char_class}" if char.char_class else ""
+            level_info = f" Lv{char.level}" if char.level > 1 else ""
+            label = Label(f"{char.name}{class_info}{level_info}  {format_hp(char.hp, char.max_hp)}")
             bar = ProgressBar(total=100, show_eta=False, show_percentage=False)
             bar.progress = pct
             entries.append(label)
@@ -73,6 +76,7 @@ class PartyStatusPanel(Widget):
         self.query("Label, ProgressBar, Static").remove()
         for widget in self._build_entries():
             self.mount(widget)
+        self.display = bool(self._game_state.characters)
 
     def render(self) -> str:
         """Return a text representation for testing."""
@@ -81,5 +85,7 @@ class PartyStatusPanel(Widget):
             return "No party members"
         lines = []
         for char in characters:
-            lines.append(f"{char.name}  {format_hp(char.hp, char.max_hp)}")
+            class_info = f" {char.char_class}" if char.char_class else ""
+            level_info = f" Lv{char.level}" if char.level > 1 else ""
+            lines.append(f"{char.name}{class_info}{level_info}  {format_hp(char.hp, char.max_hp)}")
         return "\n".join(lines)

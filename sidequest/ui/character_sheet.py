@@ -95,6 +95,20 @@ class CharacterSheetScreen(Screen):
             sections.append(f"  {char.personality}")
             sections.append("")
 
+        # Gold
+        if char.inventory.gold:
+            sections.append(f"[bold]Gold:[/bold] {char.inventory.gold}")
+            sections.append("")
+
+        # Affinities
+        if char.progression.affinities:
+            tier_names = {0: "Unawakened", 1: "Novice", 2: "Adept", 3: "Master"}
+            sections.append("[bold]Affinities[/bold]")
+            for aff in char.progression.affinities:
+                tier_label = tier_names.get(aff.tier, f"Tier {aff.tier}")
+                sections.append(f"  {aff.name}: {tier_label}")
+            sections.append("")
+
         # Inventory
         sections.append("[bold]Inventory[/bold]")
         if char.inventory:
@@ -103,6 +117,15 @@ class CharacterSheetScreen(Screen):
         else:
             sections.append("  (empty)")
         sections.append("")
+
+        # Milestones
+        if char.progression.milestones:
+            sections.append("[bold]Milestones[/bold]")
+            for ms in char.progression.milestones[-5:]:  # show last 5
+                sections.append(f"  - {ms}")
+            if len(char.progression.milestones) > 5:
+                sections.append(f"  [dim]...and {len(char.progression.milestones) - 5} more[/dim]")
+            sections.append("")
 
         # Narrative state
         ns = char.narrative_state

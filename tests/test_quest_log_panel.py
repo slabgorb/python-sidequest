@@ -79,7 +79,7 @@ class TestQuestDisplay:
     """Each quest in the log should show title and status."""
 
     async def test_panel_shows_quest_titles(self):
-        """Each quest title should appear in the rendered panel."""
+        """Active quest titles should appear; completed quests shown as count."""
         from sidequest.ui.quest_log import QuestLogPanel
 
         state = _make_quest_state()
@@ -90,13 +90,15 @@ class TestQuestDisplay:
             await pilot.pause()
             rendered = panel.render()
             text = str(rendered)
-            for quest_title in state.quest_log:
-                assert quest_title in text, (
-                    f"Quest title '{quest_title}' not found in panel output"
-                )
+            # Active quests appear by title
+            assert "Find the Lost Key" in text
+            assert "Investigate the Tower" in text
+            # Completed quests appear as a count, not by title
+            assert "Deliver the Letter" not in text
+            assert "1 quest completed" in text
 
     async def test_panel_shows_quest_statuses(self):
-        """Quest statuses should appear in the rendered panel."""
+        """Active quest statuses should appear; completed shown as count."""
         from sidequest.ui.quest_log import QuestLogPanel
 
         state = _make_quest_state()
@@ -107,13 +109,13 @@ class TestQuestDisplay:
             await pilot.pause()
             rendered = panel.render()
             text = str(rendered)
-            for status in state.quest_log.values():
-                assert status in text, (
-                    f"Quest status '{status}' not found in panel output"
-                )
+            assert "active" in text
+            assert "in progress" in text
+            # "completed" status shown as count summary, not inline
+            assert "1 quest completed" in text
 
     async def test_panel_shows_all_quests(self):
-        """Panel should display an entry for every quest in the log."""
+        """Panel should show active quests and a completed count."""
         from sidequest.ui.quest_log import QuestLogPanel
 
         state = _make_quest_state()
@@ -126,7 +128,7 @@ class TestQuestDisplay:
             text = str(rendered)
             assert text.count("Find the Lost Key") >= 1
             assert text.count("Investigate the Tower") >= 1
-            assert text.count("Deliver the Letter") >= 1
+            assert "completed" in text  # completed count shown
 
 
 # ---------------------------------------------------------------------------
@@ -211,8 +213,9 @@ class TestQuestReactivity:
 
             rendered = panel.render()
             text = str(rendered)
-            assert "completed" in text
-            assert "failed" in text
+            # Completed + failed quests shown as count (both are terminal statuses)
+            assert "2 quests completed" in text
+            # Active quest shown by name
             assert "Quest C" in text
 
 
