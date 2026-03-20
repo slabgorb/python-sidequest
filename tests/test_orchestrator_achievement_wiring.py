@@ -54,7 +54,7 @@ from sidequest.genre.models import (
 def _make_trope_definition(
     trope_id: str = "mentors_death",
     name: str = "The Mentor's Death",
-    category: TropeCategory = TropeCategory.DRAMATIC,
+    category: TropeCategory = TropeCategory.CONFLICT,
 ) -> TropeDefinition:
     return TropeDefinition(
         id=trope_id,
