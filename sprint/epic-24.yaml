@@ -20,10 +20,11 @@ stories:
     title: Genre pack progression schema — Pydantic models and low_fantasy definitions
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 24-1
+    completed: '2026-03-20'
   - id: 24-3
     title: Patch integration — extend apply_patch for progression mutations
     points: 2
