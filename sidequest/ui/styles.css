@@ -48,30 +48,30 @@ Screen {
 
 #party-status {
     height: auto;
-    max-height: 10;
+    max-height: 5;
     border: solid $secondary;
 }
 
 #quest-log {
     height: auto;
-    max-height: 8;
+    max-height: 4;
     border: solid $secondary;
+    overflow-y: auto;
 }
 
 #input-widget {
     height: auto;
-    dock: bottom;
 }
 
 #image-panel {
-    height: auto;
+    height: 15;
     max-height: 20;
+    min-height: 8;
     border: solid $accent;
 }
 
 #action-bar {
     height: auto;
-    dock: bottom;
     border: solid $accent;
 }
 
@@ -83,7 +83,6 @@ Screen {
 
 #audio-status {
     height: auto;
-    dock: bottom;
     background: $surface;
 }
 

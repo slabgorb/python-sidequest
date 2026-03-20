@@ -31,7 +31,7 @@ def get_visible_panels(width: int) -> set[str]:
             "turn-order",
         }
     elif width >= MEDIUM_MIN:
-        visible |= {"party-status", "turn-order"}
+        visible |= {"image-panel", "party-status", "turn-order"}
     elif width >= NARROW_MIN:
         visible |= {"turn-order"}
     # Tiny (<NARROW_MIN): only priority panels

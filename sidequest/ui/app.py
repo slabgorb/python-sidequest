@@ -23,7 +23,7 @@ from sidequest.ui.party_status import PartyStatusPanel
 from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
 from sidequest.ui.combat_narrative import format_combat_event, format_healing
-from sidequest.ui.narrative import CombatMessage, NarratorMessage, PlayerMessage, SystemMessage
+from sidequest.ui.narrative import CombatMessage, InlineImage, NarratorMessage, PlayerMessage, SystemMessage
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 from dataclasses import dataclass as _dataclass
@@ -129,13 +129,13 @@ class SidequestApp(App):
         return base
 
     def compose(self) -> ComposeResult:
-        yield VerticalScroll(id="narrative")
+        yield ImagePanel(id="image-panel")
         yield PartyStatusPanel(game_state=self.game_state, id="party-status")
+        yield VerticalScroll(id="narrative")
+        yield CommandInput(id="input-widget")
         yield QuestLogPanel(game_state=self.game_state, id="quest-log")
         yield TurnOrderDisplay(game_state=self.game_state, id="turn-order")
         yield ActionBar(game_state=self.game_state, id="action-bar")
-        yield CommandInput(id="input-widget")
-        yield ImagePanel(id="image-panel")
         yield AudioStatus(id="audio-status")
 
     def on_mount(self) -> None:
@@ -326,9 +326,20 @@ class SidequestApp(App):
         self.push_screen(ImageOverlayScreen(panel))
 
     def on_render_result_ready(self, event: RenderResultReady) -> None:
-        """Handle RenderResultReady — display rendered image in the image panel."""
+        """Handle RenderResultReady — display in image panel and inline in narrative."""
         panel = self.query_one("#image-panel", ImagePanel)
         panel.display_render_result(event.result)
+        # Mount inline illustration in narrative scroll (illustrated book UX)
+        result = event.result
+        parts = []
+        if result.cue.subject:
+            parts.append(result.cue.subject)
+        if result.cue.mood:
+            parts.append(f"Mood: {result.cue.mood}")
+        description = " — ".join(parts) if parts else ""
+        narrative = self.query_one("#narrative", VerticalScroll)
+        narrative.mount(InlineImage(result.image_path, description=description))
+        narrative.scroll_end(animate=False)
 
     def on_combat_state_changed(self, event: object) -> None:
         """Handle CombatStateChanged message — refresh combat UI."""
@@ -470,11 +481,24 @@ class SidequestApp(App):
             log.warning("Scene interpretation failed: %s", exc)
             return
         panel = self.query_one("#image-panel", ImagePanel)
+        narrative = self.query_one("#narrative", VerticalScroll)
         for cue in cues:
             panel.loading = True
             try:
                 result = await renderer.render(cue)
                 self.post_message(RenderResultReady(result))
+                # Mount inline image in the narrative scroll (illustrated book style)
+                description = cue.subject or ""
+                if cue.mood:
+                    description += f" — {cue.mood}" if description else cue.mood
+                try:
+                    inline = InlineImage(
+                        result.image_path, description=description,
+                    )
+                    narrative.mount(inline)
+                    narrative.scroll_end(animate=False)
+                except Exception as inline_exc:
+                    log.debug("Inline image mount skipped: %s", inline_exc)
             except Exception as exc:
                 log.warning("Render failed for cue: %s", exc)
                 panel.loading = False
@@ -565,7 +589,9 @@ class SidequestApp(App):
     def _show_thinking(self) -> None:
         """Mount a native loading indicator while the narrator deliberates."""
         try:
-            self.query_one("#thinking").remove()
+            existing = self.query_one("#thinking")
+            existing.remove()
+            return  # already showing, removal scheduled — don't double-mount
         except Exception:
             pass
         narrative = self.query_one("#narrative", VerticalScroll)
@@ -652,6 +678,15 @@ class SidequestApp(App):
         self.game_state = GameState(characters=[character])
         self.game_state.seed_discovery_from_origins(self.genre_pack.cartography)
         self.game_state.on_message = self.post_message
+
+        # Seed world with genre-appropriate NPCs (matches Discord path)
+        from sidequest.agents.npc import instantiate_npcs_from_genre_pack
+
+        npcs = instantiate_npcs_from_genre_pack(self.genre_pack)
+        for npc in npcs:
+            self.game_state.npc_registry.add(npc)
+        self.game_state.npc_registry.load_archetypes(self.genre_pack.archetypes)
+
         self.saves_dir.mkdir(parents=True, exist_ok=True)
         self.game_state.save(self.saves_dir / "state.json")
 
