@@ -76,7 +76,7 @@ class SidequestApp(App):
 
     TITLE = "SideQuest"
     CSS_PATH = Path(__file__).parent / "styles.css"
-    BINDINGS = [Binding("i", "view_image", "View Image")]
+    BINDINGS = [Binding("ctrl+i", "view_image", "View Image")]
     AUDIO_POLL_INTERVAL = 2.0
 
     # Shadow Textual's reactive 'theme' with our descriptor
@@ -145,6 +145,23 @@ class SidequestApp(App):
             self.game_state.on_message = self.post_message
         self._apply_responsive_layout()
         self._show_degraded_banner()
+        # Build preset state BEFORE creating Orchestrator so it gets the real state
+        if self.game_state is None and self.genre_pack is not None:
+            if self._preset_maturity is not None:
+                from sidequest.game.world_builder import WorldBuilder
+
+                try:
+                    genre = self._genre_pack_dir.name if self._genre_pack_dir else self.genre_pack.meta.name.lower().replace(" ", "_")
+                    state = WorldBuilder(
+                        genre=genre,
+                        genre_packs_dir=self._genre_pack_dir.parent if self._genre_pack_dir else None,
+                    ).at_maturity(self._preset_maturity).build()
+                    self.game_state = state
+                    state.on_message = self.post_message
+                except Exception as exc:
+                    import logging
+                    logging.getLogger(__name__).error("Preset load failed: %s", exc)
+                    self.game_state = None  # fall through to character creation
         # Ensure orchestrator exists with voice adapter for TUI TTS support
         if self.orchestrator is None:
             from sidequest.orchestrator import Orchestrator
@@ -171,26 +188,16 @@ class SidequestApp(App):
             world_name = self.genre_pack.lore.world_name if self.genre_pack.lore else "Unknown"
             display_world_map_at_start(panel, self.genre_pack.world_map_path, world_name)
         if self.game_state is None and self.genre_pack is not None:
-            if self._preset_maturity is not None:
-                from sidequest.game.world_builder import WorldBuilder
+            from sidequest.ui.character_creation import CharacterCreationScreen
 
-                state = WorldBuilder(
-                    genre=self.genre_pack.meta.name.lower().replace(" ", "_"),
-                    genre_packs_dir=self._genre_pack_dir.parent if self._genre_pack_dir else None,
-                ).at_maturity(self._preset_maturity).build()
-                self.game_state = state
-                state.on_message = self.post_message
-                self.orchestrator.state = state
-                self.append_narrative(
-                    f"Loaded preset: {self._preset_maturity.value}", speaker="system",
-                )
-            else:
-                from sidequest.ui.character_creation import CharacterCreationScreen
-
-                self.push_screen(
-                    CharacterCreationScreen(self.genre_pack),
-                    callback=self._on_character_created,
-                )
+            self.push_screen(
+                CharacterCreationScreen(self.genre_pack),
+                callback=self._on_character_created,
+            )
+        elif self._preset_maturity is not None and self.game_state is not None:
+            self.append_narrative(
+                f"Loaded preset: {self._preset_maturity.value}", speaker="system",
+            )
 
     def _show_degraded_banner(self) -> None:
         """Show a degraded-mode banner in narrative and update widgets when services are unavailable."""

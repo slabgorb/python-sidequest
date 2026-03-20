@@ -24,6 +24,12 @@ def main() -> None:
         default="low_fantasy",
         help="Genre pack to load (default: low_fantasy)",
     )
+    parser.add_argument(
+        "--preset",
+        choices=["fresh", "early", "mid", "veteran"],
+        default=None,
+        help="Start at a campaign maturity level (skips character creation)",
+    )
     args = parser.parse_args()
 
     loader = GenrePackLoader()
@@ -33,11 +39,15 @@ def main() -> None:
         print(f"Genre pack '{args.genre}' not found.")
         sys.exit(1)
 
+    from sidequest.genre.models import Maturity
+
+    preset_maturity = Maturity(args.preset) if args.preset else None
     genre_pack_dir = loader.base_dir / args.genre
     app = SidequestApp(
         genre_pack=genre_pack,
         theme=genre_pack.theme,
         genre_pack_dir=genre_pack_dir,
+        preset_maturity=preset_maturity,
     )
     app.run()
 
