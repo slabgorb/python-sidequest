@@ -1359,3 +1359,8 @@ completed_stories:
     title: Sanitize prompt injection surfaces — hook text, action strings, error messages
     points: 3
     completed: '2026-03-21'
+  - id: 32-5
+    epic: ''
+    title: Replace silent exception swallowing with structured error logging
+    points: 2
+    completed: '2026-03-21'
