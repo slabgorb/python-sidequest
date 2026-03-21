@@ -59,10 +59,11 @@ stories:
     title: Pacing telemetry — time_to_next_input
     points: 1
     priority: p1
-    status: in_progress
+    status: done
     started: '2026-03-20'
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-20'
     branch: feat/29-5-pacing-telemetry-time-to-next-input
     assignee: keithavery
   - id: 29-6

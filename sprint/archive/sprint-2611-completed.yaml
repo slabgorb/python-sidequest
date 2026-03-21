@@ -1233,3 +1233,8 @@ completed_stories:
     title: Narrator pacing_hint driven by drama_weight
     points: 2
     completed: '2026-03-20'
+  - id: 29-5
+    epic: ''
+    title: Pacing telemetry — time_to_next_input
+    points: 1
+    completed: '2026-03-20'
