@@ -561,3 +561,75 @@ def _create_minimal_pack(base_dir: Path, pack_name: str) -> Path:
     )
 
     return pack_dir
+
+
+# --- Tests for axis preset utility functions ---
+
+
+class TestAxisPresetUtilities:
+    """Tests for default_axis_values, axis_values_from_preset, axis_values_from_snapshot."""
+
+    @pytest.fixture
+    def axis_config(self):
+        return AxisConfig(
+            definitions=[
+                AxisDefinition(id="comedy", name="Comedy", description="test", poles=["serious", "comedic"], default=0.3),
+                AxisDefinition(id="gravity", name="Gravity", description="test", poles=["light", "heavy"], default=0.6),
+            ],
+            presets=[
+                AxisPreset(name="Pratchett", description="Witty", values={"comedy": 0.85, "gravity": 0.3}),
+                AxisPreset(name="Abercrombie", description="Dark", values={"comedy": 0.15, "gravity": 0.9}),
+            ],
+        )
+
+    def test_default_axis_values(self, axis_config):
+        from sidequest.genre.axes import default_axis_values
+
+        vals = default_axis_values(axis_config)
+        assert len(vals) == 2
+        by_id = {v.axis_id: v.value for v in vals}
+        assert by_id["comedy"] == 0.3
+        assert by_id["gravity"] == 0.6
+
+    def test_default_axis_values_none_config(self):
+        from sidequest.genre.axes import default_axis_values
+
+        assert default_axis_values(None) == []
+
+    def test_axis_values_from_preset(self, axis_config):
+        from sidequest.genre.axes import axis_values_from_preset
+
+        vals = axis_values_from_preset("Pratchett", axis_config)
+        assert vals is not None
+        by_id = {v.axis_id: v.value for v in vals}
+        assert by_id["comedy"] == 0.85
+        assert by_id["gravity"] == 0.3
+
+    def test_axis_values_from_preset_case_insensitive(self, axis_config):
+        from sidequest.genre.axes import axis_values_from_preset
+
+        vals = axis_values_from_preset("pratchett", axis_config)
+        assert vals is not None
+
+    def test_axis_values_from_preset_not_found(self, axis_config):
+        from sidequest.genre.axes import axis_values_from_preset
+
+        assert axis_values_from_preset("nonexistent", axis_config) is None
+
+    def test_axis_values_from_snapshot(self, axis_config):
+        from sidequest.genre.axes import axis_values_from_snapshot
+
+        snapshot = {"comedy": 0.5, "gravity": 0.7}
+        vals = axis_values_from_snapshot(snapshot, axis_config)
+        by_id = {v.axis_id: v.value for v in vals}
+        assert by_id["comedy"] == 0.5
+        assert by_id["gravity"] == 0.7
+
+    def test_axis_values_from_snapshot_uses_defaults_for_missing(self, axis_config):
+        from sidequest.genre.axes import axis_values_from_snapshot
+
+        snapshot = {"comedy": 0.9}  # gravity missing
+        vals = axis_values_from_snapshot(snapshot, axis_config)
+        by_id = {v.axis_id: v.value for v in vals}
+        assert by_id["comedy"] == 0.9
+        assert by_id["gravity"] == 0.6  # default

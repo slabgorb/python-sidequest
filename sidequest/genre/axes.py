@@ -1,4 +1,4 @@
-"""Tone context composition — format_tone_context().
+"""Tone context composition and axis preset utilities.
 
 Story 26-3: Translates axis values into natural language [TONE] block
 for prompt injection into game agents.
@@ -6,7 +6,7 @@ for prompt injection into game agents.
 
 from __future__ import annotations
 
-from sidequest.genre.models import AxisDefinition, AxisValue
+from sidequest.genre.models import AxisConfig, AxisDefinition, AxisValue
 
 LOW_THRESHOLD = 0.35
 HIGH_THRESHOLD = 0.65
@@ -56,3 +56,42 @@ def format_tone_context(
 
     body = "\n\n".join(sections)
     return f"<!-- START: tone -->\n[TONE]\n\n{body}\n<!-- END: tone -->"
+
+
+def default_axis_values(axis_config: AxisConfig | None) -> list[AxisValue]:
+    """Create axis values from genre defaults."""
+    if axis_config is None:
+        return []
+    return [
+        AxisValue(axis_id=defn.id, value=defn.default)
+        for defn in axis_config.definitions
+    ]
+
+
+def axis_values_from_preset(
+    preset_name: str, axis_config: AxisConfig
+) -> list[AxisValue] | None:
+    """Create axis values from a named preset. Returns None if not found."""
+    for preset in axis_config.presets:
+        if preset.name.lower() == preset_name.lower():
+            return [
+                AxisValue(
+                    axis_id=defn.id,
+                    value=preset.values.get(defn.id, defn.default),
+                )
+                for defn in axis_config.definitions
+            ]
+    return None
+
+
+def axis_values_from_snapshot(
+    snapshot: dict[str, float], axis_config: AxisConfig
+) -> list[AxisValue]:
+    """Create axis values from a world's axis_snapshot dict."""
+    return [
+        AxisValue(
+            axis_id=defn.id,
+            value=snapshot.get(defn.id, defn.default),
+        )
+        for defn in axis_config.definitions
+    ]
