@@ -1,0 +1,102 @@
+id: '32'
+type: epic
+title: Sprint 2611 Retro Follow-ups
+description: Follow-up stories from the Sprint 2611 retrospective. Addresses unresolved gaps, interface mismatches, security hardening, tech debt, and integration wiring identified across 257 completed stories.
+priority: p1
+status: ready
+repos: pennyfarthing
+stories:
+  - id: 32-1
+    title: Wire compose_turn_message and compose_player_action real signatures
+    points: 3
+    priority: p1
+    status: canceled
+    repos: sidequest
+    workflow: tdd
+  - id: 32-2
+    title: Unify SpeculativeTask interface — add should_cancel to NpcSpeculativeTask and extract Protocol
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 32-3
+    title: Wire PlaybackScheduler into orchestrator game loop
+    points: 3
+    priority: p1
+    status: canceled
+    repos: sidequest
+    workflow: tdd
+  - id: 32-4
+    title: Sanitize prompt injection surfaces — hook text, action strings, error messages
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 32-5
+    title: Replace silent exception swallowing with structured error logging
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: refactor
+  - id: 32-6
+    title: Type combat and narrative collections — replace list[dict] with Pydantic models
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: refactor
+  - id: 32-7
+    title: Add Character.is_active property for filtering dead combatants
+    points: 1
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: bug
+  - id: 32-8
+    title: Fix pre-existing test_renderer_shutdown_error_is_logged failure
+    points: 1
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: bug
+  - id: 32-9
+    title: Guard tone command against NaN input — add math.isfinite check
+    points: 1
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: bug
+  - id: 32-10
+    title: Fix zombie creation flow — clean up _creation_flows on dm.start failure
+    points: 1
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: bug
+  - id: 32-11
+    title: Consolidate cross-agent formatter duplication — extract shared format helpers
+    points: 2
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: refactor
+  - id: 32-12
+    title: Add typed GenrePack.achievements field — resolve getattr workaround
+    points: 1
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: refactor
