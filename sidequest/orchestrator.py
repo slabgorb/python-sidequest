@@ -72,6 +72,7 @@ from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import AchievementTracker
 from sidequest.game.progression import ProgressionEvent, generate_journey_summary
+from sidequest.genre.axes import format_tone_context
 
 
 from collections.abc import Awaitable, Callable
@@ -850,10 +851,27 @@ class Orchestrator:
         # Sanitize player input: escape XML-like tags to prevent injection
         sanitized_input = _sanitize_player_input(player_input)
 
-        context = (
+        # Compute tone context from axis values + genre pack axes config
+        tone_block = ""
+        if (
+            self.genre_pack is not None
+            and self.genre_pack.axes is not None
+            and self.state.axis_values
+        ):
+            tone_block = format_tone_context(
+                self.state.axis_values,
+                self.genre_pack.axes.definitions,
+                self.genre_pack.axes.modifiers,
+            )
+
+        context_parts = []
+        if tone_block:
+            context_parts.append(tone_block)
+        context_parts.append(
             f"<context>\n{state_block}\n</context>\n\n"
             f"<user-input>\n{sanitized_input}\n</user-input>"
         )
+        context = "\n\n".join(context_parts)
 
         # Inject pacing hint for narrator
         if agent_name == "narrator":
