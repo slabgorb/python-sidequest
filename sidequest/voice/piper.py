@@ -90,11 +90,32 @@ class PiperEngine(SynthesisEngine):
     # -- Internal ------------------------------------------------------------
 
     def _load_model(self) -> None:
-        """Load the Piper model. Overridden in tests via patch."""
+        """Load the Piper model."""
+        model_dir = Path.home() / ".sidequest" / "models" / "piper"
+        model_path = model_dir / f"{self._default_model}.onnx"
+        if not model_path.exists():
+            return
+        try:
+            from piper import PiperVoice
+            self._voice = PiperVoice.load(str(model_path))
+        except Exception:
+            self._voice = None
 
     def _synthesize_raw(self, text: str, *, model: str) -> bytes:
-        """Run Piper synthesis and return raw PCM bytes. Overridden in tests via patch."""
-        return b""
+        """Run Piper synthesis and return raw PCM s16le bytes."""
+        import numpy as np
+
+        voice = getattr(self, "_voice", None)
+        if voice is None:
+            return b""
+
+        pcm_chunks = []
+        for chunk in voice.synthesize(text):
+            # Convert float32 [-1,1] to int16 PCM
+            int16 = (np.clip(chunk.audio_float_array, -1.0, 1.0) * 32767).astype(np.int16)
+            pcm_chunks.append(int16.tobytes())
+
+        return b"".join(pcm_chunks)
 
     def _normalize_text(self, text: str) -> str:
         """Normalize input text for TTS: strip, collapse whitespace, remove newlines."""
