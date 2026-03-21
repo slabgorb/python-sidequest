@@ -1283,3 +1283,8 @@ completed_stories:
     title: Axis values in GameState
     points: 2
     completed: '2026-03-21'
+  - id: 26-3
+    epic: ''
+    title: Tone context composition
+    points: 3
+    completed: '2026-03-21'
