@@ -428,6 +428,8 @@ class SidequestApp(App):
                 lambda: asyncio.run(self.orchestrator.handle_player_input(command)),
             )
             log.info("Got response (%d chars): %s", len(response), response[:100])
+            # Transition to listening state during narrative delivery
+            self.query_one("#input-widget", CommandInput).set_listening()
             # Drama-aware delivery: progressive text reveal based on tension
             drama_weight = (
                 self.orchestrator.state.combat.drama_weight
