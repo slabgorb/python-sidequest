@@ -7,6 +7,7 @@ with VisualStyle configuration from genre packs.
 from __future__ import annotations
 
 import hashlib
+import logging
 
 from pydantic import BaseModel
 
@@ -37,6 +38,33 @@ _BASE_NEGATIVES = "watermark, signature, text, blurry, deformed, extra limbs, mo
 
 # Tiers that force the Flux worker (text rendering / cartography).
 _FLUX_FORCED_TIERS = {RenderTier.TEXT_OVERLAY, RenderTier.CARTOGRAPHY, RenderTier.TACTICAL_SKETCH}
+
+# CLIP hard token limit — prompts beyond this are silently truncated by the
+# tokenizer, which drops the style suffix (the genre's art identity).
+_CLIP_TOKEN_LIMIT = 77
+
+# Rough estimate: CLIP averages ~0.75 tokens per whitespace-delimited word.
+# We use a conservative multiplier so we stay under the limit without needing
+# the actual tokenizer (which lives in a separate venv).
+_TOKENS_PER_WORD = 1.0  # conservative — treat each word as one token
+
+log = logging.getLogger(__name__)
+
+
+def _estimate_tokens(text: str) -> int:
+    """Estimate CLIP token count from whitespace-delimited word count."""
+    if not text:
+        return 0
+    return max(1, int(len(text.split()) * _TOKENS_PER_WORD))
+
+
+def _truncate_to_tokens(text: str, max_tokens: int) -> str:
+    """Truncate text to approximately max_tokens CLIP tokens."""
+    words = text.split()
+    max_words = int(max_tokens / _TOKENS_PER_WORD)
+    if max_words <= 0:
+        return ""
+    return " ".join(words[:max_words])
 
 
 class ComposedPrompt(BaseModel):
@@ -78,25 +106,66 @@ class PromptComposer:
 
     def _build_positive(self, cue: StageCue, style: VisualStyle) -> str:
         prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
-        parts: list[str] = [prefix, cue.subject] if prefix else [cue.subject]
 
-        if cue.mood:
-            parts.append(cue.mood)
-
-        if cue.location:
-            location_tags = self._resolve_location_tags(cue.location)
-            parts.append(location_tags)
-
-        if cue.characters:
-            parts.append(", ".join(cue.characters))
-
-        if cue.tags:
-            parts.append(", ".join(cue.tags))
-
+        # --- Fixed-priority parts (never trimmed) ---
+        fixed_parts: list[str] = []
+        if prefix:
+            fixed_parts.append(prefix)
         if style.positive_suffix:
-            parts.append(style.positive_suffix)
+            fixed_parts.append(style.positive_suffix)
 
-        return ", ".join(parts)
+        fixed_tokens = sum(_estimate_tokens(p) for p in fixed_parts)
+
+        # --- Narrative parts (trimmed if over budget, in priority order) ---
+        narrative_parts: list[str] = []
+        if cue.subject:
+            narrative_parts.append(cue.subject)
+        if cue.mood:
+            narrative_parts.append(cue.mood)
+        if cue.location:
+            narrative_parts.append(self._resolve_location_tags(cue.location))
+        if cue.characters:
+            narrative_parts.append(", ".join(cue.characters))
+        if cue.tags:
+            narrative_parts.append(", ".join(cue.tags))
+
+        # Budget for narrative = total limit minus fixed parts minus join
+        # overhead (commas + spaces between parts).
+        max_join_overhead = (len(fixed_parts) + len(narrative_parts)) * 1
+        narrative_budget = _CLIP_TOKEN_LIMIT - fixed_tokens - max_join_overhead
+
+        kept: list[str] = []
+        used = 0
+        for part in narrative_parts:
+            part_tokens = _estimate_tokens(part)
+            if used + part_tokens <= narrative_budget:
+                kept.append(part)
+                used += part_tokens
+            else:
+                # Try to fit a truncated version of this part
+                remaining = narrative_budget - used
+                if remaining > 2:
+                    truncated = _truncate_to_tokens(part, remaining)
+                    if truncated:
+                        kept.append(truncated)
+                        used += _estimate_tokens(truncated)
+                log.debug(
+                    "CLIP budget: trimmed narrative from %d to %d tokens "
+                    "(style suffix preserved)",
+                    sum(_estimate_tokens(p) for p in narrative_parts),
+                    used,
+                )
+                break  # remaining parts are lower priority — drop them
+
+        # Assemble: prefix + narrative + style suffix
+        final: list[str] = []
+        if prefix:
+            final.append(prefix)
+        final.extend(kept)
+        if style.positive_suffix:
+            final.append(style.positive_suffix)
+
+        return ", ".join(final)
 
     def _resolve_location_tags(self, location: str) -> str:
         loc_lower = location.lower()

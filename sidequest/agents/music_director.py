@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import uuid
 
 from sidequest.audio.models import AudioCue, AudioLane, MoodCategory
@@ -33,6 +34,53 @@ _SYSTEM_PROMPT = (
 )
 
 _DEFAULT_FADE_OUT_MS = 1500
+
+# Regex to find JSON inside markdown ```json ... ``` fences
+_JSON_FENCE_RE = re.compile(r"```(?:json)?\s*\n?(.*?)\n?\s*```", re.DOTALL)
+# Regex to find a JSON object in freeform text
+_JSON_OBJECT_RE = re.compile(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", re.DOTALL)
+
+
+def _extract_json(raw: str) -> dict:
+    """Extract and parse JSON from Claude's response, tolerating markdown fences and preamble.
+
+    Tries in order:
+    1. Direct json.loads (raw is already clean JSON)
+    2. JSON inside markdown code fences (```json ... ```)
+    3. First JSON object found in freeform text
+    """
+    if not raw or not raw.strip():
+        raise ValueError("Empty response")
+
+    # 1. Try direct parse
+    try:
+        data = json.loads(raw)
+        if isinstance(data, dict):
+            return data
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # 2. Try extracting from markdown code fences
+    fence_match = _JSON_FENCE_RE.search(raw)
+    if fence_match:
+        try:
+            data = json.loads(fence_match.group(1))
+            if isinstance(data, dict):
+                return data
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    # 3. Try finding a JSON object in freeform text
+    obj_match = _JSON_OBJECT_RE.search(raw)
+    if obj_match:
+        try:
+            data = json.loads(obj_match.group(0))
+            if isinstance(data, dict):
+                return data
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    raise ValueError("No valid JSON object found in response")
 
 
 class MusicDirector:
@@ -63,9 +111,10 @@ class MusicDirector:
             return []
 
         try:
-            data = json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
+            data = _extract_json(raw)
+        except (json.JSONDecodeError, TypeError, ValueError):
             logger.warning("MusicDirector received malformed JSON from Claude")
+            logger.debug("Raw Claude response: %s", raw)
             return []
 
         return self._parse_response(data)
