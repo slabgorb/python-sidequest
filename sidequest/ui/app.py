@@ -24,6 +24,7 @@ from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
 from sidequest.ui.combat_narrative import format_combat_event, format_healing
 from sidequest.ui.narrative import CombatMessage, InlineImage, NarratorMessage, PlayerMessage, SystemMessage
+from sidequest.ui.delivery import NarrativeDelivery
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 from dataclasses import dataclass as _dataclass
@@ -425,7 +426,13 @@ class SidequestApp(App):
                 lambda: asyncio.run(self.orchestrator.handle_player_input(command)),
             )
             log.info("Got response (%d chars): %s", len(response), response[:100])
-            self.append_narrative(response, speaker="dm")
+            # Drama-aware delivery: progressive text reveal based on tension
+            drama_weight = (
+                self.orchestrator.state.combat.drama_weight
+                if self.orchestrator is not None
+                else None
+            )
+            await self._deliver_narrative(response, drama_weight=drama_weight)
             # Interpret scene cues and render images directly in TUI event loop
             await self._render_scene_images(response)
         except Exception:
@@ -585,6 +592,41 @@ class SidequestApp(App):
         else:
             narrative.mount(SystemMessage(text))
         narrative.scroll_end(animate=False)
+
+    async def _deliver_narrative(
+        self, text: str, *, drama_weight: float | None = None
+    ) -> None:
+        """Deliver narrator text progressively based on drama_weight.
+
+        Instant mode appends all at once. Sentence and streaming modes
+        mount the widget immediately then update it as chunks arrive.
+        """
+        import asyncio
+
+        text = self._SHELL_NOISE_RE.sub("", text).strip()
+        if not text:
+            return
+
+        delivery = NarrativeDelivery(drama_weight=drama_weight)
+        narrative = self.query_one("#narrative", VerticalScroll)
+
+        if delivery.mode == delivery.mode.INSTANT:
+            narrative.mount(NarratorMessage(f"**Narrator:** {text}"))
+            narrative.scroll_end(animate=False)
+            return
+
+        # Progressive delivery: mount widget, then update as chunks arrive
+        accumulated = ""
+        widget = NarratorMessage("**Narrator:** ")
+        narrative.mount(widget)
+        narrative.scroll_end(animate=False)
+
+        for chunk in delivery.chunks(text):
+            accumulated += chunk
+            await widget.update(f"**Narrator:** {accumulated}")
+            narrative.scroll_end(animate=False)
+            if delivery.delay > 0:
+                await asyncio.sleep(delivery.delay)
 
     def _show_thinking(self) -> None:
         """Mount a native loading indicator while the narrator deliberates."""
