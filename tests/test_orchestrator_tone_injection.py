@@ -1,10 +1,8 @@
 """Tests for orchestrator tone context injection.
 
 Story 26-4: Orchestrator tone injection
-TDD RED — all tests should fail until implementation exists.
 
-The orchestrator's _build_agent_context() currently does NOT call format_tone_context().
-This story wires format_tone_context() into _build_agent_context() so that agent prompts
+The orchestrator's _build_agent_context() calls format_tone_context() so that agent prompts
 include a [TONE] block derived from current axis values, prepended before <context>.
 
 Acceptance criteria:
@@ -19,8 +17,6 @@ Acceptance criteria:
 """
 
 from __future__ import annotations
-
-import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.state import GameState
