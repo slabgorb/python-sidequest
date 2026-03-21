@@ -70,6 +70,11 @@ class SubprocessRenderer(Renderer):
             params["positive_prompt"] = composed.positive_prompt
             params["negative_prompt"] = composed.negative_prompt
             params["seed"] = composed.seed
+            log.warning(
+                "RENDER prompt [%s]: %s",
+                cue.tier.value,
+                composed.positive_prompt[:200],
+            )
 
         request = WorkerRequest(
             method="render",
