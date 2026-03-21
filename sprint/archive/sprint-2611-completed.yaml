@@ -1213,3 +1213,23 @@ completed_stories:
     title: Rebalance renderer prompt weighting — location overwhelms narrative action
     points: 2
     completed: '2026-03-20'
+  - id: 29-1
+    epic: ''
+    title: TensionTracker — dual-track tension model
+    points: 3
+    completed: '2026-03-20'
+  - id: 29-2
+    epic: ''
+    title: CombatPatch drama_weight field and combat agent wiring
+    points: 2
+    completed: '2026-03-20'
+  - id: 29-3
+    epic: ''
+    title: Genre pack encounter_base_tension schema
+    points: 1
+    completed: '2026-03-20'
+  - id: 29-4
+    epic: ''
+    title: Narrator pacing_hint driven by drama_weight
+    points: 2
+    completed: '2026-03-20'

@@ -70,3 +70,9 @@ stat_display_fields:
   - hp
   - max_hp
   - ac
+
+encounter_base_tension:
+  random: 0.10
+  ambush: 0.30
+  boss: 0.40
+  final: 0.50

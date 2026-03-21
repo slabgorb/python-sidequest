@@ -10,32 +10,51 @@ stories:
     title: TensionTracker — dual-track tension model
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
+    branch: feat/29-1-tension-tracker-dual-track
+    assignee: keithavery
+    review_verdict: approved
   - id: 29-2
     title: CombatPatch drama_weight field and combat agent wiring
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
     depends_on: 29-1
+    completed: '2026-03-20'
+    branch: feat/29-2-combat-patch-drama-weight
+    assignee: keithavery
+    review_verdict: approved
   - id: 29-3
     title: Genre pack encounter_base_tension schema
     points: 1
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-21'
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-20'
+    branch: feat/29-3-genre-pack-encounter-base-tension
+    assignee: keithavery
+    review_verdict: approved
   - id: 29-4
     title: Narrator pacing_hint driven by drama_weight
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-21'
     repos: sidequest
     workflow: tdd
     depends_on: 29-2
+    completed: '2026-03-20'
+    branch: feat/29-4-narrator-pacing-hint-drama-weight
+    assignee: keithavery
+    review_verdict: approved
   - id: 29-5
     title: Pacing telemetry — time_to_next_input
     points: 1
