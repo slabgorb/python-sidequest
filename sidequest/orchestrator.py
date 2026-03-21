@@ -975,12 +975,10 @@ class Orchestrator:
                 except Exception:
                     log.exception("Background voice failed")
             else:
-                # Await state update before firing render/audio/voice in background
-                try:
-                    await self._bg_state_update(player_input, response)
-                except Exception:
-                    log.exception("Background state update failed (async pipeline)")
+                # Fire render IMMEDIATELY — it only needs the narrator response,
+                # not fresh state. State update runs in parallel.
                 for coro in [
+                    self._bg_state_update(player_input, response),
                     self._bg_render(response),
                     self._bg_audio(response),
                     self._bg_voice(response),
