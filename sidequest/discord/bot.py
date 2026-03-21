@@ -494,8 +494,10 @@ class SidequestBot(nextcord.Client):
                 return
 
             # First-time player: start character creation in DMs
+            # Skip for bot users — they can't receive DMs
             if (
-                hasattr(self.orchestrator, "genre_pack")
+                not message.author.bot
+                and hasattr(self.orchestrator, "genre_pack")
                 and hasattr(self.orchestrator, "state")
                 and author_id not in self._creation_flows
                 and author_id not in self._creation_failed
