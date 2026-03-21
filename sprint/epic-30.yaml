@@ -10,9 +10,10 @@ stories:
     title: PlaybackScheduler core — priority queue and window estimation
     points: 3
     priority: p1
-    status: in_review
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-20'
   - id: 30-2
     title: Speculative NPC turn pre-generation
     points: 2
