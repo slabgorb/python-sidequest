@@ -264,10 +264,13 @@ class DiscordVoiceAdapter(AudioBackend):
                     pcm_chunks.append(segment.data)
 
             if not pcm_chunks or self._voice_client is None:
+                logger.warning("TTS voice: no chunks (%d) or no client (%s)", len(pcm_chunks), self._voice_client)
                 return
 
             combined = b"".join(pcm_chunks)
+            logger.warning("TTS voice: playing %d bytes (%d chunks) to voice client", len(combined), len(pcm_chunks))
             await self._play_pcm_to_voice(combined, sample_rate, channels)
+            logger.warning("TTS voice: playback complete")
         finally:
             self.set_ducking(False)
 

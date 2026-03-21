@@ -361,6 +361,9 @@ class SidequestBot(nextcord.Client):
                     joined = await self.join_voice_channel(voice_channel)
                     if joined:
                         logger.info("Joined voice channel: %s", voice_channel.name)
+                        # Disable local pygame mixer — audio goes through Discord voice only
+                        if self.orchestrator and self.orchestrator.audio_queue:
+                            self.orchestrator.audio_queue._mixer = None
                     else:
                         logger.warning("Failed to join voice channel: %s", voice_channel.name)
                 else:
