@@ -66,8 +66,7 @@ class DiscordImageCallback:
                     embed=embed,
                 )
             else:
-                content = f"*{result.cue.subject}*" if result.cue.subject else None
-                await game_channel.send(content=content, file=file, embed=embed)
+                await game_channel.send(file=file, embed=embed)
         except Exception:
             logger.warning(
                 "Failed to post image to game channel",
@@ -117,7 +116,6 @@ class DiscordImageCallback:
         else:
             embed = nextcord.Embed(
                 title=title,
-                description=cue.subject,
                 color=0x2ECC71,
             )
             embed.set_image(url=f"attachment://{filename}")
