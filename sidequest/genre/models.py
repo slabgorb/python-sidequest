@@ -792,6 +792,7 @@ class CultureConfig(BaseModel):
     slots: dict[str, NamingSlot] = {}
     person_patterns: list[str] = []
     place_patterns: list[str] = []
+    dictionary: dict[str, str] = {}  # word roots → meanings, e.g. "tō": "east", "kawa": "river"
 
 
 class TerrainScar(BaseModel):
