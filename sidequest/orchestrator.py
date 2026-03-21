@@ -420,7 +420,7 @@ class Orchestrator:
 
                 voice_adapter = LocalVoiceAdapter()
             except Exception:
-                pass
+                log.exception("Failed to initialize voice adapter")
         self._voice_adapter = voice_adapter
 
         # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
@@ -951,25 +951,25 @@ class Orchestrator:
                 try:
                     await self._bg_state_update(player_input, response)
                 except Exception:
-                    pass
+                    log.exception("Background state update failed")
                 try:
                     await self._bg_render(response)
                 except Exception:
-                    pass
+                    log.exception("Background render failed")
                 try:
                     await self._bg_audio(response)
                 except Exception:
-                    pass
+                    log.exception("Background audio failed")
                 try:
                     await self._bg_voice(response)
                 except Exception:
-                    pass
+                    log.exception("Background voice failed")
             else:
                 # Await state update before firing render/audio/voice in background
                 try:
                     await self._bg_state_update(player_input, response)
                 except Exception:
-                    pass
+                    log.exception("Background state update failed (async pipeline)")
                 for coro in [
                     self._bg_render(response),
                     self._bg_audio(response),
@@ -1160,7 +1160,7 @@ class Orchestrator:
             try:
                 self.voice_adapter.set_ducking(False)
             except Exception:
-                pass
+                log.exception("Failed to reset voice ducking after error")
 
     def _auto_save(self) -> None:
         """Save game state to save_dir after each turn."""

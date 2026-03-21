@@ -11,6 +11,7 @@ Legacy iTerm2 imgcat support is preserved for backward compatibility.
 
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from textual.widgets import Static
 
 from sidequest.renderer.models import RenderResult
 from sidequest.ui.imgcat import imgcat_encode, is_iterm2, validate_image
+
+log = logging.getLogger(__name__)
 
 
 def detect_image_protocol() -> str | None:
@@ -56,7 +59,7 @@ def detect_image_protocol() -> str | None:
         if cell_size and cell_size.width > 0:
             return "halfcell"
     except Exception:
-        pass
+        log.exception("Halfcell image protocol detection failed")
 
     return None
 
@@ -178,7 +181,7 @@ class ImagePanel(Widget):
                 img.close()
                 self._image_widget.image = str(path)
             except Exception:
-                # PIL load failure or widget not yet mounted — fall back to text
+                log.exception("Image widget update failed, falling back to text")
                 self._image_widget = None
 
     def display_render_result(self, result: RenderResult) -> None:
@@ -206,7 +209,7 @@ class ImagePanel(Widget):
             try:
                 self._image_widget.image = None
             except Exception:
-                pass
+                log.exception("Failed to clear image widget")
 
 
 class ImageOverlayScreen(Screen):
