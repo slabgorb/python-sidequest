@@ -1248,3 +1248,8 @@ completed_stories:
     title: PlaybackScheduler core — priority queue and window estimation
     points: 3
     completed: '2026-03-20'
+  - id: 29-7
+    epic: ''
+    title: TUI drama-aware narrative delivery modes
+    points: 3
+    completed: '2026-03-20'
