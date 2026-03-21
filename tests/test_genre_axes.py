@@ -44,7 +44,7 @@ def _make_axis(
         "id": id,
         "name": name,
         "description": description,
-        "poles": poles or ["high", "low"],
+        "poles": poles if poles is not None else ["high", "low"],
         "default": default,
         "genre_specific": genre_specific,
     }
