@@ -1238,3 +1238,8 @@ completed_stories:
     title: Pacing telemetry — time_to_next_input
     points: 1
     completed: '2026-03-20'
+  - id: 29-6
+    epic: ''
+    title: DigestProcessor drama_weight integration
+    points: 2
+    completed: '2026-03-20'
