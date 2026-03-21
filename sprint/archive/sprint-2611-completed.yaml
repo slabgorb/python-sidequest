@@ -1364,3 +1364,8 @@ completed_stories:
     title: Replace silent exception swallowing with structured error logging
     points: 2
     completed: '2026-03-21'
+  - id: 23-12
+    epic: ''
+    title: Wire TurnReminder into MultiplayerSession
+    points: 2
+    completed: '2026-03-21'
