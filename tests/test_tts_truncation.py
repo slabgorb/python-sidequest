@@ -98,12 +98,16 @@ class TestBackgroundTaskRetention:
         )
         assert isinstance(orch._bg_tasks, set)
 
-    async def test_bg_voice_task_survives_gc(self):
-        """A background voice task must not be collected by GC before completion.
+    async def test_fire_and_forget_tasks_retained_in_bg_tasks(self):
+        """The async fire-and-forget path (sync_pipeline=False, lines 989-1001)
+        must store created tasks in _bg_tasks so GC cannot collect them.
 
-        This test creates an Orchestrator, triggers _bg_voice via the
-        non-sequential path, forces a GC collection, and asserts the task
-        was not cancelled.
+        This exercises the REAL orchestrator code path — handle_player_input
+        with sync_pipeline=False — and checks that _bg_tasks is non-empty
+        while background work is in flight.
+
+        Currently (bug): tasks are created with asyncio.create_task() but
+        only held in a loop-local ``task`` variable that goes out of scope.
         """
         from sidequest.orchestrator import Orchestrator
         from sidequest.game.state import GameState
@@ -111,40 +115,60 @@ class TestBackgroundTaskRetention:
         state = GameState()
         adapter = _mock_voice_adapter()
         orch = Orchestrator(state=state, voice_adapter=adapter)
+        orch.sync_pipeline = False  # Enable fire-and-forget path
 
-        # We need _bg_tasks to exist and hold references
+        # Gate: _bg_tasks must exist first
         assert hasattr(orch, "_bg_tasks"), (
-            "Orchestrator._bg_tasks must exist to prevent task GC"
+            "Orchestrator._bg_tasks must exist to retain fire-and-forget tasks"
         )
 
-        # Create a slow voice task and verify it's retained
-        voice_started = asyncio.Event()
-        voice_done = asyncio.Event()
+        # Use events to hold background tasks in-flight so we can inspect
+        bg_entered = asyncio.Event()
+        bg_hold = asyncio.Event()
 
-        original_bg_voice = orch._bg_voice
+        async def slow_bg(*args, **kwargs):
+            bg_entered.set()
+            await bg_hold.wait()
 
-        async def slow_voice(response: str):
-            voice_started.set()
-            await asyncio.sleep(0.1)
-            voice_done.set()
+        # Replace all background methods with the slow stub
+        orch._bg_state_update = slow_bg
+        orch._bg_render = slow_bg
+        orch._bg_audio = slow_bg
+        orch._bg_voice = slow_bg
 
-        orch._bg_voice = slow_voice
+        # Mock the session/routing so handle_player_input reaches the
+        # fire-and-forget section without needing a real agent.
+        mock_session = AsyncMock()
+        mock_session.send = AsyncMock(return_value="A door creaks open.")
+        orch.sessions = {"narrator": mock_session}
+        orch._route = MagicMock(
+            return_value=MagicMock(primary_agent="narrator")
+        )
+        orch._build_agent_context = MagicMock(return_value="ctx")
+        orch.playback_scheduler = AsyncMock()
+        orch.playback_scheduler.on_player_input = AsyncMock()
+        orch.playback_scheduler.get_cached_response = MagicMock(return_value=None)
+        orch.pacing_telemetry = MagicMock()
 
-        # Simulate what the orchestrator does with background tasks
-        task = asyncio.create_task(slow_voice("Test narration."))
-        # If the orchestrator properly retains tasks, add it
-        if hasattr(orch, "_bg_tasks"):
-            orch._bg_tasks.add(task)
-            task.add_done_callback(orch._bg_tasks.discard)
+        # Fire handle_player_input — don't await the full thing because
+        # background tasks are held by bg_hold. Run it as a task.
+        hip_task = asyncio.create_task(
+            orch.handle_player_input("look around")
+        )
 
-        await voice_started.wait()
+        # Wait for at least one background task to start
+        await asyncio.wait_for(bg_entered.wait(), timeout=2.0)
 
-        # Force GC — this would kill un-referenced tasks
-        gc.collect()
+        # NOW check: _bg_tasks should be non-empty while tasks are in flight
+        assert len(orch._bg_tasks) > 0, (
+            "Orchestrator._bg_tasks is empty while background tasks are "
+            "in flight. Fire-and-forget tasks are not being retained — "
+            "GC can cancel them."
+        )
 
-        # Task should still complete
-        await asyncio.wait_for(voice_done.wait(), timeout=2.0)
-        assert not task.cancelled(), "Background task was GC'd/cancelled"
+        # Release background tasks and clean up
+        bg_hold.set()
+        await asyncio.wait_for(hip_task, timeout=2.0)
 
 
 # ---------------------------------------------------------------------------
