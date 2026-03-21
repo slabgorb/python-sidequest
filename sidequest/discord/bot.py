@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import TYPE_CHECKING
@@ -105,6 +106,35 @@ def _split_at_paragraphs(text: str, limit: int) -> list[str]:
         remaining = remaining[split_at:].lstrip()
 
     return chunks
+
+
+# Estimated TTS speed: ~150ms per word
+_MS_PER_WORD = 150
+
+
+async def _send_voice_synced(channel, text: str, limit: int = _CONTENT_LIMIT) -> None:
+    """Send *text* in sentence-sized chunks with TTS-paced delays.
+
+    Each sentence is sent as a separate message, with a delay proportional
+    to the word count (~150ms per word) so the text reveal roughly matches
+    voice playback speed.
+    """
+    from sidequest.voice.segmenter import SentenceSegmenter
+
+    segmenter = SentenceSegmenter()
+    sentences = segmenter.segment(text)
+    if not sentences:
+        return
+
+    for sentence in sentences:
+        # Still respect Discord's content limit per message
+        chunks = _split_at_paragraphs(sentence, limit)
+        for chunk in chunks:
+            await channel.send(content=chunk)
+        # Delay proportional to word count
+        word_count = len(sentence.split())
+        delay_s = word_count * _MS_PER_WORD / 1000.0
+        await asyncio.sleep(delay_s)
 
 
 class _ChannelUser:
@@ -276,6 +306,11 @@ class SidequestBot(nextcord.Client):
     @guilds.setter
     def guilds(self, value):
         self._guilds_override = value
+
+    @property
+    def _voice_is_active(self) -> bool:
+        """True when the voice adapter is connected and TTS should pace text."""
+        return self.voice_adapter is not None and self.voice_adapter.is_connected
 
     def init_voice(
         self, mixer_settings: object | None = None
@@ -581,10 +616,13 @@ class SidequestBot(nextcord.Client):
                         # Combat: narrative as plain text, mechanics in embed
                         clean_text = _strip_mechanics(text)
                         fields, turn_footer = _extract_combat_fields(text)
-                        # Narration as plain text (MCP-readable)
-                        chunks = _split_at_paragraphs(clean_text, _CONTENT_LIMIT)
-                        for chunk in chunks:
-                            await message.channel.send(content=chunk)
+                        # Narration as plain text — voice-synced if TTS active
+                        if self._voice_is_active:
+                            await _send_voice_synced(message.channel, clean_text)
+                        else:
+                            chunks = _split_at_paragraphs(clean_text, _CONTENT_LIMIT)
+                            for chunk in chunks:
+                                await message.channel.send(content=chunk)
                         # Combat stats as compact embed
                         if fields:
                             embed = nextcord.Embed(color=0xE74C3C)
@@ -594,10 +632,13 @@ class SidequestBot(nextcord.Client):
                                 embed.set_footer(text=turn_footer)
                             await message.channel.send(embed=embed)
                     else:
-                        # Normal narration as plain text (MCP-readable, storybook feel)
-                        chunks = _split_at_paragraphs(text, _CONTENT_LIMIT)
-                        for chunk in chunks:
-                            await message.channel.send(content=chunk)
+                        # Normal narration — voice-synced if TTS active
+                        if self._voice_is_active:
+                            await _send_voice_synced(message.channel, text)
+                        else:
+                            chunks = _split_at_paragraphs(text, _CONTENT_LIMIT)
+                            for chunk in chunks:
+                                await message.channel.send(content=chunk)
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()
