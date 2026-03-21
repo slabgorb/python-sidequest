@@ -10,9 +10,11 @@ stories:
     title: TensionTracker — dual-track tension model
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/29-1-tension-tracker-dual-track
+    assignee: keithavery
   - id: 29-2
     title: CombatPatch drama_weight field and combat agent wiring
     points: 2
