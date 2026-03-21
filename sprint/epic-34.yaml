@@ -1,0 +1,58 @@
+id: '34'
+type: epic
+title: Voice Synthesis Upgrade
+description: 'Tiered TTS engine architecture — Piper for speed, Kokoro for quality, tier routing via drama_weight. PRD: docs/prd-voice-synthesis-upgrade.md'
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 34-1
+    title: Fix TUI TTS truncation — full narration text spoken
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 34-2
+    title: KokoroEngine — SynthesisEngine implementation
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 34-3
+    title: Kokoro model manager — download, cache, validate
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 34-4
+    title: Wire Kokoro as default engine — replace Piper for narration
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 34-5
+    title: NPC voice assignment — distinct Kokoro voices per character
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 34-6
+    title: Tiered engine selector — drama_weight drives Piper vs Kokoro
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 34-7
+    title: Genre pack voice config — YAML voice assignments per role
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
