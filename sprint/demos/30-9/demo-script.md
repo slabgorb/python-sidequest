@@ -1,38 +1,51 @@
 # Demo Script — 30-9
 
-**Total runtime: ~5 minutes**
+**Pre-demo setup:** Have the game running in a terminal with a low-fantasy genre pack loaded. Have a second terminal showing the audio status panel. Ensure at least 2–3 player commands have been issued so the cache has data.
 
-**Scene 1 — Title (Slide 1, 0:00–0:30)**
-Open with the game running in a terminal. No live interaction yet. Say: "Everything you're about to see is running locally — no cloud, no API calls."
+---
 
-**Scene 2 — Problem (Slide 2, 0:30–1:30)**
-Switch to Slide 2. Walk through the problem: the pre-generation engine was doing work invisibly. Show the *before* state: audio status bar with no cache information. Say: "You could hear the results — fast audio — but you couldn't see the engine."
+**Scene 1 — The Problem (Slide 2: Problem)**
+*Timing: ~1 minute*
 
-**Scene 3 — What We Built (Slide 3, 1:30–3:00)**
-Live demo. In the running game terminal, type a player command:
+Say: "Before this change, the speculative pre-generation system was doing smart work in the background — predicting what music would be needed and loading it early. But from the player's perspective — and from ours — it was a black box."
+
+Show the audio status panel from a **before** screenshot (no cache metrics visible). Point out that there's no indication of whether pre-loading succeeded or failed.
+
+*Fallback: If live demo unavailable, show the before screenshot on Slide 2.*
+
+---
+
+**Scene 2 — What We Built (Slide 3: What We Built)**
+*Timing: ~2 minutes*
+
+Switch to the live game session. Type a player command:
 ```
-go north
+> I search the abandoned mill for supplies
 ```
-After narration completes, point to the bottom status bar. The cache line should read something like:
+
+Point to the audio status panel in the UI. Show the updated mixer display, which now includes a line like:
 ```
-Cache: 83% (10/12)
+Cache  87% hit  (14 / 16)
 ```
-Say: "That number updates after every command. It tells us how often the pre-generation engine had audio ready before we needed it."
+
+Say: "After every command, the panel updates. 14 out of 16 times, the pre-loader correctly predicted the next piece of music and had it ready to go. That's an 87% hit rate — no buffering, no delay."
 
 Type a second command:
 ```
-examine the door
+> I light a torch and examine the shelves
 ```
-Point to the updated percentage. "It ticks up as the session warms up."
 
-*Fallback if live demo fails:* Switch to Slide 3 and show the screenshot of the status bar with the Cache line highlighted.
+Watch the counter increment in real time.
 
-**Scene 4 — Why This Approach (Slide 4, 3:00–4:00)**
-Return to slides. "We didn't add a debug panel or a log file. We wired one new number into the status bar players already see. Eleven automated tests cover the display logic, including the edge case where you've played zero turns and the math would otherwise divide by zero."
+*Fallback: Show the annotated screenshot on Slide 3 with the cache counter highlighted.*
 
-**Scene 5 — Roadmap (Roadmap Slide, 4:00–4:45)**
-"This completes Epic 30. Every piece of the speculative audio pipeline is now built and visible. Next we focus on gameplay experience improvements in Epic 31."
+---
 
-**Scene 6 — Questions (Questions Slide, 4:45–5:00)**
+**Scene 3 — Why It Matters (Slide 4: Why This Approach)**
+*Timing: ~1 minute*
+
+Say: "We put this number exactly where players and developers already look — the audio status widget. No extra screens, no log files. One number tells the whole story: is the prediction engine earning its keep?"
+
+Point out that at 80%+ hit rate, players experience seamless audio transitions. Below 60% would flag a tuning problem worth investigating.
 
 ---

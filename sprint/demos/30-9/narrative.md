@@ -2,22 +2,22 @@
 
 ## Problem
 
-Problem: Players had no visibility into whether the game's voice and audio system was working efficiently behind the scenes. Why it matters: The game pre-generates audio during quiet moments so narration plays instantly when it's needed — but there was no way to know if that pre-generation was actually working, wasting compute, or falling behind. Without feedback, players and developers were flying blind.
+Problem: Players had no visibility into whether the game's audio system was working efficiently — the "speculative pre-generation" feature (which predicts and pre-loads music before it's needed) was running silently in the background with no feedback. Why it matters: Without feedback, players and developers couldn't tell if pre-generation was helping, lagging, or broken — making it impossible to tune the experience or trust the system.
 
 ---
 
 ## What Changed
 
-Think of the audio system like a restaurant kitchen that prepares dishes in advance so your food arrives fast. Story 30-9 added a small scoreboard on the kitchen wall showing how often a pre-made dish was ready when the waiter asked for it.
+The audio status panel in the game's interface now shows a live **cache hit rate** — a simple percentage that tells you how often the system successfully predicted and pre-loaded audio before it was needed.
 
-In practice: a new "cache hit rate" now appears in the audio status display at the bottom of the game screen. It shows something like **Cache: 87% (14/16)** — meaning 14 out of the last 16 times the game needed audio, it was already prepared and waiting. No new infrastructure was built; the plumbing already existed. This story just connected the meter to the wall and turned it on.
+Think of it like a batting average for the music pre-loader. Before this change, the scoreboard was blank. Now, after every player command, the panel updates to show something like "Cache: 87% hit rate (14/16)" — so you can see at a glance whether the prediction engine is doing its job.
 
 ---
 
 ## Why This Approach
 
-The speculative pre-generation system (built in stories 30-1 through 30-8) was doing real work but reporting nothing. Rather than build a separate debug panel or logging system, the team wired the existing metrics directly into the existing audio status widget — one small data class (`CacheSnapshot`), one new display line in the mixer renderer, and one call after each player command to refresh the number.
+The pre-generation system (added in story 30-8) does speculative work in the background — it's making bets about what music will be needed next. Without a scoreboard, those bets are invisible.
 
-This keeps the UI uncluttered: the cache line only appears when there's actual activity (it hides itself at 0/0), and the math is guarded so a fresh session never shows a divide-by-zero error. Eleven tests verify the display logic, the edge cases, and the wiring.
+Rather than building a separate debug screen or logging to a file, the team wired the metrics directly into the existing audio status widget that's already visible during play. This keeps the feedback lightweight (it's just a number update after each command), co-located with other audio info, and available without switching contexts. A dedicated `CacheSnapshot` data structure keeps the metrics clean and easy to extend later.
 
 ---
