@@ -1042,9 +1042,11 @@ class Orchestrator:
 
         try:
             # Digest: condense long narration before TTS
+            # Pass drama_weight from combat state when available
+            drama_weight = self.state.combat.drama_weight
             tts_text = narration
             if self.digest_processor is not None:
-                if self.digest_processor.should_digest(narration):
+                if self.digest_processor.should_digest(narration, drama_weight=drama_weight):
                     tts_text = await self.digest_processor.digest(narration)
                     log.info(
                         "Digest: %d chars → %d chars",

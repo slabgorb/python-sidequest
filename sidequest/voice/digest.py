@@ -40,12 +40,34 @@ class DigestProcessor:
         self.threshold_chars = threshold_chars
         self.drama_multiplier = drama_multiplier
 
-    def should_digest(self, text: str) -> bool:
+    def should_digest(self, text: str, *, drama_weight: float | None = None) -> bool:
         """Return True if text exceeds the effective threshold."""
-        return len(text) > self.effective_threshold(text)
+        return len(text) > self.effective_threshold(text, drama_weight=drama_weight)
 
-    def effective_threshold(self, text: str) -> float:
-        """Compute threshold adjusted by drama score."""
+    def effective_threshold(self, text: str, *, drama_weight: float | None = None) -> float:
+        """Compute threshold adjusted by drama score or external drama_weight.
+
+        When drama_weight is provided (from the combat pacing system), it
+        overrides keyword-based scoring:
+          - > 0.70: returns inf (no digest — full cinematic text spoken)
+          - 0.30-0.70: uses base threshold (standard digest)
+          - < 0.30: reduces threshold (aggressive digest for routine combat)
+
+        When drama_weight is None, falls back to keyword-based drama_score.
+        """
+        if drama_weight is not None:
+            # High drama: never digest — full text is the cinematic moment
+            if drama_weight > 0.70:
+                return float("inf")
+            # Low drama: aggressive digest for routine/punchy combat
+            if drama_weight < 0.30:
+                # Scale from 0.25x at 0.0 to 1.0x at 0.30
+                scale = 0.25 + 0.75 * (drama_weight / 0.30)
+                return self.threshold_chars * scale
+            # Mid drama: standard threshold
+            return float(self.threshold_chars)
+
+        # Fallback: keyword-based drama scoring
         score = self.drama_score(text)
         # Higher drama → higher threshold → more text kept
         multiplier = 1.0 + (self.drama_multiplier - 1.0) * score
