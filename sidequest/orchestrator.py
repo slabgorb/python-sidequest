@@ -868,9 +868,6 @@ class Orchestrator:
         else:
             state_block = self.state.to_json()
 
-        # Sanitize player input: escape XML-like tags to prevent injection
-        sanitized_input = _sanitize_player_input(player_input)
-
         # Compute tone context from axis values + genre pack axes config
         tone_block = ""
         genre_pack = getattr(self, "genre_pack", None)
@@ -890,7 +887,7 @@ class Orchestrator:
             context_parts.append(tone_block)
         context_parts.append(
             f"<context>\n{state_block}\n</context>\n\n"
-            f"<user-input>\n{sanitized_input}\n</user-input>"
+            f"<user-input>\n{player_input}\n</user-input>"
         )
         context = "\n\n".join(context_parts)
 
@@ -916,6 +913,9 @@ class Orchestrator:
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""
         try:
+            # Sanitize player input at entry — all downstream uses get clean text
+            player_input = _sanitize_player_input(player_input)
+
             # Pacing telemetry: record time since last response
             self.pacing_telemetry.mark_input_received()
 
