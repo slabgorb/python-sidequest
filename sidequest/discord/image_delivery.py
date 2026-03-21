@@ -89,37 +89,18 @@ class DiscordImageCallback:
 
     @staticmethod
     def _build_embed(result: RenderResult) -> nextcord.Embed:
-        """Build a contextual embed from the RenderResult's cue."""
+        """Build a minimal embed — just the image, no labels or text."""
         from sidequest.renderer.models import RenderTier
 
         cue = result.cue
         filename = result.image_path.name
 
-        title = _TIER_LABELS.get(cue.tier.value, "Scene")
+        # Minimal embed: image only, no titles or descriptions
+        embed = nextcord.Embed(color=0x2ECC71)
 
         if cue.tier == RenderTier.PORTRAIT:
-            embed = nextcord.Embed(
-                title=title,
-                description=cue.subject,
-                color=0x2ECC71,
-            )
             embed.set_thumbnail(url=f"attachment://{filename}")
-        elif cue.tier == RenderTier.TACTICAL_SKETCH:
-            embed = nextcord.Embed(
-                title=title,
-                color=0x2C2F33,
-            )
-            embed.set_image(url=f"attachment://{filename}")
-            if cue.location:
-                embed.set_footer(text=cue.location)
-            return embed
         else:
-            embed = nextcord.Embed(
-                title=title,
-                color=0x2ECC71,
-            )
             embed.set_image(url=f"attachment://{filename}")
 
-        if cue.location:
-            embed.add_field(name="Location", value=cue.location, inline=True)
         return embed
