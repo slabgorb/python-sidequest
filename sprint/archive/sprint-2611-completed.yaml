@@ -1293,3 +1293,8 @@ completed_stories:
     title: Cancellation system for speculative work
     points: 2
     completed: '2026-03-21'
+  - id: 30-5
+    epic: ''
+    title: Speculative cache hit rate and utilization telemetry
+    points: 1
+    completed: '2026-03-21'
