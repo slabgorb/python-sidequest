@@ -138,17 +138,49 @@ class AudioQueue:
                     duration_ms=cue.crossfade_ms,
                 )
             else:
-                loop = cue.lane == AudioLane.MUSIC
+                # Never loop music — play once, then re-resolve a new track
                 play_kwargs: dict = {
                     "channel": channel,
                     "path": path,
-                    "loop": loop,
+                    "loop": False,
                 }
                 if cue.fade_in_ms > 0:
                     play_kwargs["fade_in_ms"] = cue.fade_in_ms
                 self._mixer.play(**play_kwargs)
 
+                # Schedule a follow-up track when this one ends
+                if cue.lane == AudioLane.MUSIC:
+                    self._schedule_next_track(cue)
+
             if cue.lane == AudioLane.SFX:
                 self._mixer.notify_channel_done("sfx")
         except Exception:
             logger.debug("Mixer error for cue %s", cue, exc_info=True)
+
+    def _schedule_next_track(self, cue: AudioCue) -> None:
+        """Poll for music channel idle, then enqueue a follow-up track."""
+        import asyncio
+
+        async def _poll_and_enqueue() -> None:
+            # Wait for current track to finish
+            while self._mixer is not None and self._mixer.is_playing("music"):
+                await asyncio.sleep(1.0)
+            if self._stopping:
+                return
+            # Re-enqueue with same mood so the rotator picks a different track
+            next_cue = AudioCue(
+                lane=AudioLane.MUSIC,
+                mood=cue.mood,
+                intensity=cue.intensity,
+                priority=cue.priority,
+                crossfade_ms=cue.crossfade_ms,
+                fade_in_ms=cue.fade_in_ms,
+            )
+            await self.enqueue(next_cue)
+
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                asyncio.ensure_future(_poll_and_enqueue())
+        except Exception:
+            logger.debug("Failed to schedule next track", exc_info=True)

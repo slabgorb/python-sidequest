@@ -458,6 +458,14 @@ class Orchestrator:
         # Late wiring: adapter set after construction → activate pipeline
         if adapter is not None and prev is None:
             self._init_voice_pipeline(self.genre_pack)
+        # Update audio queue's voice backend and disable local pygame mixer
+        # when a Discord voice adapter is wired in (prevents double playback)
+        if adapter is not None and self.audio_queue is not None:
+            self.audio_queue._voice_backend = adapter
+            from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+            if isinstance(adapter, DiscordVoiceAdapter):
+                # Disable local pygame mixer — audio goes through Discord only
+                self.audio_queue._mixer = None
 
     def _init_audio_pipeline(
         self,
