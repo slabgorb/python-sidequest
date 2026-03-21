@@ -1228,3 +1228,8 @@ completed_stories:
     title: Genre pack encounter_base_tension schema
     points: 1
     completed: '2026-03-20'
+  - id: 29-4
+    epic: ''
+    title: Narrator pacing_hint driven by drama_weight
+    points: 2
+    completed: '2026-03-20'
