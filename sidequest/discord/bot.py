@@ -387,8 +387,10 @@ class SidequestBot(nextcord.Client):
                     )
                     return
 
-                # Channel mirror: post shared narration to spectator channel
-                self.channel_mirror = ChannelMirror(channel=self.game_channel)
+                # Channel mirror: post shared narration to a separate spectator channel
+                # Only enable when a distinct spectator channel is configured;
+                # using the game channel itself causes duplicate messages.
+                self.channel_mirror = ChannelMirror(channel=None)
 
                 # Full welcome on first connect, log-only notice on restarts
                 recent = [

@@ -266,7 +266,7 @@ def _write(
 async def _run_daemon(*, warmup: str | bool = False) -> None:
     """Start the daemon server.
 
-    warmup can be: False, True/"all", "sdxl", "flux", "acestep", "tts"
+    warmup can be: False, True/"all", "sdxl", "flux", "tts"
     """
     output_dir = Path(tempfile.mkdtemp(prefix="sq-daemon-"))
     pool = WorkerPool(output_dir)
@@ -280,9 +280,7 @@ async def _run_daemon(*, warmup: str | bool = False) -> None:
         if target in ("all", "flux"):
             log.info("Pre-loading Flux model...")
             await asyncio.to_thread(pool.warm_up_flux)
-        if target in ("all", "acestep"):
-            log.info("Pre-loading ACE-Step model...")
-            await asyncio.to_thread(pool.warm_up_acestep)
+        # ACE-Step removed — pre-recorded tracks used instead of procedural generation
         if target in ("all", "tts"):
             log.info("Pre-loading TTS model...")
             await asyncio.to_thread(pool.warm_up_tts)
