@@ -614,7 +614,11 @@ class SidequestBot(nextcord.Client):
                     state=state,
                 )
                 self._creation_flows[author_id] = dm
-                await dm.start()
+                try:
+                    await dm.start()
+                except Exception:
+                    logger.exception("Failed to start DM creation for %s", message.author)
+                    self._creation_flows.pop(author_id, None)
                 return
 
         content = message.content

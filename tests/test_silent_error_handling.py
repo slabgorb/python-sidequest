@@ -172,6 +172,7 @@ class TestOrchestratorStopErrorHandling:
         )
         orch.audio_queue = None
         orch.audio_mixer = None
+        orch._progression_events = []
 
         with caplog.at_level(logging.WARNING):
             await Orchestrator.stop(orch)
