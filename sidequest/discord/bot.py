@@ -307,8 +307,13 @@ class SidequestBot(nextcord.Client):
             logger.exception("Voice shutdown failed during end_session")
 
     def find_voice_channel(self) -> _nextcord_typing.VoiceChannel | None:
-        """Find the first voice channel in the bot's guilds."""
+        """Find the best voice channel — prefer one matching the game channel name."""
         for guild in self.guilds:
+            # Prefer a voice channel matching the game channel name
+            for vc in guild.voice_channels:
+                if vc.name.lower() == self.game_channel_name.lower():
+                    return vc
+            # Fall back to first voice channel
             if guild.voice_channels:
                 return guild.voice_channels[0]
         return None
