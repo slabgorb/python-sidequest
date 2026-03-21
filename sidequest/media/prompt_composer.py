@@ -51,6 +51,55 @@ _TOKENS_PER_WORD = 1.3  # CLIP BPE averages ~1.3 tokens per word due to subword 
 log = logging.getLogger(__name__)
 
 
+# Words SDXL/CLIP doesn't understand well → simpler visual equivalents
+_CLIP_SIMPLIFICATIONS: dict[str, str] = {
+    "treacherous": "dangerous",
+    "foreboding": "dark ominous",
+    "dilapidated": "ruined crumbling",
+    "cacophony": "noise",
+    "luminescent": "glowing",
+    "incandescent": "bright glowing",
+    "ephemeral": "fading",
+    "melancholic": "sad gloomy",
+    "crepuscular": "twilight",
+    "verdant": "green lush",
+    "antiquated": "old worn",
+    "decrepit": "old crumbling",
+    "precipitous": "steep cliff",
+    "tumultuous": "stormy chaotic",
+    "resplendent": "bright shining",
+    "labyrinthine": "maze winding",
+    "iridescent": "rainbow shimmering",
+    "tenebrous": "dark shadowy",
+    "sepulchral": "tomb dark",
+    "ethereal": "ghostly pale",
+    "vestiges": "ruins remains",
+    "ramshackle": "broken wooden shack",
+    "undulating": "rolling wavy",
+    "silhouetted": "dark outline",
+    "desolate": "empty barren",
+    "cobblestone": "stone path",
+    "parchment": "old paper",
+    "weathered": "old worn",
+    "smoldering": "smoking embers",
+    "wrought": "metal forged",
+}
+
+
+def _simplify_for_clip(text: str) -> str:
+    """Replace literary words with simpler visual terms SDXL understands."""
+    words = text.split()
+    result = []
+    for word in words:
+        lower = word.lower().strip(".,;:!?\"'()[]")
+        replacement = _CLIP_SIMPLIFICATIONS.get(lower)
+        if replacement:
+            result.append(replacement)
+        else:
+            result.append(word)
+    return " ".join(result)
+
+
 def _estimate_tokens(text: str) -> int:
     """Estimate CLIP token count from whitespace-delimited word count."""
     if not text:
@@ -105,21 +154,22 @@ class PromptComposer:
         )
 
     def _build_positive(self, cue: StageCue, style: VisualStyle) -> str:
-        prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
+        tier_prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
 
         # --- Fixed-priority parts (never trimmed) ---
+        # Style goes FIRST so CLIP always sees it
         fixed_parts: list[str] = []
-        if prefix:
-            fixed_parts.append(prefix)
         if style.positive_suffix:
             fixed_parts.append(style.positive_suffix)
+        if tier_prefix:
+            fixed_parts.append(tier_prefix)
 
         fixed_tokens = sum(_estimate_tokens(p) for p in fixed_parts)
 
-        # --- Narrative parts (trimmed if over budget, in priority order) ---
+        # --- Narrative parts (simplified + trimmed if over budget) ---
         narrative_parts: list[str] = []
         if cue.subject:
-            narrative_parts.append(cue.subject)
+            narrative_parts.append(_simplify_for_clip(cue.subject))
         if cue.mood:
             narrative_parts.append(cue.mood)
         if cue.location:
@@ -151,19 +201,15 @@ class PromptComposer:
                         used += _estimate_tokens(truncated)
                 log.debug(
                     "CLIP budget: trimmed narrative from %d to %d tokens "
-                    "(style suffix preserved)",
+                    "(style prefix preserved)",
                     sum(_estimate_tokens(p) for p in narrative_parts),
                     used,
                 )
                 break  # remaining parts are lower priority — drop them
 
-        # Assemble: prefix + narrative + style suffix
-        final: list[str] = []
-        if prefix:
-            final.append(prefix)
+        # Assemble: style + tier prefix + narrative (style is always first)
+        final: list[str] = list(fixed_parts)
         final.extend(kept)
-        if style.positive_suffix:
-            final.append(style.positive_suffix)
 
         return ", ".join(final)
 
