@@ -390,7 +390,7 @@ class GameState(BaseModel):
                         existing = npc
                         break
                 if existing:
-                    if "disposition" in npc_data:
+                    if "disposition" in npc_data and isinstance(npc_data["disposition"], int):
                         existing.disposition = npc_data["disposition"]
                     if "description" in npc_data:
                         existing.description = npc_data["description"]
@@ -403,7 +403,7 @@ class GameState(BaseModel):
                             name=npc_data.get("name", npc_id),
                             role=npc_data.get("role", "unknown"),
                             description=npc_data.get("description", ""),
-                            disposition=npc_data.get("disposition", 0),
+                            disposition=npc_data.get("disposition", 0) or 0,
                             location=npc_data.get("location", ""),
                         )
                         self.npc_registry.add(npc)
