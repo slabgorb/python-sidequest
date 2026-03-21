@@ -48,6 +48,7 @@ class CombatState(BaseModel):
     enemies: list[dict] = []
     round_number: int = 0
     active_effects: list[dict] = []
+    drama_weight: float | None = None
 
 
 class GameState(BaseModel):

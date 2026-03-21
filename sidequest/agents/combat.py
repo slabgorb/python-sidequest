@@ -25,6 +25,7 @@ class CombatPatch(BaseModel):
     round_number: int | None = None
     active_effects: list[dict] | None = None
     hp_changes: dict[str, int] | None = None
+    drama_weight: float | None = None
 
 
 def validate_combat_patch(raw: Any) -> CombatPatch:
