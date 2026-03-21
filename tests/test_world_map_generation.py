@@ -704,8 +704,8 @@ class TestSessionStartMapDisplay:
         panel.display_image(missing_path, description="A world unseen")
 
         assert not panel.has_image, "Panel should not claim to have image for missing file"
-        assert panel.current_description == "A world unseen", (
-            "Description should still be set for fallback display"
+        assert panel.current_description == "", (
+            "Description should be cleared when image file is missing"
         )
 
     def test_invalid_image_falls_back(self, tmp_path):

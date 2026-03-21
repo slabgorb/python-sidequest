@@ -108,8 +108,9 @@ class TestOrchestratorEmitsStageCues:
         orch = Orchestrator(state)
         assert orch.render_queue is None
 
+    @patch("sidequest.orchestrator.should_generate", return_value=True)
     @patch("sidequest.orchestrator.ClaudeAgent")
-    def test_handle_player_input_emits_stage_cues(self, mock_agent_cls):
+    def test_handle_player_input_emits_stage_cues(self, mock_agent_cls, _mock_sg):
         """After a narrator response, orchestrator should emit StageCues to the queue."""
         narrator_response = (
             "You enter the ancient temple. Fog rolls in from the doorway."
@@ -128,7 +129,8 @@ class TestOrchestratorEmitsStageCues:
 
         # Mock the render_queue.submit to track calls
         orch.render_queue = MagicMock()
-        orch.render_queue.submit = MagicMock()
+        orch.render_queue.submit = AsyncMock()
+        orch.sync_pipeline = True
 
         asyncio.run(orch.handle_player_input("I walk into the temple"))
 
@@ -153,15 +155,17 @@ class TestOrchestratorEmitsStageCues:
             orch.sessions[name] = mock_agent
 
         orch.render_queue = MagicMock()
-        orch.render_queue.submit = MagicMock()
+        orch.render_queue.submit = AsyncMock()
+        orch.sync_pipeline = True
 
         asyncio.run(orch.handle_player_input("I talk to the innkeeper"))
 
         # SceneInterpreter returns [] for dialogue-only → no submit calls
         orch.render_queue.submit.assert_not_called()
 
+    @patch("sidequest.orchestrator.should_generate", return_value=True)
     @patch("sidequest.orchestrator.ClaudeAgent")
-    def test_multiple_cues_emitted_for_complex_scene(self, mock_agent_cls):
+    def test_multiple_cues_emitted_for_complex_scene(self, mock_agent_cls, _mock_sg):
         """A scene with multiple visual elements should emit multiple StageCues."""
         narrator_response = (
             "You enter the grand hall. A tall woman in dark armor draws her sword. "
@@ -180,9 +184,12 @@ class TestOrchestratorEmitsStageCues:
 
         submitted_cues: list[StageCue] = []
         orch.render_queue = MagicMock()
-        orch.render_queue.submit = MagicMock(
-            side_effect=lambda cue: submitted_cues.append(cue)
-        )
+
+        async def _track_submit(cue):
+            submitted_cues.append(cue)
+
+        orch.render_queue.submit = AsyncMock(side_effect=_track_submit)
+        orch.sync_pipeline = True
 
         asyncio.run(orch.handle_player_input("I approach the hall"))
 

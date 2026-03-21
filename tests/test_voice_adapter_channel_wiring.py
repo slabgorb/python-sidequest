@@ -78,6 +78,7 @@ def mock_orchestrator():
     orch.start = AsyncMock()
     orch.genre_pack = None
     orch.voice_adapter = None
+    orch.save_dir = None
     orch.handle_player_input = AsyncMock(return_value="The tavern door creaks open.")
     orch._process_voice_narration = AsyncMock()
     return orch

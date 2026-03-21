@@ -247,11 +247,18 @@ class TestOrchestratorSlashCommandIntegration:
             orc._route = MagicMock(side_effect=AssertionError("Should not be called"))
 
             from sidequest.slash_commands.router import SlashCommandRouter
+            from sidequest.game.tension import PacingTelemetry
+            from sidequest.game.playback_scheduler import PlaybackScheduler
 
             router = SlashCommandRouter()
             router.register("save", lambda s, a: "Game saved.")
             orc.slash_command_router = router
             orc.state = GameState()
+            orc.pacing_telemetry = PacingTelemetry()
+            orc.playback_scheduler = PlaybackScheduler(
+                composer=MagicMock(),
+                state=orc.state,
+            )
 
             result = await orc.handle_player_input("/save")
             assert result == "Game saved."

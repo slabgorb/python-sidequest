@@ -187,6 +187,7 @@ class TestOrchestratorDucking:
         mock_state.characters = []
         mock_state.agent_sessions = {}
         mock_state.to_json.return_value = "{}"
+        mock_state.combat.drama_weight = 0.5
 
         mock_adapter = AsyncMock()
         mock_adapter.is_connected = True

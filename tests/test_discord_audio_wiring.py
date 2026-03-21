@@ -109,6 +109,7 @@ class TestVoiceAutoJoinOnReady:
         orchestrator = MagicMock(spec=Orchestrator)
         orchestrator.start = AsyncMock()
         orchestrator.genre_pack = None
+        orchestrator.save_dir = None
         bot.orchestrator = orchestrator
 
         # Mock history to avoid real Discord API calls
@@ -136,6 +137,7 @@ class TestVoiceAutoJoinOnReady:
         orchestrator = MagicMock(spec=Orchestrator)
         orchestrator.start = AsyncMock()
         orchestrator.genre_pack = None
+        orchestrator.save_dir = None
         bot.orchestrator = orchestrator
 
         # Should not raise
@@ -157,6 +159,7 @@ class TestVoiceAutoJoinOnReady:
         orchestrator = MagicMock(spec=Orchestrator)
         orchestrator.start = AsyncMock()
         orchestrator.genre_pack = None
+        orchestrator.save_dir = None
         bot.orchestrator = orchestrator
 
         text_channel.history = MagicMock(return_value=AsyncIteratorMock([]))
