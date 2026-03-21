@@ -1,0 +1,14 @@
+- name: TestCulture
+  description: "Test culture for genre pack integration"
+  slots:
+    given_name:
+      corpora:
+        - corpus: test_lang.txt
+          weight: 1.0
+      lookback: 2
+    family_name:
+      word_list: [blackwood, ashvale, greymoor]
+  person_patterns:
+    - "{given_name} {family_name}"
+  place_patterns:
+    - "{given_name}'s hollow"

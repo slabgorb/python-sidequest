@@ -1,0 +1,9 @@
+- name: The Great Refactor
+  era: "100 years ago"
+  summary: "The codebase was rewritten from scratch."
+  cultural_impact: "Developers still argue about it."
+  terrain_scars:
+    - type: crater
+      region: heartland
+      name: "The Merge Conflict"
+      description: "A rift in the earth where two branches collided."

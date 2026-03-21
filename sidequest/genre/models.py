@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import uuid
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -761,6 +762,94 @@ class AxisConfig(BaseModel):
         return self
 
 
+class CorpusRef(BaseModel):
+    """Reference to a corpus file with blend weight."""
+
+    model_config = ConfigDict(extra="allow")
+
+    corpus: str
+    weight: float = 1.0
+
+
+class NamingSlot(BaseModel):
+    """Configuration for one naming slot (e.g., given_name, place_noun)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    corpora: list[CorpusRef] = []
+    word_list: list[str] = []
+    lookback: int = 2
+    reject_files: list[str] = []
+
+
+class CultureConfig(BaseModel):
+    """A named culture with naming patterns and corpus-trained word generators."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str = ""
+    slots: dict[str, NamingSlot] = {}
+    person_patterns: list[str] = []
+    place_patterns: list[str] = []
+
+
+class TerrainScar(BaseModel):
+    """A geographic feature left by a legendary event."""
+
+    model_config = ConfigDict(extra="allow")
+
+    type: str
+    region: str = ""
+    name: str
+    description: str = ""
+
+
+class Legend(BaseModel):
+    """A world-shaping event from deep history — cataclysms, conquests, founding myths."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    era: str
+    summary: str
+    cultural_impact: str = ""
+    affected_cultures: list[str] = []
+    faction_grudges: list[dict[str, str]] = []
+    lost_arts: list[str] = []
+    monuments: list[str] = []
+    terrain_scars: list[TerrainScar] = []
+
+
+class WorldMeta(BaseModel):
+    """Metadata for a world within a genre pack."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    slug: str
+    description: str = ""
+    created_at: datetime | None = None
+    axis_snapshot: dict[str, float] = {}
+
+
+class WorldConfig(BaseModel):
+    """A campaign setting within a genre — geography, factions, NPCs, history."""
+
+    model_config = ConfigDict(extra="allow")
+
+    meta: WorldMeta
+    lore: Lore
+    cartography: CartographyConfig | None = None
+    history: WorldHistory | None = None
+    legends: list[Legend] = []
+    cultures: list[CultureConfig] = []
+    archetypes: list[NpcArchetype] = []
+    tropes: list[TropeDefinition] = []
+    visual_style: VisualStyle | None = None
+    audio: AudioConfig | None = None
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -776,6 +865,7 @@ class GenrePack(BaseModel):
     intent_routing: IntentRoutingConfig = IntentRoutingConfig()
     audio: AudioConfig = AudioConfig()
     tropes: list[TropeDefinition] = []
+    cultures: list[CultureConfig] = []
     inventory: InventoryConfig | None = None
     progression: ProgressionConfig | None = None
     cartography: CartographyConfig | None = None
