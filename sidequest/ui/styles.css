@@ -84,6 +84,15 @@ Screen {
     height: auto;
 }
 
+#input-widget.processing {
+    opacity: 0.4;
+}
+
+#input-widget.listening {
+    opacity: 0.6;
+    border: solid $warning;
+}
+
 #image-panel {
     height: 15;
     max-height: 20;
