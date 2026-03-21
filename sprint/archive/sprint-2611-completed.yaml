@@ -1253,3 +1253,8 @@ completed_stories:
     title: TUI drama-aware narrative delivery modes
     points: 3
     completed: '2026-03-20'
+  - id: 29-8
+    epic: ''
+    title: Drama-weighted narrative panel visual treatment
+    points: 1
+    completed: '2026-03-20'
