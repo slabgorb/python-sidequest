@@ -64,25 +64,28 @@ stories:
     title: Fix pre-existing test_renderer_shutdown_error_is_logged failure
     points: 1
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
     type: bug
   - id: 32-9
     title: Guard tone command against NaN input — add math.isfinite check
     points: 1
     priority: p3
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
     type: bug
   - id: 32-10
     title: Fix zombie creation flow — clean up _creation_flows on dm.start failure
     points: 1
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
     type: bug
   - id: 32-11
     title: Consolidate cross-agent formatter duplication — extract shared format helpers

@@ -27,6 +27,7 @@ completed_epics:
   - '25'
   - '31'
   - '28'
+  - '26'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1312,4 +1313,9 @@ completed_stories:
     epic: ''
     title: Operator tone command
     points: 2
+    completed: '2026-03-21'
+  - id: 32-7
+    epic: ''
+    title: Add Character.is_active property for filtering dead combatants
+    points: 1
     completed: '2026-03-21'

@@ -3,7 +3,7 @@ type: epic
 title: Genre Alignment Axes
 description: 'Configurable tone/style axes layered on genre packs. Operators select presets (Pratchett, Abercrombie) or dial individual axes (comedy, gravity, outlook) at session start and mid-session. Eliminates genre pack duplication for tone variants.'
 priority: p2
-status: ready
+status: done
 repos: sidequest
 stories:
   - id: 26-1
@@ -67,3 +67,4 @@ stories:
     workflow: tdd
     depends_on: 26-4
     completed: '2026-03-21'
+completed: '2026-03-21'
