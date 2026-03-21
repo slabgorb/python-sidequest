@@ -2,6 +2,7 @@
 
 Story 30-1: Speculative pre-generation during voice playback windows (8-35s).
 Story 30-4: Cancellation system for speculative work.
+Story 30-5: Cache hit rate and utilization telemetry.
 
 The scheduler owns the priority queue, window timing, capacity overflow,
 drama-weighted resource allocation, and task lifecycle (spawn/cancel).
@@ -91,6 +92,19 @@ class PlaybackScheduler:
         # No cache lock needed: asyncio is single-threaded and CPython dict
         # get/set are atomic, so concurrent coroutines cannot observe partial
         # writes to _speculative_cache.
+        self._metrics: dict[str, int] = self._empty_metrics()
+
+    @staticmethod
+    def _empty_metrics() -> dict[str, int]:
+        """Return a fresh zeroed metrics dict."""
+        return {
+            "cache_hits": 0,
+            "cache_misses": 0,
+            "tasks_spawned": 0,
+            "tasks_completed": 0,
+            "tasks_cancelled": 0,
+            "tasks_self_cancelled": 0,
+        }
 
     # -- Properties ------------------------------------------------------------
 
@@ -188,9 +202,12 @@ class PlaybackScheduler:
                         task.estimated_cost_ms,
                         remaining_ms,
                     )
+                    self._metrics["tasks_self_cancelled"] += 1
                     return
             await task.coroutine_factory()
+            self._metrics["tasks_completed"] += 1
 
+        self._metrics["tasks_spawned"] += 1
         t = asyncio.get_running_loop().create_task(_run())
         if self._task_group is not None:
             self._task_group.append(t)
@@ -202,8 +219,10 @@ class PlaybackScheduler:
 
         If a previous task group is still running (no prior on_player_input),
         cancel it before creating a fresh one to avoid orphaned tasks.
+        Resets telemetry counters for the new cycle.
         """
         await self._cancel_task_group()
+        self._metrics = self._empty_metrics()
         self._current_window = self.estimate_window(duration_ms)
         self._current_drama_weight = drama_weight
         self._is_active = True
@@ -213,9 +232,12 @@ class PlaybackScheduler:
     async def _cancel_task_group(self) -> None:
         """Cancel all tasks in the current group and clear it."""
         if self._task_group is not None:
+            cancelled_count = 0
             for t in self._task_group:
                 if not t.done():
                     t.cancel()
+                    cancelled_count += 1
+            self._metrics["tasks_cancelled"] += cancelled_count
             if self._task_group:
                 results = await asyncio.gather(
                     *self._task_group, return_exceptions=True
@@ -241,8 +263,18 @@ class PlaybackScheduler:
 
     def get_cached_response(self, key: str) -> Optional[str]:
         """Return cached speculative result, or None on miss."""
-        return self._speculative_cache.get(key)
+        result = self._speculative_cache.get(key)
+        if result is not None:
+            self._metrics["cache_hits"] += 1
+        else:
+            self._metrics["cache_misses"] += 1
+        return result
+
+    def get_metrics(self) -> dict[str, int]:
+        """Return a snapshot of all telemetry counters."""
+        return dict(self._metrics)
 
     def clear_cache(self) -> None:
-        """Empty the speculative cache."""
+        """Empty the speculative cache and reset metrics."""
         self._speculative_cache.clear()
+        self._metrics = self._empty_metrics()
