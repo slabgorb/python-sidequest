@@ -1319,3 +1319,8 @@ completed_stories:
     title: Add Character.is_active property for filtering dead combatants
     points: 1
     completed: '2026-03-21'
+  - id: 23-8
+    epic: ''
+    title: Wire PlaybackScheduler into Orchestrator hot path
+    points: 5
+    completed: '2026-03-21'

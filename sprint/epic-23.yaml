@@ -78,10 +78,13 @@ stories:
     title: Wire PlaybackScheduler into Orchestrator hot path
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-21'
     repos: sidequest
     workflow: tdd
     depends_on: 30-1
+    completed: '2026-03-21'
   - id: 23-9
     title: Wire voice effects chain into TTS pipeline
     points: 3
