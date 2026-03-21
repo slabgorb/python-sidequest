@@ -8,15 +8,12 @@ The /tone command lets operators adjust tone axis values mid-session:
 
 from __future__ import annotations
 
-import pytest
-
 from sidequest.game.state import GameState
 from sidequest.genre.models import (
     AxisConfig,
     AxisDefinition,
     AxisPreset,
     AxisValue,
-    GenrePack,
 )
 
 
@@ -146,7 +143,7 @@ class TestTonePresetSelection:
         from sidequest.slash_commands.tone import handle_tone_preset
 
         state = _state_with_axes()
-        result = handle_tone_preset(state, "pratchett", _axis_config())
+        handle_tone_preset(state, "pratchett", _axis_config())
 
         vals = {av.axis_id: av.value for av in state.axis_values}
         assert vals["comedy"] == 0.85
@@ -208,7 +205,7 @@ class TestToneManualAdjustment:
         from sidequest.slash_commands.tone import handle_tone_set
 
         state = _state_with_axes()
-        result = handle_tone_set(state, "comedy", 0.0, _axis_config())
+        handle_tone_set(state, "comedy", 0.0, _axis_config())
 
         vals = {av.axis_id: av.value for av in state.axis_values}
         assert vals["comedy"] == 0.0
@@ -217,7 +214,7 @@ class TestToneManualAdjustment:
         from sidequest.slash_commands.tone import handle_tone_set
 
         state = _state_with_axes()
-        result = handle_tone_set(state, "comedy", 1.0, _axis_config())
+        handle_tone_set(state, "comedy", 1.0, _axis_config())
 
         vals = {av.axis_id: av.value for av in state.axis_values}
         assert vals["comedy"] == 1.0
@@ -498,7 +495,7 @@ class TestToneRouterIntegration:
         match = router.match("/tone preset Pratchett")
         assert match is not None
         cmd, args = match
-        result = router.dispatch(cmd, args, state)
+        router.dispatch(cmd, args, state)
 
         vals = {av.axis_id: av.value for av in state.axis_values}
         assert vals["comedy"] == 0.85
