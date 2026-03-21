@@ -1303,3 +1303,8 @@ completed_stories:
     title: Orchestrator tone injection
     points: 3
     completed: '2026-03-21'
+  - id: 26-5
+    epic: ''
+    title: Low fantasy axes reference implementation
+    points: 2
+    completed: '2026-03-21'
