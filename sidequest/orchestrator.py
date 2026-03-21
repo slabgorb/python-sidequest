@@ -72,7 +72,9 @@ from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import AchievementTracker
 from sidequest.game.progression import ProgressionEvent, generate_journey_summary
+from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
+from sidequest.slash_commands.tone import register_tone_command
 
 
 from collections.abc import Awaitable, Callable
@@ -426,6 +428,9 @@ class Orchestrator:
         pack_achievements = getattr(genre_pack, "achievements", None) or []
         self.achievement_tracker = AchievementTracker(achievements=list(pack_achievements))
 
+        # Session stats: per-turn metrics for /stats command
+        self.session_stats = SessionStats()
+
         # Session-end ceremony event buffer
         self._progression_events: list = []
 
@@ -565,7 +570,7 @@ class Orchestrator:
             return f"Current location: {state.location}"
 
         def _cmd_help(state: GameState, args: str) -> str:
-            return "Available commands: /start, /save, /map, /help, /inventory, /stats"
+            return "Available commands: /start, /save, /map, /help, /inventory, /stats, /tone"
 
         def _cmd_inventory(state: GameState, args: str) -> str:
             if state.characters:
@@ -588,6 +593,10 @@ class Orchestrator:
         router.register("help", _cmd_help)
         router.register("inventory", _cmd_inventory)
         router.register("stats", _cmd_stats)
+
+        # /tone command: show/set/preset genre alignment axes
+        if self.genre_pack and hasattr(self.genre_pack, "axes") and self.genre_pack.axes:
+            register_tone_command(router, self.genre_pack.axes)
 
         return router
 
@@ -1016,7 +1025,16 @@ class Orchestrator:
 
             # Passive trope tick — pure computation, zero API cost
             self.turn_count += 1
+
+            # Session stats — record this turn
+            self.session_stats.record_turn(
+                actions={"player": player_input}, turn_number=self.turn_count,
+            )
+
             if self.genre_pack and self.genre_pack.tropes:
+                # Snapshot trope statuses before mutation for achievement checks
+                old_statuses = {ts.trope_definition_id: ts.status for ts in self.state.active_tropes}
+
                 # Accelerator/decelerator keyword matching
                 combined_text = (player_input + " " + response).lower()
                 for ts in self.state.active_tropes:
@@ -1042,6 +1060,14 @@ class Orchestrator:
                 fired = self.state.tick_passive_progression(self.genre_pack.tropes)
                 if fired:
                     self._pending_escalation_beats.extend(fired)
+
+                # Achievement checks — fire on any trope status change
+                for ts in self.state.active_tropes:
+                    old_status = old_statuses.get(ts.trope_definition_id, ts.status)
+                    if ts.status != old_status:
+                        earned = self.achievement_tracker.check(ts, old_status=old_status)
+                        if earned:
+                            self._progression_events.extend(earned)
 
             self._sync_state()
             self._auto_save()
