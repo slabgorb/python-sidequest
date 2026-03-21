@@ -152,3 +152,46 @@ class TensionTracker:
         if min_hp_pct <= 0.75:
             return 0.30
         return 0.10
+
+
+def drama_weight_to_pacing_hint(drama_weight: float | None) -> str:
+    """Convert drama_weight to a narrator pacing instruction.
+
+    Maps the 0.0-1.0 drama_weight signal to sentence targets and style
+    guidance that the narrator uses to calibrate narration length.
+
+    Args:
+        drama_weight: Tension signal from TensionTracker, or None for default.
+
+    Returns:
+        A pacing instruction string for narrator prompt injection.
+    """
+    if drama_weight is None:
+        return (
+            "Pacing: Use 2-3 sentences. Standard combat narration with "
+            "grounded detail."
+        )
+
+    if drama_weight < 0.30:
+        return (
+            "Pacing: 1 sentence. Punchy, rapid combat narration. "
+            "Keep it short and sharp — the action is routine."
+        )
+
+    if drama_weight <= 0.50:
+        return (
+            "Pacing: 2-3 sentences. Standard combat flow with grounded "
+            "detail. Describe the action clearly without lingering."
+        )
+
+    if drama_weight <= 0.70:
+        return (
+            "Pacing: 3-4 sentences. Rising tension — sensory detail "
+            "increases. The fight is getting serious; let the reader feel it."
+        )
+
+    return (
+        "Pacing: 4-6 sentences. Full cinematic treatment. The camera slows "
+        "down, stakes are visible, every detail matters. This is the moment "
+        "the players will remember."
+    )

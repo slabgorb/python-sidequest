@@ -780,6 +780,20 @@ class Orchestrator:
             f"Introduce a complication, threat, or hook to escalate tension and re-engage the player."
         )
 
+    def _build_drama_pacing_hint(self) -> str | None:
+        """Build a drama-weight pacing hint from current combat state.
+
+        Returns a narrator pacing instruction based on drama_weight, or None
+        if not in combat or drama_weight is not set.
+        """
+        from sidequest.game.tension import drama_weight_to_pacing_hint
+
+        if not self.state.combat.in_combat:
+            return None
+        if self.state.combat.drama_weight is None:
+            return None
+        return drama_weight_to_pacing_hint(self.state.combat.drama_weight)
+
     def _build_agent_context(self, agent_name: str, player_input: str) -> str:
         """Build role-specific context for the given agent."""
         char = self.state.characters[0] if self.state.characters else None
