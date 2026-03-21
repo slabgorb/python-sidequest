@@ -349,6 +349,10 @@ class Orchestrator:
         self.quiet_turn_count: int = 0
         self.pacing_threshold: int = getattr(genre_pack, "pacing_threshold", 3) if genre_pack else 3
 
+        # Pacing telemetry: track time_to_next_input
+        from sidequest.game.tension import PacingTelemetry
+        self.pacing_telemetry = PacingTelemetry()
+
         # Active trope system: track turn count and pending escalation beats
         self.turn_count: int = 0
         self._pending_escalation_beats: list[tuple] = []
@@ -873,6 +877,9 @@ class Orchestrator:
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""
         try:
+            # Pacing telemetry: record time since last response
+            self.pacing_telemetry.mark_input_received()
+
             # Short-circuit: slash commands bypass IntentRouter entirely
             if self.slash_command_router is not None:
                 matched = self.slash_command_router.match(player_input)
@@ -920,6 +927,9 @@ class Orchestrator:
                     task.add_done_callback(
                         lambda t: t.exception() if not t.cancelled() else None
                     )
+
+            # Pacing telemetry: mark response delivery for next input timing
+            self.pacing_telemetry.mark_response_sent()
 
             return response
         except Exception as exc:

@@ -59,9 +59,12 @@ stories:
     title: Pacing telemetry — time_to_next_input
     points: 1
     priority: p1
-    status: backlog
+    status: in_progress
+    started: '2026-03-20'
     repos: sidequest
     workflow: trivial
+    branch: feat/29-5-pacing-telemetry-time-to-next-input
+    assignee: keithavery
   - id: 29-6
     title: DigestProcessor drama_weight integration
     points: 2
