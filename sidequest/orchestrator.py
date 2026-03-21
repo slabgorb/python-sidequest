@@ -1001,15 +1001,18 @@ class Orchestrator:
     async def _bg_render(self, response: str) -> None:
         """Background: emit StageCues to render queue."""
         if self.render_queue is None:
+            log.warning("RENDER: skipped — no render queue")
             return
         try:
             if not should_generate(response, self.state, self._previous_location):
+                log.warning("RENDER: beat filter suppressed (location=%s)", self.state.location)
                 self._previous_location = self.state.location
                 return
+            log.warning("RENDER: beat filter passed, interpreting scene...")
             cues = self.scene_interpreter.interpret(response, self.state)
-            log.info("Scene cues extracted: %d cues", len(cues))
+            log.warning("RENDER: %d cues extracted", len(cues))
             for cue in cues:
-                log.info("Submitting cue: tier=%s subject=%s", cue.tier, cue.subject)
+                log.warning("RENDER: submitting tier=%s subject=%s", cue.tier, cue.subject[:80] if cue.subject else "None")
                 await self.render_queue.submit(cue)
             self._previous_location = self.state.location
         except Exception as exc:
