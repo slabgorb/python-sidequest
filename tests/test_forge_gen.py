@@ -1,6 +1,7 @@
-"""Tests for forge generation pipeline — JSON extraction and LLM response parsing."""
+"""Tests for forge generation pipeline — JSON extraction, LLM response parsing, procgen names."""
 
 import json
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -116,3 +117,44 @@ class TestGenerateLore:
         assert lore.history == "A troubled land."
         assert len(lore.factions) == 2
         assert lore.factions[0].name == "The Guild"
+
+
+CORPUS_DIR = Path(__file__).parent.parent / "genre_packs" / "low_fantasy" / "corpus"
+
+
+class TestProcgenNameIntegration:
+    def test_build_name_generators(self):
+        from sidequest.forge_gen import build_name_generators
+
+        pack = _genre_pack()
+        # Brevonne has person_patterns from cultures.yaml but our test fixture doesn't
+        # Use the actual low_fantasy cultures
+        from sidequest.genre import GenrePackLoader
+        loader = GenrePackLoader(
+            genre_packs_dir=Path(__file__).parent.parent / "genre_packs"
+        )
+        full_pack = loader.load("low_fantasy")
+
+        generators = build_name_generators(full_pack.cultures, CORPUS_DIR)
+        assert len(generators) > 0
+        # Each culture with patterns should have a generator
+        for culture in full_pack.cultures:
+            if culture.person_patterns or culture.place_patterns:
+                assert culture.name in generators
+
+    def test_generate_procgen_names(self):
+        from sidequest.forge_gen import build_name_generators, generate_procgen_names
+        from sidequest.genre import GenrePackLoader
+
+        loader = GenrePackLoader(
+            genre_packs_dir=Path(__file__).parent.parent / "genre_packs"
+        )
+        pack = loader.load("low_fantasy")
+        generators = build_name_generators(pack.cultures, CORPUS_DIR)
+        samples = generate_procgen_names(generators, count_per_culture=3)
+
+        assert len(samples) > 0
+        for culture_name, names in samples.items():
+            assert "people" in names
+            assert "places" in names
+            assert len(names["people"]) > 0

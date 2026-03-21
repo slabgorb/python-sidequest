@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import subprocess
+from pathlib import Path
 
 from rich.console import Console
 
@@ -21,6 +22,7 @@ from sidequest.genre.models import (
     Lore,
     TerrainScar,
 )
+from sidequest.procgen.names import NameGenerator, build_from_culture
 
 logger = logging.getLogger(__name__)
 console = Console()
@@ -215,19 +217,65 @@ Return ONLY valid JSON:
     )
 
 
+def build_name_generators(
+    cultures: list[CultureConfig],
+    corpus_dir: Path,
+) -> dict[str, NameGenerator]:
+    """Build a NameGenerator for each culture. Returns culture_name -> generator."""
+    generators: dict[str, NameGenerator] = {}
+    chain_cache: dict = {}
+
+    for culture in cultures:
+        if not culture.person_patterns and not culture.place_patterns:
+            continue
+        try:
+            gen = build_from_culture(culture, corpus_dir, chain_cache=chain_cache)
+            generators[culture.name] = gen
+        except (FileNotFoundError, RuntimeError) as exc:
+            logger.warning("Skipping culture '%s': %s", culture.name, exc)
+
+    return generators
+
+
+def generate_procgen_names(
+    generators: dict[str, NameGenerator],
+    count_per_culture: int = 5,
+) -> dict[str, dict[str, list[str]]]:
+    """Generate sample names from each culture's generators.
+
+    Returns: {culture_name: {"people": [...], "places": [...]}}
+    """
+    results: dict[str, dict[str, list[str]]] = {}
+    for culture_name, gen in generators.items():
+        people = []
+        places = []
+        for _ in range(count_per_culture):
+            try:
+                people.append(gen.generate_person())
+            except (ValueError, RuntimeError):
+                pass
+            try:
+                places.append(gen.generate_place())
+            except (ValueError, RuntimeError):
+                pass
+        results[culture_name] = {"people": people, "places": places}
+    return results
+
+
 def generate_world(
     genre_pack: GenrePack,
     tone_context: str,
     world_name: str,
     slug: str,
     axis_snapshot: dict[str, float],
+    corpus_dir: Path | None = None,
 ) -> tuple[list[Legend], Lore, list[CultureConfig]]:
     """Run the full generation pipeline. Returns (legends, lore, cultures).
 
     Pipeline order:
     1. Legends (deep history — everything else flows from these)
     2. Lore (world name, geography, factions — informed by legends)
-    3. Cultures (genre cultures carried forward, can be extended later)
+    3. Cultures (genre cultures + procgen name samples)
     """
     console.print("\n[bold]Generating world content...[/bold]")
 
@@ -237,8 +285,19 @@ def generate_world(
     # Step 2: Lore
     lore = generate_lore(genre_pack, tone_context, world_name, legends)
 
-    # Step 3: Cultures — carry forward from genre for now
-    # Story 9 will add procgen name wiring here
+    # Step 3: Cultures — carry forward from genre, build name generators
     cultures = list(genre_pack.cultures)
+
+    if corpus_dir and cultures:
+        generators = build_name_generators(cultures, corpus_dir)
+        if generators:
+            console.print("  Generating sample names from cultures...", style="dim")
+            samples = generate_procgen_names(generators)
+            for culture_name, names in samples.items():
+                if names["people"]:
+                    console.print(
+                        f"    {culture_name}: {', '.join(names['people'][:3])}",
+                        style="green",
+                    )
 
     return legends, lore, cultures

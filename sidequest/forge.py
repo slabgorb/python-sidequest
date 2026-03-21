@@ -279,9 +279,11 @@ def forge_main(argv: list[str] | None = None) -> None:
 
     from sidequest.forge_gen import generate_world
 
+    corpus_dir = loader.base_dir / args.genre / "corpus"
     try:
         legends, lore, cultures = generate_world(
             genre_pack, tone_context, world_name, slug, axis_snapshot,
+            corpus_dir=corpus_dir if corpus_dir.is_dir() else None,
         )
     except (FileNotFoundError, RuntimeError) as exc:
         console.print(f"[red]Generation failed: {exc}[/red]")
