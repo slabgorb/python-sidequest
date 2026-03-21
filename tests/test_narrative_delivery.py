@@ -12,8 +12,6 @@ PRD: docs/prd-combat-pacing.md §TUI — Streaming Text Sync
 
 from __future__ import annotations
 
-import pytest
-
 from sidequest.ui.delivery import DeliveryMode, NarrativeDelivery
 
 
