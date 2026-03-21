@@ -216,15 +216,11 @@ class DiscordVoiceAdapter(AudioBackend):
         if self._voice_client is not None:
             await self.disconnect()
 
-        # Use the listening VoiceClient if available — it supports both
-        # play() (output) and listen() (input) on the same connection.
-        try:
-            from nextcord.ext.listening import VoiceClient as ListeningVoiceClient
-            self._voice_client = await voice_channel.connect(cls=ListeningVoiceClient)
-            logger.info("Connected to voice channel: %s (listening-capable)", voice_channel.name)
-        except ImportError:
-            self._voice_client = await voice_channel.connect()
-            logger.info("Connected to voice channel: %s", voice_channel.name)
+        # TODO: Use ListeningVoiceClient once nextcord-ext-listening is
+        # compatible with nextcord 3.x (currently crashes with error 4017
+        # during websocket handshake). For now, use standard VoiceClient.
+        self._voice_client = await voice_channel.connect()
+        logger.info("Connected to voice channel: %s", voice_channel.name)
 
         self._shutdown_flag = False
 

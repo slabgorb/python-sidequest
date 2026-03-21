@@ -441,24 +441,12 @@ class SidequestBot(nextcord.Client):
                         if self.orchestrator and self.orchestrator.audio_queue:
                             self.orchestrator.audio_queue._mixer = None
 
-                        # Start voice INPUT pipeline — reuse the voice adapter's
-                        # connection (which is now a listening-capable VoiceClient).
-                        # Discord only allows one voice connection per guild per bot.
-                        try:
-                            from sidequest.discord.voice_pipeline import VoicePipeline
-                            self.voice_pipeline = VoicePipeline(
-                                session=self.multiplayer_session,
-                                orchestrator=self.orchestrator,
-                                bot_user_id=self.user.id if self.user else None,
-                            )
-                            vc = self.voice_adapter._voice_client if self.voice_adapter else None
-                            if vc is not None:
-                                await self.voice_pipeline.start(vc)
-                                logger.info("Voice input pipeline started (shared connection)")
-                            else:
-                                logger.warning("No voice client available for voice input pipeline")
-                        except Exception:
-                            logger.exception("Voice input pipeline failed — text input still works")
+                        # TODO: Voice INPUT pipeline disabled until nextcord-ext-listening
+                        # is compatible with nextcord 3.x. The ListeningVoiceClient
+                        # crashes with error 4017 during websocket handshake.
+                        # All voice input code (Epic 33) is ready — just needs
+                        # a working voice receive library.
+                        logger.info("Voice input pipeline: disabled (library compatibility issue)")
                     else:
                         logger.warning("Failed to join voice channel: %s", voice_channel.name)
                 else:
