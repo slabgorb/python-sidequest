@@ -3,6 +3,7 @@
 Story 30-1: Speculative pre-generation during voice playback windows (8-35s).
 Story 30-4: Cancellation system for speculative work.
 Story 30-5: Cache hit rate and utilization telemetry.
+Story 30-6: Voice timing integration — actual TTS duration, interruption, telemetry.
 
 The scheduler owns the priority queue, window timing, capacity overflow,
 drama-weighted resource allocation, and task lifecycle (spawn/cancel).
@@ -91,6 +92,7 @@ class PlaybackScheduler:
         self._speculative_cache: dict[str, str] = {}
         self._task_group: list[asyncio.Task[Any]] | None = None
         self._deadline: float | None = None
+        self._voice_duration_ms: int = 0
         # No cache lock needed: asyncio is single-threaded and CPython dict
         # get/set are atomic, so concurrent coroutines cannot observe partial
         # writes to _speculative_cache.
@@ -106,6 +108,8 @@ class PlaybackScheduler:
             "tasks_completed": 0,
             "tasks_cancelled": 0,
             "tasks_self_cancelled": 0,
+            "voice_duration_ms": 0,
+            "tasks_completed_before_voice_end": 0,
         }
 
     # -- Properties ------------------------------------------------------------
@@ -208,6 +212,9 @@ class PlaybackScheduler:
                     return
             await task.coroutine_factory()
             self._metrics["tasks_completed"] += 1
+            if self._is_active and self._deadline is not None:
+                if time.monotonic() < self._deadline:
+                    self._metrics["tasks_completed_before_voice_end"] += 1
 
         self._metrics["tasks_spawned"] += 1
         t = asyncio.get_running_loop().create_task(_run())
@@ -225,11 +232,14 @@ class PlaybackScheduler:
         """
         await self._cancel_task_group()
         self._metrics = self._empty_metrics()
+        clamped_duration = max(0, duration_ms)
+        self._voice_duration_ms = clamped_duration
+        self._metrics["voice_duration_ms"] = clamped_duration
         self._current_window = self.estimate_window(duration_ms)
         self._current_drama_weight = drama_weight
         self._is_active = True
         self._task_group = []
-        self._deadline = time.monotonic() + max(0, duration_ms) / 1000
+        self._deadline = time.monotonic() + clamped_duration / 1000
 
         # Auto-enqueue speculative tasks based on combat state
         try:
@@ -307,6 +317,18 @@ class PlaybackScheduler:
 
         Cancels all running tasks, waits for them to finish, and clears
         the task group. Safe to call when idle or multiple times.
+        """
+        await self._cancel_task_group()
+        self._is_active = False
+        self._deadline = None
+
+    async def on_voice_interrupted(self) -> None:
+        """Voice playback was interrupted (skip/mute) — cancel speculative work.
+
+        Distinct from on_player_input: voice interruption means playback was
+        cut short, while player input means the player took their next action.
+        Both cancel speculative work, but they're separate telemetry events.
+        Safe to call when idle or multiple times.
         """
         await self._cancel_task_group()
         self._is_active = False
