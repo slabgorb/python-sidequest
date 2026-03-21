@@ -46,7 +46,7 @@ _CLIP_TOKEN_LIMIT = 77
 # Rough estimate: CLIP averages ~0.75 tokens per whitespace-delimited word.
 # We use a conservative multiplier so we stay under the limit without needing
 # the actual tokenizer (which lives in a separate venv).
-_TOKENS_PER_WORD = 1.0  # conservative — treat each word as one token
+_TOKENS_PER_WORD = 1.3  # CLIP BPE averages ~1.3 tokens per word due to subword splits
 
 log = logging.getLogger(__name__)
 
