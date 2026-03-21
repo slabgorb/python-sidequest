@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable, Coroutine, Optional
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -228,6 +229,57 @@ class PlaybackScheduler:
         self._is_active = True
         self._task_group = []
         self._deadline = time.monotonic() + max(0, duration_ms) / 1000
+
+        # Auto-enqueue speculative tasks based on combat state
+        try:
+            self._auto_enqueue_tasks(drama_weight)
+        except (TypeError, AttributeError):
+            pass
+
+    def _auto_enqueue_tasks(self, drama_weight: float) -> None:
+        """Auto-enqueue NPC and player action speculative tasks during combat."""
+        from sidequest.game.npc_speculative_task import NpcSpeculativeTask
+        from sidequest.game.player_action_speculative_task import PlayerActionSpeculativeTask
+
+        combat = getattr(self._state, "combat", None)
+        if combat is None:
+            return
+        try:
+            in_combat = bool(combat.in_combat)
+        except (TypeError, AttributeError):
+            return
+        if not in_combat:
+            return
+
+        turn_order = getattr(combat, "turn_order", [])
+        current_idx = getattr(combat, "current_turn_index", 0)
+
+        # AC5: Enqueue NPC task if NPC is next in turn order
+        if turn_order and current_idx < len(turn_order) - 1:
+            next_actor = turn_order[current_idx + 1]
+            if next_actor != "player" and next_actor.startswith("npc"):
+                npcs = getattr(self._state, "npcs", None)
+                npc = npcs.get(next_actor) if npcs else None
+                if npc is not None:
+                    task = NpcSpeculativeTask(
+                        npc_id=npc.id,
+                        npc_name=npc.name,
+                        action="attack",
+                        composer=self._composer,
+                        state=self._state,
+                        drama_weight=drama_weight,
+                    )
+                    self.enqueue(task)
+
+        # AC6: Enqueue 3 player action speculative tasks
+        for action in ("attack", "defend", "flee"):
+            task = PlayerActionSpeculativeTask(
+                action=action,
+                composer=self._composer,
+                state=self._state,
+                drama_weight=drama_weight,
+            )
+            self.enqueue(task)
 
     async def _cancel_task_group(self) -> None:
         """Cancel all tasks in the current group and clear it."""
