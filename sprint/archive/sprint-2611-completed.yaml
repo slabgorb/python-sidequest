@@ -1376,8 +1376,8 @@ completed_stories:
     title: PlaybackScheduler voice timing integration
     points: 2
     completed: '2026-03-21'
-  - id: 30-7
+  - id: 30-8
     epic: ''
-    title: Listening indicator and prompt dim-brighten
+    title: Speculative image pre-render during playback
     points: 2
     completed: '2026-03-21'
