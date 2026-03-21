@@ -17,11 +17,12 @@ class TaskPriority(IntEnum):
     """Standard priority levels for speculative tasks (lower = higher priority)."""
 
     NARRATOR_PREGEN = 1
-    WORLD_STATE = 2
-    NPC_REACTION = 3
-    IMAGE_PRERENDER = 4
-    MUSIC_TRANSITION = 5
-    TROPE_PROGRESSION = 6
+    PLAYER_ACTION_PREGEN = 2
+    WORLD_STATE = 3
+    NPC_REACTION = 4
+    IMAGE_PRERENDER = 5
+    MUSIC_TRANSITION = 6
+    TROPE_PROGRESSION = 7
 
 
 @dataclass

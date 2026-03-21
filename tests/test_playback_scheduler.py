@@ -159,30 +159,35 @@ class TestTaskPriorityEnum:
         """Speculative narrator pre-gen is priority 1 (highest)."""
         assert TaskPriority.NARRATOR_PREGEN == 1
 
+    def test_player_action_pregen(self):
+        """Player action pre-gen is priority 2."""
+        assert TaskPriority.PLAYER_ACTION_PREGEN == 2
+
     def test_world_state_update(self):
-        """World state update is priority 2."""
-        assert TaskPriority.WORLD_STATE == 2
+        """World state update is priority 3."""
+        assert TaskPriority.WORLD_STATE == 3
 
     def test_npc_reaction(self):
-        """NPC reaction pre-gen is priority 3."""
-        assert TaskPriority.NPC_REACTION == 3
+        """NPC reaction pre-gen is priority 4."""
+        assert TaskPriority.NPC_REACTION == 4
 
     def test_image_prerender(self):
-        """Image pre-render is priority 4."""
-        assert TaskPriority.IMAGE_PRERENDER == 4
+        """Image pre-render is priority 5."""
+        assert TaskPriority.IMAGE_PRERENDER == 5
 
     def test_music_transition(self):
-        """Music transition is priority 5."""
-        assert TaskPriority.MUSIC_TRANSITION == 5
+        """Music transition is priority 6."""
+        assert TaskPriority.MUSIC_TRANSITION == 6
 
     def test_trope_progression(self):
-        """Trope progression is priority 6 (lowest)."""
-        assert TaskPriority.TROPE_PROGRESSION == 6
+        """Trope progression is priority 7 (lowest)."""
+        assert TaskPriority.TROPE_PROGRESSION == 7
 
     def test_priorities_are_ordered(self):
         """All priorities maintain strict ordering."""
         ordered = [
             TaskPriority.NARRATOR_PREGEN,
+            TaskPriority.PLAYER_ACTION_PREGEN,
             TaskPriority.WORLD_STATE,
             TaskPriority.NPC_REACTION,
             TaskPriority.IMAGE_PRERENDER,

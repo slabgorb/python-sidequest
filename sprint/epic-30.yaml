@@ -27,7 +27,7 @@ stories:
     title: Speculative player action pre-generation
     points: 5
     priority: p1
-    status: in_progress
+    status: in_review
     repos: sidequest
     workflow: tdd
     depends_on: 30-2
