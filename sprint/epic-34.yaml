@@ -41,9 +41,10 @@ stories:
     title: Wire Kokoro as default engine — replace Piper for narration
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 34-5
     title: NPC voice assignment — distinct Kokoro voices per character
     points: 3
