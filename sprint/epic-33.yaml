@@ -10,91 +10,104 @@ stories:
     title: Voice receive adapter — capture per-player audio from Discord voice channel
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-2
     title: faster-whisper integration — async speech-to-text with per-player transcription
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-3
     title: VAD and debounce — silence detection with configurable group debounce window
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-4
     title: Transcript routing — voice transcripts feed into orchestrator with speaker-to-character mapping
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-5
     title: Transcript echo and correction — show what the bot heard in text channel with 10s correction window
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-6
     title: Self-hearing prevention — filter bot's own audio stream to prevent transcription loop
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-7
     title: Three-tier utterance classification — LLM classifies game action vs meta-reaction vs off-topic
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-8
     title: Thinking sounds — immediate audio filler while LLM processes to kill dead air
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-9
     title: Listening indicator — visual feedback in text channel when bot detects player speaking
     points: 1
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
   - id: 33-10
     title: Pipeline latency monitor — per-stage timing log for VAD/STT/LLM/TTS debugging
     points: 1
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
     type: chore
   - id: 33-11
     title: End-to-end wiring — connect voice receive through STT through orchestrator through TTS response loop
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-12
     title: Narrator-initiated engagement — track quiet players and proactively address them
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 33-13
     title: Emotion analysis on audio — lightweight sentiment classifier alongside Whisper to detect player tone
     points: 5
     priority: p3
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
