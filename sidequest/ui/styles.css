@@ -41,6 +41,27 @@ Screen {
     border-left: thick $error;
 }
 
+/* -- Drama-weighted narrator visual treatments -- */
+
+.drama-calm .narrator-message,
+.narrator-message.drama-calm {
+    border-left: thick $warning;
+}
+
+.drama-rising .narrator-message,
+.narrator-message.drama-rising {
+    border-left: thick $warning-darken-1;
+    padding: 0 2;
+    text-style: none;
+}
+
+.drama-intense .narrator-message,
+.narrator-message.drama-intense {
+    border-left: wide $error;
+    padding: 1 2;
+    text-style: bold;
+}
+
 #thinking {
     height: 1;
     margin: 0 1;

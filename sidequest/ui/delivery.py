@@ -38,6 +38,23 @@ _SENTENCE_RE = re.compile(r"(?<=[.!?])(?=\s|$)")
 _WORD_RE = re.compile(r"(?<=\S)(?=\s)")
 
 
+class DramaVisual(str, enum.Enum):
+    """CSS class applied to narrator messages based on drama_weight."""
+
+    CALM = "drama-calm"
+    RISING = "drama-rising"
+    INTENSE = "drama-intense"
+
+
+def drama_class_for(drama_weight: float | None) -> DramaVisual:
+    """Map drama_weight to a visual treatment CSS class."""
+    if drama_weight is None or drama_weight < 0.30:
+        return DramaVisual.CALM
+    if drama_weight <= 0.70:
+        return DramaVisual.RISING
+    return DramaVisual.INTENSE
+
+
 class NarrativeDelivery:
     """Determines delivery mode and chunks text accordingly."""
 
