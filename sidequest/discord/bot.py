@@ -223,6 +223,8 @@ class SidequestBot(discord.Bot):
                     else None
                 ),
                 render_queue=self.orchestrator.render_queue,
+                genre_slug=self.orchestrator.state.genre_slug,
+                world_slug=self.orchestrator.state.world_slug,
             )
 
         @self.slash_command(name="help", description="Show help and game info")

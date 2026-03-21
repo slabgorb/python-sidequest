@@ -1,8 +1,9 @@
-"""Discord /map command — display current area and player positions."""
+"""Discord /map command — display the world map with fog of war."""
 
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sidequest.game.state import GameState
@@ -59,14 +60,60 @@ def _build_region_table(
     return "\n".join(lines)
 
 
+def _render_player_map(
+    state: GameState,
+    cartography: CartographyConfig,
+    genre_slug: str,
+    world_slug: str,
+) -> Path | None:
+    """Render a player-specific map with fog of war overlay.
+
+    Returns the path to the rendered PNG, or None if base map doesn't exist.
+    """
+    try:
+        from sidequest.tools.map_overlay import render_map_with_overlays
+        from sidequest.tools.map_labels import set_genre
+        from sidequest.genre.loader import GenrePackLoader
+    except ImportError:
+        logger.warning("Map overlay tools not available")
+        return None
+
+    loader = GenrePackLoader()
+    world_dir = loader.base_dir / genre_slug / "worlds" / world_slug
+    base_map = world_dir / "maps" / "world_map.png"
+
+    if not base_map.exists():
+        logger.info("No base map at %s", base_map)
+        return None
+
+    # Set genre for font/color selection
+    set_genre(genre_slug)
+
+    # Render with fog of war based on player's discovered regions
+    output_path = world_dir / "maps" / "world_map_player.png"
+
+    render_map_with_overlays(
+        base_map_path=base_map,
+        cartography=cartography,
+        discovered_regions=list(state.discovered_regions) if state.discovered_regions else None,
+        show_routes=True,
+        show_labels=True,
+        output_path=output_path,
+    )
+
+    return output_path
+
+
 async def map_command(
     interaction,
     *,
     state: GameState | None = None,
     cartography: CartographyConfig | None = None,
     render_queue: "RenderQueue | None" = None,
+    genre_slug: str = "",
+    world_slug: str = "",
 ) -> None:
-    """Display the current area map with player positions."""
+    """Display the current area map with fog of war and player positions."""
     logger.debug("map command invoked by %s", getattr(interaction.user, "name", "?"))
 
     if state is None:
@@ -75,12 +122,30 @@ async def map_command(
         )
         return
 
-    # Cartography-aware table output
+    # Try to render the overlay map with fog of war
+    if cartography is not None and genre_slug and world_slug:
+        try:
+            map_path = _render_player_map(state, cartography, genre_slug, world_slug)
+            if map_path and map_path.exists():
+                import discord
+                # Send the map image with the text table as caption
+                table_text = _build_region_table(state, cartography)
+                file = discord.File(str(map_path), filename="world_map.png")
+                await interaction.response.send_message(
+                    content=table_text,
+                    file=file,
+                )
+                return
+        except Exception as exc:
+            logger.warning("Map overlay rendering failed, falling back: %s", exc)
+
+    # Fallback: text-only table
     if cartography is not None and state.current_region:
         table_text = _build_region_table(state, cartography)
         await interaction.response.send_message(table_text)
         return
 
+    # Legacy: render queue for on-the-fly Flux generation
     if render_queue is not None:
         cue = StageCue(
             tier=RenderTier.CARTOGRAPHY,
