@@ -199,8 +199,11 @@ class DiscordVoiceAdapter(AudioBackend):
 
     @property
     def is_connected(self) -> bool:
-        """Whether the adapter is currently connected to a voice channel."""
-        return self._voice_client is not None
+        """Whether the adapter is actually connected to a voice channel."""
+        return (
+            self._voice_client is not None
+            and self._voice_client.is_connected()
+        )
 
     async def connect(self, voice_channel: nextcord.VoiceChannel) -> None:
         """Join a Discord voice channel."""
