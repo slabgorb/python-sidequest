@@ -71,6 +71,7 @@ from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import AchievementTracker
+from sidequest.game.shopping import format_merchant_context
 from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import ProgressionEvent, generate_journey_summary
 from sidequest.game.session_stats import SessionStats
@@ -843,6 +844,8 @@ class Orchestrator:
                 )
                 if npc_obj is not None:
                     state_block = format_npc_context(npc_obj, game_state=self.state)
+                    if npc_obj.role == "merchant":
+                        state_block = state_block + "\n" + format_merchant_context(npc_obj)
                 else:
                     state_block = self.state.to_json()
             else:
