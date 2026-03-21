@@ -30,11 +30,12 @@ stories:
     title: Kokoro model manager — download, cache, validate
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keithavery
     started: '2026-03-21'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
     branch: feat/34-3-kokoro-model-manager
   - id: 34-4
     title: Wire Kokoro as default engine — replace Piper for narration
