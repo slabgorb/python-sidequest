@@ -39,18 +39,31 @@ class PerUserAudioSink(_AudioSinkBase):
 
     # -- AudioSink interface ---------------------------------------------------
 
-    def on_audio(self, user: Any | None, data: bytes) -> None:
+    def on_audio(self, frame: Any, _data: bytes | None = None) -> None:
         """Route an audio chunk to the user's buffer.
 
+        Accepts either:
+        - ``on_audio(frame)`` — real AudioFrame from nextcord-ext-listening
+        - ``on_audio(user, data)`` — legacy two-arg form used by tests
+
         Args:
-            user: Discord user object (has .id attribute). ``None`` for
-                unknown SSRC — gracefully ignored.
-            data: Raw PCM audio bytes from the voice channel.
+            frame: An ``AudioFrame`` with ``.user`` and ``.audio`` attrs,
+                or a user object when called with two args.
+            _data: PCM bytes (only when called in legacy two-arg form).
         """
+        if _data is not None:
+            # Legacy two-arg call: on_audio(user, data)
+            user = frame
+            data = _data
+        else:
+            # Real AudioFrame: on_audio(frame)
+            user = getattr(frame, "user", None)
+            data = getattr(frame, "audio", getattr(frame, "data", b""))
+
         if user is None:
             return
 
-        uid: int = user.id
+        uid: int = user.id if hasattr(user, "id") else int(user)
 
         if self._bot_user_id is not None and uid == self._bot_user_id:
             logger.debug("Filtered bot audio chunk (%d bytes) from user %d", len(data), uid)
