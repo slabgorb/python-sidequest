@@ -1218,3 +1218,8 @@ completed_stories:
     title: TensionTracker — dual-track tension model
     points: 3
     completed: '2026-03-20'
+  - id: 29-2
+    epic: ''
+    title: CombatPatch drama_weight field and combat agent wiring
+    points: 2
+    completed: '2026-03-20'

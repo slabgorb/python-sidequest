@@ -21,13 +21,15 @@ stories:
     title: CombatPatch drama_weight field and combat agent wiring
     points: 2
     priority: p1
-    status: in_progress
+    status: done
+    started: '2026-03-20'
     repos: sidequest
     workflow: tdd
     depends_on: 29-1
+    completed: '2026-03-20'
     branch: feat/29-2-combat-patch-drama-weight
     assignee: keithavery
-    started: '2026-03-20'
+    review_verdict: approved
   - id: 29-3
     title: Genre pack encounter_base_tension schema
     points: 1
