@@ -45,10 +45,12 @@ stories:
     title: Speculative cache hit rate and utilization telemetry
     points: 1
     priority: p1
-    status: in_progress
+    status: in_review
+    started: '2026-03-21'
     repos: sidequest
     workflow: trivial
     depends_on: 30-1
+    branch: feat/30-5-cache-hit-rate-metrics
   - id: 30-6
     title: PlaybackScheduler voice timing integration
     points: 2
