@@ -109,6 +109,12 @@ class NpcSpeculativeTask:
         """
         return self._execute
 
+    # -- Self-cancellation ---------------------------------------------------------
+
+    def should_cancel(self, remaining_ms: int) -> bool:
+        """Return True if this task cannot fit in the remaining window."""
+        return self.estimated_cost_ms > remaining_ms
+
     # -- Execution -----------------------------------------------------------------
 
     async def _execute(self) -> str:
