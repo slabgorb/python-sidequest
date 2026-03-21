@@ -1263,3 +1263,8 @@ completed_stories:
     title: Voice-synced text streaming
     points: 3
     completed: '2026-03-20'
+  - id: 30-2
+    epic: ''
+    title: Speculative NPC turn pre-generation
+    points: 2
+    completed: '2026-03-21'
