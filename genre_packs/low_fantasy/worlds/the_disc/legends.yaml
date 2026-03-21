@@ -1,0 +1,187 @@
+- affected_cultures:
+  - Brevonne
+  - Nordmark
+  - Khorvath
+  cultural_impact: "To this day, Brevonne insists on filing permits for spellcasting\
+    \ in triplicate, Nordmark refuses to trust any structure they haven't personally\
+    \ hit with a hammer, and all three cultures share an instinctive distrust of ledgers\
+    \ thicker than a fist. The event inadvertently democratized magic \u2014 when\
+    \ it returned three days later, it came back slightly redistributed, meaning hedge\
+    \ witches and village herbalists gained power while the old arcane aristocracy\
+    \ never fully recovered. Most people consider this an improvement."
+  era: 1,200 years ago
+  faction_grudges:
+  - from: Nordmark
+    reason: The falling of Skyjarl's Hold killed no one (everyone bounced off the
+      snowdrifts) but it remains a point of profound architectural embarrassment that
+      Nordmark blames entirely on Brevonne paperwork
+    to: Brevonne
+  - from: Khorvath
+    reason: The Khorvath steppe-singers lost three centuries of accumulated song-spells
+      when the ledger de-licensed them, and the songs came back as slightly different
+      tunes, which the Khorvath consider personally insulting
+    to: Brevonne
+  lost_arts:
+  - Permanent enchantment (spells now fade after decades, not centuries)
+  - The Brevonne art of architectural levitation
+  - The original Khorvath riding-songs, replaced by subtly wrong versions that make
+    horses canter in 7/8 time
+  monuments:
+  - "The Revoked Tower in Brevonne's capital \u2014 a spire that floated for 400 years\
+    \ and now leans at a jaunty 40-degree angle against the hillside where it landed,\
+    \ converted into a very popular pub"
+  - 'The Registry Crater, now a lovely municipal park with a firmly worded sign: ''No
+    Ledgers Beyond This Point'''
+  name: The Great Bureaucratic Cataclysm
+  summary: "The Brevonne Arcane Registry attempted to catalogue every spell in existence,\
+    \ creating a master ledger so comprehensive that it achieved sentience, declared\
+    \ all magic unlicensed, and revoked it. The resulting magical vacuum caused every\
+    \ enchantment on the continent to fail simultaneously \u2014 flying castles fell,\
+    \ eternal flames went out, and one very surprised Nordmark jarl discovered his\
+    \ 'unbreakable' bridge was, in fact, very breakable."
+  terrain_scars:
+  - description: A perfectly symmetrical bowl two miles across where the Arcane Registry
+      building stood. The ground is still faintly warm and smells of old parchment.
+      Flowers grow exceptionally well here, though they alphabetize themselves by
+      species.
+    name: The Registry Crater
+    region: ''
+    type: crater
+  - description: A mile-long gouge in the Nordmark highlands where Skyjarl's Hold
+      sledded downhill before coming to rest. Now a popular toboggan run in winter
+      and a pilgrimage site for structural engineers.
+    name: The Skyjarl's Slide
+    region: ''
+    type: ruin
+- affected_cultures:
+  - Khorvath
+  - Nordmark
+  - Brevonne
+  cultural_impact: "The War of the Wrong Cow is the reason all three cultures now\
+    \ brand their livestock with elaborate clan markings, why Brevonne diplomats carry\
+    \ emergency cattle-identification charts, and why the phrase 'not my cow' is a\
+    \ common expression across the Disc meaning 'I refuse to get involved.' Despite\
+    \ \u2014 or because of \u2014 its absurdity, the war produced the Disc's most\
+    \ enduring peace treaty, the Trilateral Accord of the Moo, which has held for\
+    \ six centuries largely because nobody wants to explain to their grandchildren\
+    \ that they started another cow war."
+  era: 600 years ago
+  faction_grudges:
+  - from: Khorvath
+    reason: The Khorvath maintain that the cow knew where it lived and the Nordmark
+      committed bovine kidnapping, a grudge expressed primarily through pointed jokes
+      at trade fairs
+    to: Nordmark
+  - from: Nordmark
+    reason: Nordmark holds that Brevonne's 'mediation' consisted of selling weapons
+      to both sides while charging consulting fees, which the Brevonne insist was
+      just good economics
+    to: Brevonne
+  - from: Brevonne
+    reason: A Khorvath cavalry charge accidentally trampled the Brevonne ambassador's
+      award-winning rose garden, a horticultural crime the Brevonne consider worse
+      than anything else that happened during the war
+    to: Khorvath
+  lost_arts:
+  - The Nordmark art of cow-diplomacy (deliberately abandoned out of shame)
+  - Three Khorvath riding formations now considered 'too embarrassing to teach'
+  monuments:
+  - "The Cow of Peace \u2014 a bronze statue at the Trilateral Border where all three\
+    \ territories meet, depicting the original cow looking profoundly unbothered.\
+    \ All three nations maintain it. It is the most visited monument on the Disc."
+  - The Meadow of Reconciliation, where the final battle was called off mid-charge
+    when the cow appeared between the armies
+  name: The Absolutely Unnecessary War of the Wrong Cow
+  summary: "A Khorvath outrider's prized cow wandered across the Nordmark border,\
+    \ was mistaken for a different (identical) cow that a Nordmark thane had recently\
+    \ lost, and was claimed. The resulting diplomatic incident escalated through seventeen\
+    \ increasingly absurd stages \u2014 including a formal duel between two cows \u2014\
+    \ until both nations had mobilized armies. The Brevonne, who had been peacefully\
+    \ trading with both sides, attempted to mediate and somehow ended up at war with\
+    \ everyone. The conflict lasted eleven months and was resolved when the original\
+    \ cow wandered home on its own."
+  terrain_scars:
+  - description: A broad, flat field at the three-way border still crisscrossed with
+      overgrown trenches from the war's only major engagement, which ended in mutual
+      embarrassment when both sides ran out of arrows and resorted to throwing insults.
+      Wildflowers grow in the trench lines and cattle graze peacefully here, which
+      everyone agrees is poetic.
+    name: The Meadow of Mild Regret
+    region: ''
+    type: battlefield
+  - description: "A Nordmark border fort built in a single furious week during the\
+      \ war's escalation phase. It was over-engineered to a spectacular degree \u2014\
+      \ walls fourteen feet thick, murder holes pointing in every direction including\
+      \ down \u2014 and was abandoned the moment peace broke out. Now used as a barn."
+    name: Fort Overreaction
+    region: ''
+    type: ruin
+- affected_cultures:
+  - Khorvath
+  - Nordmark
+  - Brevonne
+  cultural_impact: "The Thinning is the foundational myth of cooperation on the Disc\
+    \ and the reason the three cultures, despite their bickering, have never truly\
+    \ tried to destroy each other. The Khorvath sing warding songs over the Deep every\
+    \ solstice. Nordmark clans consider 'rift-holder' the highest honorific a family\
+    \ can claim. Brevonne scholars maintain the world's most comprehensive (and only\
+    \ mildly bureaucratic) monitoring system for seismic anomalies. The event is also\
+    \ why the Disc has monsters \u2014 small things slip through the thin spots now\
+    \ and then, which most people treat less as an existential threat and more as\
+    \ a recurring pest control problem."
+  era: 3,000 years ago
+  faction_grudges:
+  - from: Khorvath
+    reason: 'A minor but persistent internal grudge: Clan Volyaska claims they held
+      the line longest, Clan Dhrakovi claims they sang the loudest, and this argument
+      has been running without interruption for three millennia'
+    to: Khorvath
+  lost_arts:
+  - "The Grand Warding \u2014 the combined three-culture magic used to seal the rift,\
+    \ which nobody wrote down because they were all too busy screaming"
+  - The original Khorvath deep-songs that could calm the earth itself, now only partially
+    remembered
+  - "Whatever the Brevonne river-mages did to make a river flow uphill into the chasm\
+    \ \u2014 modern Brevonne mages insist it's theoretically impossible and their\
+    \ ancestors were exaggerating"
+  monuments:
+  - "The Riftwardens' Stones \u2014 a line of standing stones along the chasm's edge,\
+    \ each carved by a different culture in their own style, maintained in rotating\
+    \ shifts for three thousand years without a single missed watch"
+  - "The Hall of Common Cause in every major city of all three cultures \u2014 the\
+    \ only building whose architecture is identical across all three traditions, commemorating\
+    \ the alliance"
+  name: The Thinning at Volyaska Deep
+  summary: "Something vast and old stirred beneath the Khorvath steppe and simply...\
+    \ pushed. The earth split along a two-hundred-mile line, the sky turned the color\
+    \ of old copper for a week, and the barrier between the world and whatever lies\
+    \ beneath it grew permanently thin. The thing never fully emerged \u2014 the combined\
+    \ song-magic of every Khorvath clan drove it back, aided by a Nordmark shield-wall\
+    \ that held the rift's edge and Brevonne river-mages who flooded the chasm. It\
+    \ was the one time all three peoples fought together without anyone starting an\
+    \ argument about whose fault it was."
+  terrain_scars:
+  - description: "A two-hundred-mile chasm across the eastern steppe, narrow enough\
+      \ to shout across but deep enough that dropped stones never hit bottom. A faint,\
+      \ warm breeze rises from it that smells of copper and old dreams. Perfectly\
+      \ safe as long as you don't lean over the edge and listen too long \u2014 the\
+      \ sounds from below are probably just wind. Probably."
+    name: Volyaska Deep
+    region: ''
+    type: rift
+  - description: "Dozens of smaller weak points scattered within fifty miles of the\
+      \ Deep where the barrier between world and beneath is gossamer-thin. Small creatures\
+      \ occasionally pop through \u2014 mostly confused, mostly harmless, always weird.\
+      \ Local villages have learned to deal with them the way farmers deal with foxes:\
+      \ traps, fences, and a healthy sense of resigned humor."
+    name: The Thin Spots
+    region: ''
+    type: cursed_ground
+  - description: "A band of steppe where the grass grows in metallic copper-green\
+      \ and animals avoid instinctively. Not dangerous, exactly, but deeply unsettling\
+      \ \u2014 compasses spin, shadows fall in the wrong direction, and visitors report\
+      \ the persistent feeling of being watched by something that has already lost\
+      \ interest."
+    name: The Copper Reach
+    region: ''
+    type: dead_zone
