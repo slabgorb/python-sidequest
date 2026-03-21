@@ -166,20 +166,24 @@
     - "{family_name} {place_noun}"
 
 - name: Saffron Reaches
-  description: "Temple cities and vast plains — spiritual scholars, Vedic India aesthetic"
+  description: "Temple cities and vast plains — spiritual scholars and warrior-saints, South Asian blend"
   slots:
     given_name:
       corpora:
         - corpus: hindi_sanskrit.txt
-          weight: 1.0
+          weight: 0.6
+        - corpus: punjabi_urdu.txt
+          weight: 0.4
       lookback: 2
     dharma_name:
       corpora:
         - corpus: hindi_sanskrit.txt
-          weight: 1.0
+          weight: 0.5
+        - corpus: punjabi_urdu.txt
+          weight: 0.5
       lookback: 3
     place_noun:
-      word_list: [ashram, river, mandala, spire, grove, well, terrace, sanctuary]
+      word_list: [ashram, darbar, nagar, garh, mahal, grove, well, sanctuary]
     adjective:
       word_list: [saffron, golden, sacred, ancient, flowering, burning, blessed, still]
   person_patterns:
