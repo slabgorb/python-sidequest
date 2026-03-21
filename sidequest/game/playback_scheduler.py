@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable, Coroutine, Optional
 
+from sidequest.game.speculative_task_protocol import SpeculativeTaskProtocol
 
 logger = logging.getLogger(__name__)
 
@@ -181,7 +182,7 @@ class PlaybackScheduler:
 
     # -- Task spawning ---------------------------------------------------------
 
-    def spawn_task(self, task: SpeculativeTask) -> None:
+    def spawn_task(self, task: "SpeculativeTaskProtocol") -> None:
         """Spawn a speculative task in the background.
 
         Raises RuntimeError if the scheduler is not active.

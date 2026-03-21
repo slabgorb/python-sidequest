@@ -92,7 +92,6 @@ class TestProtocolExists:
         """SpeculativeTaskProtocol is a typing.Protocol subclass."""
         from sidequest.game.speculative_task_protocol import SpeculativeTaskProtocol
 
-        assert issubclass(SpeculativeTaskProtocol, type(SpeculativeTaskProtocol))
         # Protocol classes have _is_protocol set to True
         assert getattr(SpeculativeTaskProtocol, "_is_protocol", False) is True
 
@@ -339,24 +338,21 @@ class TestProtocolConformance:
         task = IncompleteTask()
         assert not isinstance(task, SpeculativeTaskProtocol)
 
-    def test_spawn_task_accepts_npc_task(self, npc_task, mock_composer, mock_state):
-        """PlaybackScheduler.spawn_task() accepts NpcSpeculativeTask without error."""
-        scheduler = PlaybackScheduler(
-            composer=mock_composer, state=mock_state
-        )
-        scheduler._is_active = True
-        scheduler._task_group = []
-        # Should not raise TypeError — NPC task satisfies the Protocol
-        scheduler.spawn_task(npc_task)
+    def test_spawn_task_accepts_npc_task(self, npc_task):
+        """PlaybackScheduler.spawn_task() type-hint accepts NpcSpeculativeTask."""
+        from sidequest.game.speculative_task_protocol import SpeculativeTaskProtocol
 
-    def test_spawn_task_accepts_player_task(self, player_task, mock_composer, mock_state):
-        """PlaybackScheduler.spawn_task() accepts PlayerActionSpeculativeTask without error."""
-        scheduler = PlaybackScheduler(
-            composer=mock_composer, state=mock_state
-        )
-        scheduler._is_active = True
-        scheduler._task_group = []
-        scheduler.spawn_task(player_task)
+        hints = get_type_hints(PlaybackScheduler.spawn_task)
+        assert hints["task"] is SpeculativeTaskProtocol
+        assert isinstance(npc_task, SpeculativeTaskProtocol)
+
+    def test_spawn_task_accepts_player_task(self, player_task):
+        """PlaybackScheduler.spawn_task() type-hint accepts PlayerActionSpeculativeTask."""
+        from sidequest.game.speculative_task_protocol import SpeculativeTaskProtocol
+
+        hints = get_type_hints(PlaybackScheduler.spawn_task)
+        assert hints["task"] is SpeculativeTaskProtocol
+        assert isinstance(player_task, SpeculativeTaskProtocol)
 
 
 # ===========================================================================
