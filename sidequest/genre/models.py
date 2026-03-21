@@ -559,6 +559,22 @@ class DangerLevel(str, Enum):
     DEADLY = "deadly"
 
 
+class Settlement(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    type: str = "town"  # city, town, village, outpost, ruin
+    description: str = ""
+
+
+class Landmark(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    type: str = "monument"  # monument, ruin, crater, shrine, tower, etc.
+    description: str = ""
+
+
 class RegionDef(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -566,6 +582,9 @@ class RegionDef(BaseModel):
     description: str
     origin: str | None = None
     adjacent: list[str] = []
+    settlements: list[Settlement] = []
+    landmarks: list[Landmark] = []
+    rivers: list[str] = []
 
 
 class RouteDef(BaseModel):

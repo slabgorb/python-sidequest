@@ -998,6 +998,10 @@ class Orchestrator:
                     await self._bg_voice(response)
                 except Exception:
                     log.exception("Background voice failed")
+                try:
+                    await self._bg_document(response)
+                except Exception:
+                    log.exception("Background document render failed")
             else:
                 # Fire render IMMEDIATELY — it only needs the narrator response,
                 # not fresh state. State update runs in parallel.
@@ -1006,6 +1010,7 @@ class Orchestrator:
                     self._bg_render(response),
                     self._bg_audio(response),
                     self._bg_voice(response),
+                    self._bg_document(response),
                 ]:
                     task = asyncio.create_task(coro)
                     self._bg_tasks.add(task)
@@ -1074,6 +1079,125 @@ class Orchestrator:
             await self._process_voice_narration(response)
         except Exception as exc:
             log.warning("Voice pipeline failed: %s", exc)
+
+    # ── Document triggers ─────────────────────────────────────────────
+    # Patterns that indicate a document is being presented in the narrative.
+    # Each maps to a template name. Only fires on explicit document delivery —
+    # "Cost Scales with Drama" (SOUL.md).
+    _DOCUMENT_TRIGGERS: dict[str, str] = {
+        # low_fantasy
+        "hands you a scroll": "scroll",
+        "hands you a letter": "letter",
+        "unfurls a scroll": "scroll",
+        "reads from a scroll": "scroll",
+        "a posted notice": "scroll",
+        "nailed to the door": "scroll",
+        "opens the letter": "letter",
+        "sealed letter": "letter",
+        "royal decree": "scroll",
+        "wanted poster": "scroll",
+        # mutant_wasteland
+        "terminal flickers": "terminal",
+        "terminal displays": "terminal",
+        "screen reads": "terminal",
+        "cracked screen": "terminal",
+        "data pad": "terminal",
+        "holographic display": "terminal",
+        # generic
+        "inscription reads": "scroll",
+        "carved into the stone": "scroll",
+        "written on the wall": "scroll",
+    }
+
+    def _detect_document(self, response: str) -> tuple[str, str, str] | None:
+        """Detect if the narrator response contains a document delivery.
+
+        Returns (template_name, title, body) or None.
+        """
+        response_lower = response.lower()
+        matched_template = None
+        for trigger, template in self._DOCUMENT_TRIGGERS.items():
+            if trigger in response_lower:
+                matched_template = template
+                break
+
+        if matched_template is None:
+            return None
+
+        # Extract quoted or formatted text as the document content.
+        # Look for text between quotes, or after "reads:" / "says:"
+        import re
+
+        # Try to find quoted document text
+        quoted = re.findall(r'"([^"]{20,})"', response)
+        if not quoted:
+            # Try text after a colon on the trigger line
+            quoted = re.findall(r'(?:reads?|says?|displays?|states?):\s*(.{20,}?)(?:\.|$)', response, re.IGNORECASE)
+
+        if not quoted:
+            return None
+
+        body = quoted[0].strip()
+
+        # Extract a title if there's a short phrase before longer text
+        title = ""
+        lines = body.split("\n")
+        if len(lines) > 1 and len(lines[0]) < 40:
+            title = lines[0].strip()
+            body = "\n".join(lines[1:]).strip()
+
+        if not title:
+            # Generate a generic title from template
+            title_map = {
+                "scroll": "Notice",
+                "letter": "Letter",
+                "terminal": "SYSTEM MESSAGE",
+            }
+            title = title_map.get(matched_template, "Document")
+
+        return matched_template, title, body
+
+    async def _bg_document(self, response: str) -> None:
+        """Background: detect and render in-game documents from narrator response."""
+        if self._on_render_complete is None:
+            return
+
+        result = self._detect_document(response)
+        if result is None:
+            return
+
+        template_name, title, body = result
+
+        genre_slug = self.state.genre_slug or "low_fantasy"
+
+        try:
+            from sidequest.tools.document_renderer import render_document, list_templates
+
+            # Check template exists for this genre
+            available = list_templates(genre_slug)
+            if template_name not in available:
+                log.info("Document template '%s' not found for genre '%s'", template_name, genre_slug)
+                return
+
+            from pathlib import Path
+            import tempfile
+
+            # Render to temp file
+            out_path = Path(tempfile.mktemp(suffix=".png", prefix=f"doc_{template_name}_"))
+            img = render_document(
+                genre=genre_slug,
+                template_name=template_name,
+                texts={"title": title, "body": body},
+                output_path=out_path,
+            )
+
+            log.info("Document rendered: %s (%s)", template_name, out_path)
+
+            # Deliver via the render callback
+            await self._on_render_complete({"image_path": str(out_path), "type": "document"})
+
+        except Exception as exc:
+            log.warning("Document rendering failed: %s", exc)
 
     async def _bg_state_update(self, player_input: str, response: str) -> None:
         """Background: world_state agent update, sync, auto-save, passive trope tick."""

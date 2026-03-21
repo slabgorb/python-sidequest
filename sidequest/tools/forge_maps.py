@@ -38,61 +38,64 @@ def compose_map_prompt(
     """
     parts: list[str] = []
 
-    # STRONG cartographic framing up front
-    parts.append(
-        "Top-down fantasy world map, birds-eye view cartography, "
-        "hand-drawn map illustration, parchment background, "
-        "old cartography style, viewed from directly above"
-    )
-
-    # Map style from cartography config
+    # Map style FIRST — T5 encoder weights early tokens more heavily
     style = cartography.map_style or ""
     if style:
         parts.append(style)
 
-    # World name as title
-    parts.append(f"Map titled '{cartography.world_name}'.")
+    # Cartographic framing
+    parts.append(
+        "Top-down birds-eye view cartography, viewed from directly above, "
+        "hand-drawn map illustration, no 3D perspective, no horizon line"
+    )
 
-    # Regions as labeled areas
+    # Terrain zones (no text/labels — those are added via Pillow overlay)
     if cartography.regions:
-        region_names = [r.name for r in cartography.regions.values()]
-        parts.append("Labeled regions: " + ", ".join(region_names) + ".")
-
-        # Extract terrain types from descriptions
         terrain_hints = []
         for region in cartography.regions.values():
             desc = region.description.lower()
             if any(w in desc for w in ["mountain", "peak", "highland", "ridge"]):
-                terrain_hints.append(f"mountains near {region.name}")
+                terrain_hints.append("mountain ranges")
             elif any(w in desc for w in ["coast", "sea", "port", "island", "shore"]):
-                terrain_hints.append(f"coastline near {region.name}")
+                terrain_hints.append("coastline and ocean")
             elif any(w in desc for w in ["forest", "wood", "jungle", "grove"]):
-                terrain_hints.append(f"forests near {region.name}")
+                terrain_hints.append("dense forests")
             elif any(w in desc for w in ["marsh", "swamp", "wetland", "bog"]):
-                terrain_hints.append(f"marshland near {region.name}")
+                terrain_hints.append("marshland and wetlands")
             elif any(w in desc for w in ["desert", "waste", "sand", "dust"]):
-                terrain_hints.append(f"desert near {region.name}")
+                terrain_hints.append("desert wasteland")
             elif any(w in desc for w in ["river", "valley", "plain", "farm"]):
-                terrain_hints.append(f"river valley near {region.name}")
-        if terrain_hints:
-            parts.append("Terrain: " + ", ".join(terrain_hints[:6]) + ".")
-
-    # Routes as drawn paths
-    if cartography.routes:
+                terrain_hints.append("river valleys and plains")
+        # Deduplicate
+        seen = set()
+        unique_hints = []
+        for h in terrain_hints:
+            if h not in seen:
+                seen.add(h)
+                unique_hints.append(h)
+        if unique_hints:
+            parts.append(
+                f"Distinct terrain zones: {', '.join(unique_hints[:6])}."
+            )
         parts.append(
-            f"{len(cartography.routes)} roads and paths drawn as "
-            "dotted or solid lines between regions."
+            f"{len(cartography.regions)} distinct geographic regions "
+            "with varied terrain."
         )
 
-    # Landmarks
-    if legends_context:
-        parts.append(f"Notable landmarks marked: {legends_context}")
+    # Paths between regions (visual only, no labels)
+    if cartography.routes:
+        parts.append("Winding paths and roads visible between regions.")
 
-    # Reinforce map style at the end
+    # Terrain scars from legends
+    if legends_context:
+        parts.append(f"Notable terrain features: {legends_context}")
+
+    # Reinforce: NO TEXT on the map
     parts.append(
         "Compass rose in corner, decorative border, "
-        "terrain symbols for mountains forests and water, "
-        "text labels, NOT a landscape painting, NOT a scene illustration."
+        "terrain symbols for mountains forests and water. "
+        "NO text, NO writing, NO labels, NO letters, NO words on the map. "
+        "NOT a landscape painting, NOT a scene illustration."
     )
 
     return " ".join(parts)

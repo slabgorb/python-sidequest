@@ -3,6 +3,7 @@
 Usage:
     python -m sidequest.tools.render_map --genre low_fantasy --world shattered_reach
     python -m sidequest.tools.render_map --genre low_fantasy --world shattered_reach --resolution 2048
+    python -m sidequest.tools.render_map --genre low_fantasy --world shattered_reach --lora eldritch
     python -m sidequest.tools.render_map --genre all
 """
 
@@ -21,6 +22,49 @@ from sidequest.tools.forge_maps import compose_map_prompt
 
 console = Console()
 
+# ── LoRA presets ─────────────────────────────────────────────────────
+
+LORA_DIR = Path(__file__).resolve().parent.parent.parent / "models" / "loras"
+
+LORA_PRESETS: dict[str, dict] = {
+    "eldritch": {
+        "file": "Eldritch_Cartography_for_Flux_Simple_1.0.8.safetensors",
+        "trigger": "map, traditional cartography",
+        "strength": 0.7,
+        "description": "Flat hand-drawn traditional cartography (deAnnotated — less text)",
+    },
+    "eldritch-annotated": {
+        "file": "Eldritch_Cartography_for_Flux_1.0.7.safetensors",
+        "trigger": "map, traditional cartography",
+        "strength": 0.7,
+        "description": "Flat hand-drawn traditional cartography (annotated — has place names)",
+    },
+    "baroque": {
+        "file": "city-maps_v12-000040.safetensors",
+        "trigger": "a dictymp map",
+        "strength": 1.0,
+        "description": "16th-17th century baroque engraving style (Merian)",
+    },
+    "retro-dystopia": {
+        "file": "retro-future-dystopia.safetensors",
+        "trigger": "RetroFutureDystopia",
+        "strength": 1.0,
+        "description": "Post-apocalyptic retro-tech wasteland aesthetic",
+    },
+    "retro-scifi": {
+        "file": "Urabewe_Retro_Sci-Fi_-_FLUX.safetensors",
+        "trigger": "uratomic, retro futuristic",
+        "strength": 1.0,
+        "description": "1920s-60s pulp sci-fi aesthetic",
+    },
+    "anime-watercolor": {
+        "file": "EnvyFluxAnimeWatercolor01.safetensors",
+        "trigger": "watercolor, ink and wash",
+        "strength": 1.0,
+        "description": "Anime-style watercolor and ink",
+    },
+}
+
 
 def compute_seed(world_name: str) -> int:
     digest = hashlib.sha256(f"map_{world_name}".encode()).hexdigest()
@@ -32,11 +76,36 @@ def compute_seed(world_name: str) -> int:
 @click.option("--world", default=None, help="Specific world")
 @click.option("--resolution", default=1024, type=int)
 @click.option("--variant", default="dev", type=click.Choice(["schnell", "dev"]))
+@click.option("--lora", default=None, type=click.Choice(list(LORA_PRESETS.keys())),
+              help="LoRA preset for map style")
+@click.option("--lora-strength", default=None, type=float,
+              help="Override LoRA strength (default: preset value)")
 @click.option("--dry-run", is_flag=True)
-def cli(genre: str, world: str | None, resolution: int, variant: str, dry_run: bool):
+def cli(
+    genre: str,
+    world: str | None,
+    resolution: int,
+    variant: str,
+    lora: str | None,
+    lora_strength: float | None,
+    dry_run: bool,
+):
     """Render world maps directly via Flux on MPS."""
     loader = GenrePackLoader()
     genre_names = loader.list_packs() if genre == "all" else [genre]
+
+    # Resolve LoRA config
+    lora_config = None
+    if lora:
+        lora_config = LORA_PRESETS[lora]
+        lora_path = LORA_DIR / lora_config["file"]
+        if not lora_path.exists():
+            console.print(f"[red]LoRA not found: {lora_path}[/red]")
+            console.print("[yellow]Download it first (see models/loras/)[/yellow]")
+            return
+        strength = lora_strength if lora_strength is not None else lora_config["strength"]
+        console.print(f"[bold magenta]LoRA: {lora} ({lora_config['description']})[/bold magenta]")
+        console.print(f"  Strength: {strength}, Trigger: '{lora_config['trigger']}'")
 
     pipe = None  # lazy load
 
@@ -77,12 +146,19 @@ def cli(genre: str, world: str | None, resolution: int, variant: str, dry_run: b
                         legends_context = ", ".join(scars[:5])
 
             prompt = compose_map_prompt(pack.cartography, legends_context=legends_context)
+
+            # Prepend LoRA trigger word to prompt
+            if lora_config:
+                prompt = f"{lora_config['trigger']}, {prompt}"
+
             seed = compute_seed(world_name)
             output_path = world_dir / "maps" / "world_map.png"
 
             if dry_run:
-                console.print(f"  Prompt: {prompt[:200]}...")
+                console.print(f"  Prompt: {prompt[:300]}...")
                 console.print(f"  Seed: {seed}, Resolution: {resolution}x{resolution}")
+                if lora_config:
+                    console.print(f"  LoRA: {lora} @ {strength}")
                 continue
 
             # Lazy load pipeline
@@ -92,6 +168,18 @@ def cli(genre: str, world: str | None, resolution: int, variant: str, dry_run: b
                 pipe = FluxPipeline.from_pretrained(
                     model_id, torch_dtype=torch.float16,
                 ).to("mps")
+
+                # Load LoRA weights if configured
+                if lora_config:
+                    lora_path = LORA_DIR / lora_config["file"]
+                    console.print(f"  Loading LoRA: {lora_path.name}...")
+                    pipe.load_lora_weights(
+                        str(LORA_DIR),
+                        weight_name=lora_config["file"],
+                    )
+                    pipe.fuse_lora(lora_scale=strength)
+                    console.print(f"  LoRA fused @ strength {strength}")
+
                 console.print("  Pipeline ready.")
 
             steps = 28 if variant == "dev" else 4
