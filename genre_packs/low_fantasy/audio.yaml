@@ -169,3 +169,265 @@ ai_generation:
   model: musicgen_small
   max_generation_time_s: 15
   cache_generated: true
+
+themes:
+  - name: exploration
+    mood: exploration
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/exploration.ogg
+      - type: full
+        path: audio/music/set-1/exploration_3.ogg
+      - type: full
+        path: audio/music/set-1/exploration_4.ogg
+      - type: ambient
+        path: audio/music/set-1/exploration_ambient.ogg
+      - type: full
+        path: audio/music/set-1/exploration_full.ogg
+      - type: overture
+        path: audio/music/set-1/exploration_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/exploration_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/exploration_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/exploration_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/exploration.ogg
+      - type: full
+        path: audio/music/set-2/exploration_3.ogg
+      - type: full
+        path: audio/music/set-2/exploration_4.ogg
+      - type: ambient
+        path: audio/music/set-2/exploration_ambient.ogg
+      - type: full
+        path: audio/music/set-2/exploration_full.ogg
+      - type: overture
+        path: audio/music/set-2/exploration_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/exploration_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/exploration_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/exploration_tension_build.ogg
+  - name: combat
+    mood: combat
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/combat.ogg
+      - type: full
+        path: audio/music/set-1/combat_3.ogg
+      - type: full
+        path: audio/music/set-1/combat_4.ogg
+      - type: ambient
+        path: audio/music/set-1/combat_ambient.ogg
+      - type: full
+        path: audio/music/set-1/combat_full.ogg
+      - type: overture
+        path: audio/music/set-1/combat_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/combat_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/combat_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/combat_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/combat.ogg
+      - type: full
+        path: audio/music/set-2/combat_3.ogg
+      - type: full
+        path: audio/music/set-2/combat_4.ogg
+      - type: ambient
+        path: audio/music/set-2/combat_ambient.ogg
+      - type: full
+        path: audio/music/set-2/combat_full.ogg
+      - type: overture
+        path: audio/music/set-2/combat_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/combat_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/combat_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/combat_tension_build.ogg
+  - name: tension
+    mood: tension
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/tension.ogg
+      - type: full
+        path: audio/music/set-1/tension_3.ogg
+      - type: full
+        path: audio/music/set-1/tension_4.ogg
+      - type: ambient
+        path: audio/music/set-1/tension_ambient.ogg
+      - type: full
+        path: audio/music/set-1/tension_full.ogg
+      - type: overture
+        path: audio/music/set-1/tension_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/tension_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/tension_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/tension_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/tension.ogg
+      - type: full
+        path: audio/music/set-2/tension_3.ogg
+      - type: full
+        path: audio/music/set-2/tension_4.ogg
+      - type: ambient
+        path: audio/music/set-2/tension_ambient.ogg
+      - type: full
+        path: audio/music/set-2/tension_full.ogg
+      - type: overture
+        path: audio/music/set-2/tension_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/tension_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/tension_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/tension_tension_build.ogg
+  - name: tavern
+    mood: tavern
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/tavern.ogg
+      - type: full
+        path: audio/music/set-1/tavern_3.ogg
+      - type: ambient
+        path: audio/music/set-1/tavern_ambient.ogg
+      - type: full
+        path: audio/music/set-1/tavern_full.ogg
+      - type: overture
+        path: audio/music/set-1/tavern_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/tavern_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/tavern_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/tavern_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/tavern.ogg
+      - type: full
+        path: audio/music/set-2/tavern_3.ogg
+      - type: ambient
+        path: audio/music/set-2/tavern_ambient.ogg
+      - type: full
+        path: audio/music/set-2/tavern_full.ogg
+      - type: overture
+        path: audio/music/set-2/tavern_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/tavern_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/tavern_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/tavern_tension_build.ogg
+  - name: mystery
+    mood: mystery
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/mystery.ogg
+      - type: full
+        path: audio/music/set-1/mystery_3.ogg
+      - type: ambient
+        path: audio/music/set-1/mystery_ambient.ogg
+      - type: full
+        path: audio/music/set-1/mystery_full.ogg
+      - type: overture
+        path: audio/music/set-1/mystery_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/mystery_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/mystery_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/mystery_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/mystery.ogg
+      - type: full
+        path: audio/music/set-2/mystery_3.ogg
+      - type: ambient
+        path: audio/music/set-2/mystery_ambient.ogg
+      - type: full
+        path: audio/music/set-2/mystery_full.ogg
+      - type: overture
+        path: audio/music/set-2/mystery_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/mystery_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/mystery_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/mystery_tension_build.ogg
+  - name: sorrow
+    mood: sorrow
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/sorrow.ogg
+      - type: ambient
+        path: audio/music/set-1/sorrow_ambient.ogg
+      - type: full
+        path: audio/music/set-1/sorrow_full.ogg
+      - type: overture
+        path: audio/music/set-1/sorrow_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/sorrow_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/sorrow_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/sorrow_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/sorrow.ogg
+      - type: ambient
+        path: audio/music/set-2/sorrow_ambient.ogg
+      - type: full
+        path: audio/music/set-2/sorrow_full.ogg
+      - type: overture
+        path: audio/music/set-2/sorrow_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/sorrow_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/sorrow_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/sorrow_tension_build.ogg
+  - name: rest
+    mood: rest
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/set-1/rest.ogg
+      - type: full
+        path: audio/music/set-1/rest_3.ogg
+      - type: ambient
+        path: audio/music/set-1/rest_ambient.ogg
+      - type: full
+        path: audio/music/set-1/rest_full.ogg
+      - type: overture
+        path: audio/music/set-1/rest_overture.ogg
+      - type: resolution
+        path: audio/music/set-1/rest_resolution.ogg
+      - type: sparse
+        path: audio/music/set-1/rest_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-1/rest_tension_build.ogg
+      - type: full
+        path: audio/music/set-2/rest.ogg
+      - type: full
+        path: audio/music/set-2/rest_3.ogg
+      - type: ambient
+        path: audio/music/set-2/rest_ambient.ogg
+      - type: full
+        path: audio/music/set-2/rest_full.ogg
+      - type: overture
+        path: audio/music/set-2/rest_overture.ogg
+      - type: resolution
+        path: audio/music/set-2/rest_resolution.ogg
+      - type: sparse
+        path: audio/music/set-2/rest_sparse.ogg
+      - type: tension_build
+        path: audio/music/set-2/rest_tension_build.ogg

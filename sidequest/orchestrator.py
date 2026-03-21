@@ -61,6 +61,7 @@ from sidequest.audio.library_backend import LibraryBackend
 from sidequest.audio.mixer import AudioMixer
 from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
+from sidequest.comms.sanitize import sanitize_player_text
 from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.voice.registry import VoicePresetRegistry
 from sidequest.voice.router import VoiceRouter
@@ -110,8 +111,8 @@ def _strip_shell_noise(text: str) -> str:
 
 
 def _sanitize_player_input(text: str) -> str:
-    """Escape XML-like section tags in player input to prevent injection."""
-    return _SECTION_TAGS.sub(lambda m: m.group(0).replace("<", "&lt;").replace(">", "&gt;"), text)
+    """Sanitize player input to prevent prompt injection."""
+    return sanitize_player_text(text)
 
 
 def sanitize_error_for_player(err: Exception) -> str:
@@ -871,20 +872,18 @@ class Orchestrator:
         else:
             state_block = self.state.to_json()
 
-        # Sanitize player input: escape XML-like tags to prevent injection
-        sanitized_input = _sanitize_player_input(player_input)
-
         # Compute tone context from axis values + genre pack axes config
         tone_block = ""
+        genre_pack = getattr(self, "genre_pack", None)
         if (
-            self.genre_pack is not None
-            and self.genre_pack.axes is not None
+            genre_pack is not None
+            and genre_pack.axes is not None
             and self.state.axis_values
         ):
             tone_block = format_tone_context(
                 self.state.axis_values,
-                self.genre_pack.axes.definitions,
-                self.genre_pack.axes.modifiers,
+                genre_pack.axes.definitions,
+                genre_pack.axes.modifiers,
             )
 
         context_parts = []
@@ -892,7 +891,7 @@ class Orchestrator:
             context_parts.append(tone_block)
         context_parts.append(
             f"<context>\n{state_block}\n</context>\n\n"
-            f"<user-input>\n{sanitized_input}\n</user-input>"
+            f"<user-input>\n{player_input}\n</user-input>"
         )
         context = "\n\n".join(context_parts)
 
@@ -918,6 +917,9 @@ class Orchestrator:
     async def handle_player_input(self, player_input: str) -> str:
         """Route player input to the right agent and return the Narrator response."""
         try:
+            # Sanitize player input at entry — all downstream uses get clean text
+            player_input = _sanitize_player_input(player_input)
+
             # Pacing telemetry: record time since last response
             self.pacing_telemetry.mark_input_received()
 

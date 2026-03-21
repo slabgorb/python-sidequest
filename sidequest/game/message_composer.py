@@ -6,6 +6,8 @@ prompt block that guides the Narrator agent in narrating simultaneous actions.
 
 from __future__ import annotations
 
+from sidequest.comms.sanitize import sanitize_player_text
+
 
 class MessageComposer:
     """Formats player actions into a [PARTY ACTIONS] block for orchestrator prompts."""
@@ -23,5 +25,6 @@ class MessageComposer:
         for name, action in actions.items():
             # Replace embedded newlines to preserve line structure
             safe_action = action.replace("\n", " ")
+            safe_action = sanitize_player_text(safe_action)
             lines.append(f"{name}: {safe_action}")
         return "\n".join(lines)
