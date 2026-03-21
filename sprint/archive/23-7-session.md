@@ -15,8 +15,8 @@ workflow: "tdd"
 
 ## Workflow Tracking
 **Workflow:** tdd
-**Phase:** green
-**Phase Started:** 2026-03-21T09:50:00Z
+**Phase:** finish
+**Phase Started:** 2026-03-21T09:59:39Z
 
 ### Phase History
 | Phase | Started | Ended | Duration |
@@ -33,7 +33,10 @@ Each finding is one list item. Use "No upstream findings" if none.
 **Types:** Gap, Conflict, Question, Improvement
 **Urgency:** blocking, non-blocking
 
-No upstream findings
+### Reviewer (code review)
+- **Gap** (non-blocking): `merchant_heir` role in genre packs won't trigger merchant context wiring (`== "merchant"` exact match). If merchant-variant NPCs need shopping, a follow-up story is needed. Affects `orchestrator.py:847` + `genre_packs/low_fantasy/history.yaml`. *Found by Reviewer during code review.*
+- **Improvement** (non-blocking): `format_merchant_context` empty-inventory guard treats gold-only merchant (no items) as having wares, producing misleading "Wares" header. Affects `sidequest/game/shopping.py:158`. *Found by Reviewer during code review.*
+- **Gap** (non-blocking): NPC registry lookup fallback at `orchestrator.py:849` silently dumps full game state when intent router returns a name not in registry — no logging or warning. Affects `orchestrator.py:849-850`. *Found by Reviewer during code review.*
 
 ## Design Deviations
 
@@ -90,7 +93,7 @@ Story setup complete. Session file created, feature branch `feat/23-7-wire-merch
 ## Architect Assessment
 
 **Decision:** Implementation APPROVED — passes spec-check
-**Phase:** spec-check (validating Dev's GREEN implementation)
+**Phase:** finish (validating Dev's GREEN implementation)
 
 **AC Validation:**
 | AC | Description | Status | Evidence |
@@ -116,3 +119,24 @@ Story setup complete. Session file created, feature branch `feat/23-7-wire-merch
 **Tests:** 14/14 passing, covering all 5 ACs plus import verification
 
 **Handoff:** To Reviewer for code review
+
+## Reviewer Assessment
+
+**Verdict:** APPROVED
+**Data flow traced:** player input → `_extract_target_npc()` → NPC name → registry lookup → `format_npc_context(npc_obj)` → `format_merchant_context(npc_obj)` appended when `role == "merchant"` → context string to NPC agent LLM call. Safe — no user-controlled data introduced, all fields Pydantic-guaranteed.
+**Pattern observed:** Follows existing context-append pattern (same structure as `hooks_block`, `carto_block`) at orchestrator.py:830-866. Consistent, minimal.
+**Error handling:** `format_merchant_context` is pure string formatting over required Pydantic fields — no I/O, no external calls, no meaningful failure modes. Inventory guaranteed by `default_factory=Inventory`.
+
+**Observations:**
+
+| Severity | Issue | Location | Notes |
+|----------|-------|----------|-------|
+| [LOW] | Test redundancy — ~6 of 14 tests overlap (e.g., `test_merchant_context_includes_prices` subsumed by `test_merchant_context_includes_item_names_with_prices`) | tests/test_merchant_context_wiring.py | Non-blocking; tests are correct, just verbose |
+| [LOW] | AC5 disposition tests pass via `format_npc_context` base block, not `format_merchant_context` — tests verify correct end result but are slightly misleading about what they exercise | tests/test_merchant_context_wiring.py:300-320 | Disposition IS visible to NPC agent (correct behavior); tests just don't isolate the source |
+| [LOW] | OR-assertions in disposition tests (`"30" in context or "friendly" in context.lower()`) are weak — bare number substrings could match incidentally | tests/test_merchant_context_wiring.py:308,320 | Non-blocking; tests pass for the right reason today |
+| [MEDIUM] | `merchant_heir` role in genre packs (Elda Greymoor, Fenwick Varnell) won't match `== "merchant"` — if these NPCs ever get inventory, merchant context wiring is silently skipped | genre_packs/low_fantasy/history.yaml:321,329 + orchestrator.py:847 | Pre-existing data design; future story if merchant variants need wiring |
+| [MEDIUM] | `format_merchant_context` shows "Wares" header with no items when merchant has `gold > 0` but empty `items` and `unstructured` — misleading prompt to NPC agent | sidequest/game/shopping.py:158 | Pre-existing in shopping.py, not introduced by this diff |
+
+**6 specialist subagents ran:** preflight, edge-hunter, silent-failure-hunter, test-analyzer, security, simplifier. No Critical or High findings. All Medium/Low findings are either pre-existing upstream concerns or test quality observations.
+
+**Handoff:** To SM for finish-story

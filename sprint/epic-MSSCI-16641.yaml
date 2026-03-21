@@ -99,9 +99,10 @@ stories:
     title: Wire voice effects chain into TTS pipeline
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-10
     jira: MSSCI-16651
     title: Wire BeatFilter into render pipeline
