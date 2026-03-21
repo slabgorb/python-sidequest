@@ -1278,3 +1278,8 @@ completed_stories:
     title: Speculative player action pre-generation
     points: 5
     completed: '2026-03-21'
+  - id: 26-2
+    epic: ''
+    title: Axis values in GameState
+    points: 2
+    completed: '2026-03-21'
