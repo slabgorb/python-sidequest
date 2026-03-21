@@ -10,9 +10,11 @@ stories:
     title: Axis definition data model and loader
     points: 3
     priority: p1
-    status: backlog
+    status: complete
     repos: sidequest
     workflow: tdd
+    branch: feat/26-1-axis-definition-data-model
+    review_verdict: approved
   - id: 26-2
     title: Axis values in GameState
     points: 2

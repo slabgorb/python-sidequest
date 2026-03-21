@@ -1268,3 +1268,8 @@ completed_stories:
     title: Speculative NPC turn pre-generation
     points: 2
     completed: '2026-03-21'
+  - id: 26-1
+    epic: ''
+    title: Axis definition data model and loader
+    points: 3
+    completed: '2026-03-21'
