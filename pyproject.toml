@@ -21,6 +21,7 @@ dependencies = [
     "piper-tts>=1.2",
     "pedalboard>=0.9",
     "textual-image>=0.8",
+    "nextcord-ext-listening>=0.0.3",
 ]
 
 [project.scripts]
