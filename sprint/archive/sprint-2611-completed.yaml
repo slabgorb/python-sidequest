@@ -1273,3 +1273,8 @@ completed_stories:
     title: Axis definition data model and loader
     points: 3
     completed: '2026-03-21'
+  - id: 30-3
+    epic: ''
+    title: Speculative player action pre-generation
+    points: 5
+    completed: '2026-03-21'
