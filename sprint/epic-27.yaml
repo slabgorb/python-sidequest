@@ -89,10 +89,11 @@ stories:
       - Prepare for Epic 26 (Genre Axes) to resolve axis values to concrete prompt content before injection
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keithavery
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
     type: refactor
     branch: feat/27-8-pre-resolve-config-injection
 completed: '2026-03-20'
