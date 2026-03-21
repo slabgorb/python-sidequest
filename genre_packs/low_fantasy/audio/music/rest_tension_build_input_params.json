@@ -19,15 +19,15 @@
     "use_erg_diffusion": true,
     "oss_steps": [],
     "timecosts": {
-        "preprocess": 0.060305118560791016,
-        "diffusion": 53.299216985702515,
-        "latent2audio": 3.4860730171203613
+        "preprocess": 0.06099200248718262,
+        "diffusion": 57.628814935684204,
+        "latent2audio": 3.9965410232543945
     },
     "actual_seeds": [
-        1752577611
+        3995791
     ],
     "retake_seeds": [
-        1015226262
+        1301711563
     ],
     "retake_variance": 0.5,
     "guidance_scale_text": 0.0,

@@ -59,7 +59,25 @@ def _make_orchestrator():
         orc._theme = None
         orc.intent_router = MagicMock()
         orc._routing_config = None
-        orc._previous_location = None
+        
+        # Pacing telemetry
+        from sidequest.game.tension import PacingTelemetry
+        orc.pacing_telemetry = PacingTelemetry()
+        
+        # Playback scheduler
+        from sidequest.game.playback_scheduler import PlaybackScheduler
+        orc.playback_scheduler = PlaybackScheduler(
+            composer=MagicMock(),
+            state=orc.state,
+        )
+        
+        # Session stats
+        from sidequest.game.session_stats import SessionStats
+        orc.session_stats = SessionStats()
+        
+        # Achievement tracker
+        from sidequest.game.achievements import AchievementTracker
+        orc.achievement_tracker = AchievementTracker(achievements=[])
 
         return orc
 
