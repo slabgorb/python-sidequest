@@ -125,6 +125,9 @@ class NpcSpeculativeTask:
         # - This is NPC narration (not player action)
         # - The specific NPC ID and action
         # - Current game state
+        # TODO(27-6): compose_turn_message is currently a placeholder that takes
+        # zero args. Once story 27-6 lands the real implementation, update this
+        # call to pass npc_id, action, state, and drama_weight.
         narration = await self._composer.compose_turn_message(
             npc_id=self.npc_id,
             action=self.action,

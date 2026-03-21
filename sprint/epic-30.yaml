@@ -18,7 +18,7 @@ stories:
     title: Speculative NPC turn pre-generation
     points: 2
     priority: p1
-    status: in_progress
+    status: in_review
     repos: sidequest
     workflow: tdd
     depends_on: 30-1

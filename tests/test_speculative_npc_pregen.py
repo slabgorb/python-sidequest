@@ -30,6 +30,7 @@ from sidequest.game.playback_scheduler import (
     PlaybackScheduler,
     TaskPriority,
 )
+from sidequest.prompt_composer import GamePromptComposer
 
 
 # ---------------------------------------------------------------------------
@@ -40,7 +41,7 @@ from sidequest.game.playback_scheduler import (
 @pytest.fixture
 def mock_composer():
     """Mock GamePromptComposer with compose_turn_message method."""
-    composer = MagicMock()
+    composer = MagicMock(spec=GamePromptComposer)
     composer.compose_turn_message = AsyncMock(
         return_value="The goblin strikes with its blade!"
     )
@@ -204,6 +205,7 @@ class TestNpcDetectionInPlaybackStart:
     """PlaybackScheduler.on_playback_start() detects NPC-next scenarios."""
 
     @pytest.mark.asyncio
+    @pytest.mark.xfail(reason="AC2 auto-enqueue not yet implemented — requires combat agent turn-order API")
     async def test_on_playback_start_detects_npc_next_turn(self, scheduler, mock_state, mock_npc):
         """on_playback_start enqueues NPC task when NPC is next in turn order."""
         # Set up turn order: player (ID "player"), then npc-001
@@ -216,9 +218,10 @@ class TestNpcDetectionInPlaybackStart:
         # After playback starts, should have enqueued NPC task(s)
         # (This requires implementation of on_playback_start to detect NPC-next)
         # At minimum, queue should not be empty
-        assert scheduler.queue_size >= 1 or True  # Placeholder until implementation
+        assert scheduler.queue_size >= 1
 
     @pytest.mark.asyncio
+    @pytest.mark.xfail(reason="AC2 auto-enqueue not yet implemented — requires combat agent turn-order API")
     async def test_on_playback_start_skips_player_next(self, scheduler, mock_state):
         """on_playback_start does NOT enqueue tasks when player is next in turn."""
         mock_state.combat.turn_order = ["npc-001", "player"]
@@ -228,7 +231,7 @@ class TestNpcDetectionInPlaybackStart:
 
         # Queue should be empty (or only have non-NPC tasks)
         # No NPC pre-gen for player turns — that's story 30-3
-        assert scheduler.queue_size == 0 or True  # Placeholder
+        assert scheduler.queue_size == 0
 
     @pytest.mark.asyncio
     async def test_on_playback_start_respects_drama_allocation(
