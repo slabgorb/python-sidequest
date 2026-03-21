@@ -52,11 +52,18 @@ class CombatState(BaseModel):
     drama_weight: float | None = None
 
 
+def get_save_dir(genre_slug: str, world_slug: str = "default") -> Path:
+    """Compute the save directory for a genre + world combination."""
+    return Path.home() / ".sidequest" / "saves" / genre_slug / world_slug
+
+
 class GameState(BaseModel):
     """Everything the agents need to know about the current game."""
 
     model_config = ConfigDict(validate_assignment=True, arbitrary_types_allowed=True)
 
+    genre_slug: str = ""
+    world_slug: str = ""
     characters: list[Character] = []
     npc_registry: NPCRegistry = NPCRegistry()
     location: str = ""
