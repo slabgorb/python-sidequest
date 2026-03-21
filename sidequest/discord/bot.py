@@ -169,6 +169,7 @@ class SidequestBot(nextcord.Client):
         self.game_channel = None
         self.game_channel_name: str | None = game_channel_name
         self.voice_adapter: DiscordVoiceAdapter | None = None
+        self.voice_pipeline: Any = None  # VoicePipeline for voice input
         self._guilds_override: list | None = None
         self.channel_mirror: ChannelMirror | None = None
         self._creation_flows: dict[int, CharacterCreationDM] = {}
@@ -368,6 +369,14 @@ class SidequestBot(nextcord.Client):
 
     async def end_session(self) -> None:
         """End the game session, cleaning up voice resources."""
+        # Shut down voice input pipeline first
+        if self.voice_pipeline is not None:
+            try:
+                await self.voice_pipeline.shutdown()
+                self.voice_pipeline = None
+            except Exception:
+                logger.exception("Voice input pipeline shutdown failed")
+
         try:
             await self.shutdown_voice()
         except Exception:
@@ -431,6 +440,19 @@ class SidequestBot(nextcord.Client):
                         # Disable local pygame mixer — audio goes through Discord voice only
                         if self.orchestrator and self.orchestrator.audio_queue:
                             self.orchestrator.audio_queue._mixer = None
+
+                        # Start voice INPUT pipeline (voice receive → Whisper → orchestrator)
+                        try:
+                            from sidequest.discord.voice_pipeline import VoicePipeline
+                            self.voice_pipeline = VoicePipeline(
+                                session=self.multiplayer_session,
+                                orchestrator=self.orchestrator,
+                                bot_user_id=self.user.id if self.user else None,
+                            )
+                            await self.voice_pipeline.start(voice_channel)
+                            logger.info("Voice input pipeline started")
+                        except Exception:
+                            logger.exception("Voice input pipeline failed — text input still works")
                     else:
                         logger.warning("Failed to join voice channel: %s", voice_channel.name)
                 else:
