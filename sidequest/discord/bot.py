@@ -175,7 +175,6 @@ class SidequestBot(discord.Bot):
         self._creation_flows: dict[int, CharacterCreationDM] = {}
         self._creation_failed: set[int] = set()  # users whose creation DM failed — don't retry
         self._register_slash_commands()
-        self._add_decorated_application_commands()
 
     def _register_slash_commands(self) -> None:
         """Register slash commands: /start, /load, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop, /volume."""
