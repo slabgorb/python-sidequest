@@ -1298,3 +1298,8 @@ completed_stories:
     title: Speculative cache hit rate and utilization telemetry
     points: 1
     completed: '2026-03-21'
+  - id: 26-4
+    epic: ''
+    title: Orchestrator tone injection
+    points: 3
+    completed: '2026-03-21'
