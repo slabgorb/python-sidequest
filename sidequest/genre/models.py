@@ -115,6 +115,14 @@ class RulesConfig(BaseModel):
     default_location: str = ""
     default_time_of_day: str = ""
     stat_display_fields: list[str] = Field(default_factory=lambda: ["hp", "max_hp"])
+    encounter_base_tension: dict[str, float] = Field(
+        default_factory=lambda: {
+            "random": 0.10,
+            "ambush": 0.30,
+            "boss": 0.40,
+            "final": 0.50,
+        }
+    )
 
     @model_validator(mode="after")
     def _validate_class_hp_bases(self) -> RulesConfig:
