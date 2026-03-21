@@ -31,40 +31,68 @@ def compose_map_prompt(
     visual_style: VisualStyle | None = None,
     legends_context: str = "",
 ) -> str:
-    """Build a rich, detailed map generation prompt."""
+    """Build a cartographic map prompt.
+
+    Deliberately does NOT blend visual_style — that produces landscape
+    paintings. Maps need top-down cartographic framing.
+    """
     parts: list[str] = []
 
-    # Map style from cartography or visual style
-    style = cartography.map_style or "fantasy world map, detailed cartography"
-    parts.append(style)
-
-    # Add visual style hints if available
-    if visual_style and visual_style.positive_suffix:
-        parts.append(visual_style.positive_suffix)
-
-    # World name
-    parts.append(f"A detailed map of {cartography.world_name}.")
-
-    # Regions with descriptions
-    if cartography.regions:
-        region_descs = []
-        for region in cartography.regions.values():
-            region_descs.append(f"{region.name}: {region.description}")
-        parts.append("Regions shown: " + "; ".join(region_descs) + ".")
-
-    # Routes
-    if cartography.routes:
-        route_names = [r.name for r in cartography.routes]
-        parts.append("Roads and paths: " + ", ".join(route_names) + ".")
-
-    # Legends context (terrain scars from deep history)
-    if legends_context:
-        parts.append(f"Notable landmarks: {legends_context}")
-
-    # Quality hints
+    # STRONG cartographic framing up front
     parts.append(
-        "Highly detailed, labeled regions, compass rose, "
-        "ornate border, professional cartography, masterwork quality."
+        "Top-down fantasy world map, birds-eye view cartography, "
+        "hand-drawn map illustration, parchment background, "
+        "old cartography style, viewed from directly above"
+    )
+
+    # Map style from cartography config
+    style = cartography.map_style or ""
+    if style:
+        parts.append(style)
+
+    # World name as title
+    parts.append(f"Map titled '{cartography.world_name}'.")
+
+    # Regions as labeled areas
+    if cartography.regions:
+        region_names = [r.name for r in cartography.regions.values()]
+        parts.append("Labeled regions: " + ", ".join(region_names) + ".")
+
+        # Extract terrain types from descriptions
+        terrain_hints = []
+        for region in cartography.regions.values():
+            desc = region.description.lower()
+            if any(w in desc for w in ["mountain", "peak", "highland", "ridge"]):
+                terrain_hints.append(f"mountains near {region.name}")
+            elif any(w in desc for w in ["coast", "sea", "port", "island", "shore"]):
+                terrain_hints.append(f"coastline near {region.name}")
+            elif any(w in desc for w in ["forest", "wood", "jungle", "grove"]):
+                terrain_hints.append(f"forests near {region.name}")
+            elif any(w in desc for w in ["marsh", "swamp", "wetland", "bog"]):
+                terrain_hints.append(f"marshland near {region.name}")
+            elif any(w in desc for w in ["desert", "waste", "sand", "dust"]):
+                terrain_hints.append(f"desert near {region.name}")
+            elif any(w in desc for w in ["river", "valley", "plain", "farm"]):
+                terrain_hints.append(f"river valley near {region.name}")
+        if terrain_hints:
+            parts.append("Terrain: " + ", ".join(terrain_hints[:6]) + ".")
+
+    # Routes as drawn paths
+    if cartography.routes:
+        parts.append(
+            f"{len(cartography.routes)} roads and paths drawn as "
+            "dotted or solid lines between regions."
+        )
+
+    # Landmarks
+    if legends_context:
+        parts.append(f"Notable landmarks marked: {legends_context}")
+
+    # Reinforce map style at the end
+    parts.append(
+        "Compass rose in corner, decorative border, "
+        "terrain symbols for mountains forests and water, "
+        "text labels, NOT a landscape painting, NOT a scene illustration."
     )
 
     return " ".join(parts)
@@ -98,15 +126,14 @@ async def generate_map_via_daemon(
                 "seed": seed,
                 "width": resolution,
                 "height": resolution,
-                "steps": 35,  # More steps for higher quality at large res
+                "steps": 35,
             },
-            timeout=600,  # 10 minutes for high-res
+            timeout=600,
         ))
 
         if resp.error is not None:
             raise RuntimeError(f"Map generation failed: {resp.error.message}")
 
-        # Copy result to output path
         result_path = Path(resp.result.get("image_path", ""))
         if result_path.exists():
             output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +149,7 @@ async def generate_map_via_daemon(
 @click.command()
 @click.option("--genre", required=True, help="Genre pack name or 'all'")
 @click.option("--world", default=None, help="Specific world (default: all worlds)")
-@click.option("--resolution", default=2048, type=int, help="Map resolution (default: 2048)")
+@click.option("--resolution", default=1024, type=int, help="Map resolution (default: 1024)")
 @click.option("--dry-run", is_flag=True, help="Show prompts without generating")
 def cli(genre: str, world: str | None, resolution: int, dry_run: bool):
     """Generate world maps for genre pack worlds."""
@@ -157,7 +184,7 @@ def cli(genre: str, world: str | None, resolution: int, dry_run: bool):
                 console.print("  No cartography — skipping map.")
                 continue
 
-            # Build legends context from world legends if available
+            # Build legends context
             legends_context = ""
             world_dir = loader.base_dir / genre_name / "worlds" / world_name
             legends_file = world_dir / "legends.yaml"
@@ -168,13 +195,12 @@ def cli(genre: str, world: str | None, resolution: int, dry_run: bool):
                     scars = []
                     for leg in legends_data:
                         for scar in leg.get("terrain_scars", []):
-                            scars.append(f"{scar.get('name', '')}: {scar.get('description', '')}")
+                            scars.append(f"{scar.get('name', '')}")
                     if scars:
-                        legends_context = "; ".join(scars[:5])
+                        legends_context = ", ".join(scars[:5])
 
             prompt = compose_map_prompt(
                 pack.cartography,
-                visual_style=pack.visual_style,
                 legends_context=legends_context,
             )
 
@@ -182,7 +208,7 @@ def cli(genre: str, world: str | None, resolution: int, dry_run: bool):
             output_path = world_dir / "maps" / "world_map.png"
 
             if dry_run:
-                console.print(f"  Prompt: {prompt[:200]}...")
+                console.print(f"  Prompt: {prompt[:300]}...")
                 console.print(f"  Seed: {seed}")
                 console.print(f"  Output: {output_path}")
                 console.print(f"  Resolution: {resolution}x{resolution}")
@@ -194,7 +220,6 @@ def cli(genre: str, world: str | None, resolution: int, dry_run: bool):
                 ))
             except Exception as e:
                 console.print(f"  [red]Generation failed: {e}[/red]")
-                console.print("  [yellow]Ensure renderer daemon is running with Flux loaded.[/yellow]")
 
 
 if __name__ == "__main__":
