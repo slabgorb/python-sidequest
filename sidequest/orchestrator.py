@@ -342,12 +342,18 @@ class Orchestrator:
         # Write initial game state so agents can read it
         self._sync_state()
 
+        # Pre-resolve genre config into concrete content
+        from sidequest.genre.config_resolver import ConfigResolver
+
+        self._resolved = ConfigResolver(genre_pack).resolve()
+
         # Compose prompts via GamePromptComposer
         soul_path = Path(__file__).resolve().parent.parent / "SOUL.md"
         self.composer = GamePromptComposer(
             genre_pack=genre_pack,
             soul_path=soul_path if soul_path.is_file() else None,
             lore_config=lore_config,
+            resolved_config=self._resolved,
         )
         agent_names = ("narrator", "combat", "npc", "world_state")
         prompts: dict[str, str] = {
