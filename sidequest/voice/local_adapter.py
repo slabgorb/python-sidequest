@@ -7,7 +7,15 @@ can use either one interchangeably.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sidequest.audio.models import AudioCue, AudioResult
+
+logger = logging.getLogger(__name__)
 
 
 class LocalVoiceAdapter:
@@ -70,7 +78,27 @@ class LocalVoiceAdapter:
 
     def supports_lane(self, lane: str) -> bool:
         """Check whether this adapter supports the given audio lane."""
-        return lane.lower() == "voice"
+        return lane.lower() in ("voice", "music", "sfx")
+
+    async def play(self, cue: AudioCue) -> AudioResult:
+        """Play an audio cue (music/sfx).
+
+        For local TUI mode the AudioMixer (pygame) handles actual playback.
+        This method exists so the AudioQueue voice_backend call does not error.
+        Returns a stub AudioResult.
+        """
+        from sidequest.audio.models import AudioLane, AudioResult
+
+        resolved = cue.metadata.get("resolved_path")
+        audio_path = Path(resolved) if resolved else Path("/dev/null")
+
+        return AudioResult(
+            audio_path=audio_path,
+            duration_ms=0,
+            lane=cue.lane,
+            cue=cue,
+            source="local",
+        )
 
     async def stream_voice(self, segments: AsyncIterator) -> None:
         """Stream audio segments to the local output device.

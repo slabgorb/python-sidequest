@@ -1,0 +1,1244 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.2, pytest-9.0.2, pluggy-1.6.0
+rootdir: /Users/keithavery/Projects/sq-1
+configfile: pyproject.toml
+plugins: anyio-4.12.1, mock-3.15.1, asyncio-1.3.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 5859 items
+
+tests/discord/test_carry_limit_wiring.py ............................    [  0%]
+tests/discord/test_channel_creation_trigger.py ........................  [  0%]
+tests/discord/test_channel_mirror.py .....................               [  1%]
+tests/discord/test_character_command.py ..........................       [  1%]
+tests/discord/test_character_creation_dm.py ........................     [  2%]
+tests/discord/test_help_command.py ...........................           [  2%]
+tests/discord/test_item_commands.py ...................................  [  3%]
+tests/discord/test_shop_command.py ..................................... [  3%]
+.......                                                                  [  3%]
+tests/discord/test_stats_command.py ...............                      [  4%]
+tests/game/test_achievements.py ............................             [  4%]
+tests/game/test_drop_in.py ................................              [  5%]
+tests/game/test_drop_out.py ..............................               [  5%]
+tests/game/test_message_composer.py ............................         [  6%]
+tests/game/test_multiplayer_perception_wiring.py ......................  [  6%]
+tests/game/test_multiplayer_session.py ................................. [  7%]
+..........                                                               [  7%]
+tests/game/test_session_stats.py .....................                   [  7%]
+tests/game/test_turn_manager.py .....................................    [  8%]
+tests/game/test_turn_reminder.py ..........................              [  8%]
+tests/test_adhoc_item_promotion.py .............................         [  9%]
+tests/test_affinity_tracking.py ......................                   [  9%]
+tests/test_agency_rules.py ................                              [  9%]
+tests/test_agent_prompt_composition.py ................................. [ 10%]
+..                                                                       [ 10%]
+tests/test_audio_asset_pack.py ........                                  [ 10%]
+tests/test_audio_genre_config.py ............................            [ 11%]
+tests/test_audio_interpreter.py ............................             [ 11%]
+tests/test_audio_mixer.py .............................................. [ 12%]
+.......................                                                  [ 12%]
+tests/test_audio_models.py ..........................................    [ 13%]
+tests/test_audio_protocol.py ................                            [ 13%]
+tests/test_audio_queue.py ....................................           [ 14%]
+tests/test_audio_status.py .................................             [ 14%]
+tests/test_audio_status_widget.py .............................          [ 15%]
+tests/test_background_pipeline.py ............................           [ 15%]
+tests/test_bot_voice_wiring.py .................................         [ 16%]
+tests/test_builder_hooks.py ......................................       [ 17%]
+tests/test_char_creation_scenes.py ..................................... [ 17%]
+..................                                                       [ 18%]
+tests/test_character_builder.py ........................................ [ 18%]
+...................................                                      [ 19%]
+tests/test_character_creation_cli.py ................................... [ 19%]
+.                                                                        [ 19%]
+tests/test_character_creation_dm.py ............................         [ 20%]
+tests/test_character_evolution.py ........................               [ 20%]
+tests/test_character_portrait.py ................                        [ 21%]
+tests/test_character_selection_dm.py ....................                [ 21%]
+tests/test_character_sheet.py ..............................             [ 21%]
+tests/test_character_statuses.py .......................                 [ 22%]
+tests/test_combat_agent.py ...........                                   [ 22%]
+tests/test_combat_mode_ui.py ........................................... [ 23%]
+............                                                             [ 23%]
+tests/test_combat_roundtrip.py ......................................... [ 24%]
+...                                                                      [ 24%]
+tests/test_context_wiring.py ....................                        [ 24%]
+tests/test_creature_voice_presets.py ..................................  [ 25%]
+tests/test_crossfade.py ...........................                      [ 25%]
+tests/test_deepening_prompts.py ............................             [ 26%]
+tests/test_degraded_mode_feedback.py ..................                  [ 26%]
+tests/test_discord_audio_wiring.py ..........                            [ 26%]
+tests/test_discord_bot_behavior.py .....................                 [ 26%]
+tests/test_discord_cli.py ..............                                 [ 27%]
+tests/test_discord_dm_turns.py ......................................... [ 27%]
+.....                                                                    [ 27%]
+tests/test_discord_image_delivery.py ............................        [ 28%]
+tests/test_discord_package.py .............                              [ 28%]
+tests/test_discord_slash_commands.py ...........................         [ 29%]
+tests/test_discord_voice_adapter.py .................................... [ 29%]
+............                                                             [ 29%]
+tests/test_discord_voice_loudnorm.py ..........                          [ 30%]
+tests/test_discord_volume.py ..............                              [ 30%]
+tests/test_e2e_genre_pack_integration.py ............................... [ 30%]
+....                                                                     [ 30%]
+tests/test_effects_chain.py .......................................      [ 31%]
+tests/test_encounter_tagging.py ..............................           [ 32%]
+tests/test_epic19_wiring.py ...................                          [ 32%]
+tests/test_flux_config.py ........................                       [ 32%]
+tests/test_flux_worker.py .............................................. [ 33%]
+...                                                                      [ 33%]
+tests/test_freeform_hooks.py ..............................              [ 34%]
+tests/test_freeform_parser.py .......................................... [ 34%]
+                                                                         [ 34%]
+tests/test_game_loop.py ...........                                      [ 35%]
+tests/test_generate.py ........................                          [ 35%]
+tests/test_genre_inventory_config.py ................................... [ 36%]
+....                                                                     [ 36%]
+tests/test_genre_pack.py ............................................... [ 36%]
+........                                                                 [ 37%]
+tests/test_genre_progression_schema.py ................................  [ 37%]
+tests/test_genre_theme.py ............................                   [ 38%]
+tests/test_gpu_detection.py .............                                [ 38%]
+tests/test_headless_harness.py ......................................... [ 39%]
+..................                                                       [ 39%]
+tests/test_hook_injection_all_agents.py ................................ [ 39%]
+                                                                         [ 39%]
+tests/test_hook_refiner.py .................................             [ 40%]
+tests/test_image_display.py ............................................ [ 41%]
+..............                                                           [ 41%]
+tests/test_image_panel.py .......................                        [ 41%]
+tests/test_input_widget.py ............................................. [ 42%]
+.                                                                        [ 42%]
+tests/test_intent_router.py ............................................ [ 43%]
+....                                                                     [ 43%]
+tests/test_intent_router_wiring.py .......................               [ 43%]
+tests/test_inventory_command.py ................                         [ 44%]
+tests/test_inventory_migration.py ...................................    [ 44%]
+tests/test_inventory_philosophy.py ............................          [ 45%]
+tests/test_item_catalog_npc_integration.py ..........................    [ 45%]
+tests/test_item_evolution.py ........................................... [ 46%]
+....                                                                     [ 46%]
+tests/test_item_model.py ............................................... [ 47%]
+                                                                         [ 47%]
+tests/test_library_backend.py ............................               [ 47%]
+tests/test_library_backend_themes.py ...........                         [ 47%]
+tests/test_logging.py .........                                          [ 48%]
+tests/test_lore_injection.py ........................................... [ 48%]
+.......                                                                  [ 48%]
+tests/test_loudnorm.py ...........                                       [ 49%]
+tests/test_low_fantasy_pack.py ......................................... [ 49%]
+....................                                                     [ 50%]
+tests/test_map_image_command.py ..........                               [ 50%]
+tests/test_media_protocol.py ..............................              [ 50%]
+tests/test_media_worker.py ...................................           [ 51%]
+tests/test_memory_manager.py ..............................              [ 51%]
+tests/test_merchant_shopping.py ....................................     [ 52%]
+tests/test_milestone_tracking.py ....................                    [ 52%]
+tests/test_mood_music_voice.py .................                         [ 53%]
+tests/test_music_director.py ............................                [ 53%]
+tests/test_music_director_subprocess.py .........................        [ 54%]
+tests/test_music_ducking.py .........                                    [ 54%]
+tests/test_musicgen_backend.py ............................              [ 54%]
+tests/test_narrative_character.py ...................................... [ 55%]
+                                                                         [ 55%]
+tests/test_narrative_hook.py ........................................    [ 56%]
+tests/test_narrative_panel.py ........................                   [ 56%]
+tests/test_narrator_agency_hardening.py ................................ [ 56%]
+...........................................                              [ 57%]
+tests/test_narrator_agent.py ..............                              [ 57%]
+tests/test_narrator_hooks.py .....................                       [ 58%]
+tests/test_narrator_pacing.py ...........................                [ 58%]
+tests/test_narrator_trope_integration.py ............................    [ 59%]
+tests/test_new_game_flow.py ...................                          [ 59%]
+tests/test_npc_agent.py ..........................................       [ 60%]
+tests/test_npc_archetype.py ............................................ [ 61%]
+........                                                                 [ 61%]
+tests/test_npc_context_routing.py ................                       [ 61%]
+tests/test_npc_dialogue.py ............................................. [ 62%]
+.......................                                                  [ 62%]
+tests/test_npc_instantiation_wiring.py .....................             [ 62%]
+tests/test_npc_portrait_delivery.py ................                     [ 63%]
+tests/test_npc_registry.py ............................................. [ 64%]
+.....................                                                    [ 64%]
+tests/test_npc_registry_wiring.py ...................................... [ 65%]
+................                                                         [ 65%]
+tests/test_orchestrator_audio_hookup.py .........................        [ 65%]
+tests/test_orchestrator_integration.py ......................            [ 66%]
+tests/test_orchestrator_item_context.py .........................        [ 66%]
+tests/test_orchestrator_sdk.py ......................................... [ 67%]
+.........                                                                [ 67%]
+tests/test_orchestrator_slash_router_wiring.py ....................      [ 67%]
+tests/test_party_status_panel.py ................................        [ 68%]
+tests/test_per_character_inventory.py ..........................         [ 68%]
+tests/test_perception_prompt_tuning.py ..............................    [ 69%]
+tests/test_perception_rewriter.py ................................       [ 69%]
+tests/test_piper_engine.py .........................                     [ 70%]
+tests/test_piper_model_manager.py ...................................... [ 70%]
+......                                                                   [ 70%]
+tests/test_progression_models.py ..............................          [ 71%]
+tests/test_progression_patches.py ...................................... [ 72%]
+..                                                                       [ 72%]
+tests/test_prompt_composer.py .............................              [ 72%]
+tests/test_prompts.py .................................................. [ 73%]
+....                                                                     [ 73%]
+tests/test_quest_log_panel.py ..................                         [ 73%]
+tests/test_reactive_ui.py ..........................                     [ 74%]
+tests/test_render_queue.py ........                                      [ 74%]
+tests/test_renderer.py ........................                          [ 74%]
+tests/test_renderer_edge_cases.py ..................                     [ 75%]
+tests/test_renderer_factory.py ..........                                [ 75%]
+tests/test_renderer_integration_8_19.py ......................           [ 75%]
+tests/test_renderer_models.py ...........................                [ 76%]
+tests/test_renderer_orchestration.py ........................            [ 76%]
+tests/test_renderer_pipeline.py ....................                     [ 76%]
+tests/test_responsive_layout.py ........................................ [ 77%]
+....                                                                     [ 77%]
+tests/test_rule_taxonomy.py ........................................     [ 78%]
+tests/test_sanitize_player_errors.py ..................................  [ 78%]
+tests/test_save_reload.py .................................              [ 79%]
+tests/test_scene_cache.py .............................................. [ 80%]
+..                                                                       [ 80%]
+tests/test_scene_hook_schema.py ................................         [ 80%]
+tests/test_scene_illustration_delivery.py ............                   [ 81%]
+tests/test_scene_interpreter.py ........................................ [ 81%]
+....................                                                     [ 82%]
+tests/test_scene_interpreter_dedup.py .........................          [ 82%]
+tests/test_scene_interpreter_with_llm.py ..................              [ 82%]
+tests/test_sdxl_config.py ..............................                 [ 83%]
+tests/test_sdxl_worker.py .............................................  [ 84%]
+tests/test_sentence_segmenter.py ................................        [ 84%]
+tests/test_session_end_ceremony.py ..........................            [ 85%]
+tests/test_session_persistence.py ........................               [ 85%]
+tests/test_session_picker.py ..............................              [ 86%]
+tests/test_session_recovery.py .....................                     [ 86%]
+tests/test_session_resume.py ..................                          [ 86%]
+tests/test_session_wiring.py .......................                     [ 87%]
+tests/test_sfx_voice_playback.py ........................                [ 87%]
+tests/test_significance_filtering.py ...........................         [ 87%]
+tests/test_silent_error_handling.py ...F
+
+=================================== FAILURES ===================================
+___ TestOrchestratorStopErrorHandling.test_renderer_shutdown_error_is_logged ___
+tests/test_silent_error_handling.py:177: in test_renderer_shutdown_error_is_logged
+    await Orchestrator.stop(orch)
+sidequest/orchestrator.py:679: in stop
+    if self._progression_events and self.state.characters:
+       ^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py:696: in __getattr__
+    raise AttributeError("Mock object has no attribute %r" % name)
+E   AttributeError: Mock object has no attribute '_progression_events'
+=============================== warnings summary ===============================
+../../../../opt/homebrew/lib/python3.14/site-packages/nextcord/member.py:163
+  /opt/homebrew/lib/python3.14/site-packages/nextcord/member.py:163: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(value):
+
+tests/discord/test_channel_creation_trigger.py: 598 warnings
+tests/discord/test_character_command.py: 26 warnings
+tests/discord/test_character_creation_dm.py: 156 warnings
+tests/discord/test_help_command.py: 26 warnings
+tests/discord/test_shop_command.py: 26 warnings
+tests/discord/test_stats_command.py: 26 warnings
+tests/test_bot_voice_wiring.py: 702 warnings
+tests/test_character_selection_dm.py: 208 warnings
+tests/test_discord_audio_wiring.py: 182 warnings
+tests/test_discord_bot_behavior.py: 546 warnings
+tests/test_discord_dm_turns.py: 1196 warnings
+tests/test_discord_image_delivery.py: 598 warnings
+tests/test_discord_slash_commands.py: 78 warnings
+tests/test_epic19_wiring.py: 130 warnings
+tests/test_inventory_command.py: 26 warnings
+tests/test_map_image_command.py: 52 warnings
+tests/test_npc_portrait_delivery.py: 364 warnings
+tests/test_scene_illustration_delivery.py: 364 warnings
+  /opt/homebrew/lib/python3.14/site-packages/nextcord/application_command.py:660: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if not asyncio.iscoroutinefunction(self.callback):
+
+tests/discord/test_channel_creation_trigger.py: 598 warnings
+tests/discord/test_character_command.py: 26 warnings
+tests/discord/test_character_creation_dm.py: 156 warnings
+tests/discord/test_help_command.py: 26 warnings
+tests/discord/test_shop_command.py: 26 warnings
+tests/discord/test_stats_command.py: 26 warnings
+tests/test_bot_voice_wiring.py: 702 warnings
+tests/test_character_selection_dm.py: 208 warnings
+tests/test_discord_audio_wiring.py: 182 warnings
+tests/test_discord_bot_behavior.py: 546 warnings
+tests/test_discord_dm_turns.py: 1196 warnings
+tests/test_discord_image_delivery.py: 598 warnings
+tests/test_discord_slash_commands.py: 78 warnings
+tests/test_epic19_wiring.py: 130 warnings
+tests/test_inventory_command.py: 26 warnings
+tests/test_map_image_command.py: 52 warnings
+tests/test_npc_portrait_delivery.py: 364 warnings
+tests/test_scene_illustration_delivery.py: 364 warnings
+  /opt/homebrew/lib/python3.14/site-packages/nextcord/application_command.py:800: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if not asyncio.iscoroutinefunction(self.callback):
+
+tests/discord/test_item_commands.py::TestRuleCompliance::test_handlers_are_async
+  /Users/keithavery/Projects/sq-1/tests/discord/test_item_commands.py:682: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(equip_command), "equip_command must be async"
+
+tests/discord/test_item_commands.py::TestRuleCompliance::test_handlers_are_async
+  /Users/keithavery/Projects/sq-1/tests/discord/test_item_commands.py:683: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(use_command), "use_command must be async"
+
+tests/discord/test_item_commands.py::TestRuleCompliance::test_handlers_are_async
+  /Users/keithavery/Projects/sq-1/tests/discord/test_item_commands.py:684: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(drop_command), "drop_command must be async"
+
+tests/test_audio_status.py::TestAudioStatusWidget::test_audio_status_importable
+  tests/test_audio_status.py:30: PytestWarning: The test <Function test_audio_status_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_status_importable(self):
+
+tests/test_audio_status.py::TestAudioStatusWidget::test_audio_status_is_textual_widget
+  tests/test_audio_status.py:36: PytestWarning: The test <Function test_audio_status_is_textual_widget> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_status_is_textual_widget(self):
+
+tests/test_audio_status.py::TestAudioStatusWidget::test_audio_state_enum_importable
+  tests/test_audio_status.py:44: PytestWarning: The test <Function test_audio_state_enum_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_state_enum_importable(self):
+
+tests/test_audio_status.py::TestAudioStatusWidget::test_default_state_is_stopped
+  tests/test_audio_status.py:52: PytestWarning: The test <Function test_default_state_is_stopped> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_default_state_is_stopped(self):
+
+tests/test_audio_status.py::TestTrackInfoDisplay::test_track_info_importable
+  tests/test_audio_status.py:128: PytestWarning: The test <Function test_track_info_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_track_info_importable(self):
+
+tests/test_audio_status.py::TestTrackInfoDisplay::test_track_info_has_required_fields
+  tests/test_audio_status.py:134: PytestWarning: The test <Function test_track_info_has_required_fields> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_track_info_has_required_fields(self):
+
+tests/test_audio_status.py::TestTrackInfoDisplay::test_format_time_seconds
+  tests/test_audio_status.py:214: PytestWarning: The test <Function test_format_time_seconds> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_time_seconds(self):
+
+tests/test_audio_status.py::TestVoiceSynthesisInterface::test_update_track_method_exists
+  tests/test_audio_status.py:264: PytestWarning: The test <Function test_update_track_method_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_track_method_exists(self):
+
+tests/test_audio_status.py::TestVoiceSynthesisInterface::test_set_state_updates_state
+  tests/test_audio_status.py:272: PytestWarning: The test <Function test_set_state_updates_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_set_state_updates_state(self):
+
+tests/test_audio_status.py::TestVoiceSynthesisInterface::test_update_track_stores_info
+  tests/test_audio_status.py:286: PytestWarning: The test <Function test_update_track_stores_info> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_track_stores_info(self):
+
+tests/test_audio_status.py::TestVoiceSynthesisInterface::test_update_track_with_none_clears
+  tests/test_audio_status.py:295: PytestWarning: The test <Function test_update_track_with_none_clears> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_track_with_none_clears(self):
+
+tests/test_audio_status.py::TestStateTransitions::test_stopped_to_playing
+  tests/test_audio_status.py:334: PytestWarning: The test <Function test_stopped_to_playing> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_stopped_to_playing(self):
+
+tests/test_audio_status.py::TestStateTransitions::test_playing_to_paused
+  tests/test_audio_status.py:343: PytestWarning: The test <Function test_playing_to_paused> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_playing_to_paused(self):
+
+tests/test_audio_status.py::TestStateTransitions::test_paused_to_playing
+  tests/test_audio_status.py:352: PytestWarning: The test <Function test_paused_to_playing> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_paused_to_playing(self):
+
+tests/test_audio_status.py::TestStateTransitions::test_playing_to_stopped
+  tests/test_audio_status.py:361: PytestWarning: The test <Function test_playing_to_stopped> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_playing_to_stopped(self):
+
+tests/test_audio_status.py::TestStateTransitions::test_paused_to_stopped
+  tests/test_audio_status.py:370: PytestWarning: The test <Function test_paused_to_stopped> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_paused_to_stopped(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_importable
+  tests/test_audio_status_widget.py:32: PytestWarning: The test <Function test_mixer_snapshot_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_importable(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_channel_volumes
+  tests/test_audio_status_widget.py:38: PytestWarning: The test <Function test_mixer_snapshot_has_channel_volumes> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_channel_volumes(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_channel_tracks
+  tests/test_audio_status_widget.py:54: PytestWarning: The test <Function test_mixer_snapshot_has_channel_tracks> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_channel_tracks(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_ducked_flag
+  tests/test_audio_status_widget.py:74: PytestWarning: The test <Function test_mixer_snapshot_has_ducked_flag> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_ducked_flag(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_mood
+  tests/test_audio_status_widget.py:89: PytestWarning: The test <Function test_mixer_snapshot_has_mood> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_mood(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_muted_channels
+  tests/test_audio_status_widget.py:105: PytestWarning: The test <Function test_mixer_snapshot_has_muted_channels> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_muted_channels(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_master_volume
+  tests/test_audio_status_widget.py:121: PytestWarning: The test <Function test_mixer_snapshot_has_master_volume> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_master_volume(self):
+
+tests/test_audio_status_widget.py::TestMixerSnapshotExists::test_mixer_snapshot_has_playing_state
+  tests/test_audio_status_widget.py:136: PytestWarning: The test <Function test_mixer_snapshot_has_playing_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mixer_snapshot_has_playing_state(self):
+
+tests/test_audio_status_widget.py::TestUpdateStateMethod::test_update_state_method_exists
+  tests/test_audio_status_widget.py:161: PytestWarning: The test <Function test_update_state_method_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_state_method_exists(self):
+
+tests/test_audio_status_widget.py::TestUpdateStateMethod::test_update_state_stores_snapshot
+  tests/test_audio_status_widget.py:169: PytestWarning: The test <Function test_update_state_stores_snapshot> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_state_stores_snapshot(self):
+
+tests/test_audio_status_widget.py::TestUpdateStateMethod::test_update_state_with_none_clears_snapshot
+  tests/test_audio_status_widget.py:186: PytestWarning: The test <Function test_update_state_with_none_clears_snapshot> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_state_with_none_clears_snapshot(self):
+
+tests/test_audio_status_widget.py::TestMoodDisplay::test_mood_shown_in_render
+  tests/test_audio_status_widget.py:213: PytestWarning: The test <Function test_mood_shown_in_render> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_mood_shown_in_render(self):
+
+tests/test_audio_status_widget.py::TestMoodDisplay::test_tavern_mood_shown
+  tests/test_audio_status_widget.py:239: PytestWarning: The test <Function test_tavern_mood_shown> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_tavern_mood_shown(self):
+
+tests/test_audio_status_widget.py::TestMoodDisplay::test_exploration_mood_shown
+  tests/test_audio_status_widget.py:265: PytestWarning: The test <Function test_exploration_mood_shown> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_exploration_mood_shown(self):
+
+tests/test_audio_status_widget.py::TestMoodDisplay::test_no_mood_shows_no_mood_label
+  tests/test_audio_status_widget.py:291: PytestWarning: The test <Function test_no_mood_shows_no_mood_label> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_mood_shows_no_mood_label(self):
+
+tests/test_audio_status_widget.py::TestTrackDisplay::test_music_track_name_shown
+  tests/test_audio_status_widget.py:323: PytestWarning: The test <Function test_music_track_name_shown> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_music_track_name_shown(self):
+
+tests/test_audio_status_widget.py::TestTrackDisplay::test_ambience_track_name_shown
+  tests/test_audio_status_widget.py:348: PytestWarning: The test <Function test_ambience_track_name_shown> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_ambience_track_name_shown(self):
+
+tests/test_audio_status_widget.py::TestTrackDisplay::test_no_track_when_not_playing
+  tests/test_audio_status_widget.py:373: PytestWarning: The test <Function test_no_track_when_not_playing> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_track_when_not_playing(self):
+
+tests/test_audio_status_widget.py::TestVolumeDisplay::test_volume_levels_shown
+  tests/test_audio_status_widget.py:403: PytestWarning: The test <Function test_volume_levels_shown> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_volume_levels_shown(self):
+
+tests/test_audio_status_widget.py::TestVolumeDisplay::test_master_volume_shown
+  tests/test_audio_status_widget.py:430: PytestWarning: The test <Function test_master_volume_shown> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_master_volume_shown(self):
+
+tests/test_audio_status_widget.py::TestDuckingIndicator::test_ducking_indicator_shown_when_ducked
+  tests/test_audio_status_widget.py:460: PytestWarning: The test <Function test_ducking_indicator_shown_when_ducked> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_ducking_indicator_shown_when_ducked(self):
+
+tests/test_audio_status_widget.py::TestDuckingIndicator::test_no_ducking_indicator_when_not_ducked
+  tests/test_audio_status_widget.py:488: PytestWarning: The test <Function test_no_ducking_indicator_when_not_ducked> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_ducking_indicator_when_not_ducked(self):
+
+tests/test_audio_status_widget.py::TestMuteIndicator::test_muted_channel_shows_indicator
+  tests/test_audio_status_widget.py:523: PytestWarning: The test <Function test_muted_channel_shows_indicator> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_muted_channel_shows_indicator(self):
+
+tests/test_audio_status_widget.py::TestMuteIndicator::test_unmuted_channel_no_mute_indicator
+  tests/test_audio_status_widget.py:549: PytestWarning: The test <Function test_unmuted_channel_no_mute_indicator> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_unmuted_channel_no_mute_indicator(self):
+
+tests/test_audio_status_widget.py::TestNoAudioState::test_no_snapshot_shows_no_audio
+  tests/test_audio_status_widget.py:583: PytestWarning: The test <Function test_no_snapshot_shows_no_audio> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_snapshot_shows_no_audio(self):
+
+tests/test_audio_status_widget.py::TestNoAudioState::test_all_channels_stopped_shows_idle
+  tests/test_audio_status_widget.py:595: PytestWarning: The test <Function test_all_channels_stopped_shows_idle> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_all_channels_stopped_shows_idle(self):
+
+tests/test_audio_status_widget.py::TestNoAudioState::test_update_state_none_returns_to_no_audio
+  tests/test_audio_status_widget.py:618: PytestWarning: The test <Function test_update_state_none_returns_to_no_audio> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_update_state_none_returns_to_no_audio(self):
+
+tests/test_audio_status_widget.py::TestFullMixerRender::test_full_combat_snapshot_render
+  tests/test_audio_status_widget.py:654: PytestWarning: The test <Function test_full_combat_snapshot_render> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_full_combat_snapshot_render(self):
+
+tests/test_audio_status_widget.py::TestFullMixerRender::test_snapshot_replaces_previous_state
+  tests/test_audio_status_widget.py:681: PytestWarning: The test <Function test_snapshot_replaces_previous_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_snapshot_replaces_previous_state(self):
+
+tests/test_background_pipeline.py::TestBgRender::test_bg_render_method_exists
+  /Users/keithavery/Projects/sq-1/tests/test_background_pipeline.py:77: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(orc._bg_render)
+
+tests/test_background_pipeline.py::TestBgAudio::test_bg_audio_method_exists
+  /Users/keithavery/Projects/sq-1/tests/test_background_pipeline.py:126: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(orc._bg_audio)
+
+tests/test_background_pipeline.py::TestBgVoice::test_bg_voice_method_exists
+  /Users/keithavery/Projects/sq-1/tests/test_background_pipeline.py:192: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(orc._bg_voice)
+
+tests/test_background_pipeline.py::TestBgStateUpdate::test_bg_state_update_method_exists
+  /Users/keithavery/Projects/sq-1/tests/test_background_pipeline.py:234: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(orc._bg_state_update)
+
+tests/test_bot_voice_wiring.py::TestAsyncCorrectness::test_join_voice_channel_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_bot_voice_wiring.py:353: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(bot.join_voice_channel)
+
+tests/test_bot_voice_wiring.py::TestAsyncCorrectness::test_leave_voice_channel_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_bot_voice_wiring.py:359: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(bot.leave_voice_channel)
+
+tests/test_bot_voice_wiring.py::TestAsyncCorrectness::test_shutdown_voice_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_bot_voice_wiring.py:365: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(bot.shutdown_voice)
+
+tests/test_bot_voice_wiring.py::TestAsyncCorrectness::test_end_session_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_bot_voice_wiring.py:371: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(bot.end_session)
+
+tests/test_bot_voice_wiring.py::TestAsyncCorrectness::test_find_voice_channel_is_sync
+  /Users/keithavery/Projects/sq-1/tests/test_bot_voice_wiring.py:377: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert not asyncio.iscoroutinefunction(bot.find_voice_channel)
+
+tests/test_character_sheet.py::TestCharacterSheetWidgetExists::test_character_sheet_screen_importable
+  tests/test_character_sheet.py:94: PytestWarning: The test <Function test_character_sheet_screen_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_character_sheet_screen_importable(self):
+
+tests/test_character_sheet.py::TestCharacterSheetWidgetExists::test_character_sheet_screen_is_textual_screen
+  tests/test_character_sheet.py:100: PytestWarning: The test <Function test_character_sheet_screen_is_textual_screen> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_character_sheet_screen_is_textual_screen(self):
+
+tests/test_character_sheet.py::TestCharacterSheetWidgetExists::test_screen_accepts_characters_and_index
+  tests/test_character_sheet.py:108: PytestWarning: The test <Function test_screen_accepts_characters_and_index> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_screen_accepts_characters_and_index(self):
+
+tests/test_character_sheet.py::TestScreenAPI::test_character_sheet_extends_screen
+  tests/test_character_sheet.py:436: PytestWarning: The test <Function test_character_sheet_extends_screen> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_character_sheet_extends_screen(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_game_state_has_combat_field
+  tests/test_combat_mode_ui.py:77: PytestWarning: The test <Function test_game_state_has_combat_field> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_game_state_has_combat_field(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_defaults_to_no_combat
+  tests/test_combat_mode_ui.py:82: PytestWarning: The test <Function test_combat_state_defaults_to_no_combat> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_defaults_to_no_combat(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_has_in_combat
+  tests/test_combat_mode_ui.py:87: PytestWarning: The test <Function test_combat_state_has_in_combat> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_has_in_combat(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_has_turn_order
+  tests/test_combat_mode_ui.py:94: PytestWarning: The test <Function test_combat_state_has_turn_order> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_has_turn_order(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_has_current_turn
+  tests/test_combat_mode_ui.py:104: PytestWarning: The test <Function test_combat_state_has_current_turn> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_has_current_turn(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_has_available_actions
+  tests/test_combat_mode_ui.py:111: PytestWarning: The test <Function test_combat_state_has_available_actions> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_has_available_actions(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_has_enemies
+  tests/test_combat_mode_ui.py:121: PytestWarning: The test <Function test_combat_state_has_enemies> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_has_enemies(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_has_round_number
+  tests/test_combat_mode_ui.py:132: PytestWarning: The test <Function test_combat_state_has_round_number> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_has_round_number(self):
+
+tests/test_combat_mode_ui.py::TestCombatStateModel::test_combat_state_defaults
+  tests/test_combat_mode_ui.py:139: PytestWarning: The test <Function test_combat_state_defaults> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_defaults(self):
+
+tests/test_combat_mode_ui.py::TestActionBarVisibility::test_action_bar_importable
+  tests/test_combat_mode_ui.py:160: PytestWarning: The test <Function test_action_bar_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_action_bar_importable(self):
+
+tests/test_combat_mode_ui.py::TestActionBarVisibility::test_action_bar_is_textual_widget
+  tests/test_combat_mode_ui.py:166: PytestWarning: The test <Function test_action_bar_is_textual_widget> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_action_bar_is_textual_widget(self):
+
+tests/test_combat_mode_ui.py::TestTurnOrderDisplay::test_turn_order_display_importable
+  tests/test_combat_mode_ui.py:293: PytestWarning: The test <Function test_turn_order_display_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_turn_order_display_importable(self):
+
+tests/test_combat_mode_ui.py::TestTurnOrderDisplay::test_turn_order_display_is_widget
+  tests/test_combat_mode_ui.py:299: PytestWarning: The test <Function test_turn_order_display_is_widget> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_turn_order_display_is_widget(self):
+
+tests/test_combat_mode_ui.py::TestCombatNarrativeFormatting::test_format_combat_event_importable
+  tests/test_combat_mode_ui.py:393: PytestWarning: The test <Function test_format_combat_event_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_combat_event_importable(self):
+
+tests/test_combat_mode_ui.py::TestCombatNarrativeFormatting::test_format_attack_hit
+  tests/test_combat_mode_ui.py:399: PytestWarning: The test <Function test_format_attack_hit> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_attack_hit(self):
+
+tests/test_combat_mode_ui.py::TestCombatNarrativeFormatting::test_format_attack_miss
+  tests/test_combat_mode_ui.py:418: PytestWarning: The test <Function test_format_attack_miss> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_attack_miss(self):
+
+tests/test_combat_mode_ui.py::TestCombatNarrativeFormatting::test_format_critical_hit
+  tests/test_combat_mode_ui.py:433: PytestWarning: The test <Function test_format_critical_hit> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_critical_hit(self):
+
+tests/test_combat_mode_ui.py::TestCombatNarrativeFormatting::test_format_dodge
+  tests/test_combat_mode_ui.py:449: PytestWarning: The test <Function test_format_dodge> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_dodge(self):
+
+tests/test_combat_mode_ui.py::TestDamageHealingFormatting::test_format_damage_has_red_markup
+  tests/test_combat_mode_ui.py:471: PytestWarning: The test <Function test_format_damage_has_red_markup> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_damage_has_red_markup(self):
+
+tests/test_combat_mode_ui.py::TestDamageHealingFormatting::test_format_healing_has_green_markup
+  tests/test_combat_mode_ui.py:479: PytestWarning: The test <Function test_format_healing_has_green_markup> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_healing_has_green_markup(self):
+
+tests/test_combat_mode_ui.py::TestDamageHealingFormatting::test_format_damage_includes_minus
+  tests/test_combat_mode_ui.py:487: PytestWarning: The test <Function test_format_damage_includes_minus> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_damage_includes_minus(self):
+
+tests/test_combat_mode_ui.py::TestDamageHealingFormatting::test_format_healing_includes_plus
+  tests/test_combat_mode_ui.py:494: PytestWarning: The test <Function test_format_healing_includes_plus> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_healing_includes_plus(self):
+
+tests/test_combat_mode_ui.py::TestDamageHealingFormatting::test_format_zero_damage
+  tests/test_combat_mode_ui.py:501: PytestWarning: The test <Function test_format_zero_damage> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_format_zero_damage(self):
+
+tests/test_combat_mode_ui.py::TestCombatIndicators::test_crit_indicator
+  tests/test_combat_mode_ui.py:517: PytestWarning: The test <Function test_crit_indicator> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_crit_indicator(self):
+
+tests/test_combat_mode_ui.py::TestCombatIndicators::test_miss_indicator
+  tests/test_combat_mode_ui.py:525: PytestWarning: The test <Function test_miss_indicator> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_miss_indicator(self):
+
+tests/test_combat_mode_ui.py::TestCombatIndicators::test_dodge_indicator
+  tests/test_combat_mode_ui.py:532: PytestWarning: The test <Function test_dodge_indicator> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_dodge_indicator(self):
+
+tests/test_combat_mode_ui.py::TestCombatStatePatch::test_patch_starts_combat
+  tests/test_combat_mode_ui.py:721: PytestWarning: The test <Function test_patch_starts_combat> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_patch_starts_combat(self):
+
+tests/test_combat_mode_ui.py::TestCombatStatePatch::test_patch_ends_combat
+  tests/test_combat_mode_ui.py:739: PytestWarning: The test <Function test_patch_ends_combat> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_patch_ends_combat(self):
+
+tests/test_combat_mode_ui.py::TestCombatStatePatch::test_patch_advances_turn
+  tests/test_combat_mode_ui.py:745: PytestWarning: The test <Function test_patch_advances_turn> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_patch_advances_turn(self):
+
+tests/test_combat_mode_ui.py::TestCombatStatePatch::test_patch_updates_enemy_hp
+  tests/test_combat_mode_ui.py:755: PytestWarning: The test <Function test_patch_updates_enemy_hp> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_patch_updates_enemy_hp(self):
+
+tests/test_discord_cli.py::TestDiscordModeRouting::test_async_main_routes_to_discord
+  tests/test_discord_cli.py:115: PytestWarning: The test <Function test_async_main_routes_to_discord> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    @pytest.mark.asyncio
+
+tests/test_discord_cli.py::TestSidequestBotIntegration::test_run_discord_creates_sidequest_bot
+tests/test_discord_cli.py::TestSidequestBotIntegration::test_run_discord_calls_bot_run
+  /Users/keithavery/Projects/sq-1/sidequest/main.py:153: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    bot.init_voice(mixer_settings)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_discord_dm_turns.py::TestTurnTimeout::test_check_turn_timeout_method_exists
+  /Users/keithavery/Projects/sq-1/tests/test_discord_dm_turns.py:763: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(bot.check_turn_timeout), (
+
+tests/test_discord_voice_adapter.py::TestConnectionLifecycle::test_disconnect_leaves_voice_channel
+tests/test_discord_voice_adapter.py::TestConnectionLifecycle::test_not_connected_after_disconnect
+tests/test_discord_voice_adapter.py::TestResourceCleanup::test_shutdown_disconnects_voice
+tests/test_discord_voice_adapter.py::TestResourceCleanup::test_shutdown_while_streaming
+tests/test_discord_voice_adapter.py::TestEdgeCases::test_connect_then_connect_again
+tests/test_mood_music_voice.py::TestMusicResourceCleanup::test_shutdown_clears_current_mood
+tests/test_mood_music_voice.py::TestMusicResourceCleanup::test_shutdown_clears_current_track
+tests/test_sfx_voice_playback.py::TestSfxResourceCleanup::test_shutdown_after_sfx_cleans_processes
+  /Users/keithavery/Projects/sq-1/sidequest/discord/voice_adapter.py:232: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    vc.cleanup()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_connect_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:474: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter.connect)
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_disconnect_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:478: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter.disconnect)
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_stream_voice_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:482: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter.stream_voice)
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_play_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:486: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter.play)
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_warm_up_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:490: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter.warm_up)
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_shutdown_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:494: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter.shutdown)
+
+tests/test_discord_voice_adapter.py::TestAsyncCorrectness::test_encode_opus_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_discord_voice_adapter.py:498: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(adapter._encode_opus)
+
+tests/test_genre_theme.py::TestGenreThemeModel::test_genre_theme_has_color_fields
+  tests/test_genre_theme.py:38: PytestWarning: The test <Function test_genre_theme_has_color_fields> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_theme_has_color_fields(self):
+
+tests/test_genre_theme.py::TestGenreThemeModel::test_genre_theme_has_border_style
+  tests/test_genre_theme.py:55: PytestWarning: The test <Function test_genre_theme_has_border_style> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_theme_has_border_style(self):
+
+tests/test_genre_theme.py::TestGenreThemeModel::test_genre_theme_border_defaults_to_solid
+  tests/test_genre_theme.py:68: PytestWarning: The test <Function test_genre_theme_border_defaults_to_solid> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_theme_border_defaults_to_solid(self):
+
+tests/test_genre_theme.py::TestGenreThemeModel::test_genre_theme_has_panel_overrides
+  tests/test_genre_theme.py:80: PytestWarning: The test <Function test_genre_theme_has_panel_overrides> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_theme_has_panel_overrides(self):
+
+tests/test_genre_theme.py::TestGenreThemeModel::test_genre_theme_panel_overrides_default_empty
+  tests/test_genre_theme.py:97: PytestWarning: The test <Function test_genre_theme_panel_overrides_default_empty> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_theme_panel_overrides_default_empty(self):
+
+tests/test_genre_theme.py::TestGenreThemeModel::test_genre_theme_extra_keys_allowed
+  tests/test_genre_theme.py:109: PytestWarning: The test <Function test_genre_theme_extra_keys_allowed> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_theme_extra_keys_allowed(self):
+
+tests/test_genre_theme.py::TestGenrePackThemeIntegration::test_genre_pack_has_theme_field
+  tests/test_genre_theme.py:131: PytestWarning: The test <Function test_genre_pack_has_theme_field> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_pack_has_theme_field(self):
+
+tests/test_genre_theme.py::TestGenrePackThemeIntegration::test_genre_pack_theme_defaults_when_absent
+  tests/test_genre_theme.py:150: PytestWarning: The test <Function test_genre_pack_theme_defaults_when_absent> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_genre_pack_theme_defaults_when_absent(self):
+
+tests/test_genre_theme.py::TestGenrePackThemeIntegration::test_low_fantasy_pack_has_theme
+  tests/test_genre_theme.py:163: PytestWarning: The test <Function test_low_fantasy_pack_has_theme> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_low_fantasy_pack_has_theme(self):
+
+tests/test_genre_theme.py::TestThemeYAMLLoading::test_loader_loads_theme_yaml
+  tests/test_genre_theme.py:182: PytestWarning: The test <Function test_loader_loads_theme_yaml> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_loader_loads_theme_yaml(self, tmp_path):
+
+tests/test_genre_theme.py::TestThemeYAMLLoading::test_loader_defaults_theme_when_no_yaml
+  tests/test_genre_theme.py:210: PytestWarning: The test <Function test_loader_defaults_theme_when_no_yaml> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_loader_defaults_theme_when_no_yaml(self, tmp_path):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_generate_css_returns_string
+  tests/test_genre_theme.py:236: PytestWarning: The test <Function test_generate_css_returns_string> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_generate_css_returns_string(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_contains_color_variables
+  tests/test_genre_theme.py:252: PytestWarning: The test <Function test_css_contains_color_variables> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_contains_color_variables(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_sets_background_color
+  tests/test_genre_theme.py:269: PytestWarning: The test <Function test_css_sets_background_color> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_sets_background_color(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_sets_border_style
+  tests/test_genre_theme.py:285: PytestWarning: The test <Function test_css_sets_border_style> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_sets_border_style(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_targets_narrative_panel
+  tests/test_genre_theme.py:301: PytestWarning: The test <Function test_css_targets_narrative_panel> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_targets_narrative_panel(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_targets_party_status_panel
+  tests/test_genre_theme.py:316: PytestWarning: The test <Function test_css_targets_party_status_panel> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_targets_party_status_panel(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_targets_image_panel
+  tests/test_genre_theme.py:331: PytestWarning: The test <Function test_css_targets_image_panel> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_targets_image_panel(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_targets_info_bar
+  tests/test_genre_theme.py:346: PytestWarning: The test <Function test_css_targets_info_bar> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_targets_info_bar(self):
+
+tests/test_genre_theme.py::TestThemeCSSGeneration::test_css_applies_panel_overrides
+  tests/test_genre_theme.py:361: PytestWarning: The test <Function test_css_applies_panel_overrides> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_css_applies_panel_overrides(self):
+
+tests/test_genre_theme.py::TestOrchestratorThemeComposition::test_orchestrator_exposes_theme
+  tests/test_genre_theme.py:388: PytestWarning: The test <Function test_orchestrator_exposes_theme> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_orchestrator_exposes_theme(self):
+
+tests/test_genre_theme.py::TestOrchestratorThemeComposition::test_orchestrator_theme_none_without_genre_pack
+  tests/test_genre_theme.py:412: PytestWarning: The test <Function test_orchestrator_theme_none_without_genre_pack> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_orchestrator_theme_none_without_genre_pack(self):
+
+tests/test_genre_theme.py::TestLowFantasyThemeFile::test_theme_yaml_exists
+  tests/test_genre_theme.py:484: PytestWarning: The test <Function test_theme_yaml_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_theme_yaml_exists(self):
+
+tests/test_genre_theme.py::TestLowFantasyThemeFile::test_theme_yaml_has_required_colors
+  tests/test_genre_theme.py:491: PytestWarning: The test <Function test_theme_yaml_has_required_colors> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_theme_yaml_has_required_colors(self):
+
+tests/test_genre_theme.py::TestLowFantasyThemeFile::test_theme_yaml_colors_are_hex
+  tests/test_genre_theme.py:503: PytestWarning: The test <Function test_theme_yaml_colors_are_hex> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_theme_yaml_colors_are_hex(self):
+
+tests/test_headless_harness.py::TestHarnessImportAndCreation::test_import_harness_module
+  tests/test_headless_harness.py:36: PytestWarning: The test <Function test_import_harness_module> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_import_harness_module(self):
+
+tests/test_headless_harness.py::TestHarnessImportAndCreation::test_import_fixture_factories
+  tests/test_headless_harness.py:42: PytestWarning: The test <Function test_import_fixture_factories> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_import_fixture_factories(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_game_state_returns_game_state
+  tests/test_headless_harness.py:104: PytestWarning: The test <Function test_make_game_state_returns_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_game_state_returns_game_state(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_game_state_has_characters
+  tests/test_headless_harness.py:110: PytestWarning: The test <Function test_make_game_state_has_characters> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_game_state_has_characters(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_game_state_has_location
+  tests/test_headless_harness.py:117: PytestWarning: The test <Function test_make_game_state_has_location> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_game_state_has_location(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_game_state_custom_characters
+  tests/test_headless_harness.py:124: PytestWarning: The test <Function test_make_game_state_custom_characters> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_game_state_custom_characters(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_game_state_custom_location
+  tests/test_headless_harness.py:132: PytestWarning: The test <Function test_make_game_state_custom_location> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_game_state_custom_location(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_combat_state_returns_combat_game_state
+  tests/test_headless_harness.py:138: PytestWarning: The test <Function test_make_combat_state_returns_combat_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_combat_state_returns_combat_game_state(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_combat_state_has_enemies
+  tests/test_headless_harness.py:145: PytestWarning: The test <Function test_make_combat_state_has_enemies> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_combat_state_has_enemies(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_combat_state_has_turn_order
+  tests/test_headless_harness.py:151: PytestWarning: The test <Function test_make_combat_state_has_turn_order> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_combat_state_has_turn_order(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_combat_state_has_actions
+  tests/test_headless_harness.py:158: PytestWarning: The test <Function test_make_combat_state_has_actions> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_combat_state_has_actions(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_mock_orchestrator_returns_mock
+  tests/test_headless_harness.py:164: PytestWarning: The test <Function test_make_mock_orchestrator_returns_mock> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_mock_orchestrator_returns_mock(self):
+
+tests/test_headless_harness.py::TestFixtureFactories::test_make_mock_orchestrator_with_state
+  tests/test_headless_harness.py:178: PytestWarning: The test <Function test_make_mock_orchestrator_with_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_make_mock_orchestrator_with_state(self):
+
+tests/test_hook_refiner.py::TestClaudeIntegration::test_refiner_handles_timeout_gracefully
+  /Users/keithavery/Projects/sq-1/sidequest/agents/hook_refiner.py:81: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    proc.kill()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_image_panel.py::TestImagePanelWidget::test_image_panel_module_exists
+  tests/test_image_panel.py:33: PytestWarning: The test <Function test_image_panel_module_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_image_panel_module_exists(self):
+
+tests/test_image_panel.py::TestImagePanelWidget::test_image_panel_class_exists
+  tests/test_image_panel.py:37: PytestWarning: The test <Function test_image_panel_class_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_image_panel_class_exists(self):
+
+tests/test_image_panel.py::TestImagePanelWidget::test_image_panel_is_widget_subclass
+  tests/test_image_panel.py:41: PytestWarning: The test <Function test_image_panel_is_widget_subclass> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_image_panel_is_widget_subclass(self):
+
+tests/test_image_panel.py::TestImgcatProtocol::test_imgcat_encoder_exists
+  tests/test_image_panel.py:69: PytestWarning: The test <Function test_imgcat_encoder_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_imgcat_encoder_exists(self):
+
+tests/test_image_panel.py::TestImgcatProtocol::test_imgcat_encode_returns_escape_sequence
+  tests/test_image_panel.py:73: PytestWarning: The test <Function test_imgcat_encode_returns_escape_sequence> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_imgcat_encode_returns_escape_sequence(self):
+
+tests/test_image_panel.py::TestImgcatProtocol::test_imgcat_encode_contains_base64_data
+  tests/test_image_panel.py:94: PytestWarning: The test <Function test_imgcat_encode_contains_base64_data> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_imgcat_encode_contains_base64_data(self):
+
+tests/test_image_panel.py::TestImgcatProtocol::test_imgcat_encode_includes_size_param
+  tests/test_image_panel.py:112: PytestWarning: The test <Function test_imgcat_encode_includes_size_param> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_imgcat_encode_includes_size_param(self):
+
+tests/test_image_panel.py::TestNonIterm2Fallback::test_detect_iterm2_function_exists
+  tests/test_image_panel.py:259: PytestWarning: The test <Function test_detect_iterm2_function_exists> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_detect_iterm2_function_exists(self):
+
+tests/test_image_panel.py::TestNonIterm2Fallback::test_detect_iterm2_returns_bool
+  tests/test_image_panel.py:263: PytestWarning: The test <Function test_detect_iterm2_returns_bool> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_detect_iterm2_returns_bool(self):
+
+tests/test_image_panel.py::TestNonIterm2Fallback::test_detect_iterm2_checks_env
+  tests/test_image_panel.py:270: PytestWarning: The test <Function test_detect_iterm2_checks_env> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_detect_iterm2_checks_env(self):
+
+tests/test_input_widget.py::TestCommandInputWidget::test_command_input_importable
+  tests/test_input_widget.py:29: PytestWarning: The test <Function test_command_input_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_command_input_importable(self):
+
+tests/test_input_widget.py::TestCommandInputWidget::test_command_input_is_textual_widget
+  tests/test_input_widget.py:35: PytestWarning: The test <Function test_command_input_is_textual_widget> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_command_input_is_textual_widget(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_command_history_importable
+  tests/test_input_widget.py:91: PytestWarning: The test <Function test_command_history_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_command_history_importable(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_empty_history
+  tests/test_input_widget.py:97: PytestWarning: The test <Function test_empty_history> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_empty_history(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_add_command_to_history
+  tests/test_input_widget.py:104: PytestWarning: The test <Function test_add_command_to_history> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_add_command_to_history(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_history_preserves_order
+  tests/test_input_widget.py:112: PytestWarning: The test <Function test_history_preserves_order> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_history_preserves_order(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_navigate_up_returns_previous
+  tests/test_input_widget.py:122: PytestWarning: The test <Function test_navigate_up_returns_previous> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_navigate_up_returns_previous(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_navigate_up_twice
+  tests/test_input_widget.py:131: PytestWarning: The test <Function test_navigate_up_twice> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_navigate_up_twice(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_navigate_up_at_top_stays
+  tests/test_input_widget.py:141: PytestWarning: The test <Function test_navigate_up_at_top_stays> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_navigate_up_at_top_stays(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_navigate_down_returns_newer
+  tests/test_input_widget.py:150: PytestWarning: The test <Function test_navigate_down_returns_newer> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_navigate_down_returns_newer(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_navigate_down_past_newest_returns_empty
+  tests/test_input_widget.py:161: PytestWarning: The test <Function test_navigate_down_past_newest_returns_empty> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_navigate_down_past_newest_returns_empty(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_reset_position_after_add
+  tests/test_input_widget.py:170: PytestWarning: The test <Function test_reset_position_after_add> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_reset_position_after_add(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_empty_history_up_returns_empty
+  tests/test_input_widget.py:182: PytestWarning: The test <Function test_empty_history_up_returns_empty> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_empty_history_up_returns_empty(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_empty_history_down_returns_empty
+  tests/test_input_widget.py:189: PytestWarning: The test <Function test_empty_history_down_returns_empty> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_empty_history_down_returns_empty(self):
+
+tests/test_input_widget.py::TestCommandHistory::test_duplicate_commands_stored
+  tests/test_input_widget.py:196: PytestWarning: The test <Function test_duplicate_commands_stored> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_duplicate_commands_stored(self):
+
+tests/test_input_widget.py::TestCommandSubmittedMessage::test_command_submitted_importable
+  tests/test_input_widget.py:396: PytestWarning: The test <Function test_command_submitted_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_command_submitted_importable(self):
+
+tests/test_input_widget.py::TestCommandSubmittedMessage::test_command_submitted_has_command_attr
+  tests/test_input_widget.py:402: PytestWarning: The test <Function test_command_submitted_has_command_attr> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_command_submitted_has_command_attr(self):
+
+tests/test_music_director_subprocess.py::TestSubprocessPattern::test_call_claude_is_async
+  /Users/keithavery/Projects/sq-1/tests/test_music_director_subprocess.py:108: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(director._call_claude), (
+
+tests/test_music_director_subprocess.py::TestSubprocessPattern::test_interpret_is_async
+  /Users/keithavery/Projects/sq-1/tests/test_music_director_subprocess.py:114: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(director.interpret), (
+
+tests/test_music_ducking.py::TestOrchestratorDucking::test_orchestrator_voice_narration_triggers_ducking
+  /Users/keithavery/Projects/sq-1/sidequest/orchestrator.py:1003: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    self.voice_adapter.set_ducking(True)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_music_ducking.py::TestOrchestratorDucking::test_orchestrator_voice_narration_triggers_ducking
+  /Users/keithavery/Projects/sq-1/sidequest/orchestrator.py:1007: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    self.voice_adapter.set_ducking(False)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_narrative_panel.py::TestNarrativePanelIntegration::test_formatted_message_with_speaker_scrolls
+  /opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14/lib/python3.14/_weakrefset.py:13: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    self.data = set()
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/test_orchestrator_audio_hookup.py::TestOrchestratorAudioParams::test_accepts_audio_base_path_param
+  tests/test_orchestrator_audio_hookup.py:106: PytestWarning: The test <Function test_accepts_audio_base_path_param> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_accepts_audio_base_path_param(self):
+
+tests/test_orchestrator_audio_hookup.py::TestOrchestratorAudioParams::test_audio_base_path_defaults_to_none
+  tests/test_orchestrator_audio_hookup.py:121: PytestWarning: The test <Function test_audio_base_path_defaults_to_none> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_base_path_defaults_to_none(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineCreation::test_audio_interpreter_created
+  tests/test_orchestrator_audio_hookup.py:141: PytestWarning: The test <Function test_audio_interpreter_created> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_interpreter_created(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineCreation::test_audio_queue_created
+  tests/test_orchestrator_audio_hookup.py:157: PytestWarning: The test <Function test_audio_queue_created> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_queue_created(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineCreation::test_library_backend_created
+  tests/test_orchestrator_audio_hookup.py:173: PytestWarning: The test <Function test_library_backend_created> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_library_backend_created(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineCreation::test_audio_mixer_created
+  tests/test_orchestrator_audio_hookup.py:189: PytestWarning: The test <Function test_audio_mixer_created> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_mixer_created(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineGracefulSkip::test_no_audio_pipeline_when_config_empty
+  tests/test_orchestrator_audio_hookup.py:214: PytestWarning: The test <Function test_no_audio_pipeline_when_config_empty> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_audio_pipeline_when_config_empty(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineGracefulSkip::test_no_audio_pipeline_when_no_genre_pack
+  tests/test_orchestrator_audio_hookup.py:225: PytestWarning: The test <Function test_no_audio_pipeline_when_no_genre_pack> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_audio_pipeline_when_no_genre_pack(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioPipelineGracefulSkip::test_no_audio_pipeline_when_no_base_path
+  tests/test_orchestrator_audio_hookup.py:234: PytestWarning: The test <Function test_no_audio_pipeline_when_no_base_path> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_no_audio_pipeline_when_no_base_path(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioSnapshot::test_audio_snapshot_returns_mixer_snapshot
+  tests/test_orchestrator_audio_hookup.py:555: PytestWarning: The test <Function test_audio_snapshot_returns_mixer_snapshot> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_snapshot_returns_mixer_snapshot(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioSnapshot::test_audio_snapshot_returns_none_without_mixer
+  tests/test_orchestrator_audio_hookup.py:586: PytestWarning: The test <Function test_audio_snapshot_returns_none_without_mixer> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_snapshot_returns_none_without_mixer(self):
+
+tests/test_orchestrator_audio_hookup.py::TestAudioSnapshot::test_audio_snapshot_passes_queue_mood
+  tests/test_orchestrator_audio_hookup.py:596: PytestWarning: The test <Function test_audio_snapshot_passes_queue_mood> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_audio_snapshot_passes_queue_mood(self):
+
+tests/test_party_status_panel.py::TestPartyStatusPanelWidget::test_party_status_panel_importable
+  tests/test_party_status_panel.py:54: PytestWarning: The test <Function test_party_status_panel_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_party_status_panel_importable(self):
+
+tests/test_party_status_panel.py::TestPartyStatusPanelWidget::test_party_status_panel_is_textual_widget
+  tests/test_party_status_panel.py:60: PytestWarning: The test <Function test_party_status_panel_is_textual_widget> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_party_status_panel_is_textual_widget(self):
+
+tests/test_party_status_panel.py::TestPartyStatusPanelWidget::test_panel_accepts_game_state
+  tests/test_party_status_panel.py:68: PytestWarning: The test <Function test_panel_accepts_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_panel_accepts_game_state(self):
+
+tests/test_party_status_panel.py::TestHPBarVisual::test_hp_ratio_full_health
+  tests/test_party_status_panel.py:251: PytestWarning: The test <Function test_hp_ratio_full_health> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_ratio_full_health(self):
+
+tests/test_party_status_panel.py::TestHPBarVisual::test_hp_ratio_half_health
+  tests/test_party_status_panel.py:257: PytestWarning: The test <Function test_hp_ratio_half_health> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_ratio_half_health(self):
+
+tests/test_party_status_panel.py::TestHPBarVisual::test_hp_ratio_zero_health
+  tests/test_party_status_panel.py:263: PytestWarning: The test <Function test_hp_ratio_zero_health> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_ratio_zero_health(self):
+
+tests/test_party_status_panel.py::TestHPBarVisual::test_hp_ratio_zero_max_hp
+  tests/test_party_status_panel.py:269: PytestWarning: The test <Function test_hp_ratio_zero_max_hp> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_ratio_zero_max_hp(self):
+
+tests/test_party_status_panel.py::TestHPBarCalculation::test_hp_ratio_typical_values
+  tests/test_party_status_panel.py:396: PytestWarning: The test <Function test_hp_ratio_typical_values> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_ratio_typical_values(self):
+
+tests/test_party_status_panel.py::TestHPBarCalculation::test_hp_ratio_one_hp
+  tests/test_party_status_panel.py:402: PytestWarning: The test <Function test_hp_ratio_one_hp> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_ratio_one_hp(self):
+
+tests/test_party_status_panel.py::TestHPBarCalculation::test_hp_display_format
+  tests/test_party_status_panel.py:408: PytestWarning: The test <Function test_hp_display_format> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_display_format(self):
+
+tests/test_party_status_panel.py::TestHPBarCalculation::test_hp_display_format_zero
+  tests/test_party_status_panel.py:414: PytestWarning: The test <Function test_hp_display_format_zero> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_display_format_zero(self):
+
+tests/test_party_status_panel.py::TestHPBarCalculation::test_hp_display_format_full
+  tests/test_party_status_panel.py:420: PytestWarning: The test <Function test_hp_display_format_full> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_hp_display_format_full(self):
+
+tests/test_quest_log_panel.py::TestQuestLogPanelWidget::test_quest_log_panel_importable
+  tests/test_quest_log_panel.py:50: PytestWarning: The test <Function test_quest_log_panel_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_quest_log_panel_importable(self):
+
+tests/test_quest_log_panel.py::TestQuestLogPanelWidget::test_quest_log_panel_is_textual_widget
+  tests/test_quest_log_panel.py:56: PytestWarning: The test <Function test_quest_log_panel_is_textual_widget> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_quest_log_panel_is_textual_widget(self):
+
+tests/test_quest_log_panel.py::TestQuestLogPanelWidget::test_panel_accepts_game_state
+  tests/test_quest_log_panel.py:64: PytestWarning: The test <Function test_panel_accepts_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_panel_accepts_game_state(self):
+
+tests/test_reactive_ui.py::TestMessageClasses::test_character_stats_changed_is_message
+  tests/test_reactive_ui.py:174: PytestWarning: The test <Function test_character_stats_changed_is_message> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_character_stats_changed_is_message(self):
+
+tests/test_reactive_ui.py::TestMessageClasses::test_quest_log_changed_is_message
+  tests/test_reactive_ui.py:182: PytestWarning: The test <Function test_quest_log_changed_is_message> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_quest_log_changed_is_message(self):
+
+tests/test_reactive_ui.py::TestMessageClasses::test_combat_state_changed_is_message
+  tests/test_reactive_ui.py:190: PytestWarning: The test <Function test_combat_state_changed_is_message> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_changed_is_message(self):
+
+tests/test_reactive_ui.py::TestMessageClasses::test_character_stats_changed_carries_game_state
+  tests/test_reactive_ui.py:198: PytestWarning: The test <Function test_character_stats_changed_carries_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_character_stats_changed_carries_game_state(self):
+
+tests/test_reactive_ui.py::TestMessageClasses::test_quest_log_changed_carries_game_state
+  tests/test_reactive_ui.py:206: PytestWarning: The test <Function test_quest_log_changed_carries_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_quest_log_changed_carries_game_state(self):
+
+tests/test_reactive_ui.py::TestMessageClasses::test_combat_state_changed_carries_game_state
+  tests/test_reactive_ui.py:214: PytestWarning: The test <Function test_combat_state_changed_carries_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_combat_state_changed_carries_game_state(self):
+
+tests/test_responsive_layout.py::TestBreakpointConstants::test_breakpoints_importable
+  tests/test_responsive_layout.py:58: PytestWarning: The test <Function test_breakpoints_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_breakpoints_importable(self):
+
+tests/test_responsive_layout.py::TestBreakpointConstants::test_get_visible_panels_importable
+  tests/test_responsive_layout.py:70: PytestWarning: The test <Function test_get_visible_panels_importable> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_get_visible_panels_importable(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_wide_includes_all_optional
+  tests/test_responsive_layout.py:421: PytestWarning: The test <Function test_wide_includes_all_optional> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_wide_includes_all_optional(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_medium_excludes_image_and_quest
+  tests/test_responsive_layout.py:429: PytestWarning: The test <Function test_medium_excludes_image_and_quest> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_medium_excludes_image_and_quest(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_narrow_excludes_all_optional
+  tests/test_responsive_layout.py:437: PytestWarning: The test <Function test_narrow_excludes_all_optional> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_narrow_excludes_all_optional(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_tiny_excludes_info_bar
+  tests/test_responsive_layout.py:445: PytestWarning: The test <Function test_tiny_excludes_info_bar> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_tiny_excludes_info_bar(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_priority_always_in_visible
+  tests/test_responsive_layout.py:451: PytestWarning: The test <Function test_priority_always_in_visible> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_priority_always_in_visible(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_boundary_wide_at_exactly_120
+  tests/test_responsive_layout.py:459: PytestWarning: The test <Function test_boundary_wide_at_exactly_120> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_boundary_wide_at_exactly_120(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_boundary_medium_at_exactly_80
+  tests/test_responsive_layout.py:466: PytestWarning: The test <Function test_boundary_medium_at_exactly_80> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_boundary_medium_at_exactly_80(self):
+
+tests/test_responsive_layout.py::TestBreakpointLogic::test_boundary_narrow_at_exactly_60
+  tests/test_responsive_layout.py:473: PytestWarning: The test <Function test_boundary_narrow_at_exactly_60> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_boundary_narrow_at_exactly_60(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_key_error_sanitized
+  tests/test_sanitize_player_errors.py:368: PytestWarning: The test <Function test_key_error_sanitized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_key_error_sanitized(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_value_error_sanitized
+  tests/test_sanitize_player_errors.py:372: PytestWarning: The test <Function test_value_error_sanitized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_value_error_sanitized(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_traceback_in_message_sanitized
+  tests/test_sanitize_player_errors.py:376: PytestWarning: The test <Function test_traceback_in_message_sanitized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_traceback_in_message_sanitized(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_api_key_in_message_sanitized
+  tests/test_sanitize_player_errors.py:383: PytestWarning: The test <Function test_api_key_in_message_sanitized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_api_key_in_message_sanitized(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_file_path_in_message_sanitized
+  tests/test_sanitize_player_errors.py:388: PytestWarning: The test <Function test_file_path_in_message_sanitized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_file_path_in_message_sanitized(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_connection_string_sanitized
+  tests/test_sanitize_player_errors.py:393: PytestWarning: The test <Function test_connection_string_sanitized> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_connection_string_sanitized(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_returns_string
+  tests/test_sanitize_player_errors.py:399: PytestWarning: The test <Function test_returns_string> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_returns_string(self):
+
+tests/test_sanitize_player_errors.py::TestSanitizeErrorForPlayer::test_message_is_player_friendly
+  tests/test_sanitize_player_errors.py:404: PytestWarning: The test <Function test_message_is_player_friendly> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_message_is_player_friendly(self):
+
+tests/test_session_picker.py::TestSessionPickerScreenRendering::test_import_session_picker_screen
+  tests/test_session_picker.py:66: PytestWarning: The test <Function test_import_session_picker_screen> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_import_session_picker_screen(self):
+
+tests/test_session_picker.py::TestSessionPickerScreenRendering::test_is_textual_screen_subclass
+  tests/test_session_picker.py:71: PytestWarning: The test <Function test_is_textual_screen_subclass> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_is_textual_screen_subclass(self):
+
+tests/test_session_picker.py::TestSessionPickerScreenRendering::test_screen_accepts_saves_directory
+  tests/test_session_picker.py:77: PytestWarning: The test <Function test_screen_accepts_saves_directory> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_screen_accepts_saves_directory(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionPickerScreenRendering::test_screen_accepts_game_state
+  tests/test_session_picker.py:83: PytestWarning: The test <Function test_screen_accepts_game_state> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_screen_accepts_game_state(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_list_sessions_from_directory
+  tests/test_session_picker.py:480: PytestWarning: The test <Function test_list_sessions_from_directory> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_list_sessions_from_directory(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_list_sessions_empty_directory
+  tests/test_session_picker.py:492: PytestWarning: The test <Function test_list_sessions_empty_directory> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_list_sessions_empty_directory(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_list_sessions_skips_invalid_dirs
+  tests/test_session_picker.py:498: PytestWarning: The test <Function test_list_sessions_skips_invalid_dirs> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_list_sessions_skips_invalid_dirs(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_list_sessions_includes_metadata_fields
+  tests/test_session_picker.py:512: PytestWarning: The test <Function test_list_sessions_includes_metadata_fields> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_list_sessions_includes_metadata_fields(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_list_sessions_sorted_by_timestamp
+  tests/test_session_picker.py:524: PytestWarning: The test <Function test_list_sessions_sorted_by_timestamp> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_list_sessions_sorted_by_timestamp(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_delete_session
+  tests/test_session_picker.py:537: PytestWarning: The test <Function test_delete_session> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_delete_session(self, tmp_path):
+
+tests/test_session_picker.py::TestSessionCRUD::test_delete_nonexistent_session_is_noop
+  tests/test_session_picker.py:547: PytestWarning: The test <Function test_delete_nonexistent_session_is_noop> is marked with '@pytest.mark.asyncio' but it is not an async function. Please remove the asyncio mark. If the test is not marked explicitly, check for global marks applied via 'pytestmark'.
+    def test_delete_nonexistent_session_is_noop(self, tmp_path):
+
+tests/test_sfx_voice_playback.py::TestSfxTypeAnnotations::test_play_sfx_is_coroutine
+  /Users/keithavery/Projects/sq-1/tests/test_sfx_voice_playback.py:430: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert asyncio.iscoroutinefunction(DiscordVoiceAdapter._play_sfx)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_silent_error_handling.py::TestOrchestratorStopErrorHandling::test_renderer_shutdown_error_is_logged
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+========== 1 failed, 5156 passed, 10853 warnings in 145.07s (0:02:25) ==========

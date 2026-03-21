@@ -107,6 +107,7 @@ class SidequestBot(nextcord.Client):
         self.voice_adapter: DiscordVoiceAdapter | None = None
         self._guilds_override: list | None = None
         self._creation_flows: dict[int, CharacterCreationDM] = {}
+        self._creation_failed: set[int] = set()  # users whose creation DM failed — don't retry
         self._register_slash_commands()
         self._add_decorated_application_commands()
 
@@ -471,6 +472,7 @@ class SidequestBot(nextcord.Client):
                 hasattr(self.orchestrator, "genre_pack")
                 and hasattr(self.orchestrator, "state")
                 and author_id not in self._creation_flows
+                and author_id not in self._creation_failed
             ):
                 state = self.orchestrator.state
                 player_name = message.author.display_name
@@ -493,8 +495,10 @@ class SidequestBot(nextcord.Client):
                         )
                     except Exception:
                         logger.exception("Failed to start character creation for %s", message.author)
+                        self._creation_failed.add(author_id)
+                        self._creation_flows.pop(author_id, None)
                         await message.channel.send(
-                            "Couldn't start character creation — make sure your DMs are open!"
+                            "Couldn't start character creation — make sure your DMs are open! Try `!join` to retry."
                         )
                     return
 
