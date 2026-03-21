@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 from sidequest.voice.errors import ModelLoadError, SynthesisFailedError, VoicePresetError
 from sidequest.voice.protocol import (
@@ -41,11 +42,13 @@ class KokoroEngine(SynthesisEngine):
         speed: float = 1.0,
         voice_id: int | None = None,
         model: str | None = None,
+        model_manager: object | None = None,
     ) -> None:
         self._lang = lang
         self._speed = speed
         self._default_voice_id = voice_id if voice_id is not None else DEFAULT_VOICE_ID
         self._default_model = model or DEFAULT_MODEL
+        self._model_manager = model_manager
         self._is_ready = False
 
     # -- SynthesisEngine interface -------------------------------------------
@@ -78,9 +81,17 @@ class KokoroEngine(SynthesisEngine):
 
         return AudioSegment(data=raw, sample_rate=self.SAMPLE_RATE, channels=1)
 
+    def resolved_model_path(self, name: str) -> Path:
+        """Resolve model path through the model manager if available."""
+        if self._model_manager is not None:
+            return self._model_manager.model_path(name)
+        return Path(name)
+
     async def warm_up(self) -> None:
         if self._is_ready:
             return
+        if self._model_manager is not None:
+            await self._model_manager.ensure_ready(self._default_model)
         self._load_model()
         self._is_ready = True
 
