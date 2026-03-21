@@ -206,14 +206,27 @@ class DiscordVoiceAdapter(AudioBackend):
         )
 
     async def connect(self, voice_channel: nextcord.VoiceChannel) -> None:
-        """Join a Discord voice channel."""
+        """Join a Discord voice channel.
+
+        Uses the listening-capable VoiceClient from nextcord-ext-listening
+        so the same connection can be shared with VoiceReceiver for audio
+        input. Discord only allows one voice connection per guild per bot.
+        """
         # Disconnect from existing channel first
         if self._voice_client is not None:
             await self.disconnect()
 
-        self._voice_client = await voice_channel.connect()
+        # Use the listening VoiceClient if available — it supports both
+        # play() (output) and listen() (input) on the same connection.
+        try:
+            from nextcord.ext.listening import VoiceClient as ListeningVoiceClient
+            self._voice_client = await voice_channel.connect(cls=ListeningVoiceClient)
+            logger.info("Connected to voice channel: %s (listening-capable)", voice_channel.name)
+        except ImportError:
+            self._voice_client = await voice_channel.connect()
+            logger.info("Connected to voice channel: %s", voice_channel.name)
+
         self._shutdown_flag = False
-        logger.info("Connected to voice channel: %s", voice_channel.name)
 
     async def disconnect(self) -> None:
         """Leave the current voice channel and release media resources."""

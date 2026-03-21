@@ -441,7 +441,9 @@ class SidequestBot(nextcord.Client):
                         if self.orchestrator and self.orchestrator.audio_queue:
                             self.orchestrator.audio_queue._mixer = None
 
-                        # Start voice INPUT pipeline (voice receive → Whisper → orchestrator)
+                        # Start voice INPUT pipeline — reuse the voice adapter's
+                        # connection (which is now a listening-capable VoiceClient).
+                        # Discord only allows one voice connection per guild per bot.
                         try:
                             from sidequest.discord.voice_pipeline import VoicePipeline
                             self.voice_pipeline = VoicePipeline(
@@ -449,8 +451,12 @@ class SidequestBot(nextcord.Client):
                                 orchestrator=self.orchestrator,
                                 bot_user_id=self.user.id if self.user else None,
                             )
-                            await self.voice_pipeline.start(voice_channel)
-                            logger.info("Voice input pipeline started")
+                            vc = self.voice_adapter._voice_client if self.voice_adapter else None
+                            if vc is not None:
+                                await self.voice_pipeline.start(vc)
+                                logger.info("Voice input pipeline started (shared connection)")
+                            else:
+                                logger.warning("No voice client available for voice input pipeline")
                         except Exception:
                             logger.exception("Voice input pipeline failed — text input still works")
                     else:

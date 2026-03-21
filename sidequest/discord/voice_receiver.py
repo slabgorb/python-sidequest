@@ -126,20 +126,43 @@ class VoiceReceiver:
 
     # -- Lifecycle -------------------------------------------------------------
 
-    async def start_listening(self, voice_channel: Any) -> None:
-        """Connect to a voice channel and begin capturing audio.
+    async def start_listening(self, voice_channel_or_client: Any) -> None:
+        """Begin capturing audio from a voice channel.
+
+        Accepts either a VoiceChannel (connects automatically) or an
+        existing VoiceClient (reuses the connection — required when
+        DiscordVoiceAdapter already connected).
 
         Args:
-            voice_channel: A nextcord ``VoiceChannel`` to listen in.
+            voice_channel_or_client: A nextcord ``VoiceChannel`` or
+                an already-connected ``VoiceClient``.
         """
-        self._voice_client = await voice_channel.connect()
+        # Accept either an existing VoiceClient or a VoiceChannel.
+        # In production, DiscordVoiceAdapter already connected with the
+        # listening-capable VoiceClient — we reuse that connection.
+        # Discord only allows ONE voice connection per guild per bot.
+        _is_voice_client = False
+        try:
+            from nextcord import VoiceClient as _BaseVC
+            _is_voice_client = isinstance(voice_channel_or_client, _BaseVC)
+        except ImportError:
+            pass
+
+        if _is_voice_client:
+            self._voice_client = voice_channel_or_client
+            logger.info("VoiceReceiver: reusing existing voice client")
+        else:
+            # It's a VoiceChannel — connect (standalone mode / tests)
+            self._voice_client = await voice_channel_or_client.connect()
+            logger.info(
+                "VoiceReceiver: connected to %s",
+                getattr(voice_channel_or_client, "name", voice_channel_or_client),
+            )
+
         self._sink = PerUserAudioSink(bot_user_id=self._bot_user_id)
         self._voice_client.listen(self._sink)
         self._listening = True
-        logger.info(
-            "VoiceReceiver: started listening in %s",
-            getattr(voice_channel, "name", voice_channel),
-        )
+        logger.info("VoiceReceiver: listening started")
 
     async def stop_listening(self) -> None:
         """Stop audio capture but preserve buffered audio."""
