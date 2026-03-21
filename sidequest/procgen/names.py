@@ -12,7 +12,7 @@ import random
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sidequest.procgen.markov import MarkovChain
+from sidequest.procgen.markov import MarkovChain, generate_dictionary
 
 
 @dataclass
@@ -126,6 +126,11 @@ class NameGenerator:
         return _titlecase_name(result)
 
 
+def translate_word_list(word_list: list[str], dictionary: dict[str, str]) -> list[str]:
+    """Replace words in word_list using dictionary, passing through unknowns."""
+    return [dictionary.get(word, word) for word in word_list]
+
+
 def _titlecase_name(name: str) -> str:
     """Title-case a name, keeping small words lowercase.
 
@@ -204,9 +209,17 @@ def build_from_culture(
                 if reject_path.exists():
                     chain.load_reject_file(reject_path)
 
+        # If the slot has both a word_list and corpora, translate the word list
+        # into fantasy equivalents using the trained chain.
+        translated_word_list = list(slot_config.word_list)
+        if slot_config.word_list and chain is not None:
+            generated = generate_dictionary(chain, slot_config.word_list)
+            culture.dictionary.update(generated)
+            translated_word_list = translate_word_list(slot_config.word_list, generated)
+
         slots[slot_name] = SlotGenerator(
             chain=chain,
-            word_list=list(slot_config.word_list),
+            word_list=translated_word_list,
             rng=rng,
         )
 

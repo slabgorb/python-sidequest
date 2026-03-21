@@ -147,3 +147,39 @@ class MarkovChain:
             word = line.strip().lower()
             if word:
                 self.reject_words.add(word)
+
+
+def generate_dictionary(
+    chain: MarkovChain,
+    english_words: list[str],
+    min_length: int = 2,
+    max_length: int = 12,
+) -> dict[str, str]:
+    """Map each English word to a unique generated fantasy word.
+
+    Args:
+        chain: A trained MarkovChain.
+        english_words: List of English words to translate.
+        min_length: Minimum length for generated words.
+        max_length: Maximum length for generated words.
+
+    Returns:
+        Mapping of english_word -> fantasy_word with all values unique.
+    """
+    mapping: dict[str, str] = {}
+    used: set[str] = set()
+    max_attempts_per_word = 50
+
+    for eng in english_words:
+        for _ in range(max_attempts_per_word):
+            fantasy = chain.make_word()
+            if (
+                min_length <= len(fantasy) <= max_length
+                and fantasy not in used
+                and fantasy not in chain.reject_words
+            ):
+                mapping[eng] = fantasy
+                used.add(fantasy)
+                break
+
+    return mapping
