@@ -272,15 +272,9 @@ class TestImagePrerenderOutput:
             ImagePrerenderSpeculativeTask,
         )
 
-        mock_composer = MagicMock()
-        # Mock the rendering call to return a fake path
-        mock_composer.compose_image_prompt = MagicMock(
-            return_value="A dramatic scene of battle"
-        )
-
         task = ImagePrerenderSpeculativeTask(
             narration_text="Swords clash in the rain.",
-            composer=mock_composer,
+            composer=MagicMock(),
             state=MagicMock(),
             drama_weight=0.7,
             render_fn=AsyncMock(return_value=Path("/tmp/test_render.png")),

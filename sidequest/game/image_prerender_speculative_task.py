@@ -48,14 +48,13 @@ class ImagePrerenderSpeculativeTask:
         self.was_used: bool = False
         self.was_cancelled: bool = False
         self.output_path: Path | None = None
-        text_hash = hashlib.md5(narration_text.encode()).hexdigest()[:8]
-        self.name = f"image_prerender:{text_hash}"
+        self._text_hash = hashlib.md5(narration_text.encode()).hexdigest()[:8]
+        self.name = f"image_prerender:{self._text_hash}"
 
     @property
     def cache_key(self) -> str:
         """Cache key for deduplication."""
-        text_hash = hashlib.md5(self.narration_text.encode()).hexdigest()[:8]
-        return f"image_prerender:{text_hash}"
+        return f"image_prerender:{self._text_hash}"
 
     @property
     def priority(self) -> int:
