@@ -1308,3 +1308,8 @@ completed_stories:
     title: Low fantasy axes reference implementation
     points: 2
     completed: '2026-03-21'
+  - id: 26-6
+    epic: ''
+    title: Operator tone command
+    points: 2
+    completed: '2026-03-21'
