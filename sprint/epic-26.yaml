@@ -40,9 +40,12 @@ stories:
     title: Orchestrator tone injection
     points: 3
     priority: p1
-    status: backlog
+    status: in-progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-21'
     repos: sidequest
     workflow: tdd
+    branch: feat/26-4-orchestrator-tone-injection
     depends_on: 26-2
   - id: 26-5
     title: Low fantasy axes reference implementation
