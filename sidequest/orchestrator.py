@@ -368,7 +368,7 @@ class Orchestrator:
         self._pending_escalation_beats: list[tuple] = []
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
-        self.intent_router = IntentRouter()
+        self.intent_router = IntentRouter(llm_enabled=genre_pack is not None)
         self._routing_config: IntentRoutingConfig | None = (
             genre_pack.intent_routing if genre_pack else None
         )
@@ -861,6 +861,9 @@ class Orchestrator:
                     state_block = format_npc_context(npc_obj, game_state=self.state)
                     if npc_obj.role == "merchant":
                         state_block = state_block + "\n" + format_merchant_context(npc_obj)
+                    # Append disposition-aware dialogue context
+                    from sidequest.game.dialogue import build_dialogue_context
+                    state_block = state_block + "\n" + build_dialogue_context(npc_obj)
                 else:
                     state_block = self.state.to_json()
             else:

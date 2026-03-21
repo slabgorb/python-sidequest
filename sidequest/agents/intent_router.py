@@ -83,6 +83,9 @@ def _fallback_route() -> IntentRoute:
 class IntentRouter:
     """Classifies player natural language input into game actions using an LLM."""
 
+    def __init__(self, *, llm_enabled: bool = False) -> None:
+        self.llm_enabled = llm_enabled
+
     def classify(self, player_input: str, game_state: GameState) -> IntentRoute:
         # If already in combat, route to combat agent
         if game_state.combat and game_state.combat.in_combat:
@@ -124,7 +127,7 @@ class IntentRouter:
             prompt = self.build_classification_prompt(player_input, game_state)
             raw = self._call_llm(prompt)
             route = self._parse_response(raw)
-        except NotImplementedError:
+        except Exception:
             route = _fallback_route()
 
         # Attach target NPC if identified
@@ -187,8 +190,50 @@ class IntentRouter:
         )
 
     def _call_llm(self, prompt: str) -> str:
-        """Call the LLM. Overridden in tests via mock."""
-        raise NotImplementedError("LLM backend not configured")
+        """Call the LLM via claude -p subprocess. Overridden in tests via mock."""
+        if not self.llm_enabled:
+            raise NotImplementedError("LLM backend not enabled")
+        import asyncio
+        import json as _json
+        import logging as _logging
+
+        _log = _logging.getLogger(__name__)
+
+        async def _run() -> str:
+            proc = await asyncio.create_subprocess_exec(
+                "claude",
+                "--setting-sources", "user",
+                "-p",
+                prompt,
+                "--output-format",
+                "json",
+                "--permission-mode",
+                "bypassPermissions",
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=30)
+            if proc.returncode != 0:
+                _log.warning(
+                    "claude -p exited with code %d: %s",
+                    proc.returncode,
+                    stderr.decode(errors="replace"),
+                )
+                raise RuntimeError(f"claude -p failed with exit code {proc.returncode}")
+            envelope = _json.loads(stdout)
+            return envelope["result"]
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+
+        if loop is not None and loop.is_running():
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                return pool.submit(asyncio.run, _run()).result()
+        else:
+            return asyncio.run(_run())
 
     def _parse_response(self, raw: str) -> IntentRoute:
         """Parse LLM JSON response into an IntentRoute, with fallbacks."""

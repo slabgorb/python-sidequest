@@ -35,6 +35,23 @@ class DiscordImageCallback:
 
     async def __call__(self, result: RenderResult) -> None:
         """Upload the rendered image to the game channel."""
+        # Discard stale renders (player has moved to a different location)
+        from sidequest.renderer.stale import is_discardable
+        cue_location = result.cue.location
+        orchestrator = getattr(self._bot, "orchestrator", None)
+        if (
+            cue_location
+            and orchestrator is not None
+            and cue_location != orchestrator.state.location
+            and is_discardable(result)
+        ):
+            logger.info(
+                "Discarding stale render: cue location=%s, current=%s",
+                cue_location,
+                orchestrator.state.location,
+            )
+            return
+
         path = result.image_path
         renderable = path.is_file() and path.stat().st_size > 0
 
