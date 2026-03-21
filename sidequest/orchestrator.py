@@ -71,6 +71,7 @@ from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import AchievementTracker
+from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import ProgressionEvent, generate_journey_summary
 from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
@@ -427,6 +428,12 @@ class Orchestrator:
         # Achievement tracker: watches trope transitions and fires achievements
         pack_achievements = getattr(genre_pack, "achievements", None) or []
         self.achievement_tracker = AchievementTracker(achievements=list(pack_achievements))
+
+        # Playback scheduler: speculative pre-generation during voice windows
+        self.playback_scheduler = PlaybackScheduler(
+            composer=self.composer,
+            state=self.state,
+        )
 
         # Session stats: per-turn metrics for /stats command
         self.session_stats = SessionStats()
@@ -907,12 +914,21 @@ class Orchestrator:
             # Pacing telemetry: record time since last response
             self.pacing_telemetry.mark_input_received()
 
+            # Cancel speculative work before any processing
+            await self.playback_scheduler.on_player_input()
+
             # Short-circuit: slash commands bypass IntentRouter entirely
             if self.slash_command_router is not None:
                 matched = self.slash_command_router.match(player_input)
                 if matched is not None:
                     cmd_name, args = matched
                     return self.slash_command_router.dispatch(cmd_name, args, self.state)
+
+            # Check speculative cache before calling narrator
+            cache_key = f"player_action:{player_input}"
+            cached = self.playback_scheduler.get_cached_response(cache_key)
+            if cached is not None:
+                return cached
 
             route = self._route(player_input)
             agent_name = route.primary_agent
@@ -1114,6 +1130,14 @@ class Orchestrator:
 
             # Ducking: activate before voice, deactivate after
             self.voice_adapter.set_ducking(True)
+
+            # Trigger speculative pre-generation during playback window
+            dw = drama_weight if isinstance(drama_weight, (int, float)) else 0.5
+            await self.playback_scheduler.on_playback_start(
+                duration_ms=len(tts_text) * 60,  # rough estimate
+                drama_weight=dw,
+            )
+
             try:
                 await self.voice_adapter.stream_voice(_segment_gen())
             finally:
