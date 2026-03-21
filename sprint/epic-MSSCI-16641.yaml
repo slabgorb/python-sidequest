@@ -108,9 +108,10 @@ stories:
     title: Wire BeatFilter into render pipeline
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-11
     jira: MSSCI-16652
     title: Consolidate duplicate AudioMixer implementations
