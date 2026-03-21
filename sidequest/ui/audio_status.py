@@ -60,6 +60,26 @@ class MixerSnapshot:
     tts_state: str | None = None
 
 
+@dataclass
+class CacheSnapshot:
+    """Frozen snapshot of PlaybackScheduler speculative cache metrics."""
+
+    cache_hits: int = 0
+    cache_misses: int = 0
+    tasks_spawned: int = 0
+    tasks_completed: int = 0
+    voice_duration_ms: int = 0
+    tasks_completed_before_voice_end: int = 0
+
+    @property
+    def hit_rate(self) -> float:
+        """Cache hit rate as a percentage (0.0-100.0)."""
+        total = self.cache_hits + self.cache_misses
+        if total == 0:
+            return 0.0
+        return (self.cache_hits / total) * 100.0
+
+
 def format_time(seconds: int) -> str:
     """Format seconds as m:ss string."""
     minutes = seconds // 60
@@ -85,6 +105,7 @@ class AudioStatus(Widget):
         self._degraded: bool = False
         self._degraded_reason: str = ""
         self._tts_state: TTSState = TTSState.IDLE
+        self._cache_snapshot: CacheSnapshot | None = None
 
     @property
     def state(self) -> AudioState:
@@ -128,6 +149,11 @@ class AudioStatus(Widget):
     def update_state(self, snapshot: MixerSnapshot | None) -> None:
         """Update widget from a mixer snapshot."""
         self._mixer_snapshot = snapshot
+        self.refresh()
+
+    def update_cache_state(self, snapshot: CacheSnapshot | None) -> None:
+        """Update widget with speculative cache metrics."""
+        self._cache_snapshot = snapshot
         self.refresh()
 
     def set_degraded(self, *, reason: str = "") -> None:
@@ -213,6 +239,13 @@ class AudioStatus(Widget):
         # Ducking indicator
         if snap.ducked:
             parts.append("DUCKED")
+
+        # Speculative cache feedback
+        if self._cache_snapshot is not None:
+            cs = self._cache_snapshot
+            total = cs.cache_hits + cs.cache_misses
+            if total > 0:
+                parts.append(f"Cache: {cs.hit_rate:.0f}% ({cs.cache_hits}/{total})")
 
         if not any_playing and snap.mood is None:
             return "— Stopped | " + " | ".join(parts)
