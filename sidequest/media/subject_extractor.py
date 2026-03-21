@@ -64,7 +64,7 @@ class SubjectExtractor:
             # Use claude CLI subprocess (Claude Max subscription)
             cmd = [
                 "claude",
-                "--bare",
+                "--setting-sources", "user",
                 "-p",
                 prompt,
                 "--output-format", "json",

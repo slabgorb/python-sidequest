@@ -196,7 +196,7 @@ class ClaudeAgent:
         if self._send_count == 0:
             cmd = [
                 "claude",
-                "--bare",
+                "--setting-sources", "user",
                 "-p",
                 message,
                 "--system-prompt",
@@ -211,7 +211,7 @@ class ClaudeAgent:
         else:
             cmd = [
                 "claude",
-                "--bare",
+                "--setting-sources", "user",
                 "-p",
                 message,
                 "--resume",
