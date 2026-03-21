@@ -1,16 +1,23 @@
-"""PlaybackScheduler core — priority queue and window estimation.
+"""PlaybackScheduler core — priority queue, window estimation, and cancellation.
 
 Story 30-1: Speculative pre-generation during voice playback windows (8-35s).
+Story 30-4: Cancellation system for speculative work.
+
 The scheduler owns the priority queue, window timing, capacity overflow,
-and drama-weighted resource allocation.
+drama-weighted resource allocation, and task lifecycle (spawn/cancel).
 """
 
 from __future__ import annotations
 
+import asyncio
 import heapq
+import logging
+import time
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import Any, Callable, Coroutine, Optional
+
+logger = logging.getLogger(__name__)
 
 
 class TaskPriority(IntEnum):
@@ -79,6 +86,11 @@ class PlaybackScheduler:
         self._current_window: WindowEstimate | None = None
         self._current_drama_weight: float | None = None
         self._speculative_cache: dict[str, str] = {}
+        self._task_group: list[asyncio.Task[Any]] | None = None
+        self._deadline: float | None = None
+        # No cache lock needed: asyncio is single-threaded and CPython dict
+        # get/set are atomic, so concurrent coroutines cannot observe partial
+        # writes to _speculative_cache.
 
     # -- Properties ------------------------------------------------------------
 
@@ -152,17 +164,78 @@ class PlaybackScheduler:
 
         return allowed
 
+    # -- Task spawning ---------------------------------------------------------
+
+    def spawn_task(self, task: SpeculativeTask) -> None:
+        """Spawn a speculative task in the background.
+
+        Raises RuntimeError if the scheduler is not active.
+        The task wrapper checks remaining window time and self-cancels
+        if insufficient before running the expensive coroutine.
+        """
+        if not self._is_active:
+            raise RuntimeError("Cannot spawn task when scheduler is not active")
+
+        async def _run() -> None:
+            # Self-cancellation: check real wall-clock time against deadline
+            if self._deadline is not None:
+                remaining_ms = (self._deadline - time.monotonic()) * 1000
+                if task.estimated_cost_ms > remaining_ms:
+                    logger.info(
+                        "Self-cancel skip: task '%s' needs %dms "
+                        "but only %.0fms remaining in window",
+                        task.name,
+                        task.estimated_cost_ms,
+                        remaining_ms,
+                    )
+                    return
+            await task.coroutine_factory()
+
+        t = asyncio.get_running_loop().create_task(_run())
+        if self._task_group is not None:
+            self._task_group.append(t)
+
     # -- Async lifecycle -------------------------------------------------------
 
     async def on_playback_start(self, duration_ms: int, drama_weight: float) -> None:
-        """Begin the speculative work window."""
+        """Begin the speculative work window.
+
+        If a previous task group is still running (no prior on_player_input),
+        cancel it before creating a fresh one to avoid orphaned tasks.
+        """
+        await self._cancel_task_group()
         self._current_window = self.estimate_window(duration_ms)
         self._current_drama_weight = drama_weight
         self._is_active = True
+        self._task_group = []
+        self._deadline = time.monotonic() + max(0, duration_ms) / 1000
+
+    async def _cancel_task_group(self) -> None:
+        """Cancel all tasks in the current group and clear it."""
+        if self._task_group is not None:
+            for t in self._task_group:
+                if not t.done():
+                    t.cancel()
+            if self._task_group:
+                results = await asyncio.gather(
+                    *self._task_group, return_exceptions=True
+                )
+                for r in results:
+                    if isinstance(r, Exception) and not isinstance(
+                        r, asyncio.CancelledError
+                    ):
+                        logger.error("Speculative task failed: %s", r)
+            self._task_group = None
 
     async def on_player_input(self) -> None:
-        """Player acted — cancel remaining speculative work."""
+        """Player acted — cancel remaining speculative work.
+
+        Cancels all running tasks, waits for them to finish, and clears
+        the task group. Safe to call when idle or multiple times.
+        """
+        await self._cancel_task_group()
         self._is_active = False
+        self._deadline = None
 
     # -- Cache -----------------------------------------------------------------
 
