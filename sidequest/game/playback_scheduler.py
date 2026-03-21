@@ -1,0 +1,174 @@
+"""PlaybackScheduler core — priority queue and window estimation.
+
+Story 30-1: Speculative pre-generation during voice playback windows (8-35s).
+The scheduler owns the priority queue, window timing, capacity overflow,
+and drama-weighted resource allocation.
+"""
+
+from __future__ import annotations
+
+import heapq
+from dataclasses import dataclass, field
+from enum import IntEnum
+from typing import Any, Callable, Coroutine, Optional
+
+
+class TaskPriority(IntEnum):
+    """Standard priority levels for speculative tasks (lower = higher priority)."""
+
+    NARRATOR_PREGEN = 1
+    WORLD_STATE = 2
+    NPC_REACTION = 3
+    IMAGE_PRERENDER = 4
+    MUSIC_TRANSITION = 5
+    TROPE_PROGRESSION = 6
+
+
+@dataclass
+class SpeculativeTask:
+    """A unit of speculative work to run during a voice playback window."""
+
+    priority: int
+    name: str
+    estimated_cost_ms: int
+    coroutine_factory: Callable[..., Coroutine[Any, Any, Any]]
+
+
+@dataclass
+class WindowEstimate:
+    """Estimated compute window available during voice playback."""
+
+    voice_ms: int
+    total_ms: int
+    remaining_ms: int = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.remaining_ms = self.total_ms
+
+    def consume(self, cost_ms: int) -> None:
+        """Subtract cost from remaining time, clamping at zero."""
+        self.remaining_ms = max(0, self.remaining_ms - cost_ms)
+
+    def can_fit(self, task: SpeculativeTask) -> bool:
+        """Return True if the task fits within remaining window."""
+        return task.estimated_cost_ms <= self.remaining_ms
+
+
+_WINDOW_MIN_MS = 8_000
+_WINDOW_MAX_MS = 35_000
+_DELIBERATION_BUFFER_MS = 5_000
+_DEFAULT_MAX_QUEUE = 20
+
+
+class PlaybackScheduler:
+    """Coordinates speculative pre-generation during voice playback."""
+
+    def __init__(
+        self,
+        composer: Any,
+        state: Any,
+        max_queue_size: int = _DEFAULT_MAX_QUEUE,
+    ) -> None:
+        self._composer = composer
+        self._state = state
+        self._max_queue_size = max_queue_size
+        self._queue: list[tuple[int, int, SpeculativeTask]] = []
+        self._counter = 0  # Tie-breaker for FIFO on equal priority
+        self._is_active = False
+        self._current_window: WindowEstimate | None = None
+        self._current_drama_weight: float | None = None
+        self._speculative_cache: dict[str, str] = {}
+
+    # -- Properties ------------------------------------------------------------
+
+    @property
+    def queue_size(self) -> int:
+        return len(self._queue)
+
+    @property
+    def max_queue_size(self) -> int:
+        return self._max_queue_size
+
+    @property
+    def is_full(self) -> bool:
+        return self.queue_size >= self._max_queue_size
+
+    @property
+    def is_active(self) -> bool:
+        return self._is_active
+
+    # -- Queue operations ------------------------------------------------------
+
+    def enqueue(self, task: SpeculativeTask) -> bool:
+        """Add a task to the priority queue. Returns False if rejected."""
+        if self.is_full:
+            # Find the lowest-priority (highest number) task in queue
+            worst = max(self._queue, key=lambda entry: entry[0])
+            if task.priority >= worst[0]:
+                # New task is same or lower priority than worst — reject
+                return False
+            # Evict the worst task
+            self._queue.remove(worst)
+            heapq.heapify(self._queue)
+
+        self._counter += 1
+        heapq.heappush(self._queue, (task.priority, self._counter, task))
+        return True
+
+    def dequeue(self) -> Optional[SpeculativeTask]:
+        """Remove and return the highest-priority task, or None if empty."""
+        if not self._queue:
+            return None
+        _, _, task = heapq.heappop(self._queue)
+        return task
+
+    def clear(self) -> None:
+        """Remove all enqueued tasks."""
+        self._queue.clear()
+
+    # -- Window estimation -----------------------------------------------------
+
+    def estimate_window(self, duration_ms: int) -> WindowEstimate:
+        """Estimate available compute window from voice playback duration."""
+        duration_ms = max(0, duration_ms)
+        total = duration_ms + _DELIBERATION_BUFFER_MS
+        total = max(_WINDOW_MIN_MS, min(_WINDOW_MAX_MS, total))
+        return WindowEstimate(voice_ms=max(0, duration_ms), total_ms=total)
+
+    # -- Drama-weighted allocation ---------------------------------------------
+
+    def allowed_task_categories(self, drama_weight: float) -> set[TaskPriority]:
+        """Return the set of task priorities allowed at the given drama weight."""
+        dw = max(0.0, min(1.0, drama_weight))
+        allowed: set[TaskPriority] = {TaskPriority.NARRATOR_PREGEN}
+
+        if dw >= 0.30:
+            allowed |= {TaskPriority.WORLD_STATE, TaskPriority.MUSIC_TRANSITION}
+        if dw >= 0.60:
+            allowed.add(TaskPriority.IMAGE_PRERENDER)
+        if dw >= 0.80:
+            allowed |= {TaskPriority.NPC_REACTION, TaskPriority.TROPE_PROGRESSION}
+
+        return allowed
+
+    # -- Async lifecycle -------------------------------------------------------
+
+    async def on_playback_start(self, duration_ms: int, drama_weight: float) -> None:
+        """Begin the speculative work window."""
+        self._current_window = self.estimate_window(duration_ms)
+        self._current_drama_weight = drama_weight
+        self._is_active = True
+
+    async def on_player_input(self) -> None:
+        """Player acted — cancel remaining speculative work."""
+        self._is_active = False
+
+    # -- Cache -----------------------------------------------------------------
+
+    def get_cached_response(self, key: str) -> Optional[str]:
+        """Return cached speculative result, or None on miss."""
+        return self._speculative_cache.get(key)
+
+    def clear_cache(self) -> None:
+        """Empty the speculative cache."""
+        self._speculative_cache.clear()
