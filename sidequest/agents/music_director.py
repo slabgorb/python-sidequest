@@ -209,6 +209,7 @@ class MusicDirector:
         if not self._session_started:
             cmd = [
                 "claude",
+                "--bare",
                 "-p",
                 prompt,
                 "--system-prompt",
@@ -224,6 +225,7 @@ class MusicDirector:
         else:
             cmd = [
                 "claude",
+                "--bare",
                 "-p",
                 prompt,
                 "--resume",

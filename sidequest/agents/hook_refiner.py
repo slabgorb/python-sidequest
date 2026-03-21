@@ -55,6 +55,7 @@ class HookRefiner:
 
         cmd = [
             "claude",
+            "--bare",
             "-p",
             prompt,
             "--system-prompt",

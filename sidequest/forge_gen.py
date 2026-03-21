@@ -32,7 +32,7 @@ _TIMEOUT = 120  # seconds per claude call
 
 def _call_claude(prompt: str, system_prompt: str = "") -> str:
     """Call claude -p synchronously. Returns raw stdout."""
-    cmd = ["claude", "-p", prompt]
+    cmd = ["claude", "--bare", "-p", prompt]
     if system_prompt:
         cmd.extend(["--system-prompt", system_prompt])
     cmd.extend(["--output-format", "text"])

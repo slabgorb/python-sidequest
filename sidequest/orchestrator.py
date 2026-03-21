@@ -196,6 +196,7 @@ class ClaudeAgent:
         if self._send_count == 0:
             cmd = [
                 "claude",
+                "--bare",
                 "-p",
                 message,
                 "--system-prompt",
@@ -210,6 +211,7 @@ class ClaudeAgent:
         else:
             cmd = [
                 "claude",
+                "--bare",
                 "-p",
                 message,
                 "--resume",
@@ -1115,11 +1117,15 @@ class Orchestrator:
     async def _process_voice_narration(self, narration: str) -> None:
         """Route narration text through TTS pipeline to voice adapter."""
         if not narration or not narration.strip():
+            log.warning("TTS: skipped — empty narration")
             return
         if self.voice_adapter is None or self.voice_router is None:
+            log.warning("TTS: skipped — voice_adapter=%s voice_router=%s", self.voice_adapter, self.voice_router)
             return
         if not getattr(self.voice_adapter, "is_connected", False):
+            log.warning("TTS: skipped — voice adapter not connected")
             return
+        log.warning("TTS: starting synthesis for %d chars", len(narration))
 
         try:
             # Digest: condense long narration before TTS
