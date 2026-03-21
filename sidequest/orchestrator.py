@@ -76,6 +76,7 @@ from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import ProgressionEvent, generate_journey_summary
 from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
+from sidequest.renderer.beat_filter import should_generate
 from sidequest.slash_commands.tone import register_tone_command
 
 
@@ -333,6 +334,7 @@ class Orchestrator:
         self.channel = Channel(self.workdir / "channel")
         self.slash_command_router = self._init_slash_commands()
         self.sync_pipeline: bool = False
+        self._previous_location: str | None = None
 
         # Write initial game state so agents can read it
         self._sync_state()
@@ -989,11 +991,15 @@ class Orchestrator:
         if self.render_queue is None:
             return
         try:
+            if not should_generate(response, self.state, self._previous_location):
+                self._previous_location = self.state.location
+                return
             cues = self.scene_interpreter.interpret(response, self.state)
             log.info("Scene cues extracted: %d cues", len(cues))
             for cue in cues:
                 log.info("Submitting cue: tier=%s subject=%s", cue.tier, cue.subject)
                 await self.render_queue.submit(cue)
+            self._previous_location = self.state.location
         except Exception as exc:
             log.warning("Render queue submission failed: %s", exc)
 
