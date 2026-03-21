@@ -14,7 +14,7 @@ from rich.table import Table
 from sidequest.discord import SidequestBot
 from sidequest.game.character import Character
 from sidequest.game.character_builder import CharacterBuilder
-from sidequest.game.state import GameState
+from sidequest.game.state import GameState, get_save_dir
 from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import CharCreationScene, GenrePack, Maturity
 from sidequest.agents.npc import instantiate_npcs_from_genre_pack
@@ -69,6 +69,11 @@ def parse_args() -> argparse.Namespace:
         help="Launch in Discord bot mode",
     )
     parser.add_argument(
+        "--world",
+        default=None,
+        help="World within the genre pack (e.g., shattered_reach)",
+    )
+    parser.add_argument(
         "--preset",
         choices=["fresh", "early", "mid", "veteran"],
         default=None,
@@ -116,16 +121,17 @@ def run_discord() -> None:
 
     channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
     genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
+    world_name = os.environ.get("DISCORD_WORLD", None)
 
-    # Load genre pack
+    # Load genre pack (with optional world)
     loader = GenrePackLoader()
     try:
-        genre_pack = loader.load(genre_name)
+        genre_pack = loader.load(genre_name, world=world_name)
     except FileNotFoundError:
         console.print(f"[red]Genre pack '{genre_name}' not found.[/red]")
         raise SystemExit(1)
 
-    save_dir = Path.home() / ".sidequest" / "saves"
+    save_dir = get_save_dir(genre_name, world_name or "default")
     save_dir.mkdir(parents=True, exist_ok=True)
 
     # Resume from saved state if available, otherwise create fresh
@@ -321,10 +327,10 @@ async def _async_main() -> None:
 
     welcome()
 
-    # Load genre pack
+    # Load genre pack (with optional world)
     loader = GenrePackLoader()
     try:
-        genre_pack = loader.load(args.genre)
+        genre_pack = loader.load(args.genre, world=args.world)
     except FileNotFoundError:
         console.print(f"[red]Genre pack '{args.genre}' not found.[/red]")
         return
@@ -345,7 +351,11 @@ async def _async_main() -> None:
             console.print("[yellow]No characters — nothing to quest for![/yellow]")
             return
 
-        state = GameState(characters=characters)
+        state = GameState(
+            characters=characters,
+            genre_slug=args.genre,
+            world_slug=args.world or "default",
+        )
 
         # Seed world with genre-appropriate NPCs
         npcs = instantiate_npcs_from_genre_pack(genre_pack)
@@ -354,7 +364,7 @@ async def _async_main() -> None:
         state.npc_registry.load_archetypes(genre_pack.archetypes)
 
     # Persist state immediately so character creation isn't lost on crash
-    save_dir = Path.home() / ".sidequest" / "saves"
+    save_dir = get_save_dir(args.genre, args.world or "default")
     save_dir.mkdir(parents=True, exist_ok=True)
     state.save(save_dir / "state.json")
 

@@ -427,9 +427,8 @@ class TestLoaderWorldDiscovery:
         from sidequest.genre import GenrePackLoader
 
         loader = GenrePackLoader(genre_packs_dir=LOW_FANTASY_DIR)
-        # low_fantasy doesn't have worlds/ yet (not migrated)
         worlds = loader.list_worlds("low_fantasy")
-        assert worlds == []
+        assert "shattered_reach" in worlds
 
     def test_low_fantasy_loads_flat(self):
         from sidequest.genre import GenrePackLoader
