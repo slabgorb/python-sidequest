@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from sidequest.comms.sanitize import sanitize_player_text
+
 if TYPE_CHECKING:
     from sidequest.game.character import Character
     from sidequest.game.item import Inventory
@@ -164,7 +166,7 @@ def format_hooks_context(character: Character) -> str:
         "Reference ONLY these authorized hooks. Never invent backstory details not listed here.",
     ]
     for hook in character.hooks:
-        lines.append(f"- {hook.type.value}: {hook.text}")
+        lines.append(f"- {hook.type.value}: {sanitize_player_text(hook.text)}")
     lines.append("<!-- END: hooks -->")
     return "\n".join(lines)
 
