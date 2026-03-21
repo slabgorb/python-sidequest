@@ -451,6 +451,24 @@ class SidequestApp(App):
         if self.orchestrator is not None:
             snapshot = self.orchestrator.audio_snapshot()
             self.query_one("#audio-status", AudioStatus).update_state(snapshot)
+            # Update speculative cache metrics
+            if hasattr(self.orchestrator, "playback_scheduler"):
+                from sidequest.ui.audio_status import CacheSnapshot
+
+                metrics = self.orchestrator.playback_scheduler.get_metrics()
+                cache_snap = CacheSnapshot(
+                    cache_hits=metrics.get("cache_hits", 0),
+                    cache_misses=metrics.get("cache_misses", 0),
+                    tasks_spawned=metrics.get("tasks_spawned", 0),
+                    tasks_completed=metrics.get("tasks_completed", 0),
+                    voice_duration_ms=metrics.get("voice_duration_ms", 0),
+                    tasks_completed_before_voice_end=metrics.get(
+                        "tasks_completed_before_voice_end", 0
+                    ),
+                )
+                self.query_one("#audio-status", AudioStatus).update_cache_state(
+                    cache_snap
+                )
         self.query_one("#input-widget", CommandInput).set_ready()
         if self.saves_dir and self.game_state:
             import json
