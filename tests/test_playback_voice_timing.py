@@ -10,7 +10,7 @@ adds voice interruption cancellation, and wires telemetry for hit-rate
 analysis.
 
 Acceptance criteria:
-  AC1: Narrator agent can pass voice duration (seconds) to PlaybackScheduler
+  AC1: Narrator agent can pass voice duration (milliseconds) to PlaybackScheduler
        during voice playback start
   AC2: PlaybackScheduler window uses actual voice duration, not hardcoded estimate
   AC3: Voice interruption triggers cancellation signal through CancellationManager
@@ -28,7 +28,6 @@ import pytest
 from sidequest.game.playback_scheduler import (
     PlaybackScheduler,
     SpeculativeTask,
-    WindowEstimate,
 )
 
 
