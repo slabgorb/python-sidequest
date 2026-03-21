@@ -3,37 +3,37 @@
 Story 26-4: Orchestrator tone injection
 TDD RED — all tests should fail until implementation exists.
 
-The orchestrator currently does not inject tone context into agent prompts.
-This story wires format_tone_context() from story 26-3 into _build_agent_context()
-so that agent prompts include [TONE] blocks derived from current axis values.
+The orchestrator's _build_agent_context() currently does NOT call format_tone_context().
+This story wires format_tone_context() into _build_agent_context() so that agent prompts
+include a [TONE] block derived from current axis values, prepended before <context>.
 
 Acceptance criteria:
-  AC1: format_tone_context is imported and available
-  AC2: Tone context is computed from axis_values + axis_defs + modifiers
-  AC3: Tone context is injected before <context> block for all agents
-  AC4: Graceful degradation when genre pack lacks axes config
-  AC5: Graceful degradation when state lacks axis values
-  AC6: No duplicate [TONE] blocks in the same prompt
-  AC7: Tone context preserves format (newlines, comments, headers)
-  AC8: Multiple agents receive tone context correctly
+  AC1: format_tone_context is imported in orchestrator module
+  AC2: Tone context block appears in narrator agent context
+  AC3: Tone context block appears in combat agent context
+  AC4: Tone context block appears in NPC agent context
+  AC5: Graceful degradation when genre pack has no axes config
+  AC6: Graceful degradation when state has no axis values
+  AC7: No duplicate [TONE] blocks in the same prompt
+  AC8: [TONE] block appears before <context> block
 """
+
+from __future__ import annotations
 
 import pytest
 
 from sidequest.game.character import Character
 from sidequest.game.state import GameState
 from sidequest.genre.models import (
+    AxisConfig,
     AxisDefinition,
     AxisValue,
-    AxisConfig,
     GenrePack,
     Lore,
-    RulesConfig,
-    PromptExtensions,
     PackMeta,
+    PromptExtensions,
+    RulesConfig,
 )
-from sidequest.orchestrator import Orchestrator
-from sidequest.genre.axes import format_tone_context
 
 
 # ---------------------------------------------------------------------------
@@ -41,516 +41,345 @@ from sidequest.genre.axes import format_tone_context
 # ---------------------------------------------------------------------------
 
 
-def _make_axis_definition() -> AxisDefinition:
-    """Create a test axis definition (gravity)."""
-    return AxisDefinition(
-        id="gravity",
-        name="Gravity",
-        description="How serious vs. whimsical the world feels",
-        poles=["serious", "whimsical"],
-        default=0.5,
-    )
-
-
-def _make_axis_value_serious() -> AxisValue:
-    """Create an axis value at the serious pole."""
-    return AxisValue(axis_id="gravity", value=0.2)
-
-
-def _make_axis_value_balanced() -> AxisValue:
-    """Create an axis value in the middle."""
-    return AxisValue(axis_id="gravity", value=0.5)
-
-
-def _make_axis_value_whimsical() -> AxisValue:
-    """Create an axis value at the whimsical pole."""
-    return AxisValue(axis_id="gravity", value=0.8)
-
-
-def _make_modifiers() -> dict[str, dict[str, str]]:
-    """Create test modifiers for gravity axis."""
-    return {
-        "gravity": {
-            "serious": "NPCs speak with gravitas. Descriptions emphasize danger and consequence.",
-            "whimsical": "NPCs might make puns. Descriptions include quirky details.",
-        }
-    }
-
-
 def _make_axis_config() -> AxisConfig:
-    """Create test axis configuration."""
+    """Create a test axis configuration with one gravity axis."""
     return AxisConfig(
-        definitions=[_make_axis_definition()],
-        modifiers=_make_modifiers(),
+        definitions=[
+            AxisDefinition(
+                id="gravity",
+                name="Gravity",
+                description="How serious vs. whimsical the world feels",
+                poles=["serious", "whimsical"],
+                default=0.5,
+            ),
+        ],
+        modifiers={
+            "gravity": {
+                "serious": "NPCs speak with gravitas. Descriptions emphasize danger and consequence.",
+                "whimsical": "NPCs might make puns. Descriptions include quirky details.",
+            },
+        },
         presets=[],
     )
 
 
-def _make_genre_pack_with_axes() -> GenrePack:
-    """Create a genre pack with axes config."""
-    meta = PackMeta(
-        id="test_genre",
-        name="Test Genre",
-        version="1.0",
-        description="Test genre with axes",
+def _make_pack(axes: AxisConfig | None = None) -> GenrePack:
+    """Build a minimal GenrePack with optional axes config."""
+    return GenrePack(
+        meta=PackMeta(name="test_pack", version="1.0.0", description="Test"),
+        lore=Lore(world_name="Testworld"),
+        rules=RulesConfig(),
+        prompts=PromptExtensions(),
+        axes=axes,
     )
-    lore = Lore(world_name="Test World")
-    rules = RulesConfig()
-    prompts = PromptExtensions()
 
-    gp = GenrePack(
-        meta=meta,
-        lore=lore,
-        rules=rules,
-        prompts=prompts,
-        axes=_make_axis_config(),
+
+def _make_character() -> Character:
+    return Character(
+        name="Kael",
+        race="Human",
+        char_class="Fighter",
+        hp=20,
+        max_hp=20,
     )
-    return gp
 
 
-def _make_genre_pack_without_axes() -> GenrePack:
-    """Create a genre pack without axes config."""
-    meta = PackMeta(
-        id="test_genre",
-        name="Test Genre",
-        version="1.0",
-        description="Test genre without axes",
+def _make_state(
+    axis_values: list[AxisValue] | None = None,
+) -> GameState:
+    return GameState(
+        characters=[_make_character()],
+        location="The Village square",
+        time_of_day="morning",
+        axis_values=axis_values or [],
     )
-    lore = Lore(world_name="Test World")
-    rules = RulesConfig()
-    prompts = PromptExtensions()
 
-    gp = GenrePack(
-        meta=meta,
-        lore=lore,
-        rules=rules,
-        prompts=prompts,
-        axes=None,  # No axes config
+
+def _make_orchestrator(state=None, pack=None):
+    from sidequest.orchestrator import Orchestrator
+
+    return Orchestrator(
+        state=state or _make_state(),
+        genre_pack=pack,
     )
-    return gp
-
-
-def _make_game_state_with_axes() -> GameState:
-    """Create game state with axis values."""
-    state = GameState()
-    state.axis_values = [_make_axis_value_serious()]
-    char = Character(name="Test", char_class="Fighter")
-    state.characters = [char]
-    return state
-
-
-def _make_game_state_without_axes() -> GameState:
-    """Create game state without axis values."""
-    state = GameState()
-    state.axis_values = []  # Empty axis values
-    char = Character(name="Test", char_class="Fighter")
-    state.characters = [char]
-    return state
 
 
 # ---------------------------------------------------------------------------
-# AC1: format_tone_context is imported and available
+# AC1: format_tone_context is imported in orchestrator module
 # ---------------------------------------------------------------------------
 
 
 class TestToneContextImport:
-    """format_tone_context must be importable and callable."""
+    """format_tone_context must be importable from orchestrator module."""
 
-    def test_format_tone_context_exists(self):
-        """format_tone_context function is available."""
+    def test_orchestrator_imports_format_tone_context(self):
+        """orchestrator.py must import format_tone_context from genre.axes."""
+        import sidequest.orchestrator as orch_module
+
+        assert hasattr(orch_module, "format_tone_context"), (
+            "format_tone_context is not imported in orchestrator module"
+        )
+
+    def test_imported_function_is_callable(self):
+        """The imported symbol must be the actual function."""
+        from sidequest.orchestrator import format_tone_context
+
         assert callable(format_tone_context)
 
-    def test_format_tone_context_returns_string(self):
-        """format_tone_context returns a string."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        assert isinstance(result, str)
+    def test_imported_function_matches_axes_original(self):
+        """The orchestrator's import must be the same function object as genre.axes's."""
+        from sidequest.orchestrator import format_tone_context as orch_fn
+        from sidequest.genre.axes import format_tone_context as axes_fn
 
-    def test_format_tone_context_empty_values_returns_empty(self):
-        """format_tone_context returns empty string when axis_values is empty."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = []
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        assert result == ""
-
-    def test_format_tone_context_empty_defs_returns_empty(self):
-        """format_tone_context returns empty string when axis_defs is empty."""
-        axis_defs = []
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        assert result == ""
+        assert orch_fn is axes_fn
 
 
 # ---------------------------------------------------------------------------
-# AC2: Tone context is computed from axis_values + axis_defs + modifiers
+# AC2: Tone context block appears in narrator agent context
 # ---------------------------------------------------------------------------
 
 
-class TestToneContextComputation:
-    """Tone context is correctly computed from axis data."""
+class TestNarratorToneInjection:
+    """_build_agent_context("narrator") must include [TONE] block."""
 
-    def test_tone_context_at_serious_pole(self):
-        """Tone context at serious pole includes serious modifier."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        assert "gravitas" in result.lower() or "danger" in result.lower()
+    def test_narrator_context_contains_tone_marker(self):
+        """Narrator context contains [TONE] when axes and values are present."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-    def test_tone_context_at_whimsical_pole(self):
-        """Tone context at whimsical pole includes whimsical modifier."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_whimsical()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        assert "pun" in result.lower() or "quirky" in result.lower()
+        assert "[TONE]" in ctx
 
-    def test_tone_context_balanced(self):
-        """Tone context at balance point includes both poles."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_balanced()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        # Should include the axis name
-        assert "Gravity" in result or "gravity" in result.lower()
+    def test_narrator_context_contains_tone_boundary_markers(self):
+        """Narrator context must contain START/END tone comment markers."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-    def test_tone_context_includes_axis_name(self):
-        """Tone context includes the axis name as a header."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        assert "Gravity" in result
+        assert "<!-- START: tone -->" in ctx
+        assert "<!-- END: tone -->" in ctx
+
+    def test_narrator_tone_includes_modifier_text(self):
+        """Narrator tone block includes the serious modifier text at value 0.2."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
+
+        assert "gravitas" in ctx.lower()
 
 
 # ---------------------------------------------------------------------------
-# AC3: Tone context is injected before <context> for all agents
+# AC3: Tone context block appears in combat agent context
 # ---------------------------------------------------------------------------
 
 
-class TestToneContextInjectionNarrator:
-    """Narrator agent receives tone context in its prompt."""
+class TestCombatToneInjection:
+    """_build_agent_context("combat") must include [TONE] block."""
 
-    def test_build_agent_context_narrator_includes_tone(self):
-        """Narrator context includes tone block when available."""
-        # Skip if Orchestrator setup too complex; focus on core logic
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
+    def test_combat_context_contains_tone_marker(self):
+        """Combat context contains [TONE] when axes and values are present."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.8)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("combat", "I attack the goblin")
 
-        # Call format_tone_context directly for narrator
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
+        assert "[TONE]" in ctx
 
-        assert tone != ""
-        assert "[TONE]" in tone
-        assert "Gravity" in tone
+    def test_combat_tone_includes_whimsical_modifier(self):
+        """Combat tone block includes whimsical modifier text at value 0.8."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.8)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("combat", "I attack the goblin")
 
-
-class TestToneContextInjectionCombat:
-    """Combat agent receives tone context in its prompt."""
-
-    def test_build_agent_context_combat_includes_tone(self):
-        """Combat context includes tone block when available."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
-
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
-
-        assert tone != ""
-        assert "[TONE]" in tone
-
-
-class TestToneContextInjectionNPC:
-    """NPC agent receives tone context in its prompt."""
-
-    def test_build_agent_context_npc_includes_tone(self):
-        """NPC context includes tone block when available."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
-
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
-
-        assert tone != ""
-        assert "[TONE]" in tone
+        assert "puns" in ctx.lower() or "quirky" in ctx.lower()
 
 
 # ---------------------------------------------------------------------------
-# AC4: Graceful degradation when genre pack lacks axes config
+# AC4: Tone context block appears in NPC agent context
+# ---------------------------------------------------------------------------
+
+
+class TestNpcToneInjection:
+    """_build_agent_context("npc") must include [TONE] block."""
+
+    def test_npc_context_contains_tone_marker(self):
+        """NPC context contains [TONE] when axes and values are present."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.5)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("npc", "I talk to the merchant")
+
+        assert "[TONE]" in ctx
+
+    def test_npc_tone_includes_axis_name(self):
+        """NPC tone block includes the axis name header."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.5)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("npc", "I talk to the merchant")
+
+        assert "Gravity" in ctx
+
+
+# ---------------------------------------------------------------------------
+# AC5: Graceful degradation — no axes config
 # ---------------------------------------------------------------------------
 
 
 class TestGracefulDegradationNoAxes:
     """System continues normally when genre pack has no axes config."""
 
-    def test_no_error_when_genre_pack_axes_is_none(self):
-        """No error raised when genre_pack.axes is None."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_without_axes()
+    def test_no_tone_block_when_axes_is_none(self):
+        """No [TONE] block when genre_pack.axes is None."""
+        pack = _make_pack(axes=None)
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-        # Should not raise an error
-        if genre_pack.axes is None:
-            tone = ""
-        else:
-            tone = format_tone_context(
-                state.axis_values,
-                genre_pack.axes.definitions,
-                genre_pack.axes.modifiers,
-            )
+        assert "[TONE]" not in ctx
 
-        assert tone == ""
+    def test_context_still_valid_without_axes(self):
+        """Context still has <context> and <user-input> blocks without axes."""
+        pack = _make_pack(axes=None)
+        state = _make_state()
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-    def test_context_valid_without_tone_block(self):
-        """Context remains valid even without tone block."""
-        # This tests that the orchestrator can handle None axes gracefully
-        genre_pack = _make_genre_pack_without_axes()
-        assert genre_pack.axes is None
+        assert "<context>" in ctx
+        assert "<user-input>" in ctx
+
+    def test_no_tone_block_when_no_genre_pack(self):
+        """No [TONE] block when genre_pack is None entirely."""
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=None)
+        ctx = orch._build_agent_context("narrator", "I look around")
+
+        assert "[TONE]" not in ctx
 
 
 # ---------------------------------------------------------------------------
-# AC5: Graceful degradation when state lacks axis values
+# AC6: Graceful degradation — no axis values in state
 # ---------------------------------------------------------------------------
 
 
 class TestGracefulDegradationNoAxisValues:
     """System continues normally when state has no axis values."""
 
-    def test_no_error_when_axis_values_empty(self):
-        """No error raised when state.axis_values is empty."""
-        state = _make_game_state_without_axes()
-        genre_pack = _make_genre_pack_with_axes()
+    def test_no_tone_block_when_axis_values_empty(self):
+        """No [TONE] block when state.axis_values is empty list."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
+        assert "[TONE]" not in ctx
 
-        assert tone == ""
+    def test_context_still_valid_without_axis_values(self):
+        """Context still has <context> and <user-input> blocks without axis values."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-    def test_context_valid_without_axis_values(self):
-        """Context remains valid when state has no axis values."""
-        state = _make_game_state_without_axes()
-        assert len(state.axis_values) == 0
+        assert "<context>" in ctx
+        assert "<user-input>" in ctx
 
 
 # ---------------------------------------------------------------------------
-# AC6: No duplicate [TONE] blocks in the same prompt
+# AC7: No duplicate [TONE] blocks
 # ---------------------------------------------------------------------------
 
 
 class TestNoDuplicateToneBlocks:
-    """Tone block appears exactly once, not multiple times."""
+    """Tone block appears exactly once, not duplicated."""
 
-    def test_tone_block_appears_once_for_narrator(self):
+    def test_tone_block_appears_exactly_once_narrator(self):
         """[TONE] section appears exactly once in narrator context."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
+        assert ctx.count("[TONE]") == 1
+
+    def test_tone_start_marker_appears_exactly_once(self):
+        """<!-- START: tone --> appears exactly once."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
+
+        assert ctx.count("<!-- START: tone -->") == 1
+
+
+# ---------------------------------------------------------------------------
+# AC8: [TONE] block appears before <context> block
+# ---------------------------------------------------------------------------
+
+
+class TestToneBlockOrdering:
+    """[TONE] block must come before <context> in the prompt."""
+
+    def test_tone_block_precedes_context_block(self):
+        """[TONE] marker appears before <context> in the output string."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
+
+        tone_pos = ctx.index("[TONE]")
+        context_pos = ctx.index("<context>")
+        assert tone_pos < context_pos, (
+            f"[TONE] at {tone_pos} must appear before <context> at {context_pos}"
         )
 
-        # Count occurrences of the tone block marker
-        count = tone.count("[TONE]")
-        assert count <= 1  # At most 1
+    def test_tone_end_marker_before_context(self):
+        """<!-- END: tone --> appears before <context>."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("narrator", "I look around")
 
-    def test_tone_block_boundary_markers(self):
-        """Tone block has proper boundary markers (START/END comments)."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
-
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
-
-        if tone:
-            assert "<!-- START: tone -->" in tone
-            assert "<!-- END: tone -->" in tone
+        end_pos = ctx.index("<!-- END: tone -->")
+        context_pos = ctx.index("<context>")
+        assert end_pos < context_pos
 
 
 # ---------------------------------------------------------------------------
-# AC7: Tone context preserves format
+# Integration: Multiple agents all receive tone
 # ---------------------------------------------------------------------------
 
 
-class TestToneContextFormat:
-    """Tone context maintains proper formatting."""
+class TestToneContextAllAgents:
+    """All agents that receive context should get the tone block."""
 
-    def test_tone_context_has_newlines(self):
-        """Tone context includes newlines for readability."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
+    def test_world_state_context_contains_tone(self):
+        """world_state agent also receives [TONE] block."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
+        ctx = orch._build_agent_context("world_state", "I look around")
 
-        assert "\n" in result
+        assert "[TONE]" in ctx
 
-    def test_tone_context_has_section_headers(self):
-        """Tone context includes section headers (### axis name)."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
+    def test_all_agents_receive_identical_tone_block(self):
+        """The [TONE] block content is the same for all agents."""
+        pack = _make_pack(axes=_make_axis_config())
+        state = _make_state(axis_values=[AxisValue(axis_id="gravity", value=0.2)])
+        orch = _make_orchestrator(state=state, pack=pack)
 
-        assert "###" in result
+        tone_blocks = {}
+        for agent in ["narrator", "combat", "npc", "world_state"]:
+            ctx = orch._build_agent_context(agent, "test input")
+            start = ctx.index("<!-- START: tone -->")
+            end = ctx.index("<!-- END: tone -->") + len("<!-- END: tone -->")
+            tone_blocks[agent] = ctx[start:end]
 
-    def test_tone_block_starts_with_comment(self):
-        """Tone block starts with a comment boundary."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-
-        assert result.startswith("<!--")
-
-    def test_tone_block_ends_with_comment(self):
-        """Tone block ends with a comment boundary."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-
-        assert result.rstrip().endswith("-->")
-
-
-# ---------------------------------------------------------------------------
-# AC8: Multiple agents receive tone context correctly
-# ---------------------------------------------------------------------------
-
-
-class TestToneContextMultipleAgents:
-    """All agents can receive tone context."""
-
-    def test_tone_context_not_agent_specific(self):
-        """Tone context is identical regardless of target agent."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
-
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
-
-        # Tone context is the same for all agents
-        assert tone != ""
-        assert "[TONE]" in tone
-
-    def test_tone_context_reusable_for_all_agents(self):
-        """The same tone context can be injected for narrator, combat, npc."""
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
-
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
-
-        # All agents see the same tone block
-        for agent_name in ["narrator", "combat", "npc", "world_state"]:
-            # Each agent should be able to use this tone context
-            assert tone != ""
-
-
-# ---------------------------------------------------------------------------
-# Integration: Tone context with axis preset
-# ---------------------------------------------------------------------------
-
-
-class TestToneContextWithPresets:
-    """Tone context works with axis presets."""
-
-    def test_tone_context_matches_preset_values(self):
-        """Tone context reflects preset values correctly."""
-        # Simulate applying a preset with serious gravity
-        state = _make_game_state_with_axes()
-        genre_pack = _make_genre_pack_with_axes()
-
-        tone = format_tone_context(
-            state.axis_values,
-            genre_pack.axes.definitions,
-            genre_pack.axes.modifiers,
-        )
-
-        # Serious preset should include serious modifiers (gravitas text)
-        assert "gravitas" in tone.lower() or "danger" in tone.lower()
-
-
-# ---------------------------------------------------------------------------
-# Edge Cases
-# ---------------------------------------------------------------------------
-
-
-class TestToneContextEdgeCases:
-    """Edge cases in tone context handling."""
-
-    def test_tone_context_with_no_modifiers(self):
-        """Tone context handles missing modifiers gracefully."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [_make_axis_value_serious()]
-        mods = {}  # No modifiers
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        # Should return empty or skip missing modifiers
-        assert isinstance(result, str)
-
-    def test_tone_context_with_undefined_axis(self):
-        """Tone context handles axis values for undefined axes."""
-        axis_defs = [_make_axis_definition()]
-        axis_vals = [AxisValue(axis_id="nonexistent", value=0.5)]
-        mods = _make_modifiers()
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        # Should skip undefined axis
-        assert isinstance(result, str)
-
-    def test_tone_context_multiple_axes(self):
-        """Tone context handles multiple axes correctly."""
-        # Define two axes
-        gravity = _make_axis_definition()
-        outlook = AxisDefinition(
-            id="outlook",
-            name="Outlook",
-            description="Optimistic vs. pessimistic",
-            poles=["optimistic", "pessimistic"],
-            default=0.5,
-        )
-
-        axis_defs = [gravity, outlook]
-        axis_vals = [
-            AxisValue(axis_id="gravity", value=0.2),
-            AxisValue(axis_id="outlook", value=0.8),
-        ]
-        mods = {
-            "gravity": {
-                "serious": "NPCs speak with gravitas.",
-                "whimsical": "NPCs might make puns.",
-            },
-            "outlook": {
-                "optimistic": "The world is full of hope.",
-                "pessimistic": "Dark times lie ahead.",
-            },
-        }
-
-        result = format_tone_context(axis_vals, axis_defs, mods)
-        # Should include both axes
-        assert "Gravity" in result or "gravity" in result.lower()
-        assert "Outlook" in result or "outlook" in result.lower()
+        # All should be identical
+        values = list(tone_blocks.values())
+        for block in values[1:]:
+            assert block == values[0]
