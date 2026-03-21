@@ -86,7 +86,11 @@ stories:
     title: Speculative pre-gen cache UI feedback
     points: 1
     priority: p3
-    status: backlog
+    status: done
+    started: '2026-03-21'
     repos: sidequest
     workflow: trivial
     depends_on: 30-1
+    completed: '2026-03-21'
+    branch: feat/30-9-speculative-pregen-cache-ui
+    review_verdict: approved
