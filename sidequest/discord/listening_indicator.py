@@ -11,7 +11,7 @@ import asyncio
 import logging
 from typing import Any
 
-import nextcord
+import discord
 
 logger = logging.getLogger(__name__)
 
@@ -122,7 +122,7 @@ class ListeningIndicator:
         if char_name is None:
             char_name = f"User {user_id}"
 
-        embed = nextcord.Embed(
+        embed = discord.Embed(
             description=f"\U0001f3a7 *Listening to {char_name}...*",
             color=LISTENING_COLOR,
         )

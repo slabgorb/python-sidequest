@@ -5,11 +5,11 @@ RED phase — all tests should FAIL until implementation exists.
 
 Acceptance criteria covered:
   - AC1: VoiceReceiver instantiation and voice channel connection
-  - AC2: on_audio() callback fires with user ID and PCM audio data
+  - AC2: write() callback fires with user ID and PCM audio data
   - AC3: Per-user audio buffers keyed by Discord user ID
-  - AC4: stop_listening() cleanly stops audio capture
+  - AC4: stop_recording() cleanly stops audio capture
   - AC5: shutdown() releases all resources
-  - AC6: nextcord-ext-listening in pyproject.toml
+  - AC6: py-cord in pyproject.toml
   - AC7: AudioSink subclass routes audio to per-user buffers
 
 Python lang-review rules enforced:
@@ -49,9 +49,9 @@ def mock_voice_client():
     vc = AsyncMock()
     vc.is_connected.return_value = True
     vc.disconnect = AsyncMock()
-    # nextcord-ext-listening adds these methods
-    vc.listen = MagicMock()
-    vc.stop_listening = MagicMock()
+    # py-cord adds these methods
+    vc.start_recording = MagicMock()
+    vc.stop_recording = MagicMock()
     vc.is_listening.return_value = False
     return vc
 
@@ -126,7 +126,7 @@ class TestInstantiationAndConnection:
     async def test_start_listening_calls_vc_listen(
         self, receiver, mock_voice_channel, mock_voice_client
     ):
-        """start_listening() must call voice_client.listen() with a sink."""
+        """start_listening() must call voice_client.start_recording() with a sink."""
         with patch.object(
             mock_voice_channel,
             "connect",
@@ -134,36 +134,36 @@ class TestInstantiationAndConnection:
             return_value=mock_voice_client,
         ):
             await receiver.start_listening(mock_voice_channel)
-            mock_voice_client.listen.assert_called_once()
+            mock_voice_client.start_recording.assert_called_once()
 
 
 # ---------------------------------------------------------------------------
-# AC2: on_audio() callback fires with user ID and PCM data
+# AC2: write() callback fires with user ID and PCM data
 # ---------------------------------------------------------------------------
 
 
 class TestOnAudioCallback:
-    """AC2: on_audio() callback fires with user's ID and PCM audio data."""
+    """AC2: write() callback fires with user's ID and PCM audio data."""
 
-    def test_sink_has_on_audio_method(self):
-        """The custom AudioSink subclass must have an on_audio method."""
+    def test_sink_has_write_method(self):
+        """The custom AudioSink subclass must have an write method."""
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         sink = PerUserAudioSink()
-        assert hasattr(sink, "on_audio")
-        assert callable(sink.on_audio)
+        assert hasattr(sink, "write")
+        assert callable(sink.write)
 
-    def test_on_audio_receives_user_and_data(
+    def test_write_receives_user_and_data(
         self, mock_user_a, sample_pcm_data
     ):
-        """on_audio() must accept a user object and PCM audio data."""
+        """write() must accept a user object and PCM audio data."""
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         sink = PerUserAudioSink()
         # Should not raise — just buffer the data
-        sink.on_audio(mock_user_a, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_a)
 
-    def test_on_audio_callback_invoked(
+    def test_write_callback_invoked(
         self, mock_user_a, sample_pcm_data
     ):
         """An external callback registered on the sink fires when audio arrives."""
@@ -171,7 +171,7 @@ class TestOnAudioCallback:
 
         received = []
         sink = PerUserAudioSink(on_audio_callback=lambda uid, data: received.append((uid, data)))
-        sink.on_audio(mock_user_a, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_a)
         assert len(received) == 1
         assert received[0][0] == mock_user_a.id
         assert received[0][1] == sample_pcm_data
@@ -192,8 +192,8 @@ class TestPerUserBuffers:
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         sink = PerUserAudioSink()
-        sink.on_audio(mock_user_a, sample_pcm_data)
-        sink.on_audio(mock_user_b, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_a)
+        sink.write(sample_pcm_data, mock_user_b)
 
         buffers = sink.get_buffers()
         assert mock_user_a.id in buffers
@@ -205,8 +205,8 @@ class TestPerUserBuffers:
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         sink = PerUserAudioSink()
-        sink.on_audio(mock_user_a, sample_pcm_data)
-        sink.on_audio(mock_user_a, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_a)
+        sink.write(sample_pcm_data, mock_user_a)
 
         buffers = sink.get_buffers()
         total_data = buffers[mock_user_a.id]
@@ -227,7 +227,7 @@ class TestPerUserBuffers:
         for uid in [111, 222, 333]:
             user = MagicMock()
             user.id = uid
-            sink.on_audio(user, sample_pcm_data)
+            sink.write(sample_pcm_data, user)
 
         assert len(sink.get_buffers()) == 3
 
@@ -236,7 +236,7 @@ class TestPerUserBuffers:
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         sink = PerUserAudioSink()
-        sink.on_audio(mock_user_a, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_a)
         sink.clear_buffer(mock_user_a.id)
 
         buffers = sink.get_buffers()
@@ -245,18 +245,18 @@ class TestPerUserBuffers:
 
 
 # ---------------------------------------------------------------------------
-# AC4: stop_listening() cleanly stops
+# AC4: stop_recording() cleanly stops
 # ---------------------------------------------------------------------------
 
 
 class TestStopListening:
-    """AC4: stop_listening() cleanly stops audio capture without errors."""
+    """AC4: stop_recording() cleanly stops audio capture without errors."""
 
     @pytest.mark.asyncio
     async def test_stop_listening_stops_capture(
         self, receiver, mock_voice_channel, mock_voice_client
     ):
-        """stop_listening() stops active audio capture."""
+        """stop_recording() stops active audio capture."""
         with patch.object(
             mock_voice_channel,
             "connect",
@@ -271,7 +271,7 @@ class TestStopListening:
     async def test_stop_listening_calls_vc_stop(
         self, receiver, mock_voice_channel, mock_voice_client
     ):
-        """stop_listening() must call voice_client.stop_listening()."""
+        """stop_recording() must call voice_client.stop_recording()."""
         with patch.object(
             mock_voice_channel,
             "connect",
@@ -280,18 +280,18 @@ class TestStopListening:
         ):
             await receiver.start_listening(mock_voice_channel)
             await receiver.stop_listening()
-            mock_voice_client.stop_listening.assert_called_once()
+            mock_voice_client.stop_recording.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_stop_listening_when_not_listening_is_safe(self, receiver):
-        """stop_listening() on an inactive receiver must not raise."""
+    async def test_stop_recording_when_not_listening_is_safe(self, receiver):
+        """stop_recording() on an inactive receiver must not raise."""
         await receiver.stop_listening()
 
     @pytest.mark.asyncio
     async def test_stop_listening_preserves_buffers(
         self, receiver, mock_voice_channel, mock_voice_client
     ):
-        """stop_listening() stops capture but does NOT clear buffered audio."""
+        """stop_recording() stops capture but does NOT clear buffered audio."""
         with patch.object(
             mock_voice_channel,
             "connect",
@@ -302,7 +302,7 @@ class TestStopListening:
             # Simulate some audio arriving
             user = MagicMock()
             user.id = 111
-            receiver._sink.on_audio(user, b"\x00\x00" * 100)
+            receiver._sink.write(b"\x00\x00" * 100, user)
             await receiver.stop_listening()
             # Buffers should still have data
             assert len(receiver._sink.get_buffers()) > 0
@@ -346,7 +346,7 @@ class TestShutdown:
             # Simulate audio
             user = MagicMock()
             user.id = 111
-            receiver._sink.on_audio(user, b"\x00\x00" * 100)
+            receiver._sink.write(b"\x00\x00" * 100, user)
             await receiver.shutdown()
             assert len(receiver._sink.get_buffers()) == 0
 
@@ -378,21 +378,21 @@ class TestShutdown:
 
 
 # ---------------------------------------------------------------------------
-# AC6: nextcord-ext-listening in pyproject.toml
+# AC6: py-cord in pyproject.toml
 # ---------------------------------------------------------------------------
 
 
 class TestDependency:
-    """AC6: nextcord-ext-listening is added to pyproject.toml."""
+    """AC6: py-cord is added to pyproject.toml."""
 
-    def test_nextcord_ext_listening_in_pyproject(self):
-        """pyproject.toml must list nextcord-ext-listening as a dependency."""
+    def test_pycord_in_pyproject(self):
+        """pyproject.toml must list py-cord as a dependency."""
         from pathlib import Path
 
         pyproject = Path(__file__).parent.parent / "pyproject.toml"
         content = pyproject.read_text()
-        assert "nextcord-ext-listening" in content, (
-            "nextcord-ext-listening must be added to pyproject.toml dependencies"
+        assert "py-cord" in content, (
+            "py-cord must be added to pyproject.toml dependencies"
         )
 
 
@@ -405,18 +405,18 @@ class TestAudioSinkSubclass:
     """AC7: AudioSink subclass routes audio to per-user buffers correctly."""
 
     def test_is_audio_sink_subclass(self):
-        """PerUserAudioSink must subclass nextcord.ext.listening.AudioSink."""
+        """PerUserAudioSink must subclass discord.ext.listening.AudioSink."""
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         # Import the base class to verify inheritance
         try:
-            from nextcord.ext.listening import AudioSink
+            from discord.sinks import Sink as AudioSink
             assert issubclass(PerUserAudioSink, AudioSink)
         except ImportError:
-            # If nextcord-ext-listening isn't installed, verify the class exists
+            # If py-cord isn't installed, verify the class exists
             # and has the expected interface (the subclass check will pass once
             # the dependency is installed)
-            pytest.skip("nextcord-ext-listening not installed")
+            pytest.skip("py-cord not installed")
 
     def test_sink_routes_audio_by_user_id(
         self, mock_user_a, mock_user_b, sample_pcm_data
@@ -427,9 +427,9 @@ class TestAudioSinkSubclass:
         sink = PerUserAudioSink()
 
         # User A speaks
-        sink.on_audio(mock_user_a, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_a)
         # User B speaks
-        sink.on_audio(mock_user_b, sample_pcm_data)
+        sink.write(sample_pcm_data, mock_user_b)
 
         buffers = sink.get_buffers()
         assert mock_user_a.id in buffers
@@ -444,7 +444,7 @@ class TestAudioSinkSubclass:
         sink = PerUserAudioSink()
         # Known pattern — not silence
         known_data = bytes(range(256)) * 4
-        sink.on_audio(mock_user_a, known_data)
+        sink.write(known_data, mock_user_a)
 
         buffers = sink.get_buffers()
         assert buffers[mock_user_a.id] == known_data
@@ -461,8 +461,8 @@ class TestAudioSinkSubclass:
 
         # Interleave chunks
         for _ in range(10):
-            sink.on_audio(mock_user_a, chunk_a)
-            sink.on_audio(mock_user_b, chunk_b)
+            sink.write(chunk_a, mock_user_a)
+            sink.write(chunk_b, mock_user_b)
 
         buffers = sink.get_buffers()
         # User A's buffer should only contain 0xAA bytes
@@ -470,13 +470,13 @@ class TestAudioSinkSubclass:
         # User B's buffer should only contain 0xBB bytes
         assert all(b == 0xBB for b in buffers[mock_user_b.id])
 
-    def test_sink_on_audio_with_none_user_ignored(self, sample_pcm_data):
+    def test_sink_write_with_none_user_ignored(self, sample_pcm_data):
         """Audio with no user (e.g. unknown SSRC) should not crash."""
         from sidequest.discord.voice_receiver import PerUserAudioSink
 
         sink = PerUserAudioSink()
         # None user — should be gracefully ignored, not crash
-        sink.on_audio(None, sample_pcm_data)
+        sink.write(sample_pcm_data, None)
         assert len(sink.get_buffers()) == 0
 
 
@@ -491,7 +491,7 @@ class TestAsyncCorrectness:
     def test_start_listening_is_coroutine(self, receiver):
         assert asyncio.iscoroutinefunction(receiver.start_listening)
 
-    def test_stop_listening_is_coroutine(self, receiver):
+    def test_stop_recording_is_coroutine(self, receiver):
         assert asyncio.iscoroutinefunction(receiver.stop_listening)
 
     def test_shutdown_is_coroutine(self, receiver):

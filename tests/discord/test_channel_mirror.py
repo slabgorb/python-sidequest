@@ -47,9 +47,9 @@ def _mock_text_channel(channel_id=70001, name="slabgorb"):
 
 def _mock_embed(title="Turn 3", description="The heroes charge forward.", color=0x9B59B6):
     """Create a mock Discord embed."""
-    import nextcord
+    import discord
 
-    return nextcord.Embed(title=title, description=description, color=color)
+    return discord.Embed(title=title, description=description, color=color)
 
 
 # ---------------------------------------------------------------------------
@@ -158,11 +158,11 @@ class TestFormattingPreservation:
     @pytest.mark.asyncio
     async def test_embed_with_fields_preserved(self):
         """Embeds with inline fields are passed through with fields intact."""
-        import nextcord
+        import discord
 
         channel = _mock_text_channel()
         mirror = ChannelMirror(channel=channel)
-        embed = nextcord.Embed(title="Combat", description="Swords clash.", color=0xE74C3C)
+        embed = discord.Embed(title="Combat", description="Swords clash.", color=0xE74C3C)
         embed.add_field(name="Aldric", value="20 → 15 HP (-5)", inline=True)
         embed.add_field(name="Brynn", value="18 → 18 HP", inline=True)
 
@@ -175,11 +175,11 @@ class TestFormattingPreservation:
     @pytest.mark.asyncio
     async def test_embed_with_footer_preserved(self):
         """Embeds with footers are passed through with footer intact."""
-        import nextcord
+        import discord
 
         channel = _mock_text_channel()
         mirror = ChannelMirror(channel=channel)
-        embed = nextcord.Embed(title="Turn 1", description="The quest begins.")
+        embed = discord.Embed(title="Turn 1", description="The quest begins.")
         embed.set_footer(text="Genre: Low Fantasy")
 
         await mirror.mirror(embed)

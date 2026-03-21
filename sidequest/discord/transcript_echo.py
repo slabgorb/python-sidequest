@@ -11,7 +11,7 @@ import asyncio
 import logging
 from typing import Any
 
-import nextcord
+import discord
 
 from sidequest.discord.transcript_router import Transcript
 
@@ -60,7 +60,7 @@ class TranscriptEcho:
         if char_name is None:
             char_name = f"User {transcript.user_id}"
 
-        embed = nextcord.Embed(
+        embed = discord.Embed(
             description=f"**{char_name}** (voice): {transcript.text}",
             color=TRANSCRIPT_COLOR,
         )

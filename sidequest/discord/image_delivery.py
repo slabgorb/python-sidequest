@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Any, TYPE_CHECKING
 
-import nextcord
+import discord
 
 if TYPE_CHECKING:
     from sidequest.discord.bot import SidequestBot
@@ -74,7 +74,7 @@ class DiscordImageCallback:
         )
 
         try:
-            file = nextcord.File(str(result.image_path))
+            file = discord.File(str(result.image_path))
             if is_portrait:
                 character_name = metadata.get("character_name", "A new character")
                 await game_channel.send(
@@ -105,7 +105,7 @@ class DiscordImageCallback:
             logger.warning("Failed to send placeholder to game channel", exc_info=True)
 
     @staticmethod
-    def _build_embed(result: RenderResult) -> nextcord.Embed:
+    def _build_embed(result: RenderResult) -> discord.Embed:
         """Build a minimal embed — just the image, no labels or text."""
         from sidequest.renderer.models import RenderTier
 
@@ -113,7 +113,7 @@ class DiscordImageCallback:
         filename = result.image_path.name
 
         # Minimal embed: image only, no titles or descriptions
-        embed = nextcord.Embed(color=0x2ECC71)
+        embed = discord.Embed(color=0x2ECC71)
 
         if cue.tier == RenderTier.PORTRAIT:
             embed.set_thumbnail(url=f"attachment://{filename}")

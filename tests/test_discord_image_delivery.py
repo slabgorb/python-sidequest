@@ -5,7 +5,7 @@ Images are delivered to the game channel (not DMs).
 
 The callback:
   - Receives a RenderResult from the RenderQueue
-  - Creates a nextcord.File from the image_path
+  - Creates a discord.File from the image_path
   - Sends the file to the game channel
   - Handles errors gracefully (missing file, API errors)
   - Works with all RenderTier types
@@ -194,7 +194,7 @@ class TestImageDeliveryToChannel:
 
     @pytest.mark.asyncio
     async def test_image_file_references_correct_path(self, tmp_path):
-        """The nextcord.File is created from the RenderResult's image_path."""
+        """The discord.File is created from the RenderResult's image_path."""
         from sidequest.discord.image_delivery import DiscordImageCallback
 
         image_file = tmp_path / "test_scene.png"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import nextcord
+import discord
 
 HELP_COLOR = 0x9B59B6
 
@@ -37,7 +37,7 @@ async def help_command(
     location: str | None = None,
 ) -> None:
     """Send a help embed with commands, tips, and optional session info."""
-    embed = nextcord.Embed(
+    embed = discord.Embed(
         title="Sidequest Help",
         color=HELP_COLOR,
     )

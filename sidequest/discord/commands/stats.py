@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import nextcord
+import discord
 
 if TYPE_CHECKING:
     from sidequest.game.character import Character
@@ -28,7 +28,7 @@ async def stats_command(
     summary = stats.get_session_summary()
     highlights = stats.get_highlights()
 
-    embed = nextcord.Embed(
+    embed = discord.Embed(
         title="Session Stats",
         color=STATS_COLOR,
     )

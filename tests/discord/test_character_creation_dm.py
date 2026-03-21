@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
-import nextcord
+import discord
 import pytest
 
 from sidequest.discord.bot import SidequestBot
@@ -140,7 +140,7 @@ def _mock_dm_message(content, author_id=12345, display_name="TestPlayer"):
     msg.author.id = author_id
     msg.author.display_name = display_name
     msg.author.bot = False
-    msg.channel = MagicMock(spec=nextcord.DMChannel)
+    msg.channel = MagicMock(spec=discord.DMChannel)
     msg.channel.send = AsyncMock()
     return msg
 
@@ -470,12 +470,12 @@ class TestEquipmentEmbed:
         assert "Aldric" in embed.title or "Aldric" in (embed.description or "")
 
     def test_format_starting_equipment_embed_returns_embed(self):
-        """format_starting_equipment_embed returns a nextcord.Embed."""
+        """format_starting_equipment_embed returns a discord.Embed."""
         char = Character(
             name="Thrain", char_class="Fighter", race="Dwarf",
         )
         embed = format_starting_equipment_embed(char)
-        assert isinstance(embed, nextcord.Embed)
+        assert isinstance(embed, discord.Embed)
         assert "Thrain" in embed.title
 
 

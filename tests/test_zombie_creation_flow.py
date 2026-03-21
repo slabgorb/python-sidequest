@@ -66,8 +66,8 @@ class TestZombieCreationFlowCleanup:
         message.channel.send = AsyncMock()
 
         # Make it a DM channel
-        import nextcord
-        message.channel.__class__ = nextcord.DMChannel
+        import discord
+        message.channel.__class__ = discord.DMChannel
 
         # Patch CharacterCreationDM to have start() raise
         with patch("sidequest.discord.bot.CharacterCreationDM") as MockDM:
@@ -99,8 +99,8 @@ class TestZombieCreationFlowCleanup:
         message.channel = MagicMock()
         message.channel.send = AsyncMock()
 
-        import nextcord
-        message.channel.__class__ = nextcord.DMChannel
+        import discord
+        message.channel.__class__ = discord.DMChannel
 
         with patch("sidequest.discord.bot.CharacterCreationDM") as MockDM:
             mock_dm_instance = MagicMock()

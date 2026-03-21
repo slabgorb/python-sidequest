@@ -5,10 +5,10 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-import nextcord
+import discord
 
 if TYPE_CHECKING:
-    from nextcord import TextChannel
+    from discord import TextChannel
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +27,7 @@ class ChannelMirror:
         """True when a mirror channel is configured."""
         return self._channel is not None
 
-    async def mirror(self, embed: nextcord.Embed) -> None:
+    async def mirror(self, embed: discord.Embed) -> None:
         """Send an embed to the mirror channel. Errors are logged, never raised."""
         if not self.is_enabled:
             return
@@ -40,7 +40,7 @@ class ChannelMirror:
         """Build a spectator embed from plain text and mirror it."""
         if not self.is_enabled:
             return
-        embed = nextcord.Embed(
+        embed = discord.Embed(
             title=f"Turn {turn_number}",
             description=text,
             color=SPECTATOR_COLOR,

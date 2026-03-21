@@ -13,10 +13,10 @@ from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
 
-# Try importing the real AudioSink base class; fall back to object if the
-# library isn't installed (tests mock everything anyway).
+# Pycord provides discord.sinks with Sink base class and format sinks.
+# Fall back to object if not installed (tests mock everything anyway).
 try:
-    from nextcord.ext.listening import AudioSink as _AudioSinkBase
+    from discord.sinks import Sink as _AudioSinkBase
 except ImportError:  # pragma: no cover
     _AudioSinkBase = object  # type: ignore[assignment,misc]
 
@@ -37,29 +37,18 @@ class PerUserAudioSink(_AudioSinkBase):
         self._on_audio_callback = on_audio_callback
         self._bot_user_id = bot_user_id
 
-    # -- AudioSink interface ---------------------------------------------------
+    # -- Sink interface (pycord) -----------------------------------------------
 
-    def on_audio(self, frame: Any, _data: bytes | None = None) -> None:
+    def write(self, data: bytes, user: Any) -> None:
         """Route an audio chunk to the user's buffer.
 
-        Accepts either:
-        - ``on_audio(frame)`` — real AudioFrame from nextcord-ext-listening
-        - ``on_audio(user, data)`` — legacy two-arg form used by tests
+        This is pycord's Sink API — called by VoiceClient.start_recording()
+        with PCM audio data and the user who spoke.
 
         Args:
-            frame: An ``AudioFrame`` with ``.user`` and ``.audio`` attrs,
-                or a user object when called with two args.
-            _data: PCM bytes (only when called in legacy two-arg form).
+            data: Raw PCM audio bytes from the voice channel.
+            user: Discord member object (has .id attribute).
         """
-        if _data is not None:
-            # Legacy two-arg call: on_audio(user, data)
-            user = frame
-            data = _data
-        else:
-            # Real AudioFrame: on_audio(frame)
-            user = getattr(frame, "user", None)
-            data = getattr(frame, "audio", getattr(frame, "data", b""))
-
         if user is None:
             return
 
@@ -74,11 +63,8 @@ class PerUserAudioSink(_AudioSinkBase):
         if self._on_audio_callback is not None:
             self._on_audio_callback(uid, data)
 
-    def on_rtcp(self, data: Any) -> None:  # noqa: D401
-        """Handle RTCP packets (required by AudioSink interface)."""
-
     def cleanup(self) -> None:
-        """Clean up resources (required by AudioSink interface)."""
+        """Clean up resources (required by pycord Sink interface)."""
 
     # -- Public helpers --------------------------------------------------------
 
@@ -143,7 +129,7 @@ class VoiceReceiver:
         # Discord only allows ONE voice connection per guild per bot.
         _is_voice_client = False
         try:
-            from nextcord import VoiceClient as _BaseVC
+            from discord import VoiceClient as _BaseVC
             _is_voice_client = isinstance(voice_channel_or_client, _BaseVC)
         except ImportError:
             pass
@@ -160,15 +146,21 @@ class VoiceReceiver:
             )
 
         self._sink = PerUserAudioSink(bot_user_id=self._bot_user_id)
-        self._voice_client.listen(self._sink)
+        # Pycord uses start_recording(sink, callback, ...) for voice receive.
+        # The callback fires when stop_recording() is called.
+        self._voice_client.start_recording(self._sink, self._on_recording_done)
         self._listening = True
         logger.info("VoiceReceiver: listening started")
+
+    def _on_recording_done(self, sink: Any, *args: Any) -> None:
+        """Callback when recording stops (required by pycord API)."""
+        logger.info("VoiceReceiver: recording callback fired")
 
     async def stop_listening(self) -> None:
         """Stop audio capture but preserve buffered audio."""
         if not self._listening or self._voice_client is None:
             return
-        self._voice_client.stop_listening()
+        self._voice_client.stop_recording()
         self._listening = False
         logger.info("VoiceReceiver: stopped listening")
 

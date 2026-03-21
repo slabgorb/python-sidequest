@@ -7,7 +7,7 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
-import nextcord
+import discord
 
 from sidequest.discord.channel_mirror import ChannelMirror
 from sidequest.discord.character_create import CharacterCreationDM
@@ -20,7 +20,7 @@ from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
 
 if TYPE_CHECKING:
-    import nextcord as _nextcord_typing
+    import discord as _nextcord_typing
 
     from sidequest.discord.voice_adapter import DiscordVoiceAdapter
     from sidequest.game.character import Character
@@ -146,11 +146,11 @@ class _ChannelUser:
         self.send = channel.send
 
 
-class SidequestBot(nextcord.Client):
+class SidequestBot(discord.Client):
     """Discord bot that runs Sidequest games in Discord channels."""
 
     def __init__(self, *, game_channel_name: str | None = None, **kwargs):
-        intents = nextcord.Intents.default()
+        intents = discord.Intents.default()
         intents.guilds = True
         intents.guild_messages = True
         intents.dm_messages = True
@@ -402,8 +402,8 @@ class SidequestBot(nextcord.Client):
     async def on_ready(self):
         """Handle bot ready event."""
         logger.info("Logged in as %s", self.user.name)
-        activity = nextcord.Activity(
-            type=nextcord.ActivityType.playing, name="Sidequest"
+        activity = discord.Activity(
+            type=discord.ActivityType.playing, name="Sidequest"
         )
         await self.change_presence(activity=activity)
 
@@ -441,12 +441,24 @@ class SidequestBot(nextcord.Client):
                         if self.orchestrator and self.orchestrator.audio_queue:
                             self.orchestrator.audio_queue._mixer = None
 
-                        # TODO: Voice INPUT pipeline disabled until nextcord-ext-listening
-                        # is compatible with nextcord 3.x. The ListeningVoiceClient
-                        # crashes with error 4017 during websocket handshake.
-                        # All voice input code (Epic 33) is ready — just needs
-                        # a working voice receive library.
-                        logger.info("Voice input pipeline: disabled (library compatibility issue)")
+                        # Start voice INPUT pipeline — reuse the voice adapter's
+                        # connection. Pycord's VoiceClient supports both play()
+                        # and start_recording() on the same connection.
+                        try:
+                            from sidequest.discord.voice_pipeline import VoicePipeline
+                            self.voice_pipeline = VoicePipeline(
+                                session=self.multiplayer_session,
+                                orchestrator=self.orchestrator,
+                                bot_user_id=self.user.id if self.user else None,
+                            )
+                            vc = self.voice_adapter._voice_client if self.voice_adapter else None
+                            if vc is not None:
+                                await self.voice_pipeline.start(vc)
+                                logger.info("Voice input pipeline started")
+                            else:
+                                logger.warning("No voice client for voice input")
+                        except Exception:
+                            logger.exception("Voice input pipeline failed — text input still works")
                     else:
                         logger.warning("Failed to join voice channel: %s", voice_channel.name)
                 else:
@@ -497,7 +509,7 @@ class SidequestBot(nextcord.Client):
                         genre_name = getattr(
                             self.orchestrator.genre_pack, "name", ""
                         )
-                    welcome = nextcord.Embed(
+                    welcome = discord.Embed(
                         title="Sidequest",
                         description=(
                             "An AI Dungeon Master — so everyone gets to play.\n\n"
@@ -641,7 +653,7 @@ class SidequestBot(nextcord.Client):
                                 await message.channel.send(content=chunk)
                         # Combat stats as compact embed
                         if fields:
-                            embed = nextcord.Embed(color=0xE74C3C)
+                            embed = discord.Embed(color=0xE74C3C)
                             for name, value in fields:
                                 embed.add_field(name=name, value=value, inline=True)
                             if turn_footer:
@@ -674,7 +686,7 @@ class SidequestBot(nextcord.Client):
             return
 
         # Only handle DM messages
-        if not isinstance(message.channel, nextcord.DMChannel):
+        if not isinstance(message.channel, discord.DMChannel):
             return
 
         author_id = message.author.id

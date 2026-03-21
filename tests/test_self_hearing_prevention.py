@@ -80,17 +80,17 @@ class TestBotAudioDiscarded:
 
     def test_bot_audio_not_buffered(self, filtered_sink, bot_user, sample_audio):
         """Audio from the bot must not appear in buffers."""
-        filtered_sink.on_audio(bot_user, sample_audio)
+        filtered_sink.write(sample_audio, bot_user)
         assert len(filtered_sink.get_buffers()) == 0
 
     def test_bot_audio_callback_not_fired(self, bot_user, sample_audio):
-        """The on_audio_callback must NOT fire for bot audio."""
+        """The write_callback must NOT fire for bot audio."""
         received = []
         sink = PerUserAudioSink(
             bot_user_id=BOT_USER_ID,
             on_audio_callback=lambda uid, data: received.append((uid, data)),
         )
-        sink.on_audio(bot_user, sample_audio)
+        sink.write(sample_audio, bot_user)
         assert len(received) == 0
 
     def test_bot_audio_multiple_chunks_all_filtered(
@@ -98,7 +98,7 @@ class TestBotAudioDiscarded:
     ):
         """Many chunks from the bot are all filtered."""
         for _ in range(100):
-            filtered_sink.on_audio(bot_user, sample_audio)
+            filtered_sink.write(sample_audio, bot_user)
         assert len(filtered_sink.get_buffers()) == 0
 
 
@@ -114,7 +114,7 @@ class TestPlayerAudioPassthrough:
         self, filtered_sink, player_a, sample_audio
     ):
         """Player audio must be stored in buffers."""
-        filtered_sink.on_audio(player_a, sample_audio)
+        filtered_sink.write(sample_audio, player_a)
         buffers = filtered_sink.get_buffers()
         assert PLAYER_A_ID in buffers
         assert buffers[PLAYER_A_ID] == sample_audio
@@ -123,20 +123,20 @@ class TestPlayerAudioPassthrough:
         self, filtered_sink, player_a, player_b, sample_audio
     ):
         """Multiple players' audio all passes through."""
-        filtered_sink.on_audio(player_a, sample_audio)
-        filtered_sink.on_audio(player_b, sample_audio)
+        filtered_sink.write(sample_audio, player_a)
+        filtered_sink.write(sample_audio, player_b)
         buffers = filtered_sink.get_buffers()
         assert PLAYER_A_ID in buffers
         assert PLAYER_B_ID in buffers
 
     def test_player_callback_fires(self, player_a, sample_audio):
-        """The on_audio_callback fires for player audio."""
+        """The write_callback fires for player audio."""
         received = []
         sink = PerUserAudioSink(
             bot_user_id=BOT_USER_ID,
             on_audio_callback=lambda uid, data: received.append((uid, data)),
         )
-        sink.on_audio(player_a, sample_audio)
+        sink.write(sample_audio, player_a)
         assert len(received) == 1
         assert received[0][0] == PLAYER_A_ID
 
@@ -145,8 +145,8 @@ class TestPlayerAudioPassthrough:
     ):
         """Interleaved bot + player audio — only player audio buffered."""
         for _ in range(10):
-            filtered_sink.on_audio(bot_user, sample_audio)
-            filtered_sink.on_audio(player_a, sample_audio)
+            filtered_sink.write(sample_audio, bot_user)
+            filtered_sink.write(sample_audio, player_a)
         buffers = filtered_sink.get_buffers()
         assert BOT_USER_ID not in buffers
         assert PLAYER_A_ID in buffers
@@ -164,7 +164,7 @@ class TestSSRCMapping:
     def test_no_bot_user_id_means_no_filtering(self, bot_user, sample_audio):
         """Without bot_user_id, all audio passes through (backward compat)."""
         sink = PerUserAudioSink()  # No bot_user_id
-        sink.on_audio(bot_user, sample_audio)
+        sink.write(sample_audio, bot_user)
         buffers = sink.get_buffers()
         assert BOT_USER_ID in buffers
 
@@ -173,7 +173,7 @@ class TestSSRCMapping:
         # Simulate an SSRC-based user object that has .id resolved
         ssrc_user = MagicMock()
         ssrc_user.id = BOT_USER_ID
-        filtered_sink.on_audio(ssrc_user, sample_audio)
+        filtered_sink.write(sample_audio, ssrc_user)
         assert len(filtered_sink.get_buffers()) == 0
 
 
@@ -190,7 +190,7 @@ class TestDebugLogging:
     ):
         """Bot audio filtering emits a debug log message."""
         with caplog.at_level(logging.DEBUG, logger="sidequest.discord.voice_receiver"):
-            filtered_sink.on_audio(bot_user, sample_audio)
+            filtered_sink.write(sample_audio, bot_user)
         assert any("bot" in record.message.lower() or "filter" in record.message.lower()
                     for record in caplog.records)
 

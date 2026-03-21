@@ -63,13 +63,13 @@ def _make_bot():
 
 def _mock_dm_channel(channel_id=80001):
     """Create a mock Discord DM channel."""
-    import nextcord
+    import discord
 
     channel = AsyncMock()
     channel.id = channel_id
-    channel.type = nextcord.ChannelType.private
+    channel.type = discord.ChannelType.private
     # Make isinstance check work for DMChannel
-    channel.__class__ = nextcord.DMChannel
+    channel.__class__ = discord.DMChannel
     channel.send = AsyncMock()
     return channel
 
@@ -98,7 +98,7 @@ def _mock_user(name="TestUser", user_id=1001, bot=False):
 
 def _mock_dm_message(user, content, channel=None):
     """Create a mock Discord DM message."""
-    import nextcord
+    import discord
 
     message = MagicMock()
     message.author = user
@@ -106,7 +106,7 @@ def _mock_dm_message(user, content, channel=None):
     message.channel = channel or _mock_dm_channel()
     message.channel.send = AsyncMock()
     # Mark as DM
-    message.channel.__class__ = nextcord.DMChannel
+    message.channel.__class__ = discord.DMChannel
     return message
 
 

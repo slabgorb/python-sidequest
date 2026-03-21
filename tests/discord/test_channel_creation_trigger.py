@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import nextcord
+import discord
 import pytest
 
 from sidequest.discord.bot import SidequestBot, _ChannelUser

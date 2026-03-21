@@ -142,9 +142,9 @@ class TestImageContext:
 
     @pytest.mark.asyncio
     async def test_image_sent_with_embed(self):
-        """The image must be sent with a nextcord.Embed, not just a raw file."""
+        """The image must be sent with a discord.Embed, not just a raw file."""
         from sidequest.discord.image_delivery import DiscordImageCallback
-        import nextcord
+        import discord
 
         bot, users, dm_channels = _mock_bot_with_players([12345])
         callback = DiscordImageCallback(bot)
@@ -157,8 +157,8 @@ class TestImageContext:
             "Image must be sent with an embed for context"
         )
         embed = call_kwargs["embed"]
-        assert isinstance(embed, nextcord.Embed), (
-            "embed must be a nextcord.Embed instance"
+        assert isinstance(embed, discord.Embed), (
+            "embed must be a discord.Embed instance"
         )
 
     @pytest.mark.asyncio

@@ -16,7 +16,7 @@ from sidequest.audio.protocol import AudioBackend
 from sidequest.voice.protocol import AudioSegment
 
 if TYPE_CHECKING:
-    import nextcord
+    import discord
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class DiscordVoiceAdapter(AudioBackend):
         duck_attack_ms: int = 200,
         duck_release_ms: int = 500,
     ) -> None:
-        self._voice_client: nextcord.VoiceClient | None = None
+        self._voice_client: discord.VoiceClient | None = None
         self._ducking_active: bool = False
         self._duck_level: float = duck_level
         self._duck_attack_ms: int = duck_attack_ms
@@ -205,20 +205,16 @@ class DiscordVoiceAdapter(AudioBackend):
             and self._voice_client.is_connected()
         )
 
-    async def connect(self, voice_channel: nextcord.VoiceChannel) -> None:
+    async def connect(self, voice_channel: discord.VoiceChannel) -> None:
         """Join a Discord voice channel.
 
-        Uses the listening-capable VoiceClient from nextcord-ext-listening
-        so the same connection can be shared with VoiceReceiver for audio
-        input. Discord only allows one voice connection per guild per bot.
+        Pycord's VoiceClient natively supports both play() and
+        start_recording() on the same connection.
         """
         # Disconnect from existing channel first
         if self._voice_client is not None:
             await self.disconnect()
 
-        # TODO: Use ListeningVoiceClient once nextcord-ext-listening is
-        # compatible with nextcord 3.x (currently crashes with error 4017
-        # during websocket handshake). For now, use standard VoiceClient.
         self._voice_client = await voice_channel.connect()
         logger.info("Connected to voice channel: %s", voice_channel.name)
 
@@ -311,13 +307,13 @@ class DiscordVoiceAdapter(AudioBackend):
     ) -> None:
         """Play raw PCM audio through the Discord voice client."""
         import io
-        import nextcord
+        import discord
 
         if self._voice_client is None:
             return
 
         # nextcord expects an AudioSource; use FFmpegPCMAudio with pipe
-        audio_source = nextcord.FFmpegPCMAudio(
+        audio_source = discord.FFmpegPCMAudio(
             io.BytesIO(pcm_data),
             pipe=True,
             options=f"-f s16le -ar {sample_rate} -ac {channels}",

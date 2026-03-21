@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-import nextcord
+import discord
 
 from sidequest.game.item import ItemCategory
 from sidequest.game.state import GameState
@@ -39,7 +39,7 @@ async def character_command(
         )
         return
 
-    embed = nextcord.Embed(
+    embed = discord.Embed(
         title=f"{character.name}",
         description=f"Level {character.level} {character.race} {character.char_class}",
         color=0x3498DB,
