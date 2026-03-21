@@ -10,6 +10,7 @@ PRD: docs/prd-combat-pacing.md
 from __future__ import annotations
 
 import enum
+import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -152,6 +153,60 @@ class TensionTracker:
         if min_hp_pct <= 0.75:
             return 0.30
         return 0.10
+
+
+@dataclass
+class PacingTelemetry:
+    """Tracks time_to_next_input — elapsed seconds between narrative response
+    completion and the next player input.
+
+    Usage:
+        telemetry = PacingTelemetry()
+        # After narrator response is delivered:
+        telemetry.mark_response_sent()
+        # When player sends next input:
+        elapsed = telemetry.mark_input_received()
+    """
+
+    _response_sent_at: float | None = field(default=None, init=False, repr=False)
+    samples: list[float] = field(default_factory=list)
+
+    def mark_response_sent(self) -> None:
+        """Record the timestamp when a narrative response is delivered."""
+        self._response_sent_at = time.monotonic()
+
+    def mark_input_received(self) -> float | None:
+        """Record player input and return elapsed seconds since last response.
+
+        Returns None if no response timestamp was recorded (e.g., first input).
+        """
+        if self._response_sent_at is None:
+            return None
+        elapsed = time.monotonic() - self._response_sent_at
+        self.samples.append(elapsed)
+        self._response_sent_at = None
+        return elapsed
+
+    @property
+    def last(self) -> float | None:
+        """Most recent time_to_next_input sample, or None."""
+        return self.samples[-1] if self.samples else None
+
+    @property
+    def mean(self) -> float | None:
+        """Mean of all samples, or None if empty."""
+        if not self.samples:
+            return None
+        return sum(self.samples) / len(self.samples)
+
+    def summary(self) -> dict:
+        """Return a telemetry summary dict for session persistence."""
+        return {
+            "sample_count": len(self.samples),
+            "last": self.last,
+            "mean": self.mean,
+            "samples": list(self.samples),
+        }
 
 
 def drama_weight_to_pacing_hint(drama_weight: float | None) -> str:
