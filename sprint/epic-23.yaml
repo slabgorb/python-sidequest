@@ -110,3 +110,10 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+  - id: 23-13
+    title: Unify renderer daemon — add ACE-Step music and TTS workers alongside SDXL/Flux
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
