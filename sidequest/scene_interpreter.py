@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import logging
 import re
 from typing import TYPE_CHECKING
+
+log = logging.getLogger(__name__)
 
 from sidequest.renderer.models import RenderTier, StageCue
 
@@ -226,10 +229,11 @@ class SceneInterpreter:
             if loop is not None and loop.is_running():
                 with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
                     future = pool.submit(asyncio.run, self._extractor.extract(narrative))
-                    return future.result(timeout=10)
+                    return future.result(timeout=30)
             else:
                 return asyncio.run(self._extractor.extract(narrative))
-        except Exception:
+        except Exception as exc:
+            log.warning("Subject extractor failed (falling back to regex): %s", exc)
             return None
 
     def _substitute_vars(self, narrative: str, state: GameState) -> str:
