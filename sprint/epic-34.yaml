@@ -19,9 +19,12 @@ stories:
     title: KokoroEngine — SynthesisEngine implementation
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     workflow: tdd
+    branch: feat/34-2-kokoro-engine
+    assigned_to: keithavery
+    started: '2026-03-21'
   - id: 34-3
     title: Kokoro model manager — download, cache, validate
     points: 2
