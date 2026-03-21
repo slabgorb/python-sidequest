@@ -11,6 +11,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 
 SOCKET_PATH = Path("/tmp/sidequest-renderer.sock")
 
@@ -26,6 +28,7 @@ async def send_request(reader, writer, method, params=None, timeout=120.0):
     return json.loads(raw.decode())
 
 
+@pytest.mark.asyncio
 async def test_daemon():
     """Test the renderer daemon with real render requests."""
     print("=" * 60)
@@ -168,6 +171,7 @@ async def test_daemon():
     return True
 
 
+@pytest.mark.asyncio
 async def test_scene_interpreter():
     """Test scene interpreter cue extraction."""
     print("\n" + "=" * 60)

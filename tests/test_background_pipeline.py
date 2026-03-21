@@ -48,6 +48,7 @@ def _make_orchestrator():
         orc.voice_router = None
         orc.digest_processor = None
         orc._synthesis_stream = None
+        orc._previous_location = None
 
         # Sync pipeline flag — default False (background mode)
         orc.sync_pipeline = False
@@ -354,7 +355,7 @@ class TestBackgroundTaskFiring:
             await asyncio.sleep(10)
 
         async def slow_state(player_input: str, response: str) -> None:
-            await asyncio.sleep(10)
+            pass  # State update is always awaited inline before bg tasks
 
         orc._bg_render = slow_render
         orc._bg_audio = slow_audio

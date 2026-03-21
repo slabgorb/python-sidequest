@@ -204,7 +204,6 @@ class TestOverlayAtAllWidths:
     @pytest.mark.parametrize(
         "width,label",
         [
-            (100, "medium"),
             (70, "narrow"),
             (50, "tiny"),
             (30, "very tiny"),
@@ -307,8 +306,8 @@ class TestImageAvailableIndicator:
     """When the image panel is hidden, users should know an image is viewable."""
 
     async def test_hint_shown_when_image_available_and_panel_hidden(self):
-        """At <120 cols with an image loaded, a hint should appear in the UI."""
-        async with SidequestApp().run_test(size=(100, 40)) as pilot:
+        """At narrow width with an image loaded, a hint should appear in the UI."""
+        async with SidequestApp().run_test(size=(70, 40)) as pilot:
             await pilot.pause()
 
             # Load an image into the panel
@@ -317,7 +316,7 @@ class TestImageAvailableIndicator:
             panel.has_image = True
 
             # Trigger layout update so hint logic runs
-            await pilot.app.resize(100, 40)
+            await pilot.app.resize(70, 40)
             await pilot.pause()
 
             # There should be a visible indicator/hint about the image
@@ -456,8 +455,8 @@ class TestOverlayEdgeCases:
             # Start wide — panel is inline
             assert pilot.app.query_one("#image-panel").display is True
 
-            # Resize to narrow
-            await pilot.app.resize(80, 40)
+            # Resize to narrow (below medium threshold)
+            await pilot.app.resize(70, 40)
             await pilot.pause()
             assert pilot.app.query_one("#image-panel").display is False
 

@@ -9,7 +9,7 @@ Tests cover:
 
 import asyncio
 import json
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -28,13 +28,6 @@ VALID_MOODS = {"ominous", "tense", "mystical", "dramatic", "melancholic", "atmos
 VALID_TIERS = {t.value for t in RenderTier}
 
 
-def _mock_api_response(content: str) -> MagicMock:
-    """Build a mock Anthropic API response with the given content text."""
-    message = MagicMock()
-    message.content = [MagicMock(text=content)]
-    return message
-
-
 def _valid_extraction() -> dict:
     """A known-good extraction result for testing."""
     return {
@@ -43,6 +36,23 @@ def _valid_extraction() -> dict:
         "tier": "SCENE_ILLUSTRATION",
         "mood": "dramatic",
     }
+
+
+def _mock_subprocess(result_text: str, returncode: int = 0):
+    """Create a mock for asyncio.create_subprocess_exec that returns a claude CLI envelope."""
+    envelope = json.dumps({"result": result_text})
+    mock_proc = AsyncMock()
+    mock_proc.communicate.return_value = (envelope.encode(), b"")
+    mock_proc.returncode = returncode
+    return mock_proc
+
+
+def _mock_subprocess_raw(stdout: bytes, returncode: int = 0):
+    """Create a mock for asyncio.create_subprocess_exec with raw stdout bytes."""
+    mock_proc = AsyncMock()
+    mock_proc.communicate.return_value = (stdout, b"")
+    mock_proc.returncode = returncode
+    return mock_proc
 
 
 # ---------------------------------------------------------------------------
@@ -74,53 +84,45 @@ class TestSubjectExtractorExists:
 
 
 class TestSubjectExtractorCallsAPI:
-    """SubjectExtractor calls Claude API with narrative text."""
+    """SubjectExtractor calls Claude CLI with narrative text."""
 
     @pytest.mark.asyncio
-    async def test_calls_anthropic_client(self):
-        """extract() must call the Anthropic messages.create API."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+    async def test_calls_claude_cli(self):
+        """extract() must call the claude CLI subprocess."""
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        await extractor.extract("A wizard casts a fireball in the dark forest.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc) as mock_exec:
+            await extractor.extract("A wizard casts a fireball in the dark forest.")
 
-        mock_client.messages.create.assert_called_once()
+            mock_exec.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_passes_narrative_in_prompt(self):
-        """The narrative text must appear in the API call."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        """The narrative text must appear in the CLI command args."""
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
+        extractor = SubjectExtractor()
         narrative = "A dragon breathes fire across the battlefield."
-        await extractor.extract(narrative)
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc) as mock_exec:
+            await extractor.extract(narrative)
 
-        call_args = mock_client.messages.create.call_args
-        # The narrative should appear somewhere in the messages
-        messages = call_args.kwargs.get("messages", call_args[1].get("messages", []))
-        prompt_text = json.dumps(messages)
-        assert narrative in prompt_text
+            call_args = mock_exec.call_args
+            # The narrative should appear in one of the positional args (the prompt)
+            args_str = " ".join(str(a) for a in call_args[0])
+            assert narrative in args_str
 
     @pytest.mark.asyncio
-    async def test_uses_haiku_model_for_speed(self):
-        """Extraction should use a fast model (haiku) for latency."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+    async def test_uses_claude_cli_command(self):
+        """Extraction should use the claude CLI command."""
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        await extractor.extract("The castle looms ahead.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc) as mock_exec:
+            await extractor.extract("The castle looms ahead.")
 
-        call_args = mock_client.messages.create.call_args
-        model = call_args.kwargs.get("model", call_args[1].get("model", ""))
-        assert "haiku" in model.lower(), f"Expected haiku model for speed, got: {model}"
+            call_args = mock_exec.call_args
+            assert call_args[0][0] == "claude", f"Expected 'claude' as first arg, got: {call_args[0][0]}"
 
 
 # ---------------------------------------------------------------------------
@@ -134,63 +136,53 @@ class TestExtractionResultStructure:
     @pytest.mark.asyncio
     async def test_returns_dict_on_success(self):
         """Successful extraction returns a dict."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert isinstance(result, dict)
 
     @pytest.mark.asyncio
     async def test_result_has_subject_field(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert "subject" in result
         assert isinstance(result["subject"], str)
 
     @pytest.mark.asyncio
     async def test_result_has_tags_field(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert "tags" in result
         assert isinstance(result["tags"], list)
 
     @pytest.mark.asyncio
     async def test_result_has_tier_field(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert "tier" in result
 
     @pytest.mark.asyncio
     async def test_result_has_mood_field(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert "mood" in result
         assert isinstance(result["mood"], str)
@@ -209,13 +201,11 @@ class TestSubjectValidation:
         """Valid subjects ≤ 200 chars are accepted as-is."""
         extraction = _valid_extraction()
         extraction["subject"] = "a" * 200  # exactly at limit
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is not None
         assert len(result["subject"]) <= 200
@@ -225,13 +215,11 @@ class TestSubjectValidation:
         """Subjects > 200 chars must be truncated to ≤ 200."""
         extraction = _valid_extraction()
         extraction["subject"] = "a " * 150  # 300 chars
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is not None
         assert len(result["subject"]) <= 200
@@ -242,13 +230,11 @@ class TestTagValidation:
 
     @pytest.mark.asyncio
     async def test_valid_tags_accepted(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert result is not None
         for tag in result["tags"]:
@@ -259,13 +245,11 @@ class TestTagValidation:
         """Tags not in the allowed set must be stripped."""
         extraction = _valid_extraction()
         extraction["tags"] = ["magic", "invalid_tag", "combat", "nonsense"]
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is not None
         for tag in result["tags"]:
@@ -278,13 +262,11 @@ class TestTagValidation:
         """If all tags are invalid, result should have empty tags list."""
         extraction = _valid_extraction()
         extraction["tags"] = ["bogus", "fake", "wrong"]
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is not None
         assert result["tags"] == []
@@ -295,13 +277,11 @@ class TestTierValidation:
 
     @pytest.mark.asyncio
     async def test_valid_tier_accepted(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert result is not None
         assert result["tier"] in VALID_TIERS or result["tier"] in {t.name for t in RenderTier}
@@ -311,13 +291,11 @@ class TestTierValidation:
         """If tier is not a valid RenderTier, the whole extraction should return None."""
         extraction = _valid_extraction()
         extraction["tier"] = "MEGA_RENDER"  # not a real tier
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is None
 
@@ -327,13 +305,11 @@ class TestMoodValidation:
 
     @pytest.mark.asyncio
     async def test_valid_mood_accepted(self):
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
+        mock_proc = _mock_subprocess(json.dumps(_valid_extraction()))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is not None
         assert result["mood"] in VALID_MOODS
@@ -343,13 +319,11 @@ class TestMoodValidation:
         """If mood is not valid, the whole extraction should return None."""
         extraction = _valid_extraction()
         extraction["mood"] = "groovy"  # not an allowed mood
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is None
 
@@ -364,77 +338,65 @@ class TestAPIFailureHandling:
 
     @pytest.mark.asyncio
     async def test_api_timeout_returns_none(self):
-        """If the API call times out (>5s), extract() returns None."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.side_effect = asyncio.TimeoutError()
-
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        """If the CLI call times out, extract() returns None."""
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", side_effect=asyncio.TimeoutError()):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert result is None
 
     @pytest.mark.asyncio
     async def test_api_error_returns_none(self):
-        """If the API call raises any exception, extract() returns None."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.side_effect = Exception("API unavailable")
-
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        """If the CLI call raises any exception, extract() returns None."""
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", side_effect=Exception("CLI unavailable")):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert result is None
 
     @pytest.mark.asyncio
     async def test_invalid_json_response_returns_none(self):
-        """If the API returns non-JSON text, extract() returns None."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            "This is not JSON at all, sorry!"
-        )
+        """If the CLI returns non-JSON text in result, extract() returns None."""
+        mock_proc = _mock_subprocess("This is not JSON at all, sorry!")
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert result is None
 
     @pytest.mark.asyncio
     async def test_partial_json_response_returns_none(self):
         """If JSON is missing required fields, extract() returns None."""
-        mock_client = AsyncMock()
         # Missing 'tags', 'tier', 'mood'
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps({"subject": "a wizard"})
-        )
+        mock_proc = _mock_subprocess(json.dumps({"subject": "a wizard"}))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("A wizard casts a spell.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("A wizard casts a spell.")
 
         assert result is None
 
     @pytest.mark.asyncio
     async def test_null_subject_response_returns_none(self):
         """If LLM returns {"subject": null}, extract() returns None."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps({"subject": None})
-        )
+        mock_proc = _mock_subprocess(json.dumps({"subject": None}))
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("Two guards chat about the weather.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("Two guards chat about the weather.")
 
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_empty_content_response_returns_none(self):
-        """If the API returns a message with empty content, extract() returns None."""
-        message = MagicMock()
-        message.content = []
+    async def test_empty_result_returns_none(self):
+        """If the CLI returns a message with empty result, extract() returns None."""
+        envelope = json.dumps({"result": ""})
+        mock_proc = _mock_subprocess_raw(envelope.encode())
 
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = message
-
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is None
 
@@ -443,11 +405,11 @@ class TestAPIFailureHandling:
         """If LLM wraps JSON in ```json...```, extractor should still parse it."""
         extraction = _valid_extraction()
         wrapped = f"```json\n{json.dumps(extraction)}\n```"
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(wrapped)
+        mock_proc = _mock_subprocess(wrapped)
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("narrative")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc):
+            result = await extractor.extract("narrative")
 
         assert result is not None
         assert result["subject"] == extraction["subject"]
@@ -463,51 +425,45 @@ class TestEdgeCases:
 
     @pytest.mark.asyncio
     async def test_empty_narrative_returns_none(self):
-        """Empty string narrative should return None without calling API."""
-        mock_client = AsyncMock()
+        """Empty string narrative should return None without calling CLI."""
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec") as mock_exec:
+            result = await extractor.extract("")
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("")
-
-        assert result is None
-        mock_client.messages.create.assert_not_called()
+            assert result is None
+            mock_exec.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_whitespace_only_narrative_returns_none(self):
-        """Whitespace-only narrative should return None without calling API."""
-        mock_client = AsyncMock()
+        """Whitespace-only narrative should return None without calling CLI."""
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec") as mock_exec:
+            result = await extractor.extract("   \n\t  ")
 
-        extractor = SubjectExtractor(client=mock_client)
-        result = await extractor.extract("   \n\t  ")
-
-        assert result is None
-        mock_client.messages.create.assert_not_called()
+            assert result is None
+            mock_exec.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_very_long_narrative_is_accepted(self):
         """Long narratives should not crash the extractor."""
         extraction = _valid_extraction()
-        mock_client = AsyncMock()
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        mock_proc = _mock_subprocess(json.dumps(extraction))
 
-        extractor = SubjectExtractor(client=mock_client)
+        extractor = SubjectExtractor()
         long_text = "The wizard casts a spell. " * 500
-        result = await extractor.extract(long_text)
+        with patch("asyncio.create_subprocess_exec", return_value=mock_proc) as mock_exec:
+            result = await extractor.extract(long_text)
 
-        assert result is not None
-        mock_client.messages.create.assert_called_once()
+            assert result is not None
+            mock_exec.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_extract_does_not_raise_on_any_failure(self):
         """extract() must never propagate exceptions — always returns dict or None."""
-        mock_client = AsyncMock()
-        mock_client.messages.create.side_effect = RuntimeError("unexpected")
-
-        extractor = SubjectExtractor(client=mock_client)
-        # Must not raise
-        result = await extractor.extract("A dragon appears.")
+        extractor = SubjectExtractor()
+        with patch("asyncio.create_subprocess_exec", side_effect=RuntimeError("unexpected")):
+            # Must not raise
+            result = await extractor.extract("A dragon appears.")
 
         assert result is None
 

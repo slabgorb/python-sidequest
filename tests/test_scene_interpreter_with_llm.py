@@ -53,19 +53,19 @@ def _valid_extraction() -> dict:
 def _make_extractor(
     extraction: dict | None = None, side_effect: Exception | None = None
 ) -> SubjectExtractor:
-    """Create a SubjectExtractor with a mocked API client."""
-    mock_client = AsyncMock()
+    """Create a SubjectExtractor with mocked extract method.
+
+    SubjectExtractor now uses Claude CLI (not API client), so we mock
+    the extract() method directly.
+    """
+    extractor = SubjectExtractor()
     if side_effect:
-        mock_client.messages.create.side_effect = side_effect
+        extractor.extract = AsyncMock(side_effect=side_effect)
     elif extraction is not None:
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(extraction)
-        )
+        extractor.extract = AsyncMock(return_value=extraction)
     else:
-        mock_client.messages.create.return_value = _mock_api_response(
-            json.dumps(_valid_extraction())
-        )
-    return SubjectExtractor(client=mock_client)
+        extractor.extract = AsyncMock(return_value=_valid_extraction())
+    return extractor
 
 
 # ---------------------------------------------------------------------------
