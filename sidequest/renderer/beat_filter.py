@@ -61,4 +61,6 @@ def should_generate(
     if _INTRO_PATTERNS.search(text):
         return True
 
-    return False
+    # Default: generate for any non-trivial narrative
+    # The skip patterns above filter out mundane actions
+    return True
