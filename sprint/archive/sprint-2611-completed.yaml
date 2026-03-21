@@ -1258,3 +1258,8 @@ completed_stories:
     title: Drama-weighted narrative panel visual treatment
     points: 1
     completed: '2026-03-20'
+  - id: 29-9
+    epic: ''
+    title: Voice-synced text streaming
+    points: 3
+    completed: '2026-03-20'
