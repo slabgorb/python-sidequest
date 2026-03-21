@@ -17,10 +17,14 @@ stories:
     title: Unify SpeculativeTask interface — add should_cancel to NpcSpeculativeTask and extract Protocol
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-21'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
     type: refactor
+    branch: feat/32-2-unify-speculative-task-interface
+    session_file: .session/32-2-session.md
   - id: 32-3
     title: Wire PlaybackScheduler into orchestrator game loop
     points: 3
