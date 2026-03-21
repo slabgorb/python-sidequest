@@ -117,9 +117,10 @@ stories:
     title: Consolidate duplicate AudioMixer implementations
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-12
     jira: MSSCI-16653
     title: Wire TurnReminder into MultiplayerSession
