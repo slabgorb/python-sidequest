@@ -275,44 +275,51 @@ def forge_main(argv: list[str] | None = None) -> None:
 
     # Phase 2: Generate
     console.print(f"\n[bold cyan]Phase 2: Generate '{world_name}'[/bold cyan]")
-    _build_generation_context(genre_pack.axes, axis_snapshot)  # Used by LLM in Story 8
+    tone_context = _build_generation_context(genre_pack.axes, axis_snapshot)
 
-    # For now, create a placeholder world.
-    # Story 8 will add LLM generation here.
-    console.print("[dim]LLM generation not yet implemented — creating placeholder world.[/dim]")
+    from sidequest.forge_gen import generate_world
 
-    legends = [
-        Legend(
-            name="The Founding",
-            era="Long ago",
-            summary=f"The world of {world_name} was shaped by forces beyond mortal comprehension.",
-            cultural_impact="The people remember, even if the details have faded.",
-            terrain_scars=[
-                TerrainScar(
-                    type="ancient_ruin",
-                    name="The First Stone",
-                    description="A weathered monolith that predates all known civilization.",
-                ),
-            ],
-        ),
-    ]
+    try:
+        legends, lore, cultures = generate_world(
+            genre_pack, tone_context, world_name, slug, axis_snapshot,
+        )
+    except (FileNotFoundError, RuntimeError) as exc:
+        console.print(f"[red]Generation failed: {exc}[/red]")
+        console.print("[yellow]Falling back to placeholder world.[/yellow]")
+        legends = [
+            Legend(
+                name="The Founding",
+                era="Long ago",
+                summary=f"The world of {world_name} was shaped by forces beyond mortal comprehension.",
+                cultural_impact="The people remember, even if the details have faded.",
+                terrain_scars=[
+                    TerrainScar(
+                        type="ancient_ruin",
+                        name="The First Stone",
+                        description="A weathered monolith that predates all known civilization.",
+                    ),
+                ],
+            ),
+        ]
+        lore = Lore(
+            world_name=world_name,
+            history=f"The history of {world_name} is yet to be written.",
+            geography=f"The lands of {world_name} stretch far.",
+            cosmology="The gods are silent — or absent.",
+        )
+        cultures = list(genre_pack.cultures)
 
     world = WorldConfig(
         meta=WorldMeta(
             name=world_name,
             slug=slug,
-            description=f"A world forged in the {args.genre} tradition.",
+            description=lore.history[:200] if lore.history else f"A world forged in the {args.genre} tradition.",
             created_at=datetime.now(tz=timezone.utc),
             axis_snapshot=axis_snapshot,
         ),
-        lore=Lore(
-            world_name=world_name,
-            history=f"The history of {world_name} is yet to be written.",
-            geography=f"The lands of {world_name} stretch far.",
-            cosmology="The gods are silent — or absent.",
-        ),
+        lore=lore,
         legends=legends,
-        cultures=list(genre_pack.cultures),
+        cultures=cultures,
     )
 
     # Phase 3: Preview
