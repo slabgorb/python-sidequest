@@ -32,6 +32,8 @@ class Transcript(BaseModel):
     user_id: int
     duration_ms: float
     confidence: float | None = None
+    emotion: str | None = None
+    emotion_confidence: float | None = None
 
 
 def convert_audio(
