@@ -567,18 +567,30 @@ class Orchestrator:
 
         self.voice_router = VoiceRouter(registry=self.voice_registry)
 
-        # Initialize synthesis stream with PiperEngine as default
+        # Initialize synthesis stream with KokoroEngine as default, Piper fallback
         try:
-            from sidequest.voice.piper import PiperEngine
+            from sidequest.voice.kokoro import KokoroEngine
+            from sidequest.voice.model_manager import KokoroModelManager
             from sidequest.voice.stream import SynthesisStream
 
-            engine = PiperEngine()
+            model_manager = KokoroModelManager()
+            engine = KokoroEngine(model_manager=model_manager)
             self._synthesis_stream: Any = SynthesisStream(
                 engine, effects_library=self.effects_library
             )
         except Exception as exc:
-            log.warning("Failed to initialize TTS synthesis stream: %s", exc)
-            self._synthesis_stream = None
+            log.warning("Kokoro TTS unavailable, falling back to Piper: %s", exc)
+            try:
+                from sidequest.voice.piper import PiperEngine
+                from sidequest.voice.stream import SynthesisStream as _SynthStream
+
+                engine = PiperEngine()
+                self._synthesis_stream = _SynthStream(
+                    engine, effects_library=self.effects_library
+                )
+            except Exception as piper_exc:
+                log.warning("Failed to initialize TTS synthesis stream: %s", piper_exc)
+                self._synthesis_stream = None
 
         # Digest processor for long narrations
         from sidequest.voice.digest import DigestProcessor
