@@ -31,9 +31,11 @@ class PerUserAudioSink(_AudioSinkBase):
     def __init__(
         self,
         on_audio_callback: Callable[[int, bytes], Any] | None = None,
+        bot_user_id: int | None = None,
     ) -> None:
         self._buffers: dict[int, bytearray] = defaultdict(bytearray)
         self._on_audio_callback = on_audio_callback
+        self._bot_user_id = bot_user_id
 
     # -- AudioSink interface ---------------------------------------------------
 
@@ -49,6 +51,11 @@ class PerUserAudioSink(_AudioSinkBase):
             return
 
         uid: int = user.id
+
+        if self._bot_user_id is not None and uid == self._bot_user_id:
+            logger.debug("Filtered bot audio chunk (%d bytes) from user %d", len(data), uid)
+            return
+
         self._buffers[uid] += data
 
         if self._on_audio_callback is not None:
@@ -91,9 +98,10 @@ class VoiceReceiver:
     ``start_listening()`` / ``stop_listening()`` / ``shutdown()``.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, bot_user_id: int | None = None) -> None:
         self._voice_client: Any | None = None
-        self._sink: PerUserAudioSink = PerUserAudioSink()
+        self._bot_user_id = bot_user_id
+        self._sink: PerUserAudioSink = PerUserAudioSink(bot_user_id=bot_user_id)
         self._listening: bool = False
 
     # -- Properties ------------------------------------------------------------
@@ -112,7 +120,7 @@ class VoiceReceiver:
             voice_channel: A nextcord ``VoiceChannel`` to listen in.
         """
         self._voice_client = await voice_channel.connect()
-        self._sink = PerUserAudioSink()
+        self._sink = PerUserAudioSink(bot_user_id=self._bot_user_id)
         self._voice_client.listen(self._sink)
         self._listening = True
         logger.info(
