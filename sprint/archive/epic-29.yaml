@@ -3,7 +3,7 @@ type: epic
 title: Combat Pacing — Drama Weight & Tension Arc
 description: "Dual-track tension model (gambler's ramp + HP stakes) producing drama_weight signal that drives narration length, voice delivery, TUI streaming, and image rendering. PRD: docs/prd-combat-pacing.md"
 priority: p1
-status: ready
+status: done
 repos: sidequest
 stories:
   - id: 29-1
@@ -101,3 +101,4 @@ stories:
     workflow: tdd
     depends_on: 29-7
     completed: '2026-03-21'
+completed: '2026-03-21'
