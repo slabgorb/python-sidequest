@@ -146,7 +146,7 @@ class _ChannelUser:
         self.send = channel.send
 
 
-class SidequestBot(discord.Client):
+class SidequestBot(discord.Bot):
     """Discord bot that runs Sidequest games in Discord channels."""
 
     def __init__(self, *, game_channel_name: str | None = None, **kwargs):
