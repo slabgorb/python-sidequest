@@ -8,10 +8,12 @@ from typing import TYPE_CHECKING
 
 import nextcord
 
+from sidequest.discord.channel_mirror import ChannelMirror
 from sidequest.discord.character_create import CharacterCreationDM
 from sidequest.game.character_builder import BuilderState
 from sidequest.discord.character_select import CharacterSelector  # noqa: F401 — wired import, used by tests
 from sidequest.discord.commands import character_command, drop_command, equip_command, help_command, inventory_command, map_command, save_command, shop_command, start_command, stats_command, use_command, volume_command
+from sidequest.discord.session_recovery import recover_session
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
@@ -106,6 +108,7 @@ class SidequestBot(nextcord.Client):
         self.game_channel_name: str | None = game_channel_name
         self.voice_adapter: DiscordVoiceAdapter | None = None
         self._guilds_override: list | None = None
+        self.channel_mirror: ChannelMirror | None = None
         self._creation_flows: dict[int, CharacterCreationDM] = {}
         self._creation_failed: set[int] = set()  # users whose creation DM failed — don't retry
         self._register_slash_commands()
@@ -358,6 +361,16 @@ class SidequestBot(nextcord.Client):
                 else:
                     logger.info("No voice channel found — audio will be text-only")
 
+                # Session recovery: reload auto-save if available
+                if self.orchestrator.save_dir:
+                    try:
+                        result = await recover_session(self.orchestrator.save_dir)
+                        if result.success and result.state:
+                            self.orchestrator.state = result.state
+                            logger.info("Session recovered from auto-save")
+                    except Exception:
+                        logger.exception("Session recovery failed — starting fresh")
+
                 try:
                     await self.orchestrator.start()
                 except Exception:
@@ -366,6 +379,10 @@ class SidequestBot(nextcord.Client):
                         "Failed to initialize the game session. Check logs and restart."
                     )
                     return
+
+                # Channel mirror: post shared narration to spectator channel
+                self.channel_mirror = ChannelMirror(channel=self.game_channel)
+
                 # Full welcome on first connect, log-only notice on restarts
                 recent = [
                     m
@@ -530,6 +547,8 @@ class SidequestBot(nextcord.Client):
                                 if turn_footer:
                                     embed.set_footer(text=turn_footer)
                             await message.channel.send(embed=embed)
+                            if self.channel_mirror:
+                                await self.channel_mirror.mirror(embed)
                     else:
                         # Normal narrative embed
                         chunks = [
@@ -543,6 +562,8 @@ class SidequestBot(nextcord.Client):
                                 color=0x9B59B6,
                             )
                             await message.channel.send(embed=embed)
+                            if self.channel_mirror:
+                                await self.channel_mirror.mirror(embed)
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()

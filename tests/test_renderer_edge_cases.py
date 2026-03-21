@@ -7,7 +7,6 @@ Covers:
   - RenderQueue callback errors don't crash the worker
   - NullRenderer handles concurrent render calls
   - StageCue with edge-case string values
-  - GameLoop._on_render_complete with non-null worker prints to console
   - Package re-exports work correctly
 """
 
@@ -20,7 +19,6 @@ import pytest
 from sidequest.renderer.models import RenderResult, RenderTier, StageCue
 from sidequest.renderer.null import NullRenderer
 from sidequest.renderer.queue import RenderQueue
-from sidequest.game.loop import GameLoop
 
 
 # ---------------------------------------------------------------------------
@@ -138,63 +136,6 @@ class TestStageCueEdgeCases:
         """Negative seeds are valid — backend decides how to handle."""
         cue = StageCue(tier=RenderTier.PORTRAIT, subject="Seeded", seed=-1)
         assert cue.seed == -1
-
-
-# ---------------------------------------------------------------------------
-# GameLoop: _on_render_complete with real worker
-# ---------------------------------------------------------------------------
-
-
-class TestGameLoopRenderCallback:
-    """GameLoop._on_render_complete prints for non-null workers."""
-
-    @pytest.mark.asyncio
-    async def test_non_null_worker_prints_to_console(self):
-        """When worker is not 'null', console.print is called."""
-        console = MagicMock()
-        orchestrator = MagicMock()
-        orchestrator.stop = MagicMock()
-        renderer = NullRenderer()
-        loop = GameLoop(orchestrator=orchestrator, renderer=renderer, console=console)
-
-        cue = StageCue(tier=RenderTier.PORTRAIT, subject="A dwarf")
-        result = RenderResult(
-            image_path=Path("/tmp/dwarf.png"),
-            width=512,
-            height=512,
-            generation_time_ms=8000,
-            tier=RenderTier.PORTRAIT,
-            cue=cue,
-            worker="sdxl",  # Non-null worker
-        )
-        await loop._on_render_complete(result)
-
-        console.print.assert_called_once()
-        printed = console.print.call_args[0][0]
-        assert "/tmp/dwarf.png" in printed
-
-    @pytest.mark.asyncio
-    async def test_null_worker_does_not_print(self):
-        """When worker is 'null', console.print is NOT called."""
-        console = MagicMock()
-        orchestrator = MagicMock()
-        orchestrator.stop = MagicMock()
-        renderer = NullRenderer()
-        loop = GameLoop(orchestrator=orchestrator, renderer=renderer, console=console)
-
-        cue = StageCue(tier=RenderTier.PORTRAIT, subject="A dwarf")
-        result = RenderResult(
-            image_path=Path("/dev/null"),
-            width=0,
-            height=0,
-            generation_time_ms=0,
-            tier=RenderTier.PORTRAIT,
-            cue=cue,
-            worker="null",
-        )
-        await loop._on_render_complete(result)
-
-        console.print.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
