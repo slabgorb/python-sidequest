@@ -92,37 +92,42 @@ stories:
     title: Wire voice effects chain into TTS pipeline
     points: 3
     priority: p2
-    status: in_progress
-    repos: sidequest
-    workflow: tdd
+    status: done
     assigned_to: keithavery
     started: '2026-03-21'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-21'
     branch: feat/23-9-wire-voice-effects-tts
   - id: 23-10
     title: Wire BeatFilter into render pipeline
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-11
     title: Consolidate duplicate AudioMixer implementations
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-12
     title: Wire TurnReminder into MultiplayerSession
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-13
     title: Unify renderer daemon — add ACE-Step music and TTS workers alongside SDXL/Flux
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'

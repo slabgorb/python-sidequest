@@ -1,7 +1,5 @@
 sprint:
   name: TO Sprint 2611
-  jira_sprint_id: 1
-  jira_sprint_name: TO Sprint 2611
   goal: Core storytelling loop — narrative agents, intent routing, session persistence
   start_date: '2026-03-14'
   end_date: '2026-03-28'
@@ -10,7 +8,7 @@ sprint:
 epics:
   - '15'
   - '18'
-  - MSSCI-16641
+  - '23'
   - '29'
   - '30'
   - '27'
