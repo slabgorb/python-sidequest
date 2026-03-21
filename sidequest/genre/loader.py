@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from sidequest.genre.models import (
     AudioConfig,
+    AxisConfig,
     CartographyConfig,
     CharCreationScene,
     GenrePack,
@@ -42,6 +43,7 @@ _FILE_MAP: dict[str, tuple] = {
     "progression.yaml": (ProgressionConfig, "progression", False, False, None),
     "cartography.yaml": (CartographyConfig, "cartography", False, False, None),
     "history.yaml": (WorldHistory, "history", False, False, None),
+    "axes.yaml": (AxisConfig, "axes", False, False, None),
 }
 
 _VALID_PACK_NAME = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")

@@ -667,6 +667,91 @@ class WorldHistory(BaseModel):
     chapters: list[HistoryChapter] = []
 
 
+class AxisDefinition(BaseModel):
+    """A single genre alignment axis (e.g., gravity, whimsy)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    description: str
+    poles: list[str]
+    default: float = Field(default=0.5, ge=0.0, le=1.0)
+    genre_specific: bool = False
+
+    @model_validator(mode="after")
+    def _validate_poles(self) -> AxisDefinition:
+        if len(self.poles) != 2:
+            raise ValueError(
+                f"poles must contain exactly 2 strings, got {len(self.poles)}"
+            )
+        return self
+
+
+class AxisPreset(BaseModel):
+    """A named preset with axis values."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str
+    values: dict[str, float] = {}
+
+    @model_validator(mode="after")
+    def _validate_values_bounds(self) -> AxisPreset:
+        for axis_id, val in self.values.items():
+            if val < 0.0 or val > 1.0:
+                raise ValueError(
+                    f"preset value for '{axis_id}' must be between 0.0 and 1.0, got {val}"
+                )
+        return self
+
+
+class AxisConfig(BaseModel):
+    """Container for axis definitions, modifiers, and presets."""
+
+    model_config = ConfigDict(extra="allow")
+
+    definitions: list[AxisDefinition] = []
+    modifiers: dict[str, dict[str, str]] = {}
+    presets: list[AxisPreset] = []
+
+    @model_validator(mode="after")
+    def _validate_axes(self) -> AxisConfig:
+        # Build lookup of defined axis ids → poles
+        axis_map: dict[str, list[str]] = {}
+        seen_ids: set[str] = set()
+        for defn in self.definitions:
+            if defn.id in seen_ids:
+                raise ValueError(f"duplicate axis id '{defn.id}'")
+            seen_ids.add(defn.id)
+            axis_map[defn.id] = defn.poles
+
+        # Validate modifier keys match pole names
+        for axis_id, pole_modifiers in self.modifiers.items():
+            if axis_id not in axis_map:
+                raise ValueError(
+                    f"modifiers reference undefined axis '{axis_id}'"
+                )
+            expected_poles = set(axis_map[axis_id])
+            actual_keys = set(pole_modifiers.keys())
+            if actual_keys != expected_poles:
+                raise ValueError(
+                    f"axis '{axis_id}' modifiers have keys {actual_keys}, "
+                    f"but poles are {axis_map[axis_id]}"
+                )
+
+        # Validate preset axis ids exist in definitions
+        for preset in self.presets:
+            for axis_id in preset.values:
+                if axis_id not in axis_map:
+                    raise ValueError(
+                        f"preset '{preset.name}' references undefined axis '{axis_id}'"
+                    )
+
+        return self
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -686,6 +771,7 @@ class GenrePack(BaseModel):
     progression: ProgressionConfig | None = None
     cartography: CartographyConfig | None = None
     world_map_path: Path | None = None
+    axes: AxisConfig | None = None
     history: WorldHistory | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False
