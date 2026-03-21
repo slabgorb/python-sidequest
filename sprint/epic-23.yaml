@@ -71,9 +71,12 @@ stories:
     title: Wire merchant context to NPC agent for shopping interactions
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-21'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-21'
   - id: 23-8
     title: Wire PlaybackScheduler into Orchestrator hot path
     points: 5

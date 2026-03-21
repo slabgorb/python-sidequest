@@ -1324,3 +1324,8 @@ completed_stories:
     title: Wire PlaybackScheduler into Orchestrator hot path
     points: 5
     completed: '2026-03-21'
+  - id: 23-7
+    epic: ''
+    title: Wire merchant context to NPC agent for shopping interactions
+    points: 2
+    completed: '2026-03-21'
