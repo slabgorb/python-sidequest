@@ -179,6 +179,35 @@ class TestAxisValuesApplyPatch:
         after = {av.axis_id: av.value for av in state.axis_values}
         assert after == original
 
+    def test_patch_rejects_out_of_bounds_value(self) -> None:
+        """Patching with value > 1.0 must raise ValidationError."""
+        from pydantic import ValidationError
+
+        state = self._make_state_with_axes()
+
+        with pytest.raises(ValidationError):
+            state.apply_patch({
+                "axis_values": [{"axis_id": "comedy", "value": 5.0}],
+            })
+
+        # Value must remain unchanged
+        by_id = {av.axis_id: av.value for av in state.axis_values}
+        assert by_id["comedy"] == pytest.approx(0.2)
+
+    def test_patch_rejects_negative_value(self) -> None:
+        """Patching with value < 0.0 must raise ValidationError."""
+        from pydantic import ValidationError
+
+        state = self._make_state_with_axes()
+
+        with pytest.raises(ValidationError):
+            state.apply_patch({
+                "axis_values": [{"axis_id": "comedy", "value": -0.5}],
+            })
+
+        by_id = {av.axis_id: av.value for av in state.axis_values}
+        assert by_id["comedy"] == pytest.approx(0.2)
+
     def test_patch_without_axis_values_key_is_noop(self) -> None:
         """A patch dict with no axis_values key doesn't touch existing values."""
         state = self._make_state_with_axes()
