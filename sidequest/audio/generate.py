@@ -1,17 +1,20 @@
 """Generate fantasy RPG mood tracks for SideQuest using ACE-Step.
 
 Story 20-4: Variation generation in ACE-Step
+Story 23-13: Default path now uses daemon_client for music generation.
 
-Moved from the external ACE-Step repo. Adds --variations flag for generating
-variation families, deterministic seeding, and loudnorm integration.
+Uses the unified renderer daemon by default. Falls back to direct ACE-Step
+pipeline loading with --local flag for offline/standalone generation.
 
 Usage:
-    python -m sidequest.audio.generate --output-dir /path/to/output --ace-step-path /path/to/ACE-Step
+    python -m sidequest.audio.generate --output-dir /path/to/output
+    python -m sidequest.audio.generate --output-dir /path/to/output --local --ace-step-path /path/to/ACE-Step
     python -m sidequest.audio.generate --output-dir /path/to/output --variations --loudnorm
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import subprocess
 import sys
@@ -20,6 +23,11 @@ from pathlib import Path
 import click
 
 from sidequest.audio.loudnorm import normalize_audio
+from sidequest.media.daemon_client import DaemonClient
+from sidequest.media.protocol import WorkerRequest
+
+# Default daemon socket path
+DAEMON_SOCKET = Path("/tmp/sidequest-renderer.sock")
 
 # Mood definitions: (filename_prefix, prompt, duration_seconds, count)
 MOODS = [
@@ -62,7 +70,7 @@ def generate_track(
     seed: int,
     output_path: Path,
 ):
-    """Generate a single track and save as WAV."""
+    """Generate a single track via direct pipeline and save as WAV."""
     click.echo(f"\n  Generating: {output_path.name}")
     click.echo(f"  Prompt: {prompt}")
     click.echo(f"  Duration: {duration}s, Seed: {seed}")
@@ -91,6 +99,36 @@ def generate_track(
     return result
 
 
+async def generate_track_via_daemon(
+    client: DaemonClient,
+    mood_name: str,
+    prompt: str,
+    duration: float,
+    seed: int,
+    output_path: Path,
+) -> dict:
+    """Generate a single track via the unified daemon."""
+    click.echo(f"\n  Generating (daemon): {output_path.name}")
+    click.echo(f"  Prompt: {prompt}")
+    click.echo(f"  Duration: {duration}s, Seed: {seed}")
+
+    resp = await client.send(WorkerRequest(
+        method="render",
+        params={
+            "tier": "music",
+            "prompt": prompt,
+            "duration": int(duration),
+            "seed": seed,
+        },
+        timeout=900,
+    ))
+
+    if resp.error is not None:
+        raise RuntimeError(f"Daemon music generation failed: {resp.error.message}")
+
+    return resp.result
+
+
 def wav_to_ogg(wav_path: Path, ogg_path: Path):
     """Convert WAV to OGG using ffmpeg."""
     subprocess.run(
@@ -115,7 +153,9 @@ def wav_to_ogg(wav_path: Path, ogg_path: Path):
               help="Print what would be generated without running ACE-Step")
 @click.option("--cpu-offload", is_flag=True, default=False,
               help="Use CPU offloading for low VRAM")
-def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cpu_offload):
+@click.option("--local", is_flag=True, default=False,
+              help="Load ACE-Step pipeline directly instead of using daemon")
+def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cpu_offload, local):
     """Generate fantasy RPG mood tracks for SideQuest using ACE-Step."""
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
@@ -132,13 +172,20 @@ def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cp
         _dry_run(moods_to_generate, variations, apply_loudnorm, output)
         return
 
-    # Add ACE-Step to path
+    if local:
+        _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu_offload, output)
+    else:
+        asyncio.run(_run_daemon(moods_to_generate, variations, apply_loudnorm, output))
+
+
+def _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu_offload, output):
+    """Generate tracks using direct ACE-Step pipeline (--local mode)."""
     if ace_step_path:
         sys.path.insert(0, ace_step_path)
 
     from acestep.pipeline_ace_step import ACEStepPipeline
 
-    click.echo("Loading ACE-Step pipeline...")
+    click.echo("Loading ACE-Step pipeline (local mode)...")
     pipeline = ACEStepPipeline(
         checkpoint_dir=ace_step_path or "",
         dtype="float32",
@@ -161,6 +208,76 @@ def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cp
 
     click.echo(f"\n{'=' * 60}")
     click.echo(f"Done! Generated tracks in {output}")
+
+
+async def _run_daemon(moods_to_generate, variations, apply_loudnorm, output):
+    """Generate tracks using the unified renderer daemon (default mode)."""
+    click.echo("Connecting to daemon for music generation...")
+    client = DaemonClient(DAEMON_SOCKET)
+    await client.start()
+    click.echo("Connected to daemon.\n")
+
+    try:
+        base_seed = 42
+        for mood_name, prompt, duration, count in moods_to_generate:
+            click.echo(f"\n{'=' * 60}")
+            click.echo(f"MOOD: {mood_name}")
+            click.echo(f"{'=' * 60}")
+
+            if variations:
+                await _generate_variations_daemon(client, mood_name, prompt, duration, output, apply_loudnorm)
+            else:
+                await _generate_standard_daemon(client, mood_name, prompt, duration, count, base_seed, output, apply_loudnorm)
+    finally:
+        await client.stop()
+
+    click.echo(f"\n{'=' * 60}")
+    click.echo(f"Done! Generated tracks in {output}")
+
+
+async def _generate_variations_daemon(client, mood_name, base_prompt, duration, output, apply_loudnorm):
+    """Generate all variation types for a mood via daemon."""
+    for vtype, suffix in VARIATION_SUFFIXES.items():
+        seed = compute_seed(mood_name, vtype)
+        prompt = f"{base_prompt}, {suffix}"
+        ogg_name = f"{mood_name}_{vtype}.ogg"
+        ogg_path = output / ogg_name
+
+        result = await generate_track_via_daemon(client, mood_name, prompt, duration, seed, ogg_path)
+        # Daemon returns the audio_path — copy/convert if needed
+        audio_path = Path(result.get("audio_path", ""))
+        if audio_path.exists() and audio_path.suffix == ".wav":
+            wav_to_ogg(audio_path, ogg_path)
+        elif audio_path.exists():
+            import shutil
+            shutil.copy2(audio_path, ogg_path)
+
+        if apply_loudnorm and ogg_path.exists():
+            norm_path = output / f"{mood_name}_{vtype}_norm.ogg"
+            normalize_audio(ogg_path, norm_path)
+            norm_path.replace(ogg_path)
+
+
+async def _generate_standard_daemon(client, mood_name, prompt, duration, count, base_seed, output, apply_loudnorm):
+    """Generate standard (non-variation) tracks for a mood via daemon."""
+    for i in range(count):
+        seed = base_seed + int(hashlib.sha256(f"{mood_name}_{i}".encode()).hexdigest()[:8], 16) % 10000
+        suffix = f"_{i + 2}" if i > 0 else ""
+        ogg_name = f"{mood_name}{suffix}.ogg"
+        ogg_path = output / ogg_name
+
+        result = await generate_track_via_daemon(client, mood_name, prompt, duration, seed, ogg_path)
+        audio_path = Path(result.get("audio_path", ""))
+        if audio_path.exists() and audio_path.suffix == ".wav":
+            wav_to_ogg(audio_path, ogg_path)
+        elif audio_path.exists():
+            import shutil
+            shutil.copy2(audio_path, ogg_path)
+
+        if apply_loudnorm and ogg_path.exists():
+            norm_path = output / f"{mood_name}{suffix}_norm.ogg"
+            normalize_audio(ogg_path, norm_path)
+            norm_path.replace(ogg_path)
 
 
 def _dry_run(moods, variations_flag, apply_loudnorm, output):

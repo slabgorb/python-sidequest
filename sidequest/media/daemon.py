@@ -29,20 +29,26 @@ PID_PATH = Path("/tmp/sidequest-renderer.pid")
 
 log = logging.getLogger(__name__)
 
-# Tier → worker routing. Flux handles maps and text; SDXL handles everything else.
+# Tier → worker routing.
 FLUX_TIERS = frozenset({"cartography", "text_overlay"})
 SDXL_TIERS = frozenset({"tactical_sketch", "scene_illustration", "portrait", "landscape"})
+MUSIC_TIERS = frozenset({"music"})
+TTS_TIERS = frozenset({"tts"})
 
 
 class WorkerPool:
-    """Manages SDXL and Flux workers with lazy or eager loading."""
+    """Manages SDXL, Flux, ACE-Step, and TTS workers with lazy or eager loading."""
 
     def __init__(self, output_dir: Path) -> None:
         self.output_dir = output_dir
         self._sdxl = None
         self._flux = None
+        self._acestep = None
+        self._tts = None
         self._sdxl_loaded = False
         self._flux_loaded = False
+        self._acestep_loaded = False
+        self._tts_loaded = False
 
     def warm_up_sdxl(self) -> dict:
         """Load and warm up SDXL worker."""
@@ -79,28 +85,68 @@ class WorkerPool:
         if not self._flux_loaded:
             self.warm_up_flux()
 
+    def warm_up_acestep(self) -> dict:
+        """Load and warm up ACE-Step music worker."""
+        if self._acestep_loaded:
+            return {"worker": "acestep", "status": "already_warm", "warmup_ms": 0}
+        from sidequest.media.workers.acestep_worker import ACEStepWorker
+        self._acestep = ACEStepWorker(self.output_dir / "acestep")
+        self._acestep.load_model()
+        result = self._acestep.warm_up()
+        self._acestep_loaded = True
+        log.info("ACE-Step warm (%.1fs)", result.get("warmup_ms", 0) / 1000)
+        return {"worker": "acestep", "status": "warm", **result}
+
+    def warm_up_tts(self) -> dict:
+        """Load and warm up TTS worker."""
+        if self._tts_loaded:
+            return {"worker": "tts", "status": "already_warm", "warmup_ms": 0}
+        from sidequest.media.workers.tts_worker import TTSWorker
+        self._tts = TTSWorker(self.output_dir / "tts")
+        self._tts.load_model()
+        result = self._tts.warm_up()
+        self._tts_loaded = True
+        log.info("TTS warm (%.1fs)", result.get("warmup_ms", 0) / 1000)
+        return {"worker": "tts", "status": "warm", **result}
+
+    def _ensure_acestep(self) -> None:
+        if not self._acestep_loaded:
+            self.warm_up_acestep()
+
+    def _ensure_tts(self) -> None:
+        if not self._tts_loaded:
+            self.warm_up_tts()
+
     def render(self, params: dict) -> dict:
         """Route render request to the appropriate worker by tier."""
         tier = params.get("tier", "")
-        if tier in FLUX_TIERS:
+        if tier in MUSIC_TIERS:
+            self._ensure_acestep()
+            return self._acestep.render(params)
+        elif tier in TTS_TIERS:
+            self._ensure_tts()
+            return self._tts.render(params)
+        elif tier in FLUX_TIERS:
             self._ensure_flux()
             return self._flux.render(params)
         elif tier in SDXL_TIERS:
             self._ensure_sdxl()
             return self._sdxl.render(params)
         else:
-            # Default to SDXL for unknown tiers
-            self._ensure_sdxl()
-            return self._sdxl.render(params)
+            raise ValueError(f"Unknown tier: {tier!r}")
 
     def status(self) -> dict:
         """Return current worker status."""
         return {
             "sdxl": "warm" if self._sdxl_loaded else "cold",
             "flux": "warm" if self._flux_loaded else "cold",
+            "acestep": "warm" if self._acestep_loaded else "cold",
+            "tts": "warm" if self._tts_loaded else "cold",
             "supported_tiers": {
                 "sdxl": sorted(SDXL_TIERS),
                 "flux": sorted(FLUX_TIERS),
+                "acestep": sorted(MUSIC_TIERS),
+                "tts": sorted(TTS_TIERS),
             },
         }
 
@@ -114,6 +160,14 @@ class WorkerPool:
             self._flux.cleanup()
             self._flux = None
             self._flux_loaded = False
+        if self._acestep is not None:
+            self._acestep.cleanup()
+            self._acestep = None
+            self._acestep_loaded = False
+        if self._tts is not None:
+            self._tts.cleanup()
+            self._tts = None
+            self._tts_loaded = False
 
 
 async def _handle_client(
@@ -166,6 +220,10 @@ async def _handle_client(
                         results["sdxl"] = await asyncio.to_thread(pool.warm_up_sdxl)
                     if target in ("all", "flux"):
                         results["flux"] = await asyncio.to_thread(pool.warm_up_flux)
+                    if target in ("all", "acestep"):
+                        results["acestep"] = await asyncio.to_thread(pool.warm_up_acestep)
+                    if target in ("all", "tts"):
+                        results["tts"] = await asyncio.to_thread(pool.warm_up_tts)
                     _write(writer, req_id, result={"status": "warm", "workers": results})
                 except Exception as e:
                     _write(writer, req_id, error={"code": "WARMUP_FAILED", "message": str(e)})
@@ -208,7 +266,7 @@ def _write(
 async def _run_daemon(*, warmup: str | bool = False) -> None:
     """Start the daemon server.
 
-    warmup can be: False, True/"all", "sdxl", "flux"
+    warmup can be: False, True/"all", "sdxl", "flux", "acestep", "tts"
     """
     output_dir = Path(tempfile.mkdtemp(prefix="sq-daemon-"))
     pool = WorkerPool(output_dir)
@@ -222,6 +280,12 @@ async def _run_daemon(*, warmup: str | bool = False) -> None:
         if target in ("all", "flux"):
             log.info("Pre-loading Flux model...")
             await asyncio.to_thread(pool.warm_up_flux)
+        if target in ("all", "acestep"):
+            log.info("Pre-loading ACE-Step model...")
+            await asyncio.to_thread(pool.warm_up_acestep)
+        if target in ("all", "tts"):
+            log.info("Pre-loading TTS model...")
+            await asyncio.to_thread(pool.warm_up_tts)
         log.info("Models warm and ready")
 
     # Clean up stale socket
@@ -306,9 +370,13 @@ async def send_status() -> None:
             status = resp["result"]
             print(f"SDXL: {status.get('sdxl', 'unknown')}")
             print(f"Flux: {status.get('flux', 'unknown')}")
+            print(f"ACE-Step: {status.get('acestep', 'unknown')}")
+            print(f"TTS: {status.get('tts', 'unknown')}")
             tiers = status.get("supported_tiers", {})
             print(f"SDXL tiers: {', '.join(tiers.get('sdxl', []))}")
             print(f"Flux tiers: {', '.join(tiers.get('flux', []))}")
+            print(f"ACE-Step tiers: {', '.join(tiers.get('acestep', []))}")
+            print(f"TTS tiers: {', '.join(tiers.get('tts', []))}")
         else:
             print(f"Error: {resp.get('error', resp)}")
         writer.close()
