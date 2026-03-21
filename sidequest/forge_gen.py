@@ -15,11 +15,14 @@ from pathlib import Path
 from rich.console import Console
 
 from sidequest.genre.models import (
+    CartographyConfig,
     CultureConfig,
     Faction,
     GenrePack,
     Legend,
     Lore,
+    RegionDef,
+    RouteDef,
     TerrainScar,
 )
 from sidequest.procgen.names import NameGenerator, build_from_culture
@@ -223,6 +226,117 @@ Return ONLY valid JSON:
     )
 
 
+def generate_cartography(
+    genre_pack: GenrePack,
+    tone_context: str,
+    world_name: str,
+    legends: list[Legend],
+    lore: Lore,
+    name_bank_context: str = "",
+) -> CartographyConfig | None:
+    """Generate cartography (regions, routes) via LLM."""
+    console.print("  Generating cartography...", style="dim")
+
+    legends_summary = "\n".join(
+        f"- {leg.name} ({leg.era}): {leg.summary}" for leg in legends
+    )
+    terrain_scars = []
+    for leg in legends:
+        for scar in leg.terrain_scars:
+            terrain_scars.append(f"- {scar.name} ({scar.type}): {scar.description}")
+    scars_text = "\n".join(terrain_scars) if terrain_scars else "None"
+    factions_text = "\n".join(
+        f"- {f.name}: {f.description[:100]}" for f in lore.factions
+    ) if lore.factions else "None"
+
+    prompt = f"""Generate a cartography configuration for "{world_name}".
+
+World history:
+{legends_summary}
+
+Geography: {lore.geography}
+
+Terrain scars from legends:
+{scars_text}
+
+Factions:
+{factions_text}
+
+{name_bank_context}
+
+{tone_context}
+
+Generate 5-8 regions and 6-10 routes connecting them.
+
+Return ONLY valid JSON:
+{{
+  "starting_region": "region_slug",
+  "map_style": "descriptive art style for map generation",
+  "regions": {{
+    "region_slug": {{
+      "name": "Region Display Name",
+      "description": "1-2 sentence geography description",
+      "adjacent": ["other_region_slug"]
+    }}
+  }},
+  "routes": [
+    {{
+      "from_id": "region_slug_a",
+      "to_id": "region_slug_b",
+      "name": "Route Name",
+      "distance": "short|medium|long",
+      "danger": "safe|moderate|dangerous|deadly",
+      "description": "1 sentence route description"
+    }}
+  ]
+}}"""
+
+    system = (
+        "You are a world cartographer for a tabletop RPG. Generate a coherent regional map. "
+        "Return ONLY valid JSON, no commentary."
+    )
+
+    try:
+        raw = _call_claude(prompt, system)
+        data = _extract_json(raw)
+    except Exception as exc:
+        console.print(f"  [yellow]Cartography generation failed: {exc}[/yellow]")
+        return None
+
+    regions = {}
+    for slug, rdata in data.get("regions", {}).items():
+        regions[slug] = RegionDef(
+            name=rdata.get("name", slug),
+            description=rdata.get("description", ""),
+            adjacent=rdata.get("adjacent", []),
+        )
+
+    routes = []
+    for rdata in data.get("routes", []):
+        try:
+            routes.append(RouteDef(
+                from_id=rdata["from_id"],
+                to_id=rdata["to_id"],
+                name=rdata.get("name", "Unnamed Route"),
+                distance=rdata.get("distance", "medium"),
+                danger=rdata.get("danger", "moderate"),
+                description=rdata.get("description"),
+            ))
+        except (KeyError, ValueError) as exc:
+            logger.warning("Skipping malformed route: %s", exc)
+
+    cartography = CartographyConfig(
+        world_name=world_name,
+        starting_region=data.get("starting_region", next(iter(regions), "")),
+        map_style=data.get("map_style", "fantasy world map, detailed cartography"),
+        regions=regions,
+        routes=routes,
+    )
+
+    console.print(f"  Generated {len(regions)} regions, {len(routes)} routes.", style="green")
+    return cartography
+
+
 def build_name_generators(
     cultures: list[CultureConfig],
     corpus_dir: Path,
@@ -299,13 +413,14 @@ def generate_world(
     slug: str,
     axis_snapshot: dict[str, float],
     corpus_dir: Path | None = None,
-) -> tuple[list[Legend], Lore, list[CultureConfig]]:
-    """Run the full generation pipeline. Returns (legends, lore, cultures).
+) -> tuple[list[Legend], Lore, list[CultureConfig], CartographyConfig | None]:
+    """Run the full generation pipeline.
 
     Pipeline order:
     1. Legends (deep history — everything else flows from these)
     2. Lore (world name, geography, factions — informed by legends)
     3. Cultures (genre cultures + procgen name samples)
+    4. Cartography (regions, routes — informed by lore and legends)
     """
     console.print("\n[bold]Generating world content...[/bold]")
 
@@ -338,4 +453,10 @@ def generate_world(
         name_bank_context=name_bank_context,
     )
 
-    return legends, lore, cultures
+    # Step 3: Cartography
+    cartography = generate_cartography(
+        genre_pack, tone_context, world_name, legends, lore,
+        name_bank_context=name_bank_context,
+    )
+
+    return legends, lore, cultures, cartography
