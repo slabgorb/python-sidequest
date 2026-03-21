@@ -32,34 +32,38 @@ stories:
     title: Tone context composition
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 26-1
+    completed: '2026-03-21'
   - id: 26-4
     title: Orchestrator tone injection
     points: 3
     priority: p1
-    status: in-progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-21'
     repos: sidequest
     workflow: tdd
-    branch: feat/26-4-orchestrator-tone-injection
     depends_on: 26-2
+    completed: '2026-03-21'
+    branch: feat/26-4-orchestrator-tone-injection
   - id: 26-5
     title: Low fantasy axes reference implementation
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
     depends_on: 26-1
+    completed: '2026-03-21'
   - id: 26-6
     title: Operator tone command
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 26-4
+    completed: '2026-03-21'

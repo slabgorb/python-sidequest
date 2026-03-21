@@ -56,7 +56,7 @@ stories:
     title: PlaybackScheduler voice timing integration
     points: 2
     priority: p2
-    status: in_progress
+    status: backlog
     repos: sidequest
     workflow: tdd
     depends_on: 30-1
@@ -64,14 +64,14 @@ stories:
     title: Listening indicator and prompt dim-brighten
     points: 2
     priority: p2
-    status: in_progress
+    status: backlog
     repos: sidequest
     workflow: trivial
   - id: 30-8
     title: Speculative image pre-render during playback
     points: 2
     priority: p2
-    status: in_progress
+    status: backlog
     repos: sidequest
     workflow: tdd
     depends_on: 30-1
@@ -79,7 +79,7 @@ stories:
     title: Speculative pre-gen cache UI feedback
     points: 1
     priority: p3
-    status: in_progress
+    status: backlog
     repos: sidequest
     workflow: trivial
     depends_on: 30-1
