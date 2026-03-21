@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sidequest.game.character import Character
 from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
-from sidequest.genre.models import InventoryPhilosophy
+from sidequest.genre.models import AxisValue, InventoryPhilosophy
 
 
 class TropeStatus(str, enum.Enum):
@@ -74,6 +74,7 @@ class GameState(BaseModel):
     discovered_routes: list[str] = Field(default_factory=list)
     active_tropes: list[TropeState] = Field(default_factory=list)
     last_saved_at: datetime | None = None
+    axis_values: list[AxisValue] = Field(default_factory=list)
     inventory_philosophy: InventoryPhilosophy = Field(
         default_factory=lambda: InventoryPhilosophy(carry_limit=30)
     )
@@ -357,6 +358,15 @@ class GameState(BaseModel):
             for entry in patch["lore_established"]:
                 if entry not in self.lore_established:
                     self.lore_established.append(entry)
+
+        # Axis values merge by axis_id
+        if "axis_values" in patch:
+            incoming = {
+                av["axis_id"]: av["value"] for av in patch["axis_values"]
+            }
+            for existing in self.axis_values:
+                if existing.axis_id in incoming:
+                    existing.value = incoming[existing.axis_id]
 
         # Upsert NPCs from npcs_present into the registry
         if "npcs_present" in patch:
