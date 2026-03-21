@@ -30,8 +30,8 @@ PID_PATH = Path("/tmp/sidequest-renderer.pid")
 log = logging.getLogger(__name__)
 
 # Tier → worker routing.
-FLUX_TIERS = frozenset({"cartography", "text_overlay"})
-SDXL_TIERS = frozenset({"tactical_sketch", "scene_illustration", "portrait", "landscape"})
+FLUX_TIERS = frozenset({"cartography", "text_overlay", "tactical_sketch"})
+SDXL_TIERS = frozenset({"scene_illustration", "portrait", "landscape"})
 MUSIC_TIERS = frozenset({"music"})
 TTS_TIERS = frozenset({"tts"})
 
