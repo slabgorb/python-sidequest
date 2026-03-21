@@ -126,7 +126,9 @@ stories:
     title: Wire TurnReminder into MultiplayerSession
     points: 2
     priority: p2
-    status: backlog
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-21'
     repos: sidequest
     workflow: tdd
   - id: 23-13
