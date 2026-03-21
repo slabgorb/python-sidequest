@@ -59,6 +59,7 @@ def _make_orchestrator():
         orc._theme = None
         orc.intent_router = MagicMock()
         orc._routing_config = None
+        orc._previous_location = None
 
         return orc
 
