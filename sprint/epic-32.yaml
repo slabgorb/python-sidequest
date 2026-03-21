@@ -36,17 +36,19 @@ stories:
     title: Sanitize prompt injection surfaces — hook text, action strings, error messages
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
     type: bug
   - id: 32-5
     title: Replace silent exception swallowing with structured error logging
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
     type: refactor
   - id: 32-6
     title: Type combat and narrative collections — replace list[dict] with Pydantic models
@@ -60,9 +62,10 @@ stories:
     title: Add Character.is_active property for filtering dead combatants
     points: 1
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
     type: bug
   - id: 32-8
     title: Fix pre-existing test_renderer_shutdown_error_is_logged failure

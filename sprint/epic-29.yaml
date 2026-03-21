@@ -70,30 +70,34 @@ stories:
     title: DigestProcessor drama_weight integration
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 29-2
+    completed: '2026-03-21'
   - id: 29-7
     title: TUI drama-aware narrative delivery modes
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 29-2
+    completed: '2026-03-21'
   - id: 29-8
     title: Drama-weighted narrative panel visual treatment
     points: 1
     priority: p3
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-21'
   - id: 29-9
     title: Voice-synced text streaming
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 29-7
+    completed: '2026-03-21'
