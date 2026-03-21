@@ -36,10 +36,11 @@ stories:
     title: Cancellation system for speculative work
     points: 2
     priority: p1
-    status: in_review
+    status: done
     repos: sidequest
     workflow: tdd
     depends_on: 30-1
+    completed: '2026-03-21'
   - id: 30-5
     title: Speculative cache hit rate and utilization telemetry
     points: 1

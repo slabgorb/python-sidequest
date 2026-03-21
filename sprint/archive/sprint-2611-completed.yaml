@@ -1288,3 +1288,8 @@ completed_stories:
     title: Tone context composition
     points: 3
     completed: '2026-03-21'
+  - id: 30-4
+    epic: ''
+    title: Cancellation system for speculative work
+    points: 2
+    completed: '2026-03-21'
