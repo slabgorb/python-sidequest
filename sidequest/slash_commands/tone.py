@@ -5,6 +5,8 @@ Story 26-6: /tone preset <name>, /tone set <axis> <value>, /tone show
 
 from __future__ import annotations
 
+import math
+
 from sidequest.game.state import GameState
 from sidequest.genre.models import AxisConfig, AxisValue
 from sidequest.slash_commands.router import SlashCommandRouter
@@ -76,6 +78,9 @@ def handle_tone_set(state: GameState, axis_id: str, value: float, axis_config: A
     if matched_def is None:
         available = [d.id for d in axis_config.definitions]
         return f"Unknown axis '{axis_id}'. Available: {', '.join(available)}"
+
+    if not math.isfinite(value):
+        return f"Invalid value: {value}. Must be a finite number in [0.0, 1.0]."
 
     if value < 0.0 or value > 1.0:
         return f"Value out of range: {value}. Must be in [0.0, 1.0]."

@@ -8,6 +8,20 @@ root := justfile_directory()
 default:
     @just --list
 
+# Launch renderer daemon with all models pre-loaded (idempotent — skips if already running)
+renderer:
+    @if sidequest-renderer --status > /dev/null 2>&1; then echo "Renderer already running"; else sidequest-renderer --warmup; fi
+
+# Check renderer daemon status
+renderer-status:
+    sidequest-renderer --status
+
+# Shutdown renderer daemon (graceful, then force if needed)
+renderer-stop:
+    @sidequest-renderer --shutdown 2>/dev/null || true
+    @sleep 2
+    @if [ -f /tmp/sidequest-renderer.pid ]; then kill $(cat /tmp/sidequest-renderer.pid) 2>/dev/null || true; rm -f /tmp/sidequest-renderer.pid /tmp/sidequest-renderer.sock; echo "Force killed"; else echo "Stopped"; fi
+
 # Launch Discord bot (kills any existing instance first)
 discord:
     pkill -f "sidequest.*--discord" || true

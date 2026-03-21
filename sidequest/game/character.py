@@ -97,6 +97,13 @@ class Character(BaseModel):
 
         return _wd(self.inventory.gold, genre_pack)
 
+    @property
+    def is_active(self) -> bool:
+        """Return True if the character is alive (hp > 0) or has no HP tracking."""
+        if self.hp == 0 and self.max_hp == 0:
+            return True
+        return self.hp > 0
+
     def apply_genre_defaults(self, genre_pack: object) -> None:
         """Apply genre pack defaults for HP based on class_hp_bases."""
         rules = genre_pack.rules  # type: ignore[attr-defined]
