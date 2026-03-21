@@ -78,6 +78,7 @@ def generate_legends(
     tone_context: str,
     world_name: str,
     count: int = 3,
+    name_bank_context: str = "",
 ) -> list[Legend]:
     """Generate deep history legends via LLM."""
     console.print("  Generating legends...", style="dim")
@@ -97,6 +98,8 @@ These are cataclysmic, history-defining events from centuries or millennia ago. 
 - Reference the available cultures as affected peoples
 
 {cultures_desc}
+
+{name_bank_context}
 
 {tone_context}
 
@@ -157,6 +160,7 @@ def generate_lore(
     tone_context: str,
     world_name: str,
     legends: list[Legend],
+    name_bank_context: str = "",
 ) -> Lore:
     """Generate world lore (geography, cosmology, factions) via LLM."""
     console.print("  Generating lore...", style="dim")
@@ -169,6 +173,8 @@ def generate_lore(
 
 The world has this legendary history:
 {legends_summary}
+
+{name_bank_context}
 
 {tone_context}
 
@@ -239,9 +245,9 @@ def build_name_generators(
 
 def generate_procgen_names(
     generators: dict[str, NameGenerator],
-    count_per_culture: int = 5,
+    count_per_culture: int = 8,
 ) -> dict[str, dict[str, list[str]]]:
-    """Generate sample names from each culture's generators.
+    """Generate a bank of names from each culture's generators.
 
     Returns: {culture_name: {"people": [...], "places": [...]}}
     """
@@ -262,6 +268,30 @@ def generate_procgen_names(
     return results
 
 
+def _format_name_bank(name_bank: dict[str, dict[str, list[str]]]) -> str:
+    """Format the procgen name bank as LLM context.
+
+    Tells the LLM to USE these names for places, people, terrain scars, etc.
+    """
+    if not name_bank:
+        return ""
+
+    lines = [
+        "IMPORTANT — Use the following procedurally generated names for places, "
+        "people, and landmarks. These names are phonemically tied to their cultures. "
+        "Do NOT invent English-language names. Pick from these lists and incorporate "
+        "them into your output:\n"
+    ]
+    for culture_name, names in name_bank.items():
+        lines.append(f"\n{culture_name} culture:")
+        if names.get("people"):
+            lines.append(f"  People: {', '.join(names['people'])}")
+        if names.get("places"):
+            lines.append(f"  Places: {', '.join(names['places'])}")
+
+    return "\n".join(lines)
+
+
 def generate_world(
     genre_pack: GenrePack,
     tone_context: str,
@@ -279,25 +309,33 @@ def generate_world(
     """
     console.print("\n[bold]Generating world content...[/bold]")
 
-    # Step 1: Legends
-    legends = generate_legends(genre_pack, tone_context, world_name)
-
-    # Step 2: Lore
-    lore = generate_lore(genre_pack, tone_context, world_name, legends)
-
-    # Step 3: Cultures — carry forward from genre, build name generators
     cultures = list(genre_pack.cultures)
 
+    # Step 0: Build procgen name bank FIRST — these feed into LLM prompts
+    name_bank_context = ""
     if corpus_dir and cultures:
         generators = build_name_generators(cultures, corpus_dir)
         if generators:
-            console.print("  Generating sample names from cultures...", style="dim")
-            samples = generate_procgen_names(generators)
-            for culture_name, names in samples.items():
+            console.print("  Generating procgen name bank...", style="dim")
+            name_bank = generate_procgen_names(generators, count_per_culture=8)
+            name_bank_context = _format_name_bank(name_bank)
+            for culture_name, names in name_bank.items():
                 if names["people"]:
                     console.print(
                         f"    {culture_name}: {', '.join(names['people'][:3])}",
                         style="green",
                     )
+
+    # Step 1: Legends (deep history — uses procgen names)
+    legends = generate_legends(
+        genre_pack, tone_context, world_name,
+        name_bank_context=name_bank_context,
+    )
+
+    # Step 2: Lore (geography, factions — uses procgen names)
+    lore = generate_lore(
+        genre_pack, tone_context, world_name, legends,
+        name_bank_context=name_bank_context,
+    )
 
     return legends, lore, cultures
