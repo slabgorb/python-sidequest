@@ -64,12 +64,26 @@ class VoicePipeline:
         """Start the voice input pipeline.
 
         Connects to the voice channel and begins capturing audio.
+        Loads the Whisper transcriber if not already loaded.
         Failures are logged but do not propagate — text input continues.
 
         Args:
             voice_channel: Discord VoiceChannel to listen in.
         """
         try:
+            # Load transcriber if not already loaded
+            if self._transcriber is None:
+                try:
+                    from sidequest.discord.whisper_transcriber import WhisperTranscriber
+                    self._transcriber = WhisperTranscriber()
+                    await self._transcriber.warm_up()
+                    logger.info("VoicePipeline: Whisper transcriber loaded")
+                except Exception:
+                    logger.exception(
+                        "VoicePipeline: Whisper transcriber failed to load — "
+                        "voice input will capture audio but not transcribe"
+                    )
+
             await self._receiver.start_listening(voice_channel)
             self._active = True
             logger.info("VoicePipeline: active — listening in %s",
