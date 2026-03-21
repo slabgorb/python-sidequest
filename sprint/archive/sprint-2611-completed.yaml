@@ -1376,13 +1376,3 @@ completed_stories:
     title: PlaybackScheduler voice timing integration
     points: 2
     completed: '2026-03-21'
-  - id: 30-8
-    epic: ''
-    title: Speculative image pre-render during playback
-    points: 2
-    completed: '2026-03-21'
-  - id: 30-9
-    epic: ''
-    title: Speculative pre-gen cache UI feedback
-    points: 1
-    completed: '2026-03-21'
