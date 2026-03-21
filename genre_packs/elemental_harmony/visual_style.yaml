@@ -1,0 +1,9 @@
+preferred_model: flux
+style_prompt: >-
+  anime art style, Studio Ghibli inspired, vibrant colors, detailed
+  backgrounds, elemental magic effects, martial arts poses, Asian
+  architecture, flowing robes, dynamic action, beautiful landscapes,
+  spirit creatures, glowing elemental energy, cinematic composition
+negative_prompt: >-
+  photorealistic, western fantasy, medieval european, armor, swords,
+  dark, gritty, horror
