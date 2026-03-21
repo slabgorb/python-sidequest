@@ -73,6 +73,38 @@ def _extract_combat_fields(text: str) -> tuple[list[tuple[str, str]], str | None
 
 DEFAULT_TIMEOUT_ACTION = "wait and observe"
 EMBED_DESCRIPTION_LIMIT = 4096
+# Discord message content limit (plain text, not embeds)
+_CONTENT_LIMIT = 2000
+
+
+def _split_at_paragraphs(text: str, limit: int) -> list[str]:
+    """Split text at paragraph boundaries to fit within Discord's content limit."""
+    if len(text) <= limit:
+        return [text]
+
+    chunks = []
+    remaining = text
+    while remaining:
+        if len(remaining) <= limit:
+            chunks.append(remaining)
+            break
+
+        # Try to split at a paragraph break (double newline)
+        split_at = remaining.rfind("\n\n", 0, limit)
+        if split_at == -1:
+            # Fall back to single newline
+            split_at = remaining.rfind("\n", 0, limit)
+        if split_at == -1:
+            # Fall back to last space
+            split_at = remaining.rfind(" ", 0, limit)
+        if split_at == -1:
+            # Hard split
+            split_at = limit
+
+        chunks.append(remaining[:split_at].rstrip())
+        remaining = remaining[split_at:].lstrip()
+
+    return chunks
 
 
 class _ChannelUser:
@@ -546,43 +578,26 @@ class SidequestBot(nextcord.Client):
                     text = str(response).strip()
 
                     if _is_combat_response(text):
-                        # Combat: narrative embed with status fields + turn footer
+                        # Combat: narrative as plain text, mechanics in embed
                         clean_text = _strip_mechanics(text)
-                        chunks = [
-                            clean_text[i : i + EMBED_DESCRIPTION_LIMIT]
-                            for i in range(0, len(clean_text), EMBED_DESCRIPTION_LIMIT)
-                        ]
                         fields, turn_footer = _extract_combat_fields(text)
-                        for idx, chunk in enumerate(chunks):
-                            embed = nextcord.Embed(
-                                title="Combat",
-                                description=chunk,
-                                color=0xE74C3C,
-                            )
-                            # Add HP/status fields on the last chunk
-                            if idx == len(chunks) - 1:
-                                for name, value in fields:
-                                    embed.add_field(name=name, value=value, inline=True)
-                                if turn_footer:
-                                    embed.set_footer(text=turn_footer)
-                            await message.channel.send(embed=embed)
-                            if self.channel_mirror:
-                                await self.channel_mirror.mirror(embed)
-                    else:
-                        # Normal narrative embed
-                        chunks = [
-                            text[i : i + EMBED_DESCRIPTION_LIMIT]
-                            for i in range(0, len(text), EMBED_DESCRIPTION_LIMIT)
-                        ]
+                        # Narration as plain text (MCP-readable)
+                        chunks = _split_at_paragraphs(clean_text, _CONTENT_LIMIT)
                         for chunk in chunks:
-                            embed = nextcord.Embed(
-                                title="Narrator",
-                                description=chunk,
-                                color=0x9B59B6,
-                            )
+                            await message.channel.send(content=chunk)
+                        # Combat stats as compact embed
+                        if fields:
+                            embed = nextcord.Embed(color=0xE74C3C)
+                            for name, value in fields:
+                                embed.add_field(name=name, value=value, inline=True)
+                            if turn_footer:
+                                embed.set_footer(text=turn_footer)
                             await message.channel.send(embed=embed)
-                            if self.channel_mirror:
-                                await self.channel_mirror.mirror(embed)
+                    else:
+                        # Normal narration as plain text (MCP-readable, storybook feel)
+                        chunks = _split_at_paragraphs(text, _CONTENT_LIMIT)
+                        for chunk in chunks:
+                            await message.channel.send(content=chunk)
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()
@@ -723,12 +738,10 @@ class SidequestBot(nextcord.Client):
             try:
                 # Get narration text (all players get the same pre-E11)
                 narration_text = next(iter(result.narration.values()), "")
-                embed = nextcord.Embed(
-                    title=f"Turn {turn_number}",
-                    description=narration_text,
-                    color=0x9B59B6,
-                )
-                await self.party_channel.send(embed=embed)
+                # Plain text narration with turn header
+                formatted = f"**Turn {turn_number}**\n\n{narration_text}"
+                for chunk in _split_at_paragraphs(formatted, _CONTENT_LIMIT):
+                    await self.party_channel.send(content=chunk)
             except Exception:
                 logger.warning(
                     "Failed to deliver narration to party channel",
