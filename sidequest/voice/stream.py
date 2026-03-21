@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from typing import Any
+
+import numpy as np
 
 from sidequest.voice.protocol import AudioSegment, SynthesisEngine, VoicePreset
 from sidequest.voice.segmenter import SentenceSegmenter
@@ -19,8 +22,13 @@ class SynthesisStream:
     Supports cancellation to interrupt in-flight synthesis.
     """
 
-    def __init__(self, engine: SynthesisEngine) -> None:
+    def __init__(
+        self,
+        engine: SynthesisEngine,
+        effects_library: Any | None = None,
+    ) -> None:
         self._engine = engine
+        self._effects_library = effects_library
         self._cancelled = False
         self._tasks: list[asyncio.Task[AudioSegment]] = []
         self._segmenter = SentenceSegmenter()
@@ -35,6 +43,36 @@ class SynthesisStream:
         for task in self._tasks:
             if not task.done():
                 task.cancel()
+
+    def _apply_effects(self, audio: AudioSegment, preset: VoicePreset) -> AudioSegment:
+        """Apply effects from the library based on the preset's effects list."""
+        if not self._effects_library or not preset.effects:
+            return audio
+
+        from sidequest.voice.effects import PedalboardEffectsChain
+
+        # Look up and compose effects; unknown names → passthrough
+        known = [n for n in preset.effects if n in self._effects_library._presets]
+        if not known:
+            return audio
+
+        config = self._effects_library.compose_presets(known)
+        if not config.get("effects"):
+            return audio
+
+        chain = PedalboardEffectsChain.from_dict(config)
+
+        # Convert PCM s16le bytes → float32 numpy, process, convert back
+        pcm = np.frombuffer(audio.data, dtype=np.int16).astype(np.float32) / 32767.0
+        processed = chain.process(pcm, sample_rate=audio.sample_rate)
+        out_bytes = (np.clip(processed, -1.0, 1.0) * 32767).astype(np.int16).tobytes()
+
+        return AudioSegment(
+            data=out_bytes,
+            sample_rate=audio.sample_rate,
+            channels=audio.channels,
+            format=audio.format,
+        )
 
     async def synthesize(
         self, pairs: list[tuple[str, VoicePreset]]
@@ -74,6 +112,7 @@ class SynthesisStream:
                     )
                     next_launch += 1
 
+                audio = self._apply_effects(audio, preset)
                 yield text, audio, preset
         finally:
             for task in self._tasks:

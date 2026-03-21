@@ -20,6 +20,12 @@ EFFECT_TYPE_MAP: dict[str, type] = {
 }
 
 
+# Map shorthand param names to pedalboard's actual parameter names.
+_PARAM_ALIASES: dict[str, str] = {
+    "cutoff_hz": "cutoff_frequency_hz",
+}
+
+
 class PedalboardEffectsChain:
     """Wrapper around pedalboard.Pedalboard for processing audio through effects."""
 
@@ -104,8 +110,12 @@ class PedalboardEffectsChain:
                     f"Unknown effect type: {type_name}. "
                     f"Supported: {', '.join(EFFECT_TYPE_MAP)}"
                 )
-            effect = EFFECT_TYPE_MAP[type_name](**params)
-            effect._params = params
+            resolved = {_PARAM_ALIASES.get(k, k): v for k, v in params.items()}
+            effect = EFFECT_TYPE_MAP[type_name](**resolved)
+            try:
+                effect._params = params
+            except AttributeError:
+                pass  # pedalboard native objects use __slots__
             effects.append(effect)
         return cls(effects=effects)
 

@@ -551,7 +551,9 @@ class Orchestrator:
             from sidequest.voice.stream import SynthesisStream
 
             engine = PiperEngine()
-            self._synthesis_stream: Any = SynthesisStream(engine)
+            self._synthesis_stream: Any = SynthesisStream(
+                engine, effects_library=self.effects_library
+            )
         except Exception as exc:
             log.warning("Failed to initialize TTS synthesis stream: %s", exc)
             self._synthesis_stream = None
