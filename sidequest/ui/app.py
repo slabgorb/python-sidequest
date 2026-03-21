@@ -24,7 +24,7 @@ from sidequest.ui.quest_log import QuestLogPanel
 from sidequest.ui.responsive import get_visible_panels
 from sidequest.ui.combat_narrative import format_combat_event, format_healing
 from sidequest.ui.narrative import CombatMessage, InlineImage, NarratorMessage, PlayerMessage, SystemMessage
-from sidequest.ui.delivery import NarrativeDelivery
+from sidequest.ui.delivery import NarrativeDelivery, drama_class_for
 from sidequest.ui.turn_order import TurnOrderDisplay
 
 from dataclasses import dataclass as _dataclass
@@ -608,16 +608,20 @@ class SidequestApp(App):
             return
 
         delivery = NarrativeDelivery(drama_weight=drama_weight)
+        drama_css = drama_class_for(drama_weight)
         narrative = self.query_one("#narrative", VerticalScroll)
 
         if delivery.mode == delivery.mode.INSTANT:
-            narrative.mount(NarratorMessage(f"**Narrator:** {text}"))
+            widget = NarratorMessage(f"**Narrator:** {text}")
+            widget.add_class(drama_css.value)
+            narrative.mount(widget)
             narrative.scroll_end(animate=False)
             return
 
         # Progressive delivery: mount widget, then update as chunks arrive
         accumulated = ""
         widget = NarratorMessage("**Narrator:** ")
+        widget.add_class(drama_css.value)
         narrative.mount(widget)
         narrative.scroll_end(animate=False)
 
