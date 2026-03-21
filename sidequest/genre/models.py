@@ -688,6 +688,13 @@ class AxisDefinition(BaseModel):
         return self
 
 
+class AxisValue(BaseModel):
+    """A single axis value — pairs an axis_id with its current float value."""
+
+    axis_id: str
+    value: float = Field(ge=0.0, le=1.0)
+
+
 class AxisPreset(BaseModel):
     """A named preset with axis values."""
 
