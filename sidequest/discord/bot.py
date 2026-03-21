@@ -360,6 +360,13 @@ class SidequestBot(nextcord.Client):
                         logger.warning("Failed to join voice channel: %s", voice_channel.name)
                 else:
                     logger.info("No voice channel found — audio will be text-only")
+                    # Warm up voice adapter anyway so TTS pipeline is ready
+                    # if a voice channel is joined later
+                    if self.voice_adapter is not None:
+                        try:
+                            await self.voice_adapter.warm_up()
+                        except Exception:
+                            logger.exception("Voice adapter warm-up failed")
 
                 # Session recovery: reload auto-save if available
                 if self.orchestrator.save_dir:

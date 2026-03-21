@@ -371,6 +371,13 @@ async def _async_main() -> None:
     )
     scene_interpreter = orchestrator.scene_interpreter
 
+    # Warm up voice adapter so TTS pipeline is active
+    if orchestrator.voice_adapter is not None:
+        try:
+            await orchestrator.voice_adapter.warm_up()
+        except Exception:
+            log.warning("Voice adapter warm-up failed — continuing without voice")
+
     console.print("\n[bold magenta]Summoning the Narrator council...[/bold magenta]\n")
     await orchestrator.start()
 
