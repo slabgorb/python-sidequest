@@ -244,7 +244,7 @@ async def _handle_client(
         try:
             await writer.wait_closed()
         except Exception:
-            pass
+            log.exception("Failed to close client writer")
 
 
 def _write(

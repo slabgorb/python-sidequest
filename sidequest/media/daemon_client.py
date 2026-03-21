@@ -127,6 +127,6 @@ class DaemonClient:
             try:
                 self._writer.close()
             except Exception:
-                pass
+                logger.exception("Failed to close daemon socket writer")
         self._reader = None
         self._writer = None

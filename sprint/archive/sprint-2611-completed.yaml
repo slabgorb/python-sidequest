@@ -28,6 +28,8 @@ completed_epics:
   - '31'
   - '28'
   - '26'
+  - '23'
+  - '29'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1358,4 +1360,19 @@ completed_stories:
     epic: ''
     title: Sanitize prompt injection surfaces — hook text, action strings, error messages
     points: 3
+    completed: '2026-03-21'
+  - id: 32-5
+    epic: ''
+    title: Replace silent exception swallowing with structured error logging
+    points: 2
+    completed: '2026-03-21'
+  - id: 23-12
+    epic: ''
+    title: Wire TurnReminder into MultiplayerSession
+    points: 2
+    completed: '2026-03-21'
+  - id: 30-6
+    epic: ''
+    title: PlaybackScheduler voice timing integration
+    points: 2
     completed: '2026-03-21'

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import enum
+import logging
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -400,7 +401,9 @@ class GameState(BaseModel):
                         )
                         self.npc_registry.add(npc)
                     except Exception:
-                        pass  # Skip malformed NPC data
+                        logging.getLogger(__name__).exception(
+                            "Skipping malformed NPC data: %s", npc_data,
+                        )
 
         # Wire npc_attitudes to update NPC dispositions
         if "npc_attitudes" in patch:

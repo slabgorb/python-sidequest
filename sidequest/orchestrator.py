@@ -420,7 +420,7 @@ class Orchestrator:
 
                 voice_adapter = LocalVoiceAdapter()
             except Exception:
-                pass
+                log.exception("Failed to initialize voice adapter")
         self._voice_adapter = voice_adapter
 
         # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
@@ -951,25 +951,25 @@ class Orchestrator:
                 try:
                     await self._bg_state_update(player_input, response)
                 except Exception:
-                    pass
+                    log.exception("Background state update failed")
                 try:
                     await self._bg_render(response)
                 except Exception:
-                    pass
+                    log.exception("Background render failed")
                 try:
                     await self._bg_audio(response)
                 except Exception:
-                    pass
+                    log.exception("Background audio failed")
                 try:
                     await self._bg_voice(response)
                 except Exception:
-                    pass
+                    log.exception("Background voice failed")
             else:
                 # Await state update before firing render/audio/voice in background
                 try:
                     await self._bg_state_update(player_input, response)
                 except Exception:
-                    pass
+                    log.exception("Background state update failed (async pipeline)")
                 for coro in [
                     self._bg_render(response),
                     self._bg_audio(response),
@@ -1131,23 +1131,33 @@ class Orchestrator:
             if not pairs:
                 return
 
+            # Collect all synthesized segments to compute actual voice duration
+            audio_segments: list[bytes] = []
+            total_voice_duration_ms = 0
+            for text, preset in pairs:
+                if self._synthesis_stream is not None:
+                    async for segment, audio, _ in self._synthesis_stream.synthesize(
+                        [(text, preset)]
+                    ):
+                        audio_segments.append(audio)
+                        seg_duration = getattr(segment, "duration_ms", 0)
+                        if isinstance(seg_duration, (int, float)):
+                            total_voice_duration_ms += int(seg_duration)
+
+            if not audio_segments:
+                return
+
             async def _segment_gen():
-                for text, preset in pairs:
-                    if self._synthesis_stream is not None:
-                        async for _, audio, _ in self._synthesis_stream.synthesize(
-                            [(text, preset)]
-                        ):
-                            yield audio
-                    else:
-                        return
+                for audio in audio_segments:
+                    yield audio
 
             # Ducking: activate before voice, deactivate after
             self.voice_adapter.set_ducking(True)
 
-            # Trigger speculative pre-generation during playback window
+            # Trigger speculative pre-generation with actual TTS duration
             dw = drama_weight if isinstance(drama_weight, (int, float)) else 0.5
             await self.playback_scheduler.on_playback_start(
-                duration_ms=len(tts_text) * 60,  # rough estimate
+                duration_ms=total_voice_duration_ms,
                 drama_weight=dw,
             )
 
@@ -1160,7 +1170,7 @@ class Orchestrator:
             try:
                 self.voice_adapter.set_ducking(False)
             except Exception:
-                pass
+                log.exception("Failed to reset voice ducking after error")
 
     def _auto_save(self) -> None:
         """Save game state to save_dir after each turn."""

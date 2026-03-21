@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from sidequest.game.message_composer import MessageComposer
 from sidequest.game.turn_manager import TurnManager
+from sidequest.game.turn_reminder import TurnReminder
 
 if TYPE_CHECKING:
     from sidequest.discord.perception import PerceptionRewriter
@@ -43,18 +44,26 @@ class MultiplayerSession:
         orchestrator: Orchestrator,
         players: dict[str, Character],
         perception: PerceptionRewriter | None = None,
+        reminder_delay: float = 30.0,
     ) -> None:
         # Lazy import to avoid circular dependency
         if perception is None:
             from sidequest.discord.perception import PerceptionRewriter
             perception = PerceptionRewriter()
-        
+
         self.orchestrator = orchestrator
         self.players = players
         self.perception = perception
         self.turn_manager = TurnManager(player_ids=list(players.keys()))
         self.composer = MessageComposer()
         self.turn_number: int = 1
+        self.turn_reminder = TurnReminder(players=players, reminder_delay=reminder_delay)
+
+    def check_reminders(self) -> dict[str, str]:
+        """Collect due reminders for pending players."""
+        return self.turn_reminder.collect_reminders(
+            self.pending_players, turn_number=self.turn_number
+        )
 
     @property
     def pending_players(self) -> set[str]:
@@ -123,6 +132,7 @@ class MultiplayerSession:
 
         # Reset for next turn
         self.turn_manager.reset()
+        self.turn_reminder.reset_for_new_turn()
         self.turn_number += 1
 
         return TurnResult(status=TurnStatus.RESOLVED, narration=result.narration)

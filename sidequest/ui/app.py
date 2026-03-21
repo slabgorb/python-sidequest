@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -268,6 +269,7 @@ class SidequestApp(App):
         try:
             snapshot = self.orchestrator.audio_snapshot()
         except Exception:
+            logging.getLogger(__name__).exception("Audio status poll failed")
             return
         self.query_one("#audio-status", AudioStatus).update_state(snapshot)
 
@@ -426,6 +428,8 @@ class SidequestApp(App):
                 lambda: asyncio.run(self.orchestrator.handle_player_input(command)),
             )
             log.info("Got response (%d chars): %s", len(response), response[:100])
+            # Transition to listening state during narrative delivery
+            self.query_one("#input-widget", CommandInput).set_listening()
             # Drama-aware delivery: progressive text reveal based on tension
             drama_weight = (
                 self.orchestrator.state.combat.drama_weight
@@ -639,7 +643,7 @@ class SidequestApp(App):
             existing.remove()
             return  # already showing, removal scheduled — don't double-mount
         except Exception:
-            pass
+            pass  # Expected: no #thinking widget found — proceed to mount one
         narrative = self.query_one("#narrative", VerticalScroll)
         narrative.mount(LoadingIndicator(id="thinking"))
         narrative.scroll_end(animate=False)

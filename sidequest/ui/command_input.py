@@ -118,6 +118,7 @@ class CommandInput(Widget):
 
     _DEFAULT_PLACEHOLDER = "What do you do?"
     _PROCESSING_PLACEHOLDER = "The Narrator council deliberates..."
+    _LISTENING_PLACEHOLDER = "🎧 Listening..."
 
     def on_mount(self) -> None:
         inner = list(self.query(Input))[0]
@@ -129,6 +130,17 @@ class CommandInput(Widget):
         inner.value = ""
         inner.placeholder = self._PROCESSING_PLACEHOLDER
         inner.disabled = True
+        self.add_class("processing")
+        self.remove_class("listening")
+
+    def set_listening(self) -> None:
+        """Show listening state — voice playback is active, prompt dims."""
+        inner = list(self.query(Input))[0]
+        inner.value = ""
+        inner.placeholder = self._LISTENING_PLACEHOLDER
+        inner.disabled = True
+        self.add_class("listening")
+        self.remove_class("processing")
 
     def set_ready(self) -> None:
         """Restore the input for the next command."""
@@ -136,6 +148,8 @@ class CommandInput(Widget):
         inner.disabled = False
         inner.placeholder = self._DEFAULT_PLACEHOLDER
         inner.focus()
+        self.remove_class("listening")
+        self.remove_class("processing")
 
     def submit_command(self, command: str) -> None:
         """Programmatically submit a command (adds to history, posts message)."""
