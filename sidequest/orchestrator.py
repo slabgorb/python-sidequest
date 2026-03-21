@@ -453,6 +453,9 @@ class Orchestrator:
         # Session-end ceremony event buffer
         self._progression_events: list = []
 
+        # Background task retention: prevent GC of fire-and-forget tasks
+        self._bg_tasks: set[asyncio.Task] = set()
+
     @property
     def voice_adapter(self) -> Any | None:
         """The voice adapter for Discord voice streaming."""
@@ -993,6 +996,8 @@ class Orchestrator:
                     self._bg_voice(response),
                 ]:
                     task = asyncio.create_task(coro)
+                    self._bg_tasks.add(task)
+                    task.add_done_callback(self._bg_tasks.discard)
                     task.add_done_callback(
                         lambda t: t.exception() if not t.cancelled() else None
                     )
@@ -1160,11 +1165,11 @@ class Orchestrator:
             total_voice_duration_ms = 0
             for text, preset in pairs:
                 if self._synthesis_stream is not None:
-                    async for segment, audio, _ in self._synthesis_stream.synthesize(
+                    async for _text, audio, _preset in self._synthesis_stream.synthesize(
                         [(text, preset)]
                     ):
                         audio_segments.append(audio)
-                        seg_duration = getattr(segment, "duration_ms", 0)
+                        seg_duration = getattr(audio, "duration_ms", 0)
                         if isinstance(seg_duration, (int, float)):
                             total_voice_duration_ms += int(seg_duration)
 

@@ -7,6 +7,7 @@ can use either one interchangeably.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -117,7 +118,10 @@ class LocalVoiceAdapter:
                 if not segment.data:
                     continue
                 self._tts_state = "streaming"
+                self._last_segment_duration_s = 0.0
                 self._play_pcm(segment)
+                # Non-blocking wait for playback to finish before next segment
+                await asyncio.sleep(self._last_segment_duration_s)
                 if self._on_segment is not None:
                     self._on_segment(index)
                 index += 1
@@ -169,12 +173,8 @@ class LocalVoiceAdapter:
             channel = pygame.mixer.find_channel()
             if channel is not None:
                 channel.play(sound)
-                # Wait for playback to finish before next segment
-                import asyncio
-                # Approximate wait based on duration
-                duration_s = num_samples / (sample_rate * channels)
-                import time
-                time.sleep(duration_s)
+                # Playback duration tracked for non-blocking wait in stream_voice
+                self._last_segment_duration_s = num_samples / (sample_rate * channels)
         except Exception:
             logger.debug("Failed to play TTS segment via pygame", exc_info=True)
 
