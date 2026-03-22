@@ -10,7 +10,7 @@ stories:
     title: Player identity by Discord user ID — prevent duplicate characters on reconnect
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
     type: bug
@@ -33,7 +33,7 @@ stories:
     title: Character deduplication — detect and merge characters from same Discord user
     points: 2
     priority: p2
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
   - id: 41-5

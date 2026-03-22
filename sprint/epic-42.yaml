@@ -5,8 +5,6 @@ description: PySide6 application with QWebEngineView narrative panel, qasync eve
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 42-1
     title: PySide6 application skeleton with qasync event loop bridge
@@ -50,3 +48,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

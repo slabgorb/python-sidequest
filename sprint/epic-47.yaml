@@ -5,8 +5,6 @@ description: Aside parameter on player actions, PRIVATE NOTES section in compose
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 47-1
     title: Aside parameter on TurnManager.submit() and MessageComposer PRIVATE NOTES section
@@ -22,3 +20,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

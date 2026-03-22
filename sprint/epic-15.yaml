@@ -10,21 +10,21 @@ stories:
     title: "Support more than 4 concurrent players in a session"
     points: 3
     priority: p2
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
   - id: 15-2
     title: "Multiple concurrent game sessions on one bot instance"
     points: 5
     priority: p2
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
   - id: 15-3
     title: "Public bot distribution — other servers can add and run independently"
     points: 5
     priority: p3
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
     depends_on: 15-2

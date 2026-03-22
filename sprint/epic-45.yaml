@@ -5,8 +5,6 @@ description: Local TTS, music, SFX via existing pipelines. Audio cue protocol ov
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 45-1
     title: Audio cue protocol (server sends mood/SFX/music messages over WebSocket)
@@ -43,3 +41,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

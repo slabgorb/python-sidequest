@@ -32,13 +32,13 @@ stories:
     title: TTS narration delivery — sentence-paced text reveal synced with playback
     points: 3
     priority: p2
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
   - id: 39-4
     title: Voice input — player speech to text via Whisper or alternative
     points: 5
     priority: p3
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd

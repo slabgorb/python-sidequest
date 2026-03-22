@@ -10,7 +10,7 @@ stories:
     title: Wire --preset world builder presets into Discord mode
     points: 2
     priority: p1
-    status: in_progress
+    status: canceled
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
@@ -20,7 +20,7 @@ stories:
     title: Audit TUI-only init steps — systematic comparison of main.py flows
     points: 3
     priority: p2
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: trivial
     type: chore
