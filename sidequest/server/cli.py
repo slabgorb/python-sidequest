@@ -1,40 +1,51 @@
-"""Server CLI — starts GameServer and optional Cloudflare Tunnel."""
+"""Server CLI — starts GameServer with genre pack and optional Cloudflare Tunnel."""
 
-import asyncio
-import re
+from __future__ import annotations
+
+import argparse
+import logging
+from pathlib import Path
 
 from aiohttp import web
 
 
-async def start_tunnel(port: int = 8765) -> str:
-    """Launch cloudflared quick tunnel, return the public URL."""
-    try:
-        process = await asyncio.create_subprocess_exec(
-            "cloudflared", "tunnel", "--url", f"http://localhost:{port}",
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-        )
-        async for line in process.stdout:
-            text = line.decode()
-            match = re.search(r"(https://[a-zA-Z0-9_-]+\.trycloudflare\.com)", text)
-            if match:
-                url = match.group(1)
-                print(f"Tunnel URL: {url}")
-                return url
-    except FileNotFoundError:
-        print("cloudflared not found — falling back to localhost")
-        return f"ws://localhost:{port}"
-
-    return f"ws://localhost:{port}"
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="SideQuest Game Server")
+    parser.add_argument("--genre", default="low_fantasy", help="Genre pack name")
+    parser.add_argument("--world", default=None, help="World within genre pack")
+    parser.add_argument("--port", type=int, default=8765, help="Server port")
+    parser.add_argument(
+        "--save-dir",
+        default=None,
+        help="Save directory (default: .sidequest/saves/{genre})",
+    )
+    return parser.parse_args()
 
 
-async def stop_tunnel(process) -> None:
-    """Terminate the cloudflared subprocess."""
-    process.terminate()
-    await process.wait()
-
-
-def run_server(args) -> None:
+def run_server(args=None) -> None:
     """Start the aiohttp game server."""
-    app = web.Application()
-    web.run_app(app, port=args.port)
+    logging.basicConfig(level=logging.INFO, format="%(name)s | %(message)s")
+
+    if args is None:
+        args = parse_args()
+
+    from sidequest.server.app import GameServer
+
+    raw_save_dir = getattr(args, "save_dir", None)
+    save_dir = Path(raw_save_dir) if raw_save_dir else (
+        Path(".sidequest") / "saves" / args.genre
+    )
+
+    server = GameServer(genre=args.genre, save_dir=save_dir, world=args.world)
+    app = server.create_app()
+
+    print(f"SideQuest server starting on port {args.port}")
+    print(f"Genre: {args.genre}")
+    print(f"Connect: ws://localhost:{args.port}/ws")
+    print()
+
+    web.run_app(app, port=args.port, print=None)
+
+
+if __name__ == "__main__":
+    run_server()

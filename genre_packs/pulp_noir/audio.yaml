@@ -1,0 +1,67 @@
+mood_tracks:
+  exploration:
+    - path: audio/music/exploration.ogg
+      title: "Night Walk"
+      bpm: 85
+  combat:
+    - path: audio/music/combat.ogg
+      title: "Brass and Blood"
+      bpm: 145
+  tension:
+    - path: audio/music/tension.ogg
+      title: "The Envelope"
+      bpm: 65
+  rest:
+    - path: audio/music/rest.ogg
+      title: "Last Call"
+      bpm: 60
+  speakeasy:
+    - path: audio/music/speakeasy.ogg
+      title: "The Joint"
+      bpm: 120
+  intrigue:
+    - path: audio/music/intrigue.ogg
+      title: "Shadows on the Wall"
+      bpm: 75
+  chase:
+    - path: audio/music/chase.ogg
+      title: "Cobblestones"
+      bpm: 155
+
+sfx_library:
+  gunshot:
+    - audio/sfx/gunshot.ogg
+  glass_break:
+    - audio/sfx/glass_break.ogg
+  car_engine:
+    - audio/sfx/car_engine.ogg
+  rain:
+    - audio/sfx/rain.ogg
+  crowd_murmur:
+    - audio/sfx/crowd_murmur.ogg
+  phone_ring:
+    - audio/sfx/phone_ring.ogg
+  door_slam:
+    - audio/sfx/door_slam.ogg
+  footsteps_cobblestone:
+    - audio/sfx/footsteps_cobblestone.ogg
+  jazz_applause:
+    - audio/sfx/jazz_applause.ogg
+  typewriter:
+    - audio/sfx/typewriter.ogg
+
+creature_voice_presets: {}
+
+mixer:
+  music_volume: 0.4
+  sfx_volume: 0.7
+  voice_volume: 1.0
+  duck_music_for_voice: true
+  duck_amount_db: -12.0
+  crossfade_default_ms: 3000
+
+ai_generation:
+  enabled: true
+  model: musicgen_small
+  max_generation_time_s: 15
+  cache_generated: true

@@ -1,0 +1,45 @@
+{
+  "genre_slug": "",
+  "world_slug": "",
+  "characters": [],
+  "npc_registry": {
+    "npcs": [],
+    "archetypes": []
+  },
+  "location": "",
+  "time_of_day": "",
+  "quest_log": {},
+  "notes": [],
+  "narrative_log": [],
+  "combat": {
+    "in_combat": false,
+    "turn_order": [],
+    "current_turn": "",
+    "available_actions": [],
+    "enemies": [],
+    "round_number": 0,
+    "active_effects": [],
+    "drama_weight": null
+  },
+  "agent_sessions": {
+    "narrator": "6d36e46e-3c84-48e9-af41-b8e08d277eff",
+    "combat": "0f2dcc5e-a83e-4603-ab58-dc9a272b041e",
+    "npc": "d831cecd-fedd-4977-a838-609f72def327",
+    "world_state": "63201df5-19fe-4215-bf28-431093f0fca8"
+  },
+  "atmosphere": "",
+  "points_of_interest": [],
+  "active_stakes": "",
+  "lore_established": [],
+  "current_region": "",
+  "discovered_regions": [],
+  "discovered_routes": [],
+  "active_tropes": [],
+  "last_saved_at": "2026-03-22T23:04:13.915058Z",
+  "axis_values": [],
+  "inventory_philosophy": {
+    "carry_limit": 30,
+    "restricted_categories": [],
+    "progression_gates": {}
+  }
+}
