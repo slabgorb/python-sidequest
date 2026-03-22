@@ -157,8 +157,8 @@ creature_voice_presets:
           room_size: 0.6
 
 mixer:
-  music_volume: 0.4
-  sfx_volume: 0.7
+  music_volume: 0.2
+  sfx_volume: 0.4
   voice_volume: 1.0
   duck_music_for_voice: true
   duck_amount_db: -12.0

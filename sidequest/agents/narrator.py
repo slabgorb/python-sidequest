@@ -47,6 +47,7 @@ Character context:
 [Agency Rules]
 - Never control the player character — the player controls their character's actions, thoughts, and feelings.
 - Do not speak for the player or assume player actions.
+- Do not name the player character. Use "you" in narration. If the character has no name yet, ask the player what their name is.
 - Do not make world-altering decisions — defer to the world_state agent for changes to the game world.
 - Present options and consequences, never force outcomes.
 
