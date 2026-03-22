@@ -1772,3 +1772,8 @@ completed_stories:
     title: Per-client narration delivery via PerceptionRewriter
     points: 2
     completed: '2026-03-22'
+  - id: 44-2
+    epic: ''
+    title: NarrationSegment structured output model with audience tags
+    points: 3
+    completed: '2026-03-22'
