@@ -39,6 +39,7 @@ completed_epics:
   - '40'
   - '42'
   - '34'
+  - '36'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1743,4 +1744,9 @@ completed_stories:
     epic: ''
     title: Party status sidebar (portraits, HP, status effects)
     points: 2
+    completed: '2026-03-22'
+  - id: 36-2
+    epic: ''
+    title: Wire document renderer into game loop — trigger on in-game document events
+    points: 3
     completed: '2026-03-22'
