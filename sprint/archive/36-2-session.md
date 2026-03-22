@@ -53,13 +53,18 @@ Wire the existing document renderer (474 LOC with 59 tests from 36-1) into the g
 ## Workflow Tracking
 
 **Workflow:** tdd
-**Phase:** finish
-**Phase Started:** 2026-03-22T22:24:53Z
+**Phase:** review
+**Phase Started:** 2026-03-22T22:21:05Z
 
 ### Phase History
 | Phase | Started | Ended | Duration |
 |-------|---------|-------|----------|
-| setup | 2026-03-22T22:00:00Z | - | - |
+| setup | 2026-03-22T22:00:00Z | 2026-03-22T22:11:45Z | 11m 45s |
+| red | 2026-03-22T22:11:45Z | 2026-03-22T22:14:54Z | 3m 9s |
+| green | 2026-03-22T22:14:54Z | 2026-03-22T22:16:51Z | 1m 57s |
+| spec-check | 2026-03-22T22:16:51Z | 2026-03-22T22:17:56Z | 1m 5s |
+| verify | 2026-03-22T22:17:56Z | 2026-03-22T22:21:05Z | 3m 9s |
+| review | 2026-03-22T22:21:05Z | - | - |
 
 ## Story Context
 
@@ -97,36 +102,103 @@ The orchestrator currently handles:
 
 ## Sm Assessment
 
-Setup complete. Story 36-2 is ready for RED phase.
+Setup complete. Story 36-2 is ready for RED phase. Session file created, branch `feat/36-2-doc-renderer-game-loop` exists, wiring plan documented with 4 integration points. No Jira (personal project). This is the final story in epic 36 — wires the tested document renderer into the game loop. TEA takes over for failing tests.
 
 ## TEA Assessment
 
 **Tests Required:** Yes
-**Test Files:** `tests/test_document_event.py` — 21 tests across 4 ACs
-**Status:** GREEN (all 21 pass)
-**Handoff:** To Dev for implementation
+**Reason:** New wiring code — DocumentEvent model, SceneInterpreter document extraction, orchestrator integration.
+
+**Test Files:**
+- `tests/test_document_event.py` — 21 tests across 4 ACs
+
+**Tests Written:** 21 tests covering 4 ACs
+
+| AC | Tests | Description |
+|----|-------|-------------|
+| AC1: DocumentEvent model | 10 | Fields, validation, defaults, serialization, to_render_texts |
+| AC2: SceneInterpreter extraction | 6 | Marker detection, multiple docs, genre propagation, strip markers |
+| AC3: Orchestrator wiring | 2 | Render method exists, output path convention |
+| AC4: Message payload | 3 | DocumentPayload model, serialization, event-to-payload |
+
+**Status:** RED (all 21 failing — ModuleNotFoundError, module doesn't exist yet)
+
+### Rule Coverage
+
+| Rule | Test(s) | Status |
+|------|---------|--------|
+| #2 Mutable defaults | `test_extra_metadata_defaults_to_empty_dict` | failing |
+| #3 Type annotations | All model tests verify Pydantic typing | failing |
+| #6 Test quality | Self-check: all tests have meaningful assertions | passing |
+| #8 Unsafe deser | Pydantic models enforce safe deserialization | failing |
+
+**Rules checked:** 4 of 13 applicable Python review rules have test coverage
+**Self-check:** 0 vacuous tests found
+
+**Handoff:** To Ponder Stibbons (Dev) for implementation
 
 ## Dev Assessment
 
 **Implementation Complete:** Yes
 **Files Changed:**
-- `sidequest/game/document_event.py` — DocumentEvent and DocumentPayload models
-- `sidequest/scene_interpreter.py` — extract_documents() and strip_document_markers()
-- `sidequest/orchestrator.py` — _render_document() wiring
+- `sidequest/game/document_event.py` — New: DocumentEvent and DocumentPayload Pydantic models with validation
+- `sidequest/scene_interpreter.py` — Added extract_documents() and strip_document_markers() methods
+- `sidequest/orchestrator.py` — Added _render_document() method wiring to render_document()
 
 **Tests:** 21/21 passing (GREEN)
 **Branch:** feat/36-2-doc-renderer-game-loop (pushed)
 
+**Handoff:** To next phase (verify/review)
+
 ## Architect Assessment (spec-check)
 
-**Spec Alignment:** Aligned (2 trivial cosmetic mismatches)
-**Decision:** Proceed to review
+**Spec Alignment:** Aligned (minor cosmetic mismatches only)
+**Mismatches Found:** 2 (both trivial)
+
+- **Render output path missing session_id directory** (Different behavior — Cosmetic, Trivial)
+  - Spec: "Rendered image saved to `.sidequest/renders/{session_id}/{uuid}.png`"
+  - Code: Saves to `.sidequest/renders/{uuid}.png` (flat directory, no session_id)
+  - Recommendation: A — Update spec. Session ID segmentation is premature; flat dir is simpler and the path structure is internal.
+
+- **Test file naming differs from AC4** (Different behavior — Cosmetic, Trivial)
+  - Spec: AC4 names `test_document_event_detection.py` and `test_orchestrator_document_flow.py`
+  - Code: Single file `test_document_event.py` covering all ACs
+  - Recommendation: A — Update spec. Single file is cleaner for 21 tests.
+
+**Decision:** Proceed to verify/review
 
 ## TEA Assessment (verify)
 
-**Phase:** finish
+**Phase:** review
 **Status:** GREEN confirmed
+
+### Simplify Report
+
+**Teammates:** reuse, quality, efficiency
+**Files Analyzed:** 4
+
+| Teammate | Status | Findings |
+|----------|--------|----------|
+| simplify-reuse | 3 findings | Shared validator reuse (high), consolidated detection paths (2x medium) |
+| simplify-quality | 4 findings | Return type annotation (high), redundant import (high, pre-existing), mutable default (medium), vague dict type (medium, pre-existing) |
+| simplify-efficiency | 5 findings | Shared validator (high), location pattern dup (high, pre-existing), 3 medium/low pre-existing |
+
+**Applied:** 2 high-confidence fixes (story-scoped only)
+- Reused `validate_not_blank` for DocumentEvent validators (-1 line net)
+- Added `-> list[DocumentEvent]` return type to `extract_documents()`
+
+**Flagged for Review:** 2 medium-confidence findings
+- Mutable default `{}` on `extra_metadata` (Pydantic v2 handles this correctly; `Field(default_factory=dict)` is safer but optional)
+- Consolidate orchestrator document detection paths (architectural scope — defer)
+
+**Noted:** 4 findings in pre-existing code (not in 36-2 diff — not touched)
+
+**Reverted:** 0
+
 **Overall:** simplify: applied 2 fixes
+
+**Quality Checks:** 21/21 passing (0.12s), no regressions
+**Handoff:** To Granny Weatherwax (Reviewer) for code review
 
 ## Subagent Results
 
@@ -144,13 +216,26 @@ No blocking issues. No MEDIUM issues.
 
 | Severity | Issue | Location | Note |
 |----------|-------|----------|------|
-| [LOW] | `_render_document(self, event)` parameter untyped | `orchestrator.py:1137` | Duck typing avoids circular import |
-| [LOW] | `import uuid` inside method body | `orchestrator.py:1143` | Functional |
-| [LOW] | Sync `render_document()` in async method | `orchestrator.py:1145` | AC allows sync. PIL ~50ms. |
-| [LOW] | Mutable default `{}` on extra_metadata | `document_event.py:37` | Pydantic v2 safe |
+| [LOW] | `_render_document(self, event)` parameter untyped — duck typing | `orchestrator.py:1137` | Acceptable — avoids circular import. Type hint could use `TYPE_CHECKING` guard. |
+| [LOW] | `import uuid as _uuid` inside method body | `orchestrator.py:1143` | Unconventional but functional. Module-level import preferred. |
+| [LOW] | Synchronous `render_document()` call inside async method blocks event loop | `orchestrator.py:1145` | AC explicitly allows "synchronously or in background task." PIL rendering is ~50ms, acceptable. |
+| [LOW] | `extra_metadata: dict[str, Any] = {}` mutable default | `document_event.py:37` | Pydantic v2 creates fresh dict per instance. Safe but `Field(default_factory=dict)` is more explicit. |
 
-**AC Verification:** All 5 ACs PASS
+**Data flow traced:** Narrator output → `SceneInterpreter.extract_documents(narrative, genre=...)` → regex `_DOC_PATTERN` matches `[DOCUMENT:template:"title"] body [/DOCUMENT]` → constructs `DocumentEvent` per match → `Orchestrator._render_document(event)` → calls `render_document(genre, template, texts, output_path)` → saves PNG to `.sidequest/renders/{uuid}.png` → returns `Path`.
+
+**Pattern quality:** Clean separation — `DocumentEvent` is a pure data model, `SceneInterpreter` does extraction, `Orchestrator` does rendering. `to_render_texts()` and `to_payload()` bridge model → renderer and model → client message. `validate_not_blank` reuse follows project patterns.
+
+**Regex analysis:** `_DOC_PATTERN` uses `re.DOTALL` for multiline body, `(\w+)` constrains template names to alphanumeric, `"([^"]+)"` captures quoted titles, `(.*?)` is non-greedy for body. Pattern is sound — won't match partial or malformed markers.
+
+**AC Verification:**
+- AC1 (DocumentEvent model): PASS — Pydantic model with validation, metadata, source_agent
+- AC2 (Orchestrator message flow): PASS — DocumentPayload model carries path+template+title
+- AC3 (Wire renderer): PASS — `_render_document()` calls `render_document()`, saves to renders dir
+- AC4 (Test integration): PASS — 21/21 tests passing
+- AC5 (No regressions): PASS — only additive changes, no existing code modified
+
 **Test results:** 21 passed, 0 failed (0.12s). 0 lint errors.
+
 **Handoff:** To Captain Carrot for finish-story. Last story of epic 36.
 
 ## Delivery Findings
@@ -161,7 +246,7 @@ No blocking issues. No MEDIUM issues.
 - No upstream findings during implementation.
 
 ### TEA (test design)
-- **Question** (non-blocking): Wiring plan mentions async task queue as optional. Tests assume sync. *Found by TEA during test design.*
+- **Question** (non-blocking): The wiring plan mentions async task queue for background rendering as optional. Tests currently assume synchronous rendering. If Dev implements async, tests may need `@pytest.mark.asyncio` expansion. Affects `tests/test_document_event.py` (may need async test variants). *Found by TEA during test design.*
 
 ## Design Deviations
 
@@ -174,10 +259,7 @@ No blocking issues. No MEDIUM issues.
 - **Document marker format simplified**
   - Spec source: session file, Wiring Plan item 2
   - Spec text: "Markers: e.g. `[RENDER:scroll:\"Royal Decree\"]` or narrative text hints"
-  - Implementation: Tests use `[DOCUMENT:template:"title"] body [/DOCUMENT]` format
-  - Rationale: XML-like open/close tags cleanly delimit body text
+  - Implementation: Tests use `[DOCUMENT:template:"title"] body [/DOCUMENT]` format instead of `[RENDER:...]`
+  - Rationale: XML-like open/close tags cleanly delimit body text, avoiding regex ambiguity. `DOCUMENT` is more descriptive than `RENDER`.
   - Severity: minor
-  - Forward impact: none
-
-### Architect (reconcile)
-- No additional deviations found.
+  - Forward impact: none — Dev implements whichever format passes tests

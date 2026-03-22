@@ -3,7 +3,7 @@ type: epic
 title: Document Renderer Integration
 description: Wire the existing document renderer (474 LOC, 0 tests) into the game loop. Add test coverage and define when in-game documents (scrolls, letters, terminals) should render.
 priority: p2
-status: done
+status: active
 repos: pennyfarthing
 jira:
 stories:
@@ -22,11 +22,9 @@ stories:
     title: Wire document renderer into game loop — trigger on in-game document events
     points: 3
     priority: p2
-    status: done
+    status: in_review
     assigned_to: Captain Carrot Ironfoundersson
     started: 2026-03-22
     repos: pennyfarthing
     workflow: tdd
-    completed: '2026-03-22'
     branch: feat/36-2-doc-renderer-game-loop
-completed: '2026-03-22'
