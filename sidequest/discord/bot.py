@@ -687,8 +687,11 @@ class SidequestBot(commands.Bot):
 
             async with message.channel.typing():
                 try:
+                    # Prefix with player name so narrator knows who's speaking
+                    player_label = message.author.display_name
+                    tagged_input = f"[{player_label}]: {message.content}"
                     response = await self.orchestrator.handle_player_input(
-                        message.content
+                        tagged_input
                     )
                     text = str(response).strip()
 

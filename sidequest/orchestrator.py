@@ -1045,6 +1045,8 @@ class Orchestrator:
             session = self.sessions[agent_name]
 
             context = self._build_agent_context(agent_name, player_input)
+            if agent_name == "narrator":
+                context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
             response = await session.send(context)
 
             # Fire pipelines — state update FIRST so render sees fresh state
