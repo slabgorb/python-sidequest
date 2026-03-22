@@ -23,8 +23,8 @@ The design reference is the Young Lady's Illustrated Primer from *The Diamond Ag
 
 | Dependency | Source | Status | Why |
 |---|---|---|---|
-| `GameMessage` / `MessageType` | `sidequest/server/protocol.py` (E41-1) | E41-1 | Client parses these on every WebSocket message |
-| WebSocket server running | E41-2 | E41 | Client connects to something; integration tests need the server |
+| `GameMessage` / `MessageType` | `sidequest/server/protocol.py` (E50-1) | E50-1 | Client parses these on every WebSocket message |
+| WebSocket server running | E50-2 | E50 | Client connects to something; integration tests need the server |
 | `GenreTheme` model | `sidequest/genre/models.py` | Done | Theme engine reads `GenreTheme` fields |
 | `generate_theme_css()` in `sidequest/ui/theme.py` | Done | Reference pattern for the new web CSS variant |
 
@@ -68,7 +68,7 @@ This model is simple, performant, and naturally supports inline images (E43 adds
 
 ### 3.4. No Frontend ABC
 
-Same decision as E9 and E41. The client wraps `GameMessage` dispatch differently from the server. No shared abstraction needed.
+Same decision as E9 and E50. The client wraps `GameMessage` dispatch differently from the server. No shared abstraction needed.
 
 ### 3.5. generate_web_theme_css() is a New Function, Not a Replacement
 
@@ -103,6 +103,6 @@ Same decision as E9 and E41. The client wraps `GameMessage` dispatch differently
 - **Unit:** `GameClient` — mock aiohttp WebSocket, assert that received JSON messages are dispatched to the correct handler methods
 - **Unit:** `NarrativeView.append_narration()` — use `QWebEngineView` test infrastructure (`pytest-qt`) to verify JavaScript execution
 - **Unit:** Connect screen validation — empty URL, empty player name, malformed URL all show error states
-- **Integration:** Start `GameServer` (E41), connect `GameClient`, send a `PLAYER_ACTION`, verify `NARRATION` handler is called
+- **Integration:** Start `GameServer` (E50), connect `GameClient`, send a `PLAYER_ACTION`, verify `NARRATION` handler is called
 - **Visual:** Manual verification that genre CSS applies correctly (low fantasy vs. mutant wasteland look different)
 - **No changes test:** Existing Textual TUI tests (`sidequest/ui/`) must pass unchanged; `generate_theme_css()` must be unmodified

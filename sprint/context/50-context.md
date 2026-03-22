@@ -1,8 +1,8 @@
-# E41: Custom Client: Game Server & Protocol -- Epic Context
+# E50: Custom Client: Game Server & Protocol -- Epic Context
 
 ## 1. Epic Overview
 
-E41 builds the server-side transport layer that replaces the Discord bot. The result is a WebSocket game server wrapping `MultiplayerSession`, a typed JSON message protocol, a CLI entry point (`--server` flag), image delivery via HTTP, and a Cloudflare Tunnel for remote access.
+E50 builds the server-side transport layer that replaces the Discord bot. The result is a WebSocket game server wrapping `MultiplayerSession`, a typed JSON message protocol, a CLI entry point (`--server` flag), image delivery via HTTP, and a Cloudflare Tunnel for remote access.
 
 This is Phase 1 of the custom client project (see `docs/adr-custom-game-client.md`). The guiding architectural principle is the same as the Discord ADR: **don't touch the Orchestrator**. `GameServer` is a thin I/O layer — it receives JSON from clients, calls `MultiplayerSession.submit_action()`, and routes per-player narration back over WebSocket. All game mechanics (barrier-sync turns, perception rewrites, CharacterBuilder state machine) continue to work unchanged inside `MultiplayerSession`.
 
@@ -19,7 +19,7 @@ The server is the structural equivalent of `SidequestBot.on_message()` — one f
 
 ## 2. Dependencies
 
-### Hard Dependencies (Must Exist Before E41 Work Starts)
+### Hard Dependencies (Must Exist Before E50 Work Starts)
 
 | Dependency | Source | Status | Why |
 |---|---|---|---|
@@ -34,7 +34,7 @@ The server is the structural equivalent of `SidequestBot.on_message()` — one f
 
 ### Downstream Dependents
 
-| Epic | What It Needs from E41 |
+| Epic | What It Needs from E50 |
 |---|---|
 | E42 (Client Shell & Narrative) | WebSocket server to connect to; `MessageType` enum for message dispatch |
 | E43 (Game Flow) | `CHARACTER_CREATION` message type; `SESSION_EVENT` messages; `IMAGE` message + HTTP static URL |
