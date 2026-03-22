@@ -2,27 +2,24 @@
 
 ## Problem
 
-**Problem:** When a game session ended, the system tried to deliver the player's journey summary through an internal communication channel that had no listener — the message was silently dropped, and no one noticed because the summary was also being saved to a file separately.
-
-**Why it matters:** Silent failures are invisible bugs. The code looked like it was doing something meaningful (notifying the player), but the notification went nowhere. This creates confusion for anyone reading the code, and the wrong-signature call had the potential to throw an error in a future refactor.
+**Problem:** A broken cleanup call existed deep in the game's shutdown sequence. When a session ended, the system tried to send a summary message to a "player" channel that doesn't exist — using the wrong calling convention. **Why it matters:** While this bug was harmless today (silent dead code), it represented a ticking maintenance hazard. As the codebase grows, dead code that calls nonexistent internal channels can mask real bugs and mislead developers debugging shutdown issues.
 
 ---
 
 ## What Changed
 
-Think of it like a walkie-talkie system inside the game. When a session ended, the game tried to radio a summary to "the player" — but there was no one tuned to that frequency. The radio call was going into empty air.
+Imagine a stage manager at the end of a play who, after the curtain falls, tries to deliver the closing announcement to a microphone that was never plugged in. The announcement never plays, but nobody's sure if there's an audio problem or it just worked silently. We found that mic and removed the call entirely. The journey summary is still saved to disk — just not shouted into the void.
 
-The fix simply removed the dead radio call. The summary still gets written to a file (the part that actually works), and nothing else changes. We also removed the test that was checking whether the dead call happened — there's no point testing code that should never run.
+One line of code was deleted from the session shutdown sequence in `orchestrator.py`.
 
 ---
 
 ## Why This Approach
 
-Removing dead code is always the right call:
-- It reduces confusion for future developers ("why is this here?")
-- It eliminates a future crash risk if the channel signature ever changes
-- The file-based save already captures the journey summary correctly — there was no gap in functionality
+Simple is safer. The fix was a clean deletion rather than a rewrite because:
 
-No replacement was needed. The working path (file write) was already there.
+1. **No subscriber existed** — verified by searching the entire codebase. Nothing was listening on the "player" channel; fixing the signature would have been fixing a call that still went nowhere.
+2. **The real delivery still worked** — the journey summary was already being written to a file on disk before the dead call. No functionality was lost.
+3. **Dead code rots** — leaving it in place creates confusion for future agents and developers reading the shutdown flow.
 
 ---
