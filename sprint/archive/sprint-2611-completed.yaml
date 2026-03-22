@@ -33,6 +33,7 @@ completed_epics:
   - '30'
   - '33'
   - '35'
+  - '37'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1534,8 +1535,48 @@ completed_stories:
     title: Genre art style bias — character descriptions overwhelmed by genre prefix
     points: 2
     completed: '2026-03-22'
+  - id: 37-11
+    epic: ''
+    title: "Behavioral tests — narrator respects ability boundaries"
+    points: 5
+    completed: '2026-03-22'
+  - id: 37-12
+    epic: ''
+    title: "Unit tests — ability resolution and progression wiring"
+    points: 3
+    completed: '2026-03-22'
   - id: 38-7
     epic: ''
     title: Visual map rendering — fog of war PNG tier, world slug cartography
     points: 3
+    completed: '2026-03-22'
+  - id: 37-8
+    epic: ''
+    title: "WIRING: Announce new abilities on Discord when tier advances"
+    points: 3
+    completed: '2026-03-22'
+  - id: 37-2
+    epic: '37'
+    title: "Add abilities_by_tier to genre pack progression schema"
+    points: 3
+    completed: '2026-03-22'
+  - id: 37-3
+    epic: '37'
+    title: "Populate known_abilities on character creation from genre pack"
+    points: 3
+    completed: '2026-03-22'
+  - id: 37-4
+    epic: '37'
+    title: "WIRING: Inject known_abilities into narrator agent context"
+    points: 3
+    completed: '2026-03-22'
+  - id: 37-9
+    epic: '37'
+    title: "Update narrator system prompt — ability-aware failure narration"
+    points: 3
+    completed: '2026-03-22'
+  - id: 37-10
+    epic: '37'
+    title: "Update combat system prompt — strict ability enforcement"
+    points: 2
     completed: '2026-03-22'
