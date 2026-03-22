@@ -446,6 +446,39 @@ class SceneInterpreter:
 
         return cues[:_MAX_CUES]
 
+    # ── Document extraction ───────────────────────────────────────────
+
+    _DOC_PATTERN = re.compile(
+        r'\[DOCUMENT:(\w+):"([^"]+)"\]\s*(.*?)\s*\[/DOCUMENT\]',
+        re.DOTALL,
+    )
+
+    def extract_documents(self, narrative: str, *, genre: str) -> list:
+        """Extract DocumentEvent objects from [DOCUMENT:...] markers in narrative."""
+        from sidequest.game.document_event import DocumentEvent
+
+        if not narrative:
+            return []
+
+        events = []
+        for match in self._DOC_PATTERN.finditer(narrative):
+            template_name = match.group(1)
+            title = match.group(2)
+            body_text = match.group(3).strip()
+            events.append(
+                DocumentEvent(
+                    genre=genre,
+                    template_name=template_name,
+                    title=title,
+                    body_text=body_text,
+                )
+            )
+        return events
+
+    def strip_document_markers(self, narrative: str) -> str:
+        """Remove [DOCUMENT:...][/DOCUMENT] blocks from narrative text."""
+        return self._DOC_PATTERN.sub("", narrative).strip()
+
 
 def _detect_mood(narrative: str) -> str:
     """Infer a mood string from narrative atmosphere keywords."""
