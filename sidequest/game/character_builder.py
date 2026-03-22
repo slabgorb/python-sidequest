@@ -466,6 +466,11 @@ class CharacterBuilder:
             hooks=final_hooks,
         )
 
+        from sidequest.game.progression import initialize_affinities, resolve_abilities
+
+        initialize_affinities(character, self.genre_pack)
+        resolve_abilities(character, self.genre_pack)
+
         self.state = BuilderState.COMPLETE
         return character
 
