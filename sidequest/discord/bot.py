@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import discord
 from discord.ext import commands
 
+from sidequest.discord.ability_announce import format_ability_embed
 from sidequest.discord.channel_mirror import ChannelMirror
 from sidequest.discord.character_create import CharacterCreationDM
 from sidequest.game.character_builder import BuilderState
@@ -709,6 +710,9 @@ class SidequestBot(commands.Bot):
                             chunks = _split_at_paragraphs(text, _CONTENT_LIMIT)
                             for chunk in chunks:
                                 await message.channel.send(content=chunk)
+
+                    # 37-8: Send ability announcements after narration
+                    await self._send_ability_announcements(message.channel)
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()
@@ -858,6 +862,27 @@ class SidequestBot(commands.Bot):
                     "Failed to deliver narration to party channel",
                     exc_info=True,
                 )
+
+        # 37-8: Send ability announcements after narration (multiplayer)
+        if self.party_channel is not None:
+            await self._send_ability_announcements(self.party_channel)
+
+    async def _send_ability_announcements(self, channel) -> None:
+        """Send any buffered ability announcements as Discord embeds (37-8)."""
+        if self.orchestrator is None:
+            return
+        announcements = self.orchestrator.consume_ability_announcements()
+        for ann in announcements:
+            embed = format_ability_embed(ann)
+            if embed is not None:
+                try:
+                    await channel.send(embed=embed)
+                except Exception:
+                    logger.warning(
+                        "Failed to send ability announcement for %s",
+                        ann.character_name,
+                        exc_info=True,
+                    )
 
     async def check_turn_timeout(self) -> None:
         """Check if the turn has timed out and resolve with available actions."""
