@@ -1,5 +1,5 @@
 preferred_model: flux
-style_prompt: >-
+positive_suffix: >-
   anime art style, Studio Ghibli inspired, vibrant colors, detailed
   backgrounds, elemental magic effects, martial arts poses, Asian
   architecture, flowing robes, dynamic action, beautiful landscapes,

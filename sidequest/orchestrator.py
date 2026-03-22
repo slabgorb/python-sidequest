@@ -1041,6 +1041,7 @@ class Orchestrator:
             cues = self.scene_interpreter.interpret(response, self.state)
             log.warning("RENDER: %d cues extracted", len(cues))
             for cue in cues:
+                cue.turn_id = self.turn_count
                 log.warning("RENDER: submitting tier=%s subject=%s", cue.tier, cue.subject[:80] if cue.subject else "None")
                 await self.render_queue.submit(cue)
             self._previous_location = self.state.location

@@ -35,6 +35,7 @@ class StageCue(BaseModel):
     characters: list[str] = []
     tags: list[str] = []
     seed: int | None = None
+    turn_id: int = 0
     metadata: dict[str, Any] = {}
 
 

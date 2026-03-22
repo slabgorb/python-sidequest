@@ -1,2 +1,217 @@
-themes: []
+# Audio configuration for elemental harmony genre pack
+# Mood tracks, mixer settings
+
+mood_tracks:
+  exploration:
+    - path: audio/music/exploration.ogg
+      title: "Mountain Winds"
+      bpm: 90
+    - path: audio/music/exploration_3.ogg
+      title: "Spirit Trail"
+      bpm: 85
+  combat:
+    - path: audio/music/combat.ogg
+      title: "Elemental Clash"
+      bpm: 140
+    - path: audio/music/combat_3.ogg
+      title: "Storm of Fists"
+      bpm: 150
+  tension:
+    - path: audio/music/tension.ogg
+      title: "Gathering Storm"
+      bpm: 70
+    - path: audio/music/tension_3.ogg
+      title: "Dark Currents"
+      bpm: 60
+  teahouse:
+    - path: audio/music/teahouse.ogg
+      title: "Jasmine Steam"
+      bpm: 100
+    - path: audio/music/teahouse_3.ogg
+      title: "Paper Lanterns"
+      bpm: 95
+  spirit:
+    - path: audio/music/spirit.ogg
+      title: "Ancestral Whispers"
+      bpm: 75
+    - path: audio/music/spirit_3.ogg
+      title: "Spirit Realm"
+      bpm: 80
+  sorrow:
+    - path: audio/music/sorrow.ogg
+      title: "Fallen Petals"
+      bpm: 55
+  rest:
+    - path: audio/music/rest.ogg
+      title: "Moonlit Garden"
+      bpm: 65
+  triumph:
+    - path: audio/music/triumph.ogg
+      title: "Dragon's Victory"
+      bpm: 130
+
 sfx_library: {}
+
+mixer:
+  music_volume: 0.4
+  sfx_volume: 0.7
+  voice_volume: 1.0
+  duck_music_for_voice: true
+  duck_amount_db: -12.0
+  crossfade_default_ms: 3000
+
+themes:
+  - name: exploration
+    mood: exploration
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/exploration.ogg
+      - type: full
+        path: audio/music/exploration_3.ogg
+      - type: ambient
+        path: audio/music/exploration_ambient.ogg
+      - type: full
+        path: audio/music/exploration_full.ogg
+      - type: overture
+        path: audio/music/exploration_overture.ogg
+      - type: resolution
+        path: audio/music/exploration_resolution.ogg
+      - type: sparse
+        path: audio/music/exploration_sparse.ogg
+      - type: tension_build
+        path: audio/music/exploration_tension_build.ogg
+  - name: combat
+    mood: combat
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/combat.ogg
+      - type: full
+        path: audio/music/combat_3.ogg
+      - type: ambient
+        path: audio/music/combat_ambient.ogg
+      - type: full
+        path: audio/music/combat_full.ogg
+      - type: overture
+        path: audio/music/combat_overture.ogg
+      - type: resolution
+        path: audio/music/combat_resolution.ogg
+      - type: sparse
+        path: audio/music/combat_sparse.ogg
+      - type: tension_build
+        path: audio/music/combat_tension_build.ogg
+  - name: tension
+    mood: tension
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/tension.ogg
+      - type: full
+        path: audio/music/tension_3.ogg
+      - type: ambient
+        path: audio/music/tension_ambient.ogg
+      - type: full
+        path: audio/music/tension_full.ogg
+      - type: overture
+        path: audio/music/tension_overture.ogg
+      - type: resolution
+        path: audio/music/tension_resolution.ogg
+      - type: sparse
+        path: audio/music/tension_sparse.ogg
+      - type: tension_build
+        path: audio/music/tension_tension_build.ogg
+  - name: teahouse
+    mood: teahouse
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/teahouse.ogg
+      - type: full
+        path: audio/music/teahouse_3.ogg
+      - type: ambient
+        path: audio/music/teahouse_ambient.ogg
+      - type: full
+        path: audio/music/teahouse_full.ogg
+      - type: overture
+        path: audio/music/teahouse_overture.ogg
+      - type: resolution
+        path: audio/music/teahouse_resolution.ogg
+      - type: sparse
+        path: audio/music/teahouse_sparse.ogg
+      - type: tension_build
+        path: audio/music/teahouse_tension_build.ogg
+  - name: spirit
+    mood: spirit
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/spirit.ogg
+      - type: full
+        path: audio/music/spirit_3.ogg
+      - type: ambient
+        path: audio/music/spirit_ambient.ogg
+      - type: full
+        path: audio/music/spirit_full.ogg
+      - type: overture
+        path: audio/music/spirit_overture.ogg
+      - type: resolution
+        path: audio/music/spirit_resolution.ogg
+      - type: sparse
+        path: audio/music/spirit_sparse.ogg
+      - type: tension_build
+        path: audio/music/spirit_tension_build.ogg
+  - name: sorrow
+    mood: sorrow
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/sorrow.ogg
+      - type: ambient
+        path: audio/music/sorrow_ambient.ogg
+      - type: full
+        path: audio/music/sorrow_full.ogg
+      - type: overture
+        path: audio/music/sorrow_overture.ogg
+      - type: resolution
+        path: audio/music/sorrow_resolution.ogg
+      - type: sparse
+        path: audio/music/sorrow_sparse.ogg
+      - type: tension_build
+        path: audio/music/sorrow_tension_build.ogg
+  - name: rest
+    mood: rest
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/rest.ogg
+      - type: ambient
+        path: audio/music/rest_ambient.ogg
+      - type: full
+        path: audio/music/rest_full.ogg
+      - type: overture
+        path: audio/music/rest_overture.ogg
+      - type: resolution
+        path: audio/music/rest_resolution.ogg
+      - type: sparse
+        path: audio/music/rest_sparse.ogg
+      - type: tension_build
+        path: audio/music/rest_tension_build.ogg
+  - name: triumph
+    mood: triumph
+    base_prompt: ""
+    variations:
+      - type: full
+        path: audio/music/triumph.ogg
+      - type: ambient
+        path: audio/music/triumph_ambient.ogg
+      - type: full
+        path: audio/music/triumph_full.ogg
+      - type: overture
+        path: audio/music/triumph_overture.ogg
+      - type: resolution
+        path: audio/music/triumph_resolution.ogg
+      - type: sparse
+        path: audio/music/triumph_sparse.ogg
+      - type: tension_build
+        path: audio/music/triumph_tension_build.ogg

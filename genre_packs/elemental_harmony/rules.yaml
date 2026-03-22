@@ -32,6 +32,10 @@ allowed_races:
   - Spirit-Touched
   - Mixed Heritage
 
+default_class: Wanderer
+default_race: Jade Kingdoms
+default_hp: 8
+
 class_hp_bases:
   Channeler: 8
   Martial Artist: 10

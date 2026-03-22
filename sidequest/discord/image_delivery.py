@@ -37,6 +37,7 @@ class DiscordImageCallback:
         """Upload the rendered image to the game channel."""
         # Discard stale renders (player has moved to a different location)
         from sidequest.renderer.stale import is_discardable
+        from sidequest.renderer.models import RenderTier
         cue_location = result.cue.location
         orchestrator = getattr(self._bot, "orchestrator", None)
         if (
@@ -49,6 +50,20 @@ class DiscordImageCallback:
                 "Discarding stale render: cue location=%s, current=%s",
                 cue_location,
                 orchestrator.state.location,
+            )
+            return
+
+        # Discard renders from old turns (except tactical sketches)
+        if (
+            orchestrator is not None
+            and result.cue.turn_id > 0
+            and result.cue.tier != RenderTier.TACTICAL_SKETCH
+            and result.cue.turn_id < orchestrator.turn_count - 1
+        ):
+            logger.info(
+                "Discarding stale render: turn_id=%d, current_turn=%d",
+                result.cue.turn_id,
+                orchestrator.turn_count,
             )
             return
 
@@ -84,6 +99,13 @@ class DiscordImageCallback:
                 )
             else:
                 await game_channel.send(file=file, embed=embed)
+            tier_label = _TIER_LABELS.get(result.cue.tier.value, "Scene")
+            logger.info(
+                "[image_delivery] %s delivered to #%s (%s)",
+                tier_label,
+                game_channel.name,
+                result.image_path.name,
+            )
         except Exception:
             logger.warning(
                 "Failed to post image to game channel",

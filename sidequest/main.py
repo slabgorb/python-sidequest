@@ -152,8 +152,21 @@ def run_discord() -> None:
                     )
         console.print("[dim]Resumed session from saved state.[/dim]")
     else:
-        default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
-        state = GameState(characters=[default_char])
+        rules = genre_pack.rules if genre_pack else None
+        default_race = rules.default_race if rules and rules.default_race else "Human"
+        default_class = rules.default_class if rules and rules.default_class else "Fighter"
+        default_char = Character(
+            name="Adventurer",
+            race=default_race,
+            char_class=default_class,
+        )
+        if genre_pack:
+            default_char.apply_genre_defaults(genre_pack)
+        state = GameState(
+            characters=[default_char],
+            genre_slug=genre_name,
+            world_slug=world_name or "default",
+        )
         # Seed world with genre-appropriate NPCs (fresh sessions only)
         npcs = instantiate_npcs_from_genre_pack(genre_pack)
         for npc in npcs:

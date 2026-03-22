@@ -78,8 +78,8 @@ class Character(BaseModel):
     char_class: str = ""
     race: str = ""
     level: int = 1
-    hp: int = 0
-    max_hp: int = 0
+    hp: int = 10
+    max_hp: int = 10
     ac: int = 0
     inventory: Inventory = Field(default_factory=Inventory)
     progression: ProgressionState = Field(default_factory=ProgressionState)

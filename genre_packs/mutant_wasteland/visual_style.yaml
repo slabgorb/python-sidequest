@@ -1,5 +1,5 @@
 preferred_model: flux
-style_prompt: >-
+positive_suffix: >-
   post-apocalyptic wasteland, overgrown ruins, mutant creatures,
   rusted technology, bioluminescent plants, dramatic sky, muted greens
   and burnt oranges, digital painting style

@@ -29,6 +29,7 @@ _PROMPT_TEMPLATE = (
     "- subject (str, ≤100 chars): ONLY describe what a painter would SEE. "
     "Physical objects, people, lighting, weather, setting. "
     "Use simple concrete words (sword, old man, dark forest, stone tower, firelight). "
+    "IGNORE all quoted dialogue and speech. Extract only the physical scene, not what characters say. "
     "NO emotions, motivations, plot, metaphors, or abstract concepts. "
     "NO literary words like treacherous, foreboding, ephemeral — use dangerous, dark, fading instead.\n"
     "- tags (list of str from: combat, magic, special_effect, character, location, atmosphere)\n"

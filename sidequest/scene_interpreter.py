@@ -301,6 +301,15 @@ class SceneInterpreter:
                 except KeyError:
                     tier = None
 
+            # Reject subjects that look like dialogue
+            if tier is not None and re.search(
+                r'^["\u201c]|\b(?:said|says|whispered|whisper|asked|asks|replied|shouted|muttered|grumbled|exclaimed)\b',
+                llm_result["subject"],
+                re.IGNORECASE,
+            ):
+                tier = None
+                llm_result = None
+
             if tier is not None:
                 llm_cue = StageCue(
                     tier=tier,
