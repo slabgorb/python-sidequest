@@ -1729,3 +1729,8 @@ completed_stories:
     title: Image delivery via HTTP static file serving
     points: 2
     completed: '2026-03-22'
+  - id: 36-1
+    epic: ''
+    title: Add test coverage for document renderer
+    points: 3
+    completed: '2026-03-22'

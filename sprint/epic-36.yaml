@@ -4,19 +4,20 @@ title: Document Renderer Integration
 description: Wire the existing document renderer (474 LOC, 0 tests) into the game loop. Add test coverage and define when in-game documents (scrolls, letters, terminals) should render.
 priority: p2
 status: active
-jira: null
 repos: pennyfarthing
+jira:
 stories:
   - id: 36-1
     title: Add test coverage for document renderer
     points: 3
     priority: p2
-    status: in_progress
+    status: done
+    assigned_to: Captain Carrot Ironfoundersson
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-22'
     type: chore
     branch: feat/36-1-doc-renderer-tests
-    assigned_to: Captain Carrot Ironfoundersson
   - id: 36-2
     title: Wire document renderer into game loop — trigger on in-game document events
     points: 3
