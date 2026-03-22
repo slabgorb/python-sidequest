@@ -3,7 +3,7 @@ type: epic
 title: Voice Interaction — Players Talk to the AI Narrator
 description: 'Bidirectional voice: players speak in Discord voice channel, bot transcribes via faster-whisper, routes through agent pipeline, responds with voiced narration. Text channel shows images, transcripts, and mechanical output. PRD: sprint/planning/prd-voice-interaction.md'
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 33-1
@@ -111,3 +111,4 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-21'
+completed: '2026-03-21'

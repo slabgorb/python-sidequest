@@ -3,7 +3,7 @@ type: epic
 title: Game Prompt Composer
 description: 'Wire the existing PromptComposer into the orchestrator. Single assembly point for all agent prompts with attention-aware section placement, SOUL.md injection, agency rule deduplication, and heatmap tooling.'
 priority: p1
-status: in_progress
+status: done
 repos: sidequest
 stories:
   - id: 27-1
