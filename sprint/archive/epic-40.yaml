@@ -3,7 +3,7 @@ type: epic
 title: TUI Discord Parity
 description: Features working in TUI but not Discord. Every feature should work in both modes. Systematic audit needed.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 40-1
@@ -28,9 +28,10 @@ stories:
     title: 'Spike: custom game client architecture'
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: trivial
+    completed: '2026-03-22'
     type: chore
   - id: 40-4
     title: Remove TUI — strip Rich console game client
@@ -44,3 +45,4 @@ stories:
     completed: '2026-03-22'
     type: refactor
     review_verdict: approved
+completed: '2026-03-22'

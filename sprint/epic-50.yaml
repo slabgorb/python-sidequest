@@ -24,7 +24,7 @@ stories:
     title: Session management commands (save/load/start) over WebSocket
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     type: feature
   - id: 50-4

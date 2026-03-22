@@ -36,6 +36,7 @@ completed_epics:
   - '37'
   - '15'
   - '39'
+  - '40'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1631,4 +1632,19 @@ completed_stories:
     epic: ''
     title: WebSocket server with aiohttp wrapping MultiplayerSession
     points: 3
+    completed: '2026-03-22'
+  - id: 40-1
+    epic: '40'
+    title: Wire --preset world builder presets into Discord mode
+    points: 2
+    completed: '2026-03-22'
+  - id: 40-2
+    epic: '40'
+    title: Audit TUI-only init steps — systematic comparison of main.py flows
+    points: 3
+    completed: '2026-03-22'
+  - id: 40-3
+    epic: '40'
+    title: 'Spike: custom game client architecture'
+    points: 2
     completed: '2026-03-22'
