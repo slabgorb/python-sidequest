@@ -3,7 +3,7 @@ type: epic
 title: Discord Voice DAVE Migration
 description: Discord deployed DAVE E2EE protocol March 2 2026. Pycord 2.6 incompatible. Migration to discord.py 2.7 required for voice delivery. Stage channel workaround available short-term.
 priority: p3
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 39-1
@@ -42,3 +42,4 @@ stories:
     status: canceled
     repos: sidequest
     workflow: tdd
+completed: '2026-03-22'

@@ -3,7 +3,7 @@ type: epic
 title: "Discord Scaling & Distribution"
 description: "Phase 3 — Scale past 4 players, multiple concurrent game sessions, public bot distribution. PRD: sprint/planning/prd-discord-multiplayer.md FRs 41-43."
 priority: p3
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 15-1
@@ -28,3 +28,4 @@ stories:
     repos: sidequest
     workflow: tdd
     depends_on: 15-2
+completed: '2026-03-22'

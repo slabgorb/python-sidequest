@@ -34,6 +34,8 @@ completed_epics:
   - '33'
   - '35'
   - '37'
+  - '15'
+  - '39'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1589,4 +1591,39 @@ completed_stories:
     epic: ''
     title: Remove TUI — strip Rich console game client
     points: 3
+    completed: '2026-03-22'
+  - id: 50-1
+    epic: ''
+    title: Define WebSocket message protocol (MessageType enum, GameMessage dataclass)
+    points: 2
+    completed: '2026-03-22'
+  - id: 15-1
+    epic: '15'
+    title: "Support more than 4 concurrent players in a session"
+    points: 3
+    completed: '2026-03-22'
+  - id: 15-2
+    epic: '15'
+    title: "Multiple concurrent game sessions on one bot instance"
+    points: 5
+    completed: '2026-03-22'
+  - id: 15-3
+    epic: '15'
+    title: "Public bot distribution — other servers can add and run independently"
+    points: 5
+    completed: '2026-03-22'
+  - id: 39-1
+    epic: '39'
+    title: Migrate Pycord 2.6 to discord.py 2.7 for DAVE E2EE support
+    points: 5
+    completed: '2026-03-22'
+  - id: 39-3
+    epic: '39'
+    title: TTS narration delivery — sentence-paced text reveal synced with playback
+    points: 3
+    completed: '2026-03-22'
+  - id: 39-4
+    epic: '39'
+    title: Voice input — player speech to text via Whisper or alternative
+    points: 5
     completed: '2026-03-22'
