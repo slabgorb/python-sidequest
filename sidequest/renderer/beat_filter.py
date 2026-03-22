@@ -16,10 +16,12 @@ _INTRO_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
-# Keywords that indicate inventory/mundane actions (skip these)
+# Keywords that indicate inventory/mundane/meta actions (skip these)
 _SKIP_PATTERNS = re.compile(
     r"\b(inventory|add(ed|s)? .* to (your|the) inventory|picks? up|"
-    r"puts? (away|down)|stores?|equips?|orders? another)\b",
+    r"puts? (away|down)|stores?|equips?|orders? another|"
+    r"save point|current scene state|resume from|stopping point|"
+    r"your character|your stats|game saved|progress saved)\b",
     re.IGNORECASE,
 )
 
@@ -61,4 +63,6 @@ def should_generate(
     if _INTRO_PATTERNS.search(text):
         return True
 
-    return False
+    # Default: generate for any non-trivial narrative
+    # The skip patterns above filter out mundane actions
+    return True

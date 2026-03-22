@@ -97,7 +97,7 @@ class TestOnReady:
     @pytest.mark.asyncio
     async def test_on_ready_presence_contains_game_activity(self):
         """on_ready sets an activity that indicates the bot is ready for games."""
-        import nextcord
+        import discord
 
         bot = _make_bot()
         bot.user = _mock_user(name="SidequestBot#1234", bot=True)
@@ -110,8 +110,8 @@ class TestOnReady:
         assert call_kwargs is not None
         all_args = str(call_kwargs)
         assert "activity" in all_args or isinstance(
-            call_kwargs.kwargs.get("activity"), nextcord.Activity
-        ), "on_ready should set a nextcord.Activity"
+            call_kwargs.kwargs.get("activity"), discord.Activity
+        ), "on_ready should set a discord.Activity"
 
 
 # ---------------------------------------------------------------------------

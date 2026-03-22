@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-import nextcord
+import discord
 
 from sidequest.game.inventory_rules import CarryLimitExceededError, InventoryRules
 from sidequest.game.shopping import (
@@ -43,9 +43,9 @@ def _build_merchant_embed(
     merchant,
     player,
     disposition: int,
-) -> nextcord.Embed:
+) -> discord.Embed:
     """Build the merchant shop embed with items, prices, and player gold."""
-    embed = nextcord.Embed(
+    embed = discord.Embed(
         title=f"{merchant.name}'s Shop",
         color=0xD4A017,
     )
@@ -113,14 +113,14 @@ async def shop_command(
         return
 
     embed = _build_merchant_embed(merchant, player, merchant.disposition)
-    view = nextcord.ui.View(timeout=120)
+    view = discord.ui.View(timeout=120)
 
     for idx, item in enumerate(merchant.inventory.items):
         price = calculate_price(item.value, merchant.disposition)
-        button = nextcord.ui.Button(
+        button = discord.ui.Button(
             label=f"Buy {item.name} ({price}g)",
             custom_id=f"shop_buy:{idx}",
-            style=nextcord.ButtonStyle.primary,
+            style=discord.ButtonStyle.primary,
         )
         view.add_item(button)
 

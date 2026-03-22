@@ -268,7 +268,8 @@ class TestHandlePlayerInputAudio:
         # Enable sync pipeline for testing
         orch.sync_pipeline = True
 
-        # Mock the audio components
+        # Mock the audio components — disable MusicDirector so AudioInterpreter fallback is used
+        orch.music_director = None
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.return_value = []
         orch.audio_queue = AsyncMock()
@@ -306,6 +307,8 @@ class TestHandlePlayerInputAudio:
         # Enable sync pipeline for testing
         orch.sync_pipeline = True
 
+        # Disable MusicDirector so AudioInterpreter fallback is used
+        orch.music_director = None
         orch.audio_interpreter = MagicMock()
         orch.audio_interpreter.interpret.return_value = cues
         orch.audio_queue = AsyncMock()

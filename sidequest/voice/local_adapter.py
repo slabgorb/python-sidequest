@@ -7,6 +7,7 @@ can use either one interchangeably.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
@@ -101,7 +102,7 @@ class LocalVoiceAdapter:
         )
 
     async def stream_voice(self, segments: AsyncIterator) -> None:
-        """Stream audio segments to the local output device.
+        """Stream audio segments to the local output device via pygame.
 
         Raises RuntimeError if not connected via warm_up().
         """
@@ -117,7 +118,10 @@ class LocalVoiceAdapter:
                 if not segment.data:
                     continue
                 self._tts_state = "streaming"
-                # Play segment (no-op in headless/test; real device write goes here)
+                self._last_segment_duration_s = 0.0
+                self._play_pcm(segment)
+                # Non-blocking wait for playback to finish before next segment
+                await asyncio.sleep(self._last_segment_duration_s)
                 if self._on_segment is not None:
                     self._on_segment(index)
                 index += 1
@@ -126,5 +130,59 @@ class LocalVoiceAdapter:
 
     # -- Internal -------------------------------------------------------------
 
+    def _play_pcm(self, segment: object) -> None:
+        """Play a PCM audio segment through pygame mixer."""
+        import io
+        import struct
+
+        try:
+            import pygame
+        except ImportError:
+            return
+
+        data = getattr(segment, "data", b"")
+        sample_rate = getattr(segment, "sample_rate", 22050)
+        channels = getattr(segment, "channels", 1)
+        if not data:
+            return
+
+        # Build a WAV in memory so pygame.mixer.Sound can load it
+        num_samples = len(data) // 2  # 16-bit = 2 bytes per sample
+        wav_buf = io.BytesIO()
+        # WAV header
+        data_size = len(data)
+        wav_buf.write(b"RIFF")
+        wav_buf.write(struct.pack("<I", 36 + data_size))
+        wav_buf.write(b"WAVE")
+        wav_buf.write(b"fmt ")
+        wav_buf.write(struct.pack("<I", 16))  # chunk size
+        wav_buf.write(struct.pack("<H", 1))   # PCM format
+        wav_buf.write(struct.pack("<H", channels))
+        wav_buf.write(struct.pack("<I", sample_rate))
+        wav_buf.write(struct.pack("<I", sample_rate * channels * 2))  # byte rate
+        wav_buf.write(struct.pack("<H", channels * 2))  # block align
+        wav_buf.write(struct.pack("<H", 16))  # bits per sample
+        wav_buf.write(b"data")
+        wav_buf.write(struct.pack("<I", data_size))
+        wav_buf.write(data)
+        wav_buf.seek(0)
+
+        try:
+            sound = pygame.mixer.Sound(wav_buf)
+            # Play on a free channel; don't interrupt music
+            channel = pygame.mixer.find_channel()
+            if channel is not None:
+                channel.play(sound)
+                # Playback duration tracked for non-blocking wait in stream_voice
+                self._last_segment_duration_s = num_samples / (sample_rate * channels)
+        except Exception:
+            logger.debug("Failed to play TTS segment via pygame", exc_info=True)
+
     def _open_audio_device(self) -> None:
-        """Open the local audio output device. Overridden in tests via patch."""
+        """Verify pygame mixer is available for TTS playback."""
+        try:
+            import pygame
+            if not pygame.mixer.get_init():
+                pygame.mixer.init(frequency=22050, size=-16, channels=1)
+        except Exception:
+            raise OSError("pygame mixer not available")

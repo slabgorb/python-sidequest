@@ -131,6 +131,25 @@ def _make_orchestrator(
     orch.pacing_threshold = 3
     orch._voice_adapter = None
 
+    # Pacing telemetry
+    from sidequest.game.tension import PacingTelemetry
+    orch.pacing_telemetry = PacingTelemetry()
+
+    # Playback scheduler
+    from sidequest.game.playback_scheduler import PlaybackScheduler
+    orch.playback_scheduler = PlaybackScheduler(
+        composer=MagicMock(),
+        state=orch.state,
+    )
+
+    # Session stats
+    from sidequest.game.session_stats import SessionStats
+    orch.session_stats = SessionStats()
+
+    # Achievement tracker
+    from sidequest.game.achievements import AchievementTracker
+    orch.achievement_tracker = AchievementTracker(achievements=[])
+
     return orch
 
 

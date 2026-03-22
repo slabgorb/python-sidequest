@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import asyncio
 import concurrent.futures
+import logging
 import re
 from typing import TYPE_CHECKING
+
+log = logging.getLogger(__name__)
 
 from sidequest.renderer.models import RenderTier, StageCue
 
@@ -47,11 +50,11 @@ _PORTRAIT_INDICATORS = re.compile(
     r"priest|priestess|sister|brother|elder|knight|guard|"
     r"merchant|thief|mage|wizard|witch|nun|monk|soldier|"
     r"captain|lord|lady|queen|king|prince|princess|"
-    r"child|girl|boy|old\s+(?:man|woman))\b.*"
+    r"child|girl|boy|old\s+(?:man|woman))\b.{1,200}"
     r"\b(?:wear|cloak|armor|armour|scar|eye|face|pendant|"
     r"tall|short|crouch|kneel|stand|lean|sit|hood|robe|"
     r"hair|beard|voice|gaze|stare|look|grin|smile|frown)\b",
-    re.IGNORECASE | re.DOTALL,
+    re.IGNORECASE,
 )
 
 _ATMOSPHERE_PATTERNS = re.compile(
@@ -172,7 +175,12 @@ def _extract_location_subject(narrative: str) -> str:
     """Pull out the location noun phrase from a location-change sentence."""
     # Try to grab the last noun phrase after location keywords
     match = re.search(
-        r"\b(?:enters?|arrives?\s+at|step\s+into|emerges?\s+into|come[s]?\s+upon)\s+(?:the\s+|a\s+|an\s+)?([\w\s]+?)(?:\.|,|!|\Z)",
+        r"\b(?:enters?|arrives?\s+(?:at|in)|steps?\s+(?:into|through|inside)|"
+        r"emerges?\s+(?:into|from)|come[s]?\s+upon|"
+        r"reaches?\s+(?:the|a)|walks?\s+(?:into|through)|"
+        r"passes?\s+through|heads?\s+(?:to|toward|for)|"
+        r"cross(?:es)?\s+(?:into|through)|approaches?\s+(?:the|a))"
+        r"\s+(?:the\s+|a\s+|an\s+)?([\w\s]+?)(?:\.|,|!|\Z)",
         narrative,
         re.IGNORECASE,
     )
@@ -226,10 +234,11 @@ class SceneInterpreter:
             if loop is not None and loop.is_running():
                 with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
                     future = pool.submit(asyncio.run, self._extractor.extract(narrative))
-                    return future.result(timeout=10)
+                    return future.result(timeout=30)
             else:
                 return asyncio.run(self._extractor.extract(narrative))
-        except Exception:
+        except Exception as exc:
+            log.warning("Subject extractor failed (falling back to regex): %s", exc)
             return None
 
     def _substitute_vars(self, narrative: str, state: GameState) -> str:
@@ -296,6 +305,15 @@ class SceneInterpreter:
                     tier = RenderTier[tier_str]
                 except KeyError:
                     tier = None
+
+            # Reject subjects that look like dialogue
+            if tier is not None and re.search(
+                r'^["\u201c]|\b(?:said|says|whispered|whisper|asked|asks|replied|shouted|muttered|grumbled|exclaimed)\b',
+                llm_result["subject"],
+                re.IGNORECASE,
+            ):
+                tier = None
+                llm_result = None
 
             if tier is not None:
                 llm_cue = StageCue(

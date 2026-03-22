@@ -365,7 +365,10 @@ class SidequestApp(App):
         """Check whether a command string maps to a combat action."""
         if not self.game_state or not self.game_state.combat.in_combat:
             return False
-        cmd = command.strip().lstrip("/").split()[0].lower()
+        stripped = command.strip().lstrip("/")
+        if not stripped:
+            return False
+        cmd = stripped.split()[0].lower()
         return cmd in self.game_state.combat.available_actions
 
     def on_command_input_submitted(self, event: CommandInput.Submitted) -> None:

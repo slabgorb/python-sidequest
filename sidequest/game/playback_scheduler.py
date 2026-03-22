@@ -248,17 +248,34 @@ class PlaybackScheduler:
             pass
 
     def _auto_enqueue_tasks(self, drama_weight: float) -> None:
-        """Auto-enqueue NPC and player action speculative tasks during combat."""
+        """Auto-enqueue speculative tasks based on game state."""
         from sidequest.game.npc_speculative_task import NpcSpeculativeTask
         from sidequest.game.player_action_speculative_task import PlayerActionSpeculativeTask
 
         combat = getattr(self._state, "combat", None)
         if combat is None:
             return
+
         try:
             in_combat = bool(combat.in_combat)
         except (TypeError, AttributeError):
+            in_combat = False
+
+        # Non-combat: enqueue image pre-render if drama allows
+        if not in_combat:
+            if TaskPriority.IMAGE_PRERENDER in self.allowed_task_categories(drama_weight):
+                render_queue = getattr(self, "_render_queue", None)
+                if render_queue is not None:
+                    from sidequest.game.image_prerender_task import ImagePreRenderTask
+
+                    task = ImagePreRenderTask(
+                        state=self._state,
+                        render_queue=render_queue,
+                        drama_weight=drama_weight,
+                    )
+                    self.enqueue(task)
             return
+
         if not in_combat:
             return
 

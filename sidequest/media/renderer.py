@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sidequest.media.prompt_composer import PromptComposer
+
+log = logging.getLogger(__name__)
 from sidequest.media.protocol import WorkerRequest, WorkerResponse
 from sidequest.media.worker import MediaWorker, WorkerError
 from sidequest.renderer.base import Renderer
@@ -70,6 +73,11 @@ class SubprocessRenderer(Renderer):
             params["positive_prompt"] = composed.positive_prompt
             params["negative_prompt"] = composed.negative_prompt
             params["seed"] = composed.seed
+            log.warning(
+                "RENDER prompt [%s]: %s",
+                cue.tier.value,
+                composed.positive_prompt[:200],
+            )
 
         request = WorkerRequest(
             method="render",

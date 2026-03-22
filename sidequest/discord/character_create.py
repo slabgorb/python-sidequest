@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-import nextcord
+import discord
 
 from sidequest.game.character import Character
 from sidequest.game.character_builder import (
@@ -24,9 +24,9 @@ from sidequest.renderer.models import RenderTier, StageCue
 logger = logging.getLogger(__name__)
 
 
-def format_starting_equipment_embed(character: Character) -> nextcord.Embed:
+def format_starting_equipment_embed(character: Character) -> discord.Embed:
     """Build a Discord embed showing a character's starting equipment."""
-    embed = nextcord.Embed(
+    embed = discord.Embed(
         title=f"{character.name}'s Starting Equipment",
         description=(
             f"**{character.name}** the {character.race} "

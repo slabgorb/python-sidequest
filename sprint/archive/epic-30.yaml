@@ -1,0 +1,99 @@
+id: '30'
+type: epic
+title: PlaybackScheduler — Speculative Compute During Voice Playback
+description: 'Speculative pre-gen during voice playback window (8-35s). Priority queue with cancellation, 3-action branching cache, drama-weighted resource allocation, streaming text sync, listening indicator. PRD: docs/prd-playback-scheduler.md'
+priority: p1
+status: done
+repos: sidequest
+stories:
+  - id: 30-1
+    title: PlaybackScheduler core — priority queue and window estimation
+    points: 3
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-20'
+  - id: 30-2
+    title: Speculative NPC turn pre-generation
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    depends_on: 30-1
+    completed: '2026-03-21'
+  - id: 30-3
+    title: Speculative player action pre-generation
+    points: 5
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    depends_on: 30-2
+    completed: '2026-03-21'
+  - id: 30-4
+    title: Cancellation system for speculative work
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    depends_on: 30-1
+    completed: '2026-03-21'
+  - id: 30-5
+    title: Speculative cache hit rate and utilization telemetry
+    points: 1
+    priority: p1
+    status: done
+    started: '2026-03-21'
+    repos: sidequest
+    workflow: trivial
+    depends_on: 30-1
+    completed: '2026-03-21'
+    branch: feat/30-5-cache-hit-rate-metrics
+  - id: 30-6
+    title: PlaybackScheduler voice timing integration
+    points: 2
+    priority: p2
+    status: done
+    started: '2026-03-21'
+    repos: sidequest
+    workflow: tdd
+    depends_on: 30-1
+    completed: '2026-03-21'
+    branch: feat/30-6-playback-scheduler-voice-timing
+    review_verdict: approved
+  - id: 30-7
+    title: Listening indicator and prompt dim-brighten
+    points: 2
+    priority: p2
+    status: done
+    started: '2026-03-21'
+    repos: sidequest
+    workflow: trivial
+    completed: '2026-03-21'
+    branch: feat/30-7-listening-indicator-prompt-dim
+    review_verdict: approved
+  - id: 30-8
+    title: Speculative image pre-render during playback
+    points: 2
+    priority: p2
+    status: done
+    repos: sidequest
+    workflow: tdd
+    depends_on: 30-1
+    completed: '2026-03-21'
+  - id: 30-9
+    title: Speculative pre-gen cache UI feedback
+    points: 1
+    priority: p3
+    status: done
+    started: '2026-03-21'
+    repos: sidequest
+    workflow: trivial
+    depends_on: 30-1
+    completed: '2026-03-21'
+    branch: feat/30-9-speculative-pregen-cache-ui
+    review_verdict: approved
+completed: '2026-03-21'

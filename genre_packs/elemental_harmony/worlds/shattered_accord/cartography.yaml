@@ -1,0 +1,150 @@
+map_style: East Asian ink wash cartography, sumi-e brush style map, rice paper texture,
+  mountain ranges painted in traditional Chinese landscape style, calligraphy labels,
+  red seal stamps, silk border
+regions:
+  broken_nexus:
+    adjacent:
+    - jade_kingdoms
+    - sky_temples
+    - tide_reaches
+    - ember_isles
+    description: A roiling maelstrom of raw elemental energy at the world's center,
+      where the Accord Eternal was shattered. The glass-smooth Nexus Scar sits at
+      its heart, ringed by eight radiating rifts that pour alien light into contested
+      borderlands shrouded in spirit-fog.
+    name: Naropa Peak
+  ember_isles:
+    adjacent:
+    - broken_nexus
+    - iron_peaks
+    - tide_reaches
+    description: A volcanic archipelago wreathed in perpetual smoke, where the great
+      forges of Yuragasasasu and Menki Citadel glow like fallen stars against black
+      basalt shores. Rigid military doctrine and fire-channeling mastery define a
+      people who remember Hyeong Ridge as a tactical success.
+    name: Crimson Tower
+  iron_peaks:
+    adjacent:
+    - jade_kingdoms
+    - ember_isles
+    - sky_temples
+    description: Brutal granite ranges honeycombed with fortress-mines and connected
+      by precarious bridges over spirit-haunted chasms. The Molten Ridge of Hyeong
+      scars its southern face, where twisted iron spires glow with nesting fire-spirits
+      and the Screaming Vents wail in the wind.
+    name: Chan Stronghold
+  jade_kingdoms:
+    adjacent:
+    - broken_nexus
+    - iron_peaks
+    - monsoon_courts
+    - sky_temples
+    description: A vast continental shard of terraced highlands and fertile river
+      valleys, dominated by monumental stone architecture and earth-channeling academies.
+      The Imperial Terrace rises from its heart, surrounded by jade-veined cliffs
+      that hum with deep elemental resonance.
+    name: The Ping Bridge
+  monsoon_courts:
+    adjacent:
+    - jade_kingdoms
+    - tide_reaches
+    description: Lush river-delta lowlands battered by seasonal storms of supernatural
+      intensity, where temple-cities are built on elevated stone platforms above the
+      flood line. The Drowned Palace Flats below the Moonlit Temple remain a barren
+      wasteland salted by ancient grief.
+    name: The Moonlit Palace
+  sky_temples:
+    adjacent:
+    - jade_kingdoms
+    - broken_nexus
+    - iron_peaks
+    description: Wind-scoured plateaus and floating stone monasteries tethered to
+      mountain peaks by chains of solidified air. The Sacred Spire and Tripita Peak
+      house the Accord Reborn coalition, where channelers of all elements attempt
+      to relearn the convergence rituals lost in the Shattering.
+    name: Kausalyā Temple
+  tide_reaches:
+    adjacent:
+    - broken_nexus
+    - monsoon_courts
+    - ember_isles
+    description: Half-drowned island chains where water levels shift with the moods
+      of awakened deep-ocean spirits. The dark silhouette of sunken Qalanolei is visible
+      on calm days, and the Bone Shallows — a reef of calcified warships — marks where
+      an empire's fleet became a graveyard.
+    name: Salt Channel
+routes:
+- danger: dangerous
+  description: A mountain pass still coated in razor-sharp volcanic glass from the
+    Burning Schism, where boot leather shreds within hours and nothing has grown for
+    three centuries.
+  distance: medium
+  from_id: jade_kingdoms
+  name: Granite Forge
+  to_id: iron_peaks
+- danger: deadly
+  description: A treacherous path through the shimmering instability zone between
+    the eight elemental rifts, where gravity shifts without warning and spirits drift
+    freely through tears in reality.
+  distance: long
+  from_id: jade_kingdoms
+  name: Steep Stronghold
+  to_id: broken_nexus
+- danger: moderate
+  description: An ancient trade route following the great river downstream from the
+    Jade highlands into the Monsoon Courts' delta lowlands, still patrolled by Jade
+    Reclamation border garrisons.
+  distance: medium
+  from_id: jade_kingdoms
+  name: Siwonyoung Mine
+  to_id: monsoon_courts
+- danger: moderate
+  description: A winding mountain trail rising from the Jade Kingdoms' northern frontier
+    to the wind-scoured plateaus of the Sky Temples, marked by ancient prayer cairns
+    and guarded by Accord Reborn sentinels.
+  distance: short
+  from_id: jade_kingdoms
+  name: Taekdurumagi Gate
+  to_id: sky_temples
+- danger: dangerous
+  description: A dead corridor stretching from the Nexus Scar toward the ocean where
+    all elemental channeling ceases entirely, leaving travelers defenseless against
+    spirits and the elements alike.
+  distance: long
+  from_id: broken_nexus
+  name: Samarapratna Monastery
+  to_id: tide_reaches
+- danger: deadly
+  description: Open ocean patrolled by glutted deep-spirits who drag ships beneath
+    currents that move against the wind — no vessel larger than an outrigger canoe
+    has survived the crossing in six hundred years.
+  distance: long
+  from_id: tide_reaches
+  name: Steep Mine
+  to_id: ember_isles
+- danger: dangerous
+  description: A precarious route along the Molten Ridge where fire-spirit nests glow
+    like embers in twisted iron spires, and the Screaming Vents cause nausea and wild
+    channeling instability.
+  distance: medium
+  from_id: iron_peaks
+  name: Chace's Canopy
+  to_id: ember_isles
+- danger: moderate
+  description: A coastal shipping route maintained by the military alliance between
+    the Monsoon Courts and sympathetic Tide Reaches pilots, skirting the Bone Shallows
+    where a petrified fleet forms a grim reef.
+  distance: medium
+  from_id: monsoon_courts
+  name: Silent Garden
+  to_id: tide_reaches
+- danger: dangerous
+  description: A spirit-fog passage from the Sky Temples' lowest plateaus into the
+    contested borderland surrounding the Nexus, used by Accord Reborn channelers attempting
+    to study the elemental rifts.
+  distance: short
+  from_id: sky_temples
+  name: The Daliang Fortress
+  to_id: broken_nexus
+starting_region: jade_kingdoms
+world_name: The Shattered Accord

@@ -390,6 +390,21 @@ class CharacterBuilder:
         if not self.name:
             raise BuilderIncompleteError("Character name is required.")
 
+        # Parse freeform inputs to extract structured data (name/race/class/backstory)
+        if self.freeform_inputs:
+            from sidequest.game.freeform_parser import parse_freeform_character
+            combined_text = " ".join(self.freeform_inputs)
+            try:
+                parsed_char = parse_freeform_character(combined_text, self.genre_pack)
+                if not self.race and parsed_char.race:
+                    self.race = parsed_char.race
+                if not self.char_class and parsed_char.char_class:
+                    self.char_class = parsed_char.char_class
+                if not self.backstory_fragments and parsed_char.backstory:
+                    self.backstory_fragments.append(parsed_char.backstory)
+            except Exception:
+                logger.warning("Freeform parsing failed — using raw inputs", exc_info=True)
+
         # Apply defaults from genre pack
         race = self.race or self.genre_pack.rules.default_race or ""
         char_class = self.char_class or self.genre_pack.rules.default_class or ""

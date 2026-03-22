@@ -16,7 +16,7 @@ from sidequest.audio.protocol import AudioBackend
 from sidequest.voice.protocol import AudioSegment
 
 if TYPE_CHECKING:
-    import nextcord
+    import discord
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,7 @@ class DiscordVoiceAdapter(AudioBackend):
         duck_attack_ms: int = 200,
         duck_release_ms: int = 500,
     ) -> None:
-        self._voice_client: nextcord.VoiceClient | None = None
+        self._voice_client: discord.VoiceClient | None = None
         self._ducking_active: bool = False
         self._duck_level: float = duck_level
         self._duck_attack_ms: int = duck_attack_ms
@@ -199,18 +199,26 @@ class DiscordVoiceAdapter(AudioBackend):
 
     @property
     def is_connected(self) -> bool:
-        """Whether the adapter is currently connected to a voice channel."""
-        return self._voice_client is not None
+        """Whether the adapter is actually connected to a voice channel."""
+        return (
+            self._voice_client is not None
+            and self._voice_client.is_connected()
+        )
 
-    async def connect(self, voice_channel: nextcord.VoiceChannel) -> None:
-        """Join a Discord voice channel."""
+    async def connect(self, voice_channel: discord.VoiceChannel | discord.StageChannel) -> None:
+        """Join a Discord voice or stage channel.
+
+        Pycord's VoiceClient natively supports both play() and
+        start_recording() on the same connection.
+        """
         # Disconnect from existing channel first
         if self._voice_client is not None:
             await self.disconnect()
 
         self._voice_client = await voice_channel.connect()
-        self._shutdown_flag = False
         logger.info("Connected to voice channel: %s", voice_channel.name)
+
+        self._shutdown_flag = False
 
     async def disconnect(self) -> None:
         """Leave the current voice channel and release media resources."""
@@ -247,14 +255,78 @@ class DiscordVoiceAdapter(AudioBackend):
 
         self.set_ducking(True)
         try:
+            # Collect all segments into one PCM buffer for playback
+            pcm_chunks: list[bytes] = []
+            sample_rate = _TARGET_SAMPLE_RATE
+            channels = _TARGET_CHANNELS
             async for segment in segments:
                 if self._shutdown_flag:
                     break
                 if not segment.data:
                     continue
-                await self._encode_opus(segment)
+                # Resample to target format if needed
+                if segment.sample_rate != _TARGET_SAMPLE_RATE or segment.channels != _TARGET_CHANNELS:
+                    resampled = await self._resample_pcm(segment)
+                    pcm_chunks.append(resampled)
+                else:
+                    pcm_chunks.append(segment.data)
+
+            if not pcm_chunks or self._voice_client is None:
+                logger.warning("TTS voice: no chunks (%d) or no client (%s)", len(pcm_chunks), self._voice_client)
+                return
+
+            combined = b"".join(pcm_chunks)
+            logger.warning("TTS voice: playing %d bytes (%d chunks) to voice client", len(combined), len(pcm_chunks))
+            await self._play_pcm_to_voice(combined, sample_rate, channels)
+            logger.warning("TTS voice: playback complete")
         finally:
             self.set_ducking(False)
+
+    async def _resample_pcm(self, segment: AudioSegment) -> bytes:
+        """Resample PCM audio to target sample rate/channels via FFmpeg."""
+        proc = await asyncio.create_subprocess_exec(
+            "ffmpeg",
+            "-f", "s16le",
+            "-ar", str(segment.sample_rate),
+            "-ac", str(segment.channels),
+            "-i", "pipe:0",
+            "-f", "s16le",
+            "-ar", str(_TARGET_SAMPLE_RATE),
+            "-ac", str(_TARGET_CHANNELS),
+            "pipe:1",
+            "-loglevel", "error",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, _ = await proc.communicate(input=segment.data)
+        return stdout
+
+    async def _play_pcm_to_voice(
+        self, pcm_data: bytes, sample_rate: int, channels: int
+    ) -> None:
+        """Play raw PCM audio through the Discord voice client."""
+        import io
+        import discord
+
+        if self._voice_client is None:
+            return
+
+        # nextcord expects an AudioSource; use FFmpegPCMAudio with pipe
+        audio_source = discord.FFmpegPCMAudio(
+            io.BytesIO(pcm_data),
+            pipe=True,
+            options=f"-f s16le -ar {sample_rate} -ac {channels}",
+        )
+
+        # Wait for any current playback to finish
+        while self._voice_client.is_playing():
+            await asyncio.sleep(0.1)
+
+        # Play and wait for completion
+        event = asyncio.Event()
+        self._voice_client.play(audio_source, after=lambda e: event.set())
+        await event.wait()
 
     # -- Ducking ---------------------------------------------------------------
 

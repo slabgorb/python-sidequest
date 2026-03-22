@@ -420,7 +420,7 @@ class TestHarnessPanelVerification:
         from sidequest.testing import make_mock_orchestrator, SidequestTestHarness
 
         responses = iter(["First response.", "Second response."])
-        orch = make_mock_orchestrator()
+        orch = make_mock_orchestrator(game_state=game_state)
         orch.handle_player_input = AsyncMock(side_effect=lambda t: next(responses))
 
         async with SidequestTestHarness(
@@ -539,14 +539,14 @@ class TestHarnessResponsiveLayout:
             for panel in ("narrative", "party-status", "quest-log", "image-panel"):
                 assert panel in visible, f"{panel} should be visible at wide layout"
 
-    async def test_medium_layout_hides_image_and_quest(self, game_state):
-        """At medium size (80-119), image and quest panels should be hidden."""
+    async def test_medium_layout_hides_quest_shows_image(self, game_state):
+        """At medium size (80-119), quest panel hidden but image remains visible."""
         from sidequest.testing import SidequestTestHarness
 
         async with SidequestTestHarness(
             game_state=game_state, size=(100, 30)
         ) as harness:
-            harness.assert_panel_hidden("image-panel")
+            harness.assert_panel_visible("image-panel")
             harness.assert_panel_hidden("quest-log")
 
     async def test_narrow_layout_only_narrative_and_input(self, game_state):
@@ -591,8 +591,8 @@ class TestHarnessResponsiveLayout:
             # Start wide — all visible
             harness.assert_panel_visible("image-panel")
 
-            # Shrink — image should hide
-            await harness.resize(80, 24)
+            # Shrink to narrow — image should hide
+            await harness.resize(70, 24)
             harness.assert_panel_hidden("image-panel")
 
             # Expand — image should reappear
@@ -612,7 +612,7 @@ class TestHarnessEndToEnd:
         """Full flow: submit exploration command, verify narrative response."""
         from sidequest.testing import make_mock_orchestrator, SidequestTestHarness
 
-        orch = make_mock_orchestrator(response="A winding path stretches before you.")
+        orch = make_mock_orchestrator(response="A winding path stretches before you.", game_state=game_state)
         async with SidequestTestHarness(
             game_state=game_state, orchestrator=orch
         ) as harness:
@@ -711,7 +711,7 @@ class TestHarnessEndToEnd:
         """Full flow: orchestrator error doesn't crash, app stays responsive."""
         from sidequest.testing import make_mock_orchestrator, SidequestTestHarness
 
-        orch = make_mock_orchestrator()
+        orch = make_mock_orchestrator(game_state=game_state)
         call_count = 0
 
         async def flaky_handler(text):

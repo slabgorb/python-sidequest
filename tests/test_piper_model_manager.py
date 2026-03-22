@@ -393,19 +393,6 @@ class TestGenrePackModelRequirements:
         )
         assert pack.required_voice_models == []
 
-    def test_voice_presets_yaml_extracts_models(self) -> None:
-        """VoicePresets should expose which unique models are referenced."""
-        from sidequest.genre.models import VoicePresets
-
-        presets = VoicePresets(
-            narrator={"model": "en_US-lessac-high"},
-            innkeeper={"model": "en_US-ryan-high"},
-            elf_mage={"model": "en_US-lessac-high"},  # duplicate
-        )
-        models = presets.referenced_models()
-        assert sorted(models) == ["en_US-lessac-high", "en_US-ryan-high"]
-
-
 # ---------------------------------------------------------------------------
 # GenrePackLoader validation (AC6)
 # ---------------------------------------------------------------------------

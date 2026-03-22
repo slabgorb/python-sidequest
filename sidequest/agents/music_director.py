@@ -202,13 +202,14 @@ class MusicDirector:
             f"Recent mood history: {history_str}\n\n"
             f"Available moods: {list(self.audio_config.mood_tracks.keys())}\n"
             f"Available SFX: {list(self.audio_config.sfx_library.keys())}\n\n"
-            f'Return ONLY valid JSON: {{"mood": str|null, "intensity": float, '
+            f'Return ONLY valid JSON: {{"play": bool, "mood": str|null, "intensity": float, '
             f'"crossfade_ms": int, "sfx": [{{"sfx_id": str}}]}}'
         )
 
         if not self._session_started:
             cmd = [
                 "claude",
+                "--setting-sources", "user",
                 "-p",
                 prompt,
                 "--system-prompt",
@@ -224,6 +225,7 @@ class MusicDirector:
         else:
             cmd = [
                 "claude",
+                "--setting-sources", "user",
                 "-p",
                 prompt,
                 "--resume",
@@ -255,5 +257,9 @@ class MusicDirector:
             )
             raise RuntimeError(f"claude -p failed with exit code {proc.returncode}")
 
-        envelope = json.loads(stdout)
-        return envelope["result"]
+        try:
+            envelope = json.loads(stdout)
+            return envelope["result"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            logger.warning("MusicDirector: claude -p returned unparseable envelope")
+            return "{}"

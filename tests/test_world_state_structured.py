@@ -308,6 +308,7 @@ class TestOrchestratorStructuredOutput:
 
         orch = Orchestrator.__new__(Orchestrator)
         orch.state = state
+        orch.genre_pack = None
 
         # Valid JSON patch — should be validated and applied
         raw = json.dumps({"location": "New location"})
@@ -322,6 +323,7 @@ class TestOrchestratorStructuredOutput:
 
         orch = Orchestrator.__new__(Orchestrator)
         orch.state = state
+        orch.genre_pack = None
 
         # Freeform text — should NOT change state
         orch._apply_state_update("The world is now different")

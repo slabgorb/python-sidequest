@@ -377,12 +377,14 @@ class GamePromptComposer:
         genre_pack: GenrePack | None = None,
         soul_path: Path | None = None,
         lore_config: dict[str, bool] | None = None,
+        resolved_config: object | None = None,
     ) -> None:
         self._genre_pack = genre_pack
         self._sections: dict[str, list[PromptSection]] = defaultdict(list)
         self._prompt_composer = PromptComposer(genre_pack)
         self._soul_path = soul_path
         self._lore_config = lore_config
+        self._resolved_config = resolved_config
 
     def register_section(self, agent_name: str, section: PromptSection) -> None:
         """Register a section for an agent, maintaining zone order."""
@@ -528,6 +530,13 @@ class GamePromptComposer:
             zone=SectionZone.EARLY, content=self._fmt_genre_rules(agent_name),
             source="genre_pack",
         ))
+        custom_rules_content = self._fmt_custom_rules()
+        if custom_rules_content:
+            s.append(PromptSection(
+                name="custom_rules", category=SectionCategory.GENRE,
+                zone=SectionZone.EARLY, content=custom_rules_content,
+                source="genre_pack",
+            ))
         if agent_name == "narrator":
             s.append(PromptSection(
                 name="narrative_guidelines", category=SectionCategory.GENRE,
@@ -626,15 +635,29 @@ class GamePromptComposer:
         return "\n".join(f"- {r.name}: {r.text}" for r in _BASE_CRITICAL)
 
     def _get_genre_tone(self, agent_name: str) -> str:
+        if self._resolved_config is not None:
+            return self._resolved_config.tone_for(agent_name)
         if self._genre_pack is None:
             return ""
         return getattr(self._genre_pack.prompts, agent_name, "") or ""
 
     def _fmt_genre_rules(self, agent_name: str) -> str:
         """Format firm + coherence rules (excludes critical/agency)."""
+        if self._resolved_config is not None:
+            return self._resolved_config.rules_for(agent_name)
         rules = self._prompt_composer.get_agent_rules(agent_name)
         lines = [f"- {r.name}: {r.text}" for r in rules.firm]
         lines.extend(f"- {r.name}: {r.text}" for r in rules.coherence)
+        return "\n".join(lines)
+
+    def _fmt_custom_rules(self) -> str:
+        """Format custom_rules from genre pack as bullet list."""
+        if self._genre_pack is None:
+            return ""
+        custom = self._genre_pack.rules.custom_rules
+        if not custom:
+            return ""
+        lines = [f"- {name}: {text}" for name, text in custom.items()]
         return "\n".join(lines)
 
     def _get_lore(self) -> str:

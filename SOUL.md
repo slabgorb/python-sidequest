@@ -8,6 +8,8 @@ Rules that govern how all AI agents (narrator, combat, NPC, world state) interac
 
 **Genre Truth.** Consequences follow the genre pack's tone and lethality. Don't soften beyond it, don't escalate beyond it.
 
+**Crunch in the Genre, Flavor in the World.** The genre is the rulebook — mechanics, archetypes, progression, tone axes. The world is the campaign setting — factions, geography, legends, named NPCs, cultural identity. A genre can host many worlds. Swap the world, keep the rules.
+
 **Tabletop First, Then Better.** Design as a tabletop DM would — pacing, ordering, information flow. Then leverage the medium where it exceeds tabletop: asymmetric message passing (private info per player), simultaneous multi-sensory delivery (map + narration + sound at once), persistent visual state (scrollable battle maps), and per-character voice. The DM is the baseline; the software is the amplifier.
 
 **Cost Scales with Drama.** Computational effort should follow narrative weight. A quiet walk through town is cheap. A charmed player perceiving a false reality, a traitor receiving secret objectives, a blind character navigating by sound — these earn the extra work. Don't spend cycles on nothing; don't skimp when the story demands it.

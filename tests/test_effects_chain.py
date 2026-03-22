@@ -35,9 +35,19 @@ _mock_pedalboard.Board = MagicMock
 
 @pytest.fixture(autouse=True)
 def mock_pedalboard():
-    """Inject a mock pedalboard module for all tests."""
+    """Inject a mock pedalboard module for all tests.
+
+    Forces reimport of sidequest.voice.effects so it picks up the mock,
+    even when running in a full test suite where the module may have been
+    previously imported with a different (or real) pedalboard.
+    """
+    import importlib
     with patch.dict(sys.modules, {"pedalboard": _mock_pedalboard}):
+        # Remove cached module so reimport picks up the mock
+        sys.modules.pop("sidequest.voice.effects", None)
         yield _mock_pedalboard
+        # Clean up so other tests reimport fresh
+        sys.modules.pop("sidequest.voice.effects", None)
 
 
 # ---------------------------------------------------------------------------

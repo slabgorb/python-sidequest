@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import TYPE_CHECKING
 
-import nextcord
+import discord
 
 from sidequest.discord.channel_mirror import ChannelMirror
 from sidequest.discord.character_create import CharacterCreationDM
@@ -19,7 +20,7 @@ from sidequest.game.turn_manager import InvalidTurnAction
 from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
 
 if TYPE_CHECKING:
-    import nextcord as _nextcord_typing
+    import discord as _nextcord_typing
 
     from sidequest.discord.voice_adapter import DiscordVoiceAdapter
     from sidequest.game.character import Character
@@ -73,6 +74,67 @@ def _extract_combat_fields(text: str) -> tuple[list[tuple[str, str]], str | None
 
 DEFAULT_TIMEOUT_ACTION = "wait and observe"
 EMBED_DESCRIPTION_LIMIT = 4096
+# Discord message content limit (plain text, not embeds)
+_CONTENT_LIMIT = 2000
+
+
+def _split_at_paragraphs(text: str, limit: int) -> list[str]:
+    """Split text at paragraph boundaries to fit within Discord's content limit."""
+    if len(text) <= limit:
+        return [text]
+
+    chunks = []
+    remaining = text
+    while remaining:
+        if len(remaining) <= limit:
+            chunks.append(remaining)
+            break
+
+        # Try to split at a paragraph break (double newline)
+        split_at = remaining.rfind("\n\n", 0, limit)
+        if split_at == -1:
+            # Fall back to single newline
+            split_at = remaining.rfind("\n", 0, limit)
+        if split_at == -1:
+            # Fall back to last space
+            split_at = remaining.rfind(" ", 0, limit)
+        if split_at == -1:
+            # Hard split
+            split_at = limit
+
+        chunks.append(remaining[:split_at].rstrip())
+        remaining = remaining[split_at:].lstrip()
+
+    return chunks
+
+
+# Estimated TTS speed: ~150ms per word
+_MS_PER_WORD = 150
+
+
+async def _send_voice_synced(channel, text: str, limit: int = _CONTENT_LIMIT) -> None:
+    """Send *text* in sentence-sized chunks with TTS-paced delays.
+
+    Each sentence is sent as a separate message, with a delay proportional
+    to the word count (~150ms per word) so the text reveal roughly matches
+    voice playback speed.
+    """
+    from sidequest.voice.segmenter import SentenceSegmenter
+
+    segmenter = SentenceSegmenter()
+    sentences = segmenter.segment(text)
+    if not sentences:
+        return
+
+    for sentence in sentences:
+        # Still respect Discord's content limit per message
+        chunks = _split_at_paragraphs(sentence, limit)
+        for chunk in chunks:
+            await channel.send(content=chunk)
+        # Delay proportional to word count
+        word_count = len(sentence.split())
+        delay_s = word_count * _MS_PER_WORD / 1000.0
+        await asyncio.sleep(delay_s)
 
 
 class _ChannelUser:
@@ -84,11 +146,11 @@ class _ChannelUser:
         self.send = channel.send
 
 
-class SidequestBot(nextcord.Client):
+class SidequestBot(discord.Bot):
     """Discord bot that runs Sidequest games in Discord channels."""
 
     def __init__(self, *, game_channel_name: str | None = None, **kwargs):
-        intents = nextcord.Intents.default()
+        intents = discord.Intents.default()
         intents.guilds = True
         intents.guild_messages = True
         intents.dm_messages = True
@@ -107,12 +169,12 @@ class SidequestBot(nextcord.Client):
         self.game_channel = None
         self.game_channel_name: str | None = game_channel_name
         self.voice_adapter: DiscordVoiceAdapter | None = None
+        self.voice_pipeline: Any = None  # VoicePipeline for voice input
         self._guilds_override: list | None = None
         self.channel_mirror: ChannelMirror | None = None
         self._creation_flows: dict[int, CharacterCreationDM] = {}
         self._creation_failed: set[int] = set()  # users whose creation DM failed — don't retry
         self._register_slash_commands()
-        self._add_decorated_application_commands()
 
     def _register_slash_commands(self) -> None:
         """Register slash commands: /start, /load, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop, /volume."""
@@ -161,6 +223,8 @@ class SidequestBot(nextcord.Client):
                     else None
                 ),
                 render_queue=self.orchestrator.render_queue,
+                genre_slug=self.orchestrator.state.genre_slug,
+                world_slug=self.orchestrator.state.world_slug,
             )
 
         @self.slash_command(name="help", description="Show help and game info")
@@ -245,6 +309,11 @@ class SidequestBot(nextcord.Client):
     def guilds(self, value):
         self._guilds_override = value
 
+    @property
+    def _voice_is_active(self) -> bool:
+        """True when the voice adapter is connected and TTS should pace text."""
+        return self.voice_adapter is not None and self.voice_adapter.is_connected
+
     def init_voice(
         self, mixer_settings: object | None = None
     ) -> None:
@@ -270,10 +339,11 @@ class SidequestBot(nextcord.Client):
     # -- Voice channel lifecycle -----------------------------------------------
 
     async def join_voice_channel(
-        self, voice_channel: _nextcord_typing.VoiceChannel
+        self, voice_channel: discord.VoiceChannel | discord.StageChannel,
     ) -> bool:
-        """Join a Discord voice channel via the voice adapter.
+        """Join a Discord voice/stage channel via the voice adapter.
 
+        For stage channels, also creates a stage instance and becomes a speaker.
         Returns True on success, False on failure.
         """
         if self.voice_adapter is None:
@@ -285,6 +355,41 @@ class SidequestBot(nextcord.Client):
         except Exception:
             logger.exception("Failed to join voice channel")
             return False
+
+        # Stage channel: ensure stage instance exists and become a speaker
+        if isinstance(voice_channel, discord.StageChannel):
+            try:
+                # Create stage instance (goes "live") only if none exists
+                if voice_channel.instance is None:
+                    await voice_channel.create_instance(
+                        topic="Sidequest — AI Dungeon Master",
+                    )
+                    logger.info("Created stage instance for %s", voice_channel.name)
+                else:
+                    logger.info("Stage instance already active for %s", voice_channel.name)
+
+                # Wait for voice state to propagate before requesting speaker
+                guild = voice_channel.guild
+                for attempt in range(5):
+                    if guild.me.voice is not None:
+                        break
+                    logger.debug("Waiting for voice state... (attempt %d)", attempt + 1)
+                    await asyncio.sleep(1)
+
+                await guild.me.edit(suppress=False)
+                logger.info("Bot is now a speaker in stage channel %s", voice_channel.name)
+            except discord.NotFound:
+                # Voice state not registered yet — retry once after delay
+                logger.warning("Voice state not found, retrying speaker promotion...")
+                await asyncio.sleep(3)
+                try:
+                    await guild.me.edit(suppress=False)
+                    logger.info("Speaker promotion succeeded on retry")
+                except Exception:
+                    logger.exception("Speaker promotion retry failed (audio may not work)")
+            except Exception:
+                logger.exception("Stage channel speaker setup failed (audio may not work)")
+
         return True
 
     async def leave_voice_channel(self) -> None:
@@ -301,14 +406,50 @@ class SidequestBot(nextcord.Client):
 
     async def end_session(self) -> None:
         """End the game session, cleaning up voice resources."""
+        # Shut down voice input pipeline first
+        if self.voice_pipeline is not None:
+            try:
+                await self.voice_pipeline.shutdown()
+                self.voice_pipeline = None
+            except Exception:
+                logger.exception("Voice input pipeline shutdown failed")
+
         try:
             await self.shutdown_voice()
         except Exception:
             logger.exception("Voice shutdown failed during end_session")
 
-    def find_voice_channel(self) -> _nextcord_typing.VoiceChannel | None:
-        """Find the first voice channel in the bot's guilds."""
+    def find_voice_channel(self) -> discord.VoiceChannel | discord.StageChannel | None:
+        """Find the best voice/stage channel for audio.
+
+        Priority:
+        1. Stage channel matching game channel name (DAVE-exempt)
+        2. Stage channel named 'sidequest-stage' or similar
+        3. Any stage channel (preferred over voice — no DAVE encryption)
+        4. Voice channel matching game channel name
+        5. First voice channel
+        """
         for guild in self.guilds:
+            # 1. Stage channel matching game channel name
+            for sc in guild.stage_channels:
+                if sc.name.lower() == self.game_channel_name.lower():
+                    return sc
+
+            # 2. Stage channel with 'sidequest' in the name
+            for sc in guild.stage_channels:
+                if "sidequest" in sc.name.lower():
+                    return sc
+
+            # 3. Any stage channel
+            if guild.stage_channels:
+                return guild.stage_channels[0]
+
+            # 4. Voice channel matching game channel name
+            for vc in guild.voice_channels:
+                if vc.name.lower() == self.game_channel_name.lower():
+                    return vc
+
+            # 5. Fall back to first voice channel
             if guild.voice_channels:
                 return guild.voice_channels[0]
         return None
@@ -320,9 +461,23 @@ class SidequestBot(nextcord.Client):
 
     async def on_ready(self):
         """Handle bot ready event."""
+        # Ensure Opus is loaded for voice support (macOS ARM64 can't auto-discover it)
+        if not discord.opus.is_loaded():
+            import ctypes.util
+
+            opus_path = ctypes.util.find_library("opus")
+            if opus_path:
+                try:
+                    discord.opus.load_opus(opus_path)
+                    logger.info("Opus loaded from %s", opus_path)
+                except Exception as exc:
+                    logger.warning("Failed to load Opus: %s — voice will not work", exc)
+            else:
+                logger.warning("Opus library not found — voice will not work")
+
         logger.info("Logged in as %s", self.user.name)
-        activity = nextcord.Activity(
-            type=nextcord.ActivityType.playing, name="Sidequest"
+        activity = discord.Activity(
+            type=discord.ActivityType.playing, name="Sidequest"
         )
         await self.change_presence(activity=activity)
 
@@ -356,6 +511,28 @@ class SidequestBot(nextcord.Client):
                     joined = await self.join_voice_channel(voice_channel)
                     if joined:
                         logger.info("Joined voice channel: %s", voice_channel.name)
+                        # Disable local pygame mixer — audio goes through Discord voice only
+                        if self.orchestrator and self.orchestrator.audio_queue:
+                            self.orchestrator.audio_queue._mixer = None
+
+                        # Start voice INPUT pipeline — reuse the voice adapter's
+                        # connection. Pycord's VoiceClient supports both play()
+                        # and start_recording() on the same connection.
+                        try:
+                            from sidequest.discord.voice_pipeline import VoicePipeline
+                            self.voice_pipeline = VoicePipeline(
+                                session=self.multiplayer_session,
+                                orchestrator=self.orchestrator,
+                                bot_user_id=self.user.id if self.user else None,
+                            )
+                            vc = self.voice_adapter._voice_client if self.voice_adapter else None
+                            if vc is not None:
+                                await self.voice_pipeline.start(vc)
+                                logger.info("Voice input pipeline started")
+                            else:
+                                logger.warning("No voice client for voice input")
+                        except Exception:
+                            logger.exception("Voice input pipeline failed — text input still works")
                     else:
                         logger.warning("Failed to join voice channel: %s", voice_channel.name)
                 else:
@@ -387,8 +564,10 @@ class SidequestBot(nextcord.Client):
                     )
                     return
 
-                # Channel mirror: post shared narration to spectator channel
-                self.channel_mirror = ChannelMirror(channel=self.game_channel)
+                # Channel mirror: post shared narration to a separate spectator channel
+                # Only enable when a distinct spectator channel is configured;
+                # using the game channel itself causes duplicate messages.
+                self.channel_mirror = ChannelMirror(channel=None)
 
                 # Full welcome on first connect, log-only notice on restarts
                 recent = [
@@ -404,7 +583,7 @@ class SidequestBot(nextcord.Client):
                         genre_name = getattr(
                             self.orchestrator.genre_pack, "name", ""
                         )
-                    welcome = nextcord.Embed(
+                    welcome = discord.Embed(
                         title="Sidequest",
                         description=(
                             "An AI Dungeon Master — so everyone gets to play.\n\n"
@@ -492,8 +671,10 @@ class SidequestBot(nextcord.Client):
                 return
 
             # First-time player: start character creation in DMs
+            # Skip for bot users — they can't receive DMs
             if (
-                hasattr(self.orchestrator, "genre_pack")
+                not message.author.bot
+                and hasattr(self.orchestrator, "genre_pack")
                 and hasattr(self.orchestrator, "state")
                 and author_id not in self._creation_flows
                 and author_id not in self._creation_failed
@@ -534,43 +715,32 @@ class SidequestBot(nextcord.Client):
                     text = str(response).strip()
 
                     if _is_combat_response(text):
-                        # Combat: narrative embed with status fields + turn footer
+                        # Combat: narrative as plain text, mechanics in embed
                         clean_text = _strip_mechanics(text)
-                        chunks = [
-                            clean_text[i : i + EMBED_DESCRIPTION_LIMIT]
-                            for i in range(0, len(clean_text), EMBED_DESCRIPTION_LIMIT)
-                        ]
                         fields, turn_footer = _extract_combat_fields(text)
-                        for idx, chunk in enumerate(chunks):
-                            embed = nextcord.Embed(
-                                title="Combat",
-                                description=chunk,
-                                color=0xE74C3C,
-                            )
-                            # Add HP/status fields on the last chunk
-                            if idx == len(chunks) - 1:
-                                for name, value in fields:
-                                    embed.add_field(name=name, value=value, inline=True)
-                                if turn_footer:
-                                    embed.set_footer(text=turn_footer)
+                        # Narration as plain text — voice-synced if TTS active
+                        if self._voice_is_active:
+                            await _send_voice_synced(message.channel, clean_text)
+                        else:
+                            chunks = _split_at_paragraphs(clean_text, _CONTENT_LIMIT)
+                            for chunk in chunks:
+                                await message.channel.send(content=chunk)
+                        # Combat stats as compact embed
+                        if fields:
+                            embed = discord.Embed(color=0xE74C3C)
+                            for name, value in fields:
+                                embed.add_field(name=name, value=value, inline=True)
+                            if turn_footer:
+                                embed.set_footer(text=turn_footer)
                             await message.channel.send(embed=embed)
-                            if self.channel_mirror:
-                                await self.channel_mirror.mirror(embed)
                     else:
-                        # Normal narrative embed
-                        chunks = [
-                            text[i : i + EMBED_DESCRIPTION_LIMIT]
-                            for i in range(0, len(text), EMBED_DESCRIPTION_LIMIT)
-                        ]
-                        for chunk in chunks:
-                            embed = nextcord.Embed(
-                                title="Narrator",
-                                description=chunk,
-                                color=0x9B59B6,
-                            )
-                            await message.channel.send(embed=embed)
-                            if self.channel_mirror:
-                                await self.channel_mirror.mirror(embed)
+                        # Normal narration — voice-synced if TTS active
+                        if self._voice_is_active:
+                            await _send_voice_synced(message.channel, text)
+                        else:
+                            chunks = _split_at_paragraphs(text, _CONTENT_LIMIT)
+                            for chunk in chunks:
+                                await message.channel.send(content=chunk)
                 except Exception as exc:
                     logger.exception("Failed to handle channel message")
                     exc_msg = str(exc).lower()
@@ -590,7 +760,7 @@ class SidequestBot(nextcord.Client):
             return
 
         # Only handle DM messages
-        if not isinstance(message.channel, nextcord.DMChannel):
+        if not isinstance(message.channel, discord.DMChannel):
             return
 
         author_id = message.author.id
@@ -711,12 +881,10 @@ class SidequestBot(nextcord.Client):
             try:
                 # Get narration text (all players get the same pre-E11)
                 narration_text = next(iter(result.narration.values()), "")
-                embed = nextcord.Embed(
-                    title=f"Turn {turn_number}",
-                    description=narration_text,
-                    color=0x9B59B6,
-                )
-                await self.party_channel.send(embed=embed)
+                # Plain text narration with turn header
+                formatted = f"**Turn {turn_number}**\n\n{narration_text}"
+                for chunk in _split_at_paragraphs(formatted, _CONTENT_LIMIT):
+                    await self.party_channel.send(content=chunk)
             except Exception:
                 logger.warning(
                     "Failed to deliver narration to party channel",

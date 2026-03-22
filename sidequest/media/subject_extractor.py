@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from typing import Any
 
 from sidequest.renderer.models import RenderTier
+
+logger = logging.getLogger(__name__)
 
 VALID_TAGS = frozenset(
     {"combat", "magic", "special_effect", "character", "location", "atmosphere"}
@@ -24,9 +27,14 @@ _VALID_TIER_VALUES = {t.value for t in RenderTier}
 _REQUIRED_FIELDS = {"subject", "tags", "tier", "mood"}
 
 _PROMPT_TEMPLATE = (
-    "Extract the visual subject from this narrative for image generation. "
+    "Extract the visual scene from this narrative for an image generation model (SDXL). "
     "Return ONLY valid JSON with these fields:\n"
-    '- subject (str, ≤200 chars): visual description for image generation\n'
+    "- subject (str, ≤100 chars): ONLY describe what a painter would SEE. "
+    "Physical objects, people, lighting, weather, setting. "
+    "Use simple concrete words (sword, old man, dark forest, stone tower, firelight). "
+    "IGNORE all quoted dialogue and speech. Extract only the physical scene, not what characters say. "
+    "NO emotions, motivations, plot, metaphors, or abstract concepts. "
+    "NO literary words like treacherous, foreboding, ephemeral — use dangerous, dark, fading instead.\n"
     "- tags (list of str from: combat, magic, special_effect, character, location, atmosphere)\n"
     "- tier (one of: {tiers})\n"
     "- mood (one of: ominous, tense, mystical, dramatic, melancholic, atmospheric)\n"
@@ -60,6 +68,7 @@ class SubjectExtractor:
             # Use claude CLI subprocess (Claude Max subscription)
             cmd = [
                 "claude",
+                "--setting-sources", "user",
                 "-p",
                 prompt,
                 "--output-format", "json",
@@ -106,9 +115,9 @@ class SubjectExtractor:
             if data["mood"] not in VALID_MOODS:
                 return None
 
-            # Truncate subject
-            if len(data["subject"]) > 200:
-                data["subject"] = data["subject"][:200]
+            # Truncate subject — CLIP has 77 tokens, keep subjects short
+            if len(data["subject"]) > 100:
+                data["subject"] = data["subject"][:100]
 
             # Filter invalid tags
             data["tags"] = [t for t in data["tags"] if t in VALID_TAGS]
@@ -116,4 +125,5 @@ class SubjectExtractor:
             return data
 
         except Exception:
+            logger.debug("Subject extraction failed", exc_info=True)
             return None

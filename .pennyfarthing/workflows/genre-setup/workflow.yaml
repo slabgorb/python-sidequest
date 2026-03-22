@@ -1,0 +1,34 @@
+# genre-setup Workflow - Interactive Genre Pack Creation
+# A BikeLane stepped workflow for creating SideQuest genre packs
+
+workflow:
+  name: genre-setup
+  description: Interactive workflow for creating a new SideQuest genre pack. PM guides the user through vision, rules, cultures, combat, magic, progression, and content generation.
+  version: "1.0.0"
+  type: stepped
+
+  steps:
+    path: ./steps/
+    pattern: step-*.md
+
+  variables:
+    genre_packs_dir: genre_packs
+    corpus_dir: corpus
+    output_format: yaml
+
+  # PM leads the creative direction, Dev implements
+  agent: pm
+
+  triggers:
+    types: [genre-setup, new-genre, create-genre]
+    tags: [genre, pack, creation, worldbuilding]
+
+  post_init_message: |
+    Run `/pf-workflow start genre-setup` to create a new genre pack:
+    - Define vision, tone, and inspirations
+    - Design rules, combat, and magic systems
+    - Create cultures with naming corpora
+    - Build archetypes and character creation
+    - Set up progression with affinities and synergies
+    - Generate audio mood definitions
+    - Validate and forge a test world

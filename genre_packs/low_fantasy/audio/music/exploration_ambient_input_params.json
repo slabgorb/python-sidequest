@@ -19,15 +19,15 @@
     "use_erg_diffusion": true,
     "oss_steps": [],
     "timecosts": {
-        "preprocess": 0.08212089538574219,
-        "diffusion": 83.05235004425049,
-        "latent2audio": 8.0959951877594
+        "preprocess": 0.2777259349822998,
+        "diffusion": 141.71918892860413,
+        "latent2audio": 9.061349153518677
     },
     "actual_seeds": [
         1764669038
     ],
     "retake_seeds": [
-        3305188662
+        2049013714
     ],
     "retake_variance": 0.5,
     "guidance_scale_text": 0.0,
@@ -43,5 +43,5 @@
     "audio2audio_enable": false,
     "ref_audio_strength": 0.5,
     "ref_audio_input": null,
-    "audio_path": "/Users/keithavery/Projects/sq-1/genre_packs/low_fantasy/audio/music/exploration_ambient.wav"
+    "audio_path": "/Users/keithavery/Projects/sq-2/genre_packs/low_fantasy/audio/music/exploration_ambient.wav"
 }

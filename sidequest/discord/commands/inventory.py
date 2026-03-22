@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 
-import nextcord
+import discord
 
 from sidequest.game.item import ItemCategory
 from sidequest.game.state import GameState
@@ -47,7 +47,7 @@ async def inventory_command(
 
     inv = character.inventory
 
-    embed = nextcord.Embed(
+    embed = discord.Embed(
         title=f"{character.name}'s Inventory",
         color=0x3498DB,
     )

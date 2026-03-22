@@ -196,6 +196,7 @@ class ClaudeAgent:
         if self._send_count == 0:
             cmd = [
                 "claude",
+                "--setting-sources", "user",
                 "-p",
                 message,
                 "--system-prompt",
@@ -210,6 +211,7 @@ class ClaudeAgent:
         else:
             cmd = [
                 "claude",
+                "--setting-sources", "user",
                 "-p",
                 message,
                 "--resume",
@@ -340,12 +342,18 @@ class Orchestrator:
         # Write initial game state so agents can read it
         self._sync_state()
 
+        # Pre-resolve genre config into concrete content
+        from sidequest.genre.config_resolver import ConfigResolver
+
+        self._resolved = ConfigResolver(genre_pack).resolve()
+
         # Compose prompts via GamePromptComposer
         soul_path = Path(__file__).resolve().parent.parent / "SOUL.md"
         self.composer = GamePromptComposer(
             genre_pack=genre_pack,
             soul_path=soul_path if soul_path.is_file() else None,
             lore_config=lore_config,
+            resolved_config=self._resolved,
         )
         agent_names = ("narrator", "combat", "npc", "world_state")
         prompts: dict[str, str] = {
@@ -366,7 +374,7 @@ class Orchestrator:
         self._pending_escalation_beats: list[tuple] = []
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
-        self.intent_router = IntentRouter()
+        self.intent_router = IntentRouter(llm_enabled=genre_pack is not None)
         self._routing_config: IntentRoutingConfig | None = (
             genre_pack.intent_routing if genre_pack else None
         )
@@ -445,6 +453,9 @@ class Orchestrator:
         # Session-end ceremony event buffer
         self._progression_events: list = []
 
+        # Background task retention: prevent GC of fire-and-forget tasks
+        self._bg_tasks: set[asyncio.Task] = set()
+
     @property
     def voice_adapter(self) -> Any | None:
         """The voice adapter for Discord voice streaming."""
@@ -458,6 +469,14 @@ class Orchestrator:
         # Late wiring: adapter set after construction → activate pipeline
         if adapter is not None and prev is None:
             self._init_voice_pipeline(self.genre_pack)
+        # Update audio queue's voice backend when a Discord voice adapter is wired in.
+        # Only disable local pygame mixer when the adapter is actually connected
+        # to a voice channel — otherwise keep local playback as fallback.
+        if adapter is not None and self.audio_queue is not None:
+            self.audio_queue._voice_backend = adapter
+            from sidequest.discord.voice_adapter import DiscordVoiceAdapter
+            if isinstance(adapter, DiscordVoiceAdapter) and adapter.is_connected:
+                self.audio_queue._mixer = None
 
     def _init_audio_pipeline(
         self,
@@ -548,18 +567,39 @@ class Orchestrator:
 
         self.voice_router = VoiceRouter(registry=self.voice_registry)
 
-        # Initialize synthesis stream with PiperEngine as default
+        # Initialize synthesis stream with KokoroEngine as default, Piper fallback
         try:
-            from sidequest.voice.piper import PiperEngine
+            from sidequest.voice.kokoro import KokoroEngine
+            from sidequest.voice.model_manager import KokoroModelManager
             from sidequest.voice.stream import SynthesisStream
 
-            engine = PiperEngine()
+            model_manager = KokoroModelManager()
+            engine = KokoroEngine(model_manager=model_manager)
             self._synthesis_stream: Any = SynthesisStream(
                 engine, effects_library=self.effects_library
             )
         except Exception as exc:
-            log.warning("Failed to initialize TTS synthesis stream: %s", exc)
-            self._synthesis_stream = None
+            log.warning("Kokoro TTS unavailable, falling back to Piper: %s", exc)
+            try:
+                from sidequest.voice.piper import PiperEngine
+                from sidequest.voice.stream import SynthesisStream as _SynthStream
+
+                engine = PiperEngine()
+                self._synthesis_stream = _SynthStream(
+                    engine, effects_library=self.effects_library
+                )
+            except Exception as piper_exc:
+                log.warning("Failed to initialize TTS synthesis stream: %s", piper_exc)
+                self._synthesis_stream = None
+
+        # Validate required voice models from genre pack
+        if genre_pack is not None and genre_pack.required_voice_models:
+            from sidequest.voice.validation import validate_required_voice_models
+
+            available_engines = []
+            if self._synthesis_stream is not None:
+                available_engines = [self._synthesis_stream._engine]
+            validate_required_voice_models(genre_pack, available_engines)
 
         # Digest processor for long narrations
         from sidequest.voice.digest import DigestProcessor
@@ -851,6 +891,9 @@ class Orchestrator:
                     state_block = format_npc_context(npc_obj, game_state=self.state)
                     if npc_obj.role == "merchant":
                         state_block = state_block + "\n" + format_merchant_context(npc_obj)
+                    # Append disposition-aware dialogue context
+                    from sidequest.game.dialogue import build_dialogue_context
+                    state_block = state_block + "\n" + build_dialogue_context(npc_obj)
                 else:
                     state_block = self.state.to_json()
             else:
@@ -964,21 +1007,24 @@ class Orchestrator:
                     await self._bg_voice(response)
                 except Exception:
                     log.exception("Background voice failed")
-            else:
-                # Await state update before firing render/audio/voice in background
                 try:
-                    await self._bg_state_update(player_input, response)
+                    await self._bg_document(response)
                 except Exception:
-                    log.exception("Background state update failed (async pipeline)")
+                    log.exception("Background document render failed")
+            else:
+                # Fire render IMMEDIATELY — it only needs the narrator response,
+                # not fresh state. State update runs in parallel.
                 for coro in [
+                    self._bg_state_update(player_input, response),
                     self._bg_render(response),
                     self._bg_audio(response),
                     self._bg_voice(response),
+                    self._bg_document(response),
                 ]:
                     task = asyncio.create_task(coro)
-                    task.add_done_callback(
-                        lambda t: t.exception() if not t.cancelled() else None
-                    )
+                    self._bg_tasks.add(task)
+                    task.add_done_callback(self._bg_tasks.discard)
+                    task.add_done_callback(self._bg_task_done)
 
             # Pacing telemetry: mark response delivery for next input timing
             self.pacing_telemetry.mark_response_sent()
@@ -988,18 +1034,30 @@ class Orchestrator:
             log.error("handle_player_input failed: %s", exc, exc_info=True)
             return sanitize_error_for_player(exc)
 
+    @staticmethod
+    def _bg_task_done(t: asyncio.Task) -> None:  # type: ignore[type-arg]
+        """Log exceptions from background tasks instead of swallowing them."""
+        if not t.cancelled():
+            exc = t.exception()
+            if exc:
+                log.warning("Background task %s failed: %s", t.get_name(), exc)
+
     async def _bg_render(self, response: str) -> None:
         """Background: emit StageCues to render queue."""
         if self.render_queue is None:
+            log.warning("RENDER: skipped — no render queue")
             return
         try:
             if not should_generate(response, self.state, self._previous_location):
+                log.warning("RENDER: beat filter suppressed (location=%s)", self.state.location)
                 self._previous_location = self.state.location
                 return
+            log.warning("RENDER: beat filter passed, interpreting scene...")
             cues = self.scene_interpreter.interpret(response, self.state)
-            log.info("Scene cues extracted: %d cues", len(cues))
+            log.warning("RENDER: %d cues extracted", len(cues))
             for cue in cues:
-                log.info("Submitting cue: tier=%s subject=%s", cue.tier, cue.subject)
+                cue.turn_id = self.turn_count
+                log.warning("RENDER: submitting tier=%s subject=%s", cue.tier, cue.subject[:80] if cue.subject else "None")
                 await self.render_queue.submit(cue)
             self._previous_location = self.state.location
         except Exception as exc:
@@ -1008,6 +1066,7 @@ class Orchestrator:
     async def _bg_audio(self, response: str) -> None:
         """Background: MusicDirector with AudioInterpreter fallback."""
         if self.audio_queue is None:
+            log.debug("_bg_audio skipped: no audio_queue")
             return
         try:
             audio_cues = []
@@ -1037,6 +1096,125 @@ class Orchestrator:
             await self._process_voice_narration(response)
         except Exception as exc:
             log.warning("Voice pipeline failed: %s", exc)
+
+    # ── Document triggers ─────────────────────────────────────────────
+    # Patterns that indicate a document is being presented in the narrative.
+    # Each maps to a template name. Only fires on explicit document delivery —
+    # "Cost Scales with Drama" (SOUL.md).
+    _DOCUMENT_TRIGGERS: dict[str, str] = {
+        # low_fantasy
+        "hands you a scroll": "scroll",
+        "hands you a letter": "letter",
+        "unfurls a scroll": "scroll",
+        "reads from a scroll": "scroll",
+        "a posted notice": "scroll",
+        "nailed to the door": "scroll",
+        "opens the letter": "letter",
+        "sealed letter": "letter",
+        "royal decree": "scroll",
+        "wanted poster": "scroll",
+        # mutant_wasteland
+        "terminal flickers": "terminal",
+        "terminal displays": "terminal",
+        "screen reads": "terminal",
+        "cracked screen": "terminal",
+        "data pad": "terminal",
+        "holographic display": "terminal",
+        # generic
+        "inscription reads": "scroll",
+        "carved into the stone": "scroll",
+        "written on the wall": "scroll",
+    }
+
+    def _detect_document(self, response: str) -> tuple[str, str, str] | None:
+        """Detect if the narrator response contains a document delivery.
+
+        Returns (template_name, title, body) or None.
+        """
+        response_lower = response.lower()
+        matched_template = None
+        for trigger, template in self._DOCUMENT_TRIGGERS.items():
+            if trigger in response_lower:
+                matched_template = template
+                break
+
+        if matched_template is None:
+            return None
+
+        # Extract quoted or formatted text as the document content.
+        # Look for text between quotes, or after "reads:" / "says:"
+        import re
+
+        # Try to find quoted document text
+        quoted = re.findall(r'"([^"]{20,})"', response)
+        if not quoted:
+            # Try text after a colon on the trigger line
+            quoted = re.findall(r'(?:reads?|says?|displays?|states?):\s*(.{20,}?)(?:\.|$)', response, re.IGNORECASE)
+
+        if not quoted:
+            return None
+
+        body = quoted[0].strip()
+
+        # Extract a title if there's a short phrase before longer text
+        title = ""
+        lines = body.split("\n")
+        if len(lines) > 1 and len(lines[0]) < 40:
+            title = lines[0].strip()
+            body = "\n".join(lines[1:]).strip()
+
+        if not title:
+            # Generate a generic title from template
+            title_map = {
+                "scroll": "Notice",
+                "letter": "Letter",
+                "terminal": "SYSTEM MESSAGE",
+            }
+            title = title_map.get(matched_template, "Document")
+
+        return matched_template, title, body
+
+    async def _bg_document(self, response: str) -> None:
+        """Background: detect and render in-game documents from narrator response."""
+        if self._on_render_complete is None:
+            return
+
+        result = self._detect_document(response)
+        if result is None:
+            return
+
+        template_name, title, body = result
+
+        genre_slug = self.state.genre_slug or "low_fantasy"
+
+        try:
+            from sidequest.tools.document_renderer import render_document, list_templates
+
+            # Check template exists for this genre
+            available = list_templates(genre_slug)
+            if template_name not in available:
+                log.info("Document template '%s' not found for genre '%s'", template_name, genre_slug)
+                return
+
+            from pathlib import Path
+            import tempfile
+
+            # Render to temp file
+            out_path = Path(tempfile.mktemp(suffix=".png", prefix=f"doc_{template_name}_"))
+            img = render_document(
+                genre=genre_slug,
+                template_name=template_name,
+                texts={"title": title, "body": body},
+                output_path=out_path,
+            )
+
+            log.info("Document rendered: %s (%s)", template_name, out_path)
+
+            # Deliver via the render callback
+            await self._on_render_complete({"image_path": str(out_path), "type": "document"})
+
+        except Exception as exc:
+            log.warning("Document rendering failed: %s", exc)
 
     async def _bg_state_update(self, player_input: str, response: str) -> None:
         """Background: world_state agent update, sync, auto-save, passive trope tick."""
@@ -1107,11 +1285,15 @@ class Orchestrator:
     async def _process_voice_narration(self, narration: str) -> None:
         """Route narration text through TTS pipeline to voice adapter."""
         if not narration or not narration.strip():
+            log.warning("TTS: skipped — empty narration")
             return
         if self.voice_adapter is None or self.voice_router is None:
+            log.warning("TTS: skipped — voice_adapter=%s voice_router=%s", self.voice_adapter, self.voice_router)
             return
         if not getattr(self.voice_adapter, "is_connected", False):
+            log.warning("TTS: skipped — voice adapter not connected")
             return
+        log.warning("TTS: starting synthesis for %d chars", len(narration))
 
         try:
             # Digest: condense long narration before TTS
@@ -1136,11 +1318,11 @@ class Orchestrator:
             total_voice_duration_ms = 0
             for text, preset in pairs:
                 if self._synthesis_stream is not None:
-                    async for segment, audio, _ in self._synthesis_stream.synthesize(
+                    async for _text, audio, _preset in self._synthesis_stream.synthesize(
                         [(text, preset)]
                     ):
                         audio_segments.append(audio)
-                        seg_duration = getattr(segment, "duration_ms", 0)
+                        seg_duration = getattr(audio, "duration_ms", 0)
                         if isinstance(seg_duration, (int, float)):
                             total_voice_duration_ms += int(seg_duration)
 

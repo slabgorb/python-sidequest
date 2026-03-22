@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 import uuid
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -187,6 +188,7 @@ class NpcArchetype(BaseModel):
     catalog_items: list[str] = []
     dialogue_quirks: list[str] = []
     disposition_default: int = 0
+    voice_id: int | None = None
 
     def model_post_init(self, __context: object) -> None:
         if not self.id:
@@ -233,6 +235,7 @@ class NpcArchetype(BaseModel):
             "personality": ", ".join(self.personality_traits),
             "dialogue_quirks": list(self.dialogue_quirks),
             "disposition": self.disposition_default,
+            "voice_id": self.voice_id,
             "inventory": inv,
             "stats": generated_stats,
         }
@@ -279,18 +282,6 @@ class VisualStyle(BaseModel):
     preferred_model: str = "sdxl"
     base_seed: int = 0
     visual_tag_overrides: dict[str, str] = {}
-
-
-class VoicePresets(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    def referenced_models(self) -> list[str]:
-        """Return unique model names referenced across all voice presets."""
-        models: set[str] = set()
-        for _key, value in self.__pydantic_extra__.items() if self.__pydantic_extra__ else []:
-            if isinstance(value, dict) and "model" in value:
-                models.add(value["model"])
-        return sorted(models)
 
 
 class GenreTheme(BaseModel):
@@ -476,14 +467,6 @@ class AudioConfig(BaseModel):
     themes: list[ThemeFamily] = []
     variation_types: list[str] = []
 
-    def get_voice_preset(self, creature_type: str) -> CreatureVoicePreset:
-        """Look up a voice preset by creature type (case-insensitive). Returns default for unknown."""
-        key = creature_type.lower()
-        if key in self.creature_voice_presets:
-            return self.creature_voice_presets[key]
-        return CreatureVoicePreset()
-
-
 class AffinityDefinition(BaseModel):
     """A genre-pack-defined affinity category (e.g., Iron, Shadow, Lore)."""
 
@@ -556,6 +539,22 @@ class DangerLevel(str, Enum):
     DEADLY = "deadly"
 
 
+class Settlement(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    type: str = "town"  # city, town, village, outpost, ruin
+    description: str = ""
+
+
+class Landmark(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    type: str = "monument"  # monument, ruin, crater, shrine, tower, etc.
+    description: str = ""
+
+
 class RegionDef(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -563,6 +562,9 @@ class RegionDef(BaseModel):
     description: str
     origin: str | None = None
     adjacent: list[str] = []
+    settlements: list[Settlement] = []
+    landmarks: list[Landmark] = []
+    rivers: list[str] = []
 
 
 class RouteDef(BaseModel):
@@ -761,6 +763,95 @@ class AxisConfig(BaseModel):
         return self
 
 
+class CorpusRef(BaseModel):
+    """Reference to a corpus file with blend weight."""
+
+    model_config = ConfigDict(extra="allow")
+
+    corpus: str
+    weight: float = 1.0
+
+
+class NamingSlot(BaseModel):
+    """Configuration for one naming slot (e.g., given_name, place_noun)."""
+
+    model_config = ConfigDict(extra="allow")
+
+    corpora: list[CorpusRef] = []
+    word_list: list[str] = []
+    lookback: int = 2
+    reject_files: list[str] = []
+
+
+class CultureConfig(BaseModel):
+    """A named culture with naming patterns and corpus-trained word generators."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str = ""
+    slots: dict[str, NamingSlot] = {}
+    person_patterns: list[str] = []
+    place_patterns: list[str] = []
+    dictionary: dict[str, str] = {}  # word roots → meanings, e.g. "tō": "east", "kawa": "river"
+
+
+class TerrainScar(BaseModel):
+    """A geographic feature left by a legendary event."""
+
+    model_config = ConfigDict(extra="allow")
+
+    type: str
+    region: str = ""
+    name: str
+    description: str = ""
+
+
+class Legend(BaseModel):
+    """A world-shaping event from deep history — cataclysms, conquests, founding myths."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    era: str
+    summary: str
+    cultural_impact: str = ""
+    affected_cultures: list[str] = []
+    faction_grudges: list[dict[str, str]] = []
+    lost_arts: list[str] = []
+    monuments: list[str] = []
+    terrain_scars: list[TerrainScar] = []
+
+
+class WorldMeta(BaseModel):
+    """Metadata for a world within a genre pack."""
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    slug: str
+    description: str = ""
+    created_at: datetime | None = None
+    axis_snapshot: dict[str, float] = {}
+
+
+class WorldConfig(BaseModel):
+    """A campaign setting within a genre — geography, factions, NPCs, history."""
+
+    model_config = ConfigDict(extra="allow")
+
+    meta: WorldMeta
+    lore: Lore
+    cartography: CartographyConfig | None = None
+    history: WorldHistory | None = None
+    legends: list[Legend] = []
+    cultures: list[CultureConfig] = []
+    archetypes: list[NpcArchetype] = []
+    tropes: list[TropeDefinition] = []
+    visual_style: VisualStyle | None = None
+    audio: AudioConfig | None = None
+
+
 class GenrePack(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -771,11 +862,11 @@ class GenrePack(BaseModel):
     archetypes: list[NpcArchetype] = []
     char_creation: list[CharCreationScene] = []
     visual_style: VisualStyle = VisualStyle()
-    voice_presets: VoicePresets = VoicePresets()
     theme: GenreTheme = GenreTheme()
     intent_routing: IntentRoutingConfig = IntentRoutingConfig()
     audio: AudioConfig = AudioConfig()
     tropes: list[TropeDefinition] = []
+    cultures: list[CultureConfig] = []
     inventory: InventoryConfig | None = None
     progression: ProgressionConfig | None = None
     cartography: CartographyConfig | None = None

@@ -14,7 +14,7 @@ from rich.table import Table
 from sidequest.discord import SidequestBot
 from sidequest.game.character import Character
 from sidequest.game.character_builder import CharacterBuilder
-from sidequest.game.state import GameState
+from sidequest.game.state import GameState, get_save_dir
 from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import CharCreationScene, GenrePack, Maturity
 from sidequest.agents.npc import instantiate_npcs_from_genre_pack
@@ -69,6 +69,11 @@ def parse_args() -> argparse.Namespace:
         help="Launch in Discord bot mode",
     )
     parser.add_argument(
+        "--world",
+        default=None,
+        help="World within the genre pack (e.g., shattered_reach)",
+    )
+    parser.add_argument(
         "--preset",
         choices=["fresh", "early", "mid", "veteran"],
         default=None,
@@ -92,8 +97,26 @@ def run_discord() -> None:
     load_dotenv()
     setup_logging()
 
-    # Startup banner with commit hash for staleness detection
+    # Guard against duplicate bot instances
     import subprocess as _sp
+    import sys
+
+    _pgrep = _sp.run(
+        ["pgrep", "-f", "sidequest.*--discord"],
+        capture_output=True, text=True,
+    )
+    other_pids = [
+        p for p in _pgrep.stdout.strip().split("\n")
+        if p and int(p) != os.getpid()
+    ]
+    if other_pids:
+        log.error(
+            "Another sidequest bot is already running (PIDs: %s). Kill it first.",
+            ", ".join(other_pids),
+        )
+        sys.exit(1)
+
+    # Startup banner with commit hash for staleness detection
 
     repo_root = Path(__file__).parent.parent
     _rev = _sp.run(
@@ -116,22 +139,28 @@ def run_discord() -> None:
 
     channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
     genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
+    world_name = os.environ.get("DISCORD_WORLD", None)
 
-    # Load genre pack
+    # Load genre pack (with optional world)
     loader = GenrePackLoader()
     try:
-        genre_pack = loader.load(genre_name)
+        genre_pack = loader.load(genre_name, world=world_name)
     except FileNotFoundError:
         console.print(f"[red]Genre pack '{genre_name}' not found.[/red]")
         raise SystemExit(1)
 
-    save_dir = Path.home() / ".sidequest" / "saves"
+    save_dir = get_save_dir(genre_name, world_name or "default")
     save_dir.mkdir(parents=True, exist_ok=True)
 
     # Resume from saved state if available, otherwise create fresh
     save_file = save_dir / "state.json"
     if save_file.exists():
         state = GameState.load(save_file)
+        # Backfill genre/world slugs for old saves
+        if not state.genre_slug:
+            state.genre_slug = genre_name
+        if not state.world_slug:
+            state.world_slug = world_name or "default"
         # Between-session trope advancement
         if state.last_saved_at is not None and genre_pack.tropes:
             from datetime import datetime, timezone
@@ -146,13 +175,28 @@ def run_discord() -> None:
                     )
         console.print("[dim]Resumed session from saved state.[/dim]")
     else:
-        default_char = Character(name="Adventurer", race="Human", char_class="Fighter")
-        state = GameState(characters=[default_char])
+        rules = genre_pack.rules if genre_pack else None
+        default_race = rules.default_race if rules and rules.default_race else "Human"
+        default_class = rules.default_class if rules and rules.default_class else "Fighter"
+        default_char = Character(
+            name="Adventurer",
+            race=default_race,
+            char_class=default_class,
+        )
+        if genre_pack:
+            default_char.apply_genre_defaults(genre_pack)
+        state = GameState(
+            characters=[default_char],
+            genre_slug=genre_name,
+            world_slug=world_name or "default",
+        )
         # Seed world with genre-appropriate NPCs (fresh sessions only)
         npcs = instantiate_npcs_from_genre_pack(genre_pack)
         for npc in npcs:
             state.npc_registry.add(npc)
         state.npc_registry.load_archetypes(genre_pack.archetypes)
+        if genre_pack.cartography:
+            state.seed_discovery_from_origins(genre_pack.cartography)
 
     import asyncio
 
@@ -321,10 +365,10 @@ async def _async_main() -> None:
 
     welcome()
 
-    # Load genre pack
+    # Load genre pack (with optional world)
     loader = GenrePackLoader()
     try:
-        genre_pack = loader.load(args.genre)
+        genre_pack = loader.load(args.genre, world=args.world)
     except FileNotFoundError:
         console.print(f"[red]Genre pack '{args.genre}' not found.[/red]")
         return
@@ -345,7 +389,11 @@ async def _async_main() -> None:
             console.print("[yellow]No characters — nothing to quest for![/yellow]")
             return
 
-        state = GameState(characters=characters)
+        state = GameState(
+            characters=characters,
+            genre_slug=args.genre,
+            world_slug=args.world or "default",
+        )
 
         # Seed world with genre-appropriate NPCs
         npcs = instantiate_npcs_from_genre_pack(genre_pack)
@@ -354,7 +402,7 @@ async def _async_main() -> None:
         state.npc_registry.load_archetypes(genre_pack.archetypes)
 
     # Persist state immediately so character creation isn't lost on crash
-    save_dir = Path.home() / ".sidequest" / "saves"
+    save_dir = get_save_dir(args.genre, args.world or "default")
     save_dir.mkdir(parents=True, exist_ok=True)
     state.save(save_dir / "state.json")
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import Any, TYPE_CHECKING
 
-import nextcord
+import discord
 
 if TYPE_CHECKING:
     from sidequest.discord.bot import SidequestBot
@@ -35,6 +35,38 @@ class DiscordImageCallback:
 
     async def __call__(self, result: RenderResult) -> None:
         """Upload the rendered image to the game channel."""
+        # Discard stale renders (player has moved to a different location)
+        from sidequest.renderer.stale import is_discardable
+        from sidequest.renderer.models import RenderTier
+        cue_location = result.cue.location
+        orchestrator = getattr(self._bot, "orchestrator", None)
+        if (
+            cue_location
+            and orchestrator is not None
+            and cue_location != orchestrator.state.location
+            and is_discardable(result)
+        ):
+            logger.info(
+                "Discarding stale render: cue location=%s, current=%s",
+                cue_location,
+                orchestrator.state.location,
+            )
+            return
+
+        # Discard renders from old turns (except tactical sketches)
+        if (
+            orchestrator is not None
+            and result.cue.turn_id > 0
+            and result.cue.tier != RenderTier.TACTICAL_SKETCH
+            and result.cue.turn_id < orchestrator.turn_count - 1
+        ):
+            logger.info(
+                "Discarding stale render: turn_id=%d, current_turn=%d",
+                result.cue.turn_id,
+                orchestrator.turn_count,
+            )
+            return
+
         path = result.image_path
         renderable = path.is_file() and path.stat().st_size > 0
 
@@ -57,7 +89,7 @@ class DiscordImageCallback:
         )
 
         try:
-            file = nextcord.File(str(result.image_path))
+            file = discord.File(str(result.image_path))
             if is_portrait:
                 character_name = metadata.get("character_name", "A new character")
                 await game_channel.send(
@@ -66,8 +98,14 @@ class DiscordImageCallback:
                     embed=embed,
                 )
             else:
-                content = f"*{result.cue.subject}*" if result.cue.subject else None
-                await game_channel.send(content=content, file=file, embed=embed)
+                await game_channel.send(file=file, embed=embed)
+            tier_label = _TIER_LABELS.get(result.cue.tier.value, "Scene")
+            logger.info(
+                "[image_delivery] %s delivered to #%s (%s)",
+                tier_label,
+                game_channel.name,
+                result.image_path.name,
+            )
         except Exception:
             logger.warning(
                 "Failed to post image to game channel",
@@ -89,39 +127,19 @@ class DiscordImageCallback:
             logger.warning("Failed to send placeholder to game channel", exc_info=True)
 
     @staticmethod
-    def _build_embed(result: RenderResult) -> nextcord.Embed:
-        """Build a contextual embed from the RenderResult's cue."""
+    def _build_embed(result: RenderResult) -> discord.Embed:
+        """Build a minimal embed — just the image, no labels or text."""
         from sidequest.renderer.models import RenderTier
 
         cue = result.cue
         filename = result.image_path.name
 
-        title = _TIER_LABELS.get(cue.tier.value, "Scene")
+        # Minimal embed: image only, no titles or descriptions
+        embed = discord.Embed(color=0x2ECC71)
 
         if cue.tier == RenderTier.PORTRAIT:
-            embed = nextcord.Embed(
-                title=title,
-                description=cue.subject,
-                color=0x2ECC71,
-            )
             embed.set_thumbnail(url=f"attachment://{filename}")
-        elif cue.tier == RenderTier.TACTICAL_SKETCH:
-            embed = nextcord.Embed(
-                title=title,
-                color=0x2C2F33,
-            )
-            embed.set_image(url=f"attachment://{filename}")
-            if cue.location:
-                embed.set_footer(text=cue.location)
-            return embed
         else:
-            embed = nextcord.Embed(
-                title=title,
-                description=cue.subject,
-                color=0x2ECC71,
-            )
             embed.set_image(url=f"attachment://{filename}")
 
-        if cue.location:
-            embed.add_field(name="Location", value=cue.location, inline=True)
         return embed

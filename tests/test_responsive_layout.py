@@ -112,13 +112,13 @@ class TestWideLayout:
 class TestMediumLayout:
     """At 80-119 columns, image and quest log should be hidden."""
 
-    async def test_image_hidden_at_medium(self):
-        """Image panel should be hidden at medium width."""
+    async def test_image_visible_at_medium(self):
+        """Image panel should be visible at medium width."""
         async with SidequestApp().run_test(size=(100, 40)) as pilot:
             await pilot.pause()
             widget = pilot.app.query_one("#image-panel")
-            assert widget.display is False, (
-                "Image panel should be hidden at 100 cols (medium)"
+            assert widget.display is True, (
+                "Image panel should be visible at 100 cols (medium)"
             )
 
     async def test_quest_log_hidden_at_medium(self):
@@ -418,11 +418,11 @@ class TestBreakpointLogic:
         assert "quest-log" in visible
         assert "party-status" in visible
 
-    def test_medium_excludes_image_and_quest(self):
+    def test_medium_includes_image_excludes_quest(self):
         from sidequest.ui.responsive import get_visible_panels
 
         visible = get_visible_panels(100)
-        assert "image-panel" not in visible
+        assert "image-panel" in visible
         assert "quest-log" not in visible
         assert "party-status" in visible
 
@@ -459,7 +459,7 @@ class TestBreakpointLogic:
         from sidequest.ui.responsive import get_visible_panels
 
         visible = get_visible_panels(80)
-        assert "image-panel" not in visible
+        assert "image-panel" in visible
         assert "party-status" in visible
 
     def test_boundary_narrow_at_exactly_60(self):

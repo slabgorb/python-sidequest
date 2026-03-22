@@ -301,7 +301,7 @@ def generate_journey_summary(
             before_label = event.before or "Unknown"
             after_label = event.after or "Unknown"
             # Extract affinity name from detail if possible, else use "affinity"
-            aff_name = event.detail.split()[0] if event.detail else "Affinity"
+            aff_name = event.detail.split()[0] if event.detail and event.detail.strip() else "Affinity"
             lines.append(
                 f"{character.name}'s {aff_name} affinity advanced"
                 f" ({before_label} \u2192 {after_label})."

@@ -16,6 +16,8 @@ from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
 from sidequest.genre.models import AxisValue, InventoryPhilosophy
 
+_log = logging.getLogger(__name__)
+
 
 class TropeStatus(str, enum.Enum):
     """Lifecycle states of a trope instance."""
@@ -52,11 +54,18 @@ class CombatState(BaseModel):
     drama_weight: float | None = None
 
 
+def get_save_dir(genre_slug: str, world_slug: str = "default") -> Path:
+    """Compute the save directory for a genre + world combination."""
+    return Path.home() / ".sidequest" / "saves" / genre_slug / world_slug
+
+
 class GameState(BaseModel):
     """Everything the agents need to know about the current game."""
 
     model_config = ConfigDict(validate_assignment=True, arbitrary_types_allowed=True)
 
+    genre_slug: str = ""
+    world_slug: str = ""
     characters: list[Character] = []
     npc_registry: NPCRegistry = NPCRegistry()
     location: str = ""
@@ -374,16 +383,19 @@ class GameState(BaseModel):
             from sidequest.game.npc import NPC
 
             for npc_data in patch["npcs_present"]:
-                npc_id = npc_data.get("id", npc_data.get("name", ""))
+                raw_name = npc_data.get("name", "")
+                npc_id = npc_data.get("id") or (
+                    raw_name.lower().replace(" ", "_") if raw_name else ""
+                )
                 if not npc_id:
                     continue
                 existing = None
                 for npc in self.npc_registry.npcs:
-                    if npc.id == npc_id or npc.name == npc_data.get("name", ""):
+                    if npc.id == npc_id or npc.name.lower() == raw_name.lower():
                         existing = npc
                         break
                 if existing:
-                    if "disposition" in npc_data:
+                    if "disposition" in npc_data and isinstance(npc_data["disposition"], int):
                         existing.disposition = npc_data["disposition"]
                     if "description" in npc_data:
                         existing.description = npc_data["description"]
@@ -391,17 +403,19 @@ class GameState(BaseModel):
                         existing.location = npc_data["location"]
                 else:
                     try:
+                        raw_disp = npc_data.get("disposition", 0)
+                        disposition = raw_disp if isinstance(raw_disp, int) else 0
                         npc = NPC(
                             id=npc_id,
                             name=npc_data.get("name", npc_id),
                             role=npc_data.get("role", "unknown"),
                             description=npc_data.get("description", ""),
-                            disposition=npc_data.get("disposition", 0),
+                            disposition=disposition,
                             location=npc_data.get("location", ""),
                         )
                         self.npc_registry.add(npc)
                     except Exception:
-                        logging.getLogger(__name__).exception(
+                        _log.exception(
                             "Skipping malformed NPC data: %s", npc_data,
                         )
 
@@ -416,6 +430,8 @@ class GameState(BaseModel):
                         if attitude_str in attitude_map:
                             npc.disposition = attitude_map[attitude_str]
                             npc.attitude = derive_attitude(npc.disposition)
+                        else:
+                            _log.warning("Unknown NPC attitude %r for %s", attitude_str, npc_name)
                         break
 
         # Inventory changes applied to the first character (simplification)
