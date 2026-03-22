@@ -1,6 +1,8 @@
 """Unified player character — narrative identity + mechanical stats."""
 
+import ast
 import enum
+import operator
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -56,6 +58,60 @@ class ProgressionState(BaseModel):
     milestone_count: int = 0
 
 
+_SAFE_OPS: dict[type, object] = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.USub: operator.neg,
+    ast.UAdd: operator.pos,
+}
+
+
+def _safe_eval_formula(formula: str, variables: dict[str, int]) -> int:
+    """Evaluate an arithmetic formula with only whitelisted variables.
+
+    Supports: +, -, *, //, %, parentheses, integer literals, and
+    variable names from the variables dict. Rejects everything else.
+    """
+    try:
+        tree = ast.parse(formula, mode="eval")
+    except SyntaxError as e:
+        raise ValueError(f"Invalid hp_formula syntax: {formula!r}") from e
+
+    def _eval(node: ast.expr) -> int:
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return int(node.value)
+        if isinstance(node, ast.Name):
+            if node.id not in variables:
+                raise NameError(
+                    f"Unknown variable {node.id!r} in hp_formula. "
+                    f"Allowed: {sorted(variables)}"
+                )
+            return variables[node.id]
+        if isinstance(node, ast.BinOp):
+            op_func = _SAFE_OPS.get(type(node.op))
+            if op_func is None:
+                raise ValueError(f"Unsupported operator in hp_formula: {type(node.op).__name__}")
+            return int(op_func(_eval(node.left), _eval(node.right)))  # type: ignore[operator]
+        if isinstance(node, ast.UnaryOp):
+            op_func = _SAFE_OPS.get(type(node.op))
+            if op_func is None:
+                raise ValueError(f"Unsupported operator in hp_formula: {type(node.op).__name__}")
+            return int(op_func(_eval(node.operand)))  # type: ignore[operator]
+        raise ValueError(
+            f"Unsupported expression in hp_formula: {type(node).__name__}"
+        )
+
+    try:
+        return _eval(tree)
+    except ZeroDivisionError:
+        raise ValueError("Division by zero in hp_formula")
+
+
 class Character(BaseModel):
     """A player character combining narrative identity and mechanical stats."""
 
@@ -108,9 +164,15 @@ class Character(BaseModel):
         return self.hp > 0
 
     def apply_genre_defaults(self, genre_pack: object) -> None:
-        """Apply genre pack defaults for HP based on class_hp_bases."""
+        """Apply genre pack defaults for HP based on class_hp_bases and hp_formula."""
         rules = genre_pack.rules  # type: ignore[attr-defined]
         if self.hp == 0 and self.max_hp == 0 and rules.class_hp_bases:
-            base = rules.class_hp_bases.get(self.char_class, rules.default_hp or 8)
-            self.hp = base * self.level
-            self.max_hp = base * self.level
+            class_base = rules.class_hp_bases.get(
+                self.char_class, rules.default_hp or 8
+            )
+            formula = rules.hp_formula.strip() if rules.hp_formula else "class_base * level"
+            formula = formula or "class_base * level"
+            variables = {"class_base": class_base, "level": self.level}
+            hp = max(1, _safe_eval_formula(formula, variables))
+            self.hp = hp
+            self.max_hp = hp
