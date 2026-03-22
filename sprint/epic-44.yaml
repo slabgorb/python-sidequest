@@ -10,9 +10,12 @@ stories:
     title: Per-client narration delivery via PerceptionRewriter
     points: 2
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     type: feature
+    branch: feat/44-1-perception-rewriter
+    workflow: tdd
+    assignee: Captain Carrot
   - id: 44-2
     title: NarrationSegment structured output model with audience tags
     points: 3

@@ -39,3 +39,5 @@ build/
 .venv/
 samples/*
 !samples/.gitkeep
+models/
+models/

@@ -32,11 +32,27 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Start at a campaign maturity level (skips character creation)",
     )
+    parser.add_argument(
+        "--server",
+        action="store_true",
+        default=False,
+        help="Start the WebSocket game server",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="Port for the game server (default: 8765)",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if args.server:
+        from sidequest.server.cli import run_server
+        run_server(args)
+        return
     if args.client:
         from sidequest.client.cli import run_client
         run_client(url=args.client)

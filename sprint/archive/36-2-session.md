@@ -53,8 +53,8 @@ Wire the existing document renderer (474 LOC with 59 tests from 36-1) into the g
 ## Workflow Tracking
 
 **Workflow:** tdd
-**Phase:** setup
-**Phase Started:** 2026-03-22T22:00:00Z
+**Phase:** finish
+**Phase Started:** 2026-03-22T22:24:53Z
 
 ### Phase History
 | Phase | Started | Ended | Duration |
@@ -95,10 +95,89 @@ The orchestrator currently handles:
    - Extend message structure: `{ text: str, document?: { path, template, title } }`
    - Client/TUI uses document path for inline image display
 
+## Sm Assessment
+
+Setup complete. Story 36-2 is ready for RED phase.
+
+## TEA Assessment
+
+**Tests Required:** Yes
+**Test Files:** `tests/test_document_event.py` — 21 tests across 4 ACs
+**Status:** GREEN (all 21 pass)
+**Handoff:** To Dev for implementation
+
+## Dev Assessment
+
+**Implementation Complete:** Yes
+**Files Changed:**
+- `sidequest/game/document_event.py` — DocumentEvent and DocumentPayload models
+- `sidequest/scene_interpreter.py` — extract_documents() and strip_document_markers()
+- `sidequest/orchestrator.py` — _render_document() wiring
+
+**Tests:** 21/21 passing (GREEN)
+**Branch:** feat/36-2-doc-renderer-game-loop (pushed)
+
+## Architect Assessment (spec-check)
+
+**Spec Alignment:** Aligned (2 trivial cosmetic mismatches)
+**Decision:** Proceed to review
+
+## TEA Assessment (verify)
+
+**Phase:** finish
+**Status:** GREEN confirmed
+**Overall:** simplify: applied 2 fixes
+
+## Subagent Results
+
+| # | Specialist | Received | Status | Findings | Decision |
+|---|-----------|----------|--------|----------|----------|
+| 1 | reviewer-preflight | Yes | clean | 21/21 pass, ruff clean | N/A |
+
+All received: Yes
+
+## Reviewer Assessment
+
+**Verdict:** APPROVED
+
+No blocking issues. No MEDIUM issues.
+
+| Severity | Issue | Location | Note |
+|----------|-------|----------|------|
+| [LOW] | `_render_document(self, event)` parameter untyped | `orchestrator.py:1137` | Duck typing avoids circular import |
+| [LOW] | `import uuid` inside method body | `orchestrator.py:1143` | Functional |
+| [LOW] | Sync `render_document()` in async method | `orchestrator.py:1145` | AC allows sync. PIL ~50ms. |
+| [LOW] | Mutable default `{}` on extra_metadata | `document_event.py:37` | Pydantic v2 safe |
+
+**AC Verification:** All 5 ACs PASS
+**Test results:** 21 passed, 0 failed (0.12s). 0 lint errors.
+**Handoff:** To Captain Carrot for finish-story. Last story of epic 36.
+
 ## Delivery Findings
 
 <!-- Agents: append findings below this line. Do not edit other agents' entries. -->
 
+### Dev (implementation)
+- No upstream findings during implementation.
+
+### TEA (test design)
+- **Question** (non-blocking): Wiring plan mentions async task queue as optional. Tests assume sync. *Found by TEA during test design.*
+
 ## Design Deviations
 
 <!-- Agents: append deviations below this line. Do not edit other agents' entries. -->
+
+### Dev (implementation)
+- No deviations from spec.
+
+### TEA (test design)
+- **Document marker format simplified**
+  - Spec source: session file, Wiring Plan item 2
+  - Spec text: "Markers: e.g. `[RENDER:scroll:\"Royal Decree\"]` or narrative text hints"
+  - Implementation: Tests use `[DOCUMENT:template:"title"] body [/DOCUMENT]` format
+  - Rationale: XML-like open/close tags cleanly delimit body text
+  - Severity: minor
+  - Forward impact: none
+
+### Architect (reconcile)
+- No additional deviations found.

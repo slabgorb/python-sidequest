@@ -1,0 +1,139 @@
+# TODO: Pulp Noir is real-world adjacent. Names and places should come from
+# reality, not procedural generation. This file is a placeholder — the naming
+# system needs to be made optional for genres where real geography and real
+# names are the correct answer. A narrator that knows 1920s Paris should use
+# real arrondissements, real streets, real period-appropriate names.
+#
+# The cultures below exist only as fallback structure. Do not use Markov
+# generation for place names in this genre — use the real ones.
+
+- name: Anglo-American
+  description: "English-speaking world — American, British, Irish, Australian. The lingua franca of the pulp era."
+  slots:
+    given_name:
+      corpora:
+        - corpus: english.txt
+          weight: 1.0
+      lookback: 3
+    family_name:
+      corpora:
+        - corpus: english.txt
+          weight: 1.0
+      lookback: 3
+    title:
+      word_list: [Mr., Mrs., Miss, Dr., Professor, Captain, Sergeant, Detective, Inspector, Agent, Colonel, Reverend]
+    place_noun:
+      word_list: [street, avenue, alley, square, hotel, club, bar, wharf, station, bridge, warehouse, theater]
+    adjective:
+      word_list: [old, grand, royal, black, golden, iron, blind, lost, silver, red]
+  person_patterns:
+    - "{given_name} {family_name}"
+    - "{title} {family_name}"
+    - "{title} {given_name} {family_name}"
+  place_patterns:
+    - "The {adjective} {place_noun}"
+    - "{family_name}'s {place_noun}"
+    - "The {place_noun} on {given_name} {place_noun}"
+
+- name: Continental European
+  description: "French, German, Italian, Spanish — the great powers and their citizens caught between wars."
+  slots:
+    given_name:
+      corpora:
+        - corpus: french.txt
+          weight: 0.5
+        - corpus: german.txt
+          weight: 0.3
+        - corpus: italian.txt
+          weight: 0.2
+      lookback: 3
+    family_name:
+      corpora:
+        - corpus: french.txt
+          weight: 0.5
+        - corpus: german.txt
+          weight: 0.3
+        - corpus: italian.txt
+          weight: 0.2
+      lookback: 3
+    title:
+      word_list: [Monsieur, Madame, Mademoiselle, Herr, Frau, Signore, Signora, Professeur, Doktor, Comte, Baron]
+    place_noun:
+      word_list: [rue, platz, piazza, boulevard, cafe, cabaret, villa, gare, marche, pont, jardin, palais]
+    adjective:
+      word_list: [vieux, noir, blanc, petit, grand, beau, rouge, ancien, haut, sombre]
+  person_patterns:
+    - "{given_name} {family_name}"
+    - "{title} {family_name}"
+    - "{title} {given_name} {family_name}"
+  place_patterns:
+    - "Le {adjective} {place_noun}"
+    - "{place_noun} {family_name}"
+    - "Chez {given_name}"
+
+- name: Eastern European
+  description: "Russian, Polish, Hungarian — emigres, spies, and revolutionaries displaced by war and upheaval."
+  slots:
+    given_name:
+      corpora:
+        - corpus: polish.txt
+          weight: 0.5
+        - corpus: hungarian.txt
+          weight: 0.3
+        - corpus: russian.txt
+          weight: 0.2
+      lookback: 3
+    family_name:
+      corpora:
+        - corpus: polish.txt
+          weight: 0.5
+        - corpus: hungarian.txt
+          weight: 0.3
+        - corpus: russian.txt
+          weight: 0.2
+      lookback: 3
+    title:
+      word_list: [Pan, Pani, Comrade, Count, Countess, Doctor, Professor, Colonel, General]
+    place_noun:
+      word_list: [ulica, plac, most, dom, hotel, cerkiew, bazar, dworzec, port, zaklad]
+    adjective:
+      word_list: [stary, czarny, bialy, wielki, cichy, zimny, srebrny, zloty, ciemny]
+  person_patterns:
+    - "{given_name} {family_name}"
+    - "{title} {family_name}"
+  place_patterns:
+    - "{adjective} {place_noun}"
+    - "{place_noun} {family_name}"
+
+- name: Colonial Cosmopolitan
+  description: "People from colonized regions living in European capitals — North African, Middle Eastern, Southeast Asian, Caribbean. The empire's subjects in the empire's cities."
+  slots:
+    given_name:
+      corpora:
+        - corpus: arabic.txt
+          weight: 0.5
+        - corpus: french.txt
+          weight: 0.3
+        - corpus: spanish.txt
+          weight: 0.2
+      lookback: 3
+    family_name:
+      corpora:
+        - corpus: arabic.txt
+          weight: 0.6
+        - corpus: french.txt
+          weight: 0.4
+      lookback: 3
+    title:
+      word_list: [Monsieur, Madame, Haji, Sheikh, Doctor]
+    place_noun:
+      word_list: [souk, riad, hammam, fondouk, medina, passage, comptoir, marche]
+    adjective:
+      word_list: [ancien, grand, petit, blanc, bleu, vieux, sacre, cache]
+  person_patterns:
+    - "{given_name} {family_name}"
+    - "{title} {given_name}"
+    - "{given_name} ben {family_name}"
+  place_patterns:
+    - "Le {place_noun} {adjective}"
+    - "{place_noun} de {given_name}"

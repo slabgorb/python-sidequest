@@ -1156,6 +1156,16 @@ class Orchestrator:
             log.warning("Document rendering failed: %s", exc)
             return None
 
+    async def rewrite_for_players(
+        self, narration: str, characters: list | None = None
+    ) -> dict[str, str]:
+        """Rewrite narration per-player based on perception modifiers."""
+        from sidequest.agents.perception_rewriter import PerceptionRewriter
+
+        chars = characters or self.state.characters
+        rewriter = PerceptionRewriter()
+        return await rewriter.rewrite_for_players(narration, chars, self.state)
+
     async def _bg_audio(self, response: str) -> None:
         """Background: MusicDirector with AudioInterpreter fallback."""
         if self.audio_queue is None:

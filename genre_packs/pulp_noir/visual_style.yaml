@@ -1,0 +1,29 @@
+positive_suffix: >-
+  noir illustration, heavy shadows, high contrast,
+  limited palette, ink and wash, dramatic lighting,
+  1920s atmosphere, cinematic composition
+
+negative_prompt: >-
+  photorealistic, bright colors, anime, cartoon,
+  3d render, fantasy, medieval, neon, pixel art,
+  smooth airbrushed, cheerful, sunny
+
+preferred_model: sdxl
+
+base_seed: 42
+
+visual_tag_overrides:
+  bar: "smoky speakeasy interior, dim amber light, jazz stage"
+  street: "rain-slicked cobblestone street, gas lamps, fog"
+  hotel: "grand hotel lobby, art deco, marble and brass"
+  office: "cluttered private office, venetian blinds, desk lamp"
+  club: "jazz club interior, stage spotlight, cigarette smoke"
+  docks: "fog-shrouded waterfront, cargo crates, distant ships"
+  train: "passenger train car, polished wood, rushing landscape"
+  alley: "narrow alley, fire escapes, puddles reflecting light"
+  mansion: "opulent drawing room, crystal chandelier, velvet"
+  market: "crowded open-air market, awnings, haggling vendors"
+  church: "stone cathedral interior, stained glass, candlelight"
+  ruins: "ancient stone ruins, overgrown, torchlight shadows"
+  embassy: "formal reception hall, flags, champagne glasses"
+  warehouse: "abandoned warehouse, shafts of light, dust motes"
