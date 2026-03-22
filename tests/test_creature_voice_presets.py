@@ -17,7 +17,7 @@ import yaml
 from pydantic import ValidationError
 
 from sidequest.genre.loader import GenrePackLoader
-from sidequest.genre.models import AudioConfig, CreatureVoicePreset
+from sidequest.genre.models import CreatureVoicePreset
 
 
 # ---------------------------------------------------------------------------

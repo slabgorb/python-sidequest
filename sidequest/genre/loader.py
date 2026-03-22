@@ -40,7 +40,7 @@ _FILE_MAP: dict[str, tuple] = {
     "archetypes.yaml": (None, "archetypes", False, True, NpcArchetype),
     "char_creation.yaml": (None, "char_creation", False, True, CharCreationScene),
     "visual_style.yaml": (VisualStyle, "visual_style", False, False, None),
-"theme.yaml": (GenreTheme, "theme", False, False, None),
+    "theme.yaml": (GenreTheme, "theme", False, False, None),
     "audio.yaml": (AudioConfig, "audio", False, False, None),
     "tropes.yaml": (None, "tropes", False, True, TropeDefinition),
     "inventory.yaml": (InventoryConfig, "inventory", False, False, None),
