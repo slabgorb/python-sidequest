@@ -257,5 +257,9 @@ class MusicDirector:
             )
             raise RuntimeError(f"claude -p failed with exit code {proc.returncode}")
 
-        envelope = json.loads(stdout)
-        return envelope["result"]
+        try:
+            envelope = json.loads(stdout)
+            return envelope["result"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            logger.warning("MusicDirector: claude -p returned unparseable envelope")
+            return "{}"

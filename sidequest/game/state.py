@@ -16,6 +16,8 @@ from sidequest.game.narrative_character import Relationship
 from sidequest.game.npc import NPCRegistry
 from sidequest.genre.models import AxisValue, InventoryPhilosophy
 
+_log = logging.getLogger(__name__)
+
 
 class TropeStatus(str, enum.Enum):
     """Lifecycle states of a trope instance."""
@@ -381,12 +383,15 @@ class GameState(BaseModel):
             from sidequest.game.npc import NPC
 
             for npc_data in patch["npcs_present"]:
-                npc_id = npc_data.get("id", npc_data.get("name", ""))
+                raw_name = npc_data.get("name", "")
+                npc_id = npc_data.get("id") or (
+                    raw_name.lower().replace(" ", "_") if raw_name else ""
+                )
                 if not npc_id:
                     continue
                 existing = None
                 for npc in self.npc_registry.npcs:
-                    if npc.id == npc_id or npc.name == npc_data.get("name", ""):
+                    if npc.id == npc_id or npc.name.lower() == raw_name.lower():
                         existing = npc
                         break
                 if existing:
@@ -410,7 +415,7 @@ class GameState(BaseModel):
                         )
                         self.npc_registry.add(npc)
                     except Exception:
-                        logging.getLogger(__name__).exception(
+                        _log.exception(
                             "Skipping malformed NPC data: %s", npc_data,
                         )
 
@@ -425,6 +430,8 @@ class GameState(BaseModel):
                         if attitude_str in attitude_map:
                             npc.disposition = attitude_map[attitude_str]
                             npc.attitude = derive_attitude(npc.disposition)
+                        else:
+                            _log.warning("Unknown NPC attitude %r for %s", attitude_str, npc_name)
                         break
 
         # Inventory changes applied to the first character (simplification)

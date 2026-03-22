@@ -220,8 +220,12 @@ class IntentRouter:
                     stderr.decode(errors="replace"),
                 )
                 raise RuntimeError(f"claude -p failed with exit code {proc.returncode}")
-            envelope = _json.loads(stdout)
-            return envelope["result"]
+            try:
+                envelope = _json.loads(stdout)
+                return envelope["result"]
+            except (_json.JSONDecodeError, KeyError, TypeError):
+                _log.warning("IntentRouter: claude -p returned unparseable envelope")
+                raise RuntimeError("Unparseable LLM envelope")
 
         try:
             loop = asyncio.get_running_loop()

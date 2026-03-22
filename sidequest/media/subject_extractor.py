@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from typing import Any
 
 from sidequest.renderer.models import RenderTier
+
+logger = logging.getLogger(__name__)
 
 VALID_TAGS = frozenset(
     {"combat", "magic", "special_effect", "character", "location", "atmosphere"}
@@ -122,4 +125,5 @@ class SubjectExtractor:
             return data
 
         except Exception:
+            logger.debug("Subject extraction failed", exc_info=True)
             return None
