@@ -40,6 +40,8 @@ completed_epics:
   - '42'
   - '34'
   - '36'
+  - '43'
+  - '50'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1759,4 +1761,9 @@ completed_stories:
     epic: ''
     title: Map, character sheet, and inventory views
     points: 2
+    completed: '2026-03-22'
+  - id: 43-1
+    epic: '43'
+    title: Character creation flow over WebSocket
+    points: 3
     completed: '2026-03-22'
