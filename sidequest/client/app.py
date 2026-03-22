@@ -75,6 +75,7 @@ class SidequestClientApp(QMainWindow):
             "ERROR": self._on_error,
             "TURN_STATUS": self._on_turn_status,
             "IMAGE": self._on_image,
+            "VOICE_TEXT": self._on_voice_text,
         }
 
         self._client = GameClient(url, dispatch)
@@ -161,6 +162,14 @@ class SidequestClientApp(QMainWindow):
                 url = f"{http_base}{url}"
         log.info("IMAGE received: %s", url)
         self.narrative_view.append_image(url, description)
+
+    def _on_voice_text(self, payload: dict) -> None:
+        """Handle VOICE_TEXT messages — synthesize and play TTS audio."""
+        local_audio = getattr(self, "_local_audio", None)
+        if local_audio is not None:
+            asyncio.ensure_future(local_audio.handle_voice_text(payload))
+        else:
+            log.debug("VOICE_TEXT received but no local_audio client configured")
 
     def _on_turn_status(self, payload: dict) -> None:
         """Handle turn status updates."""
