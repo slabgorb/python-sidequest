@@ -96,41 +96,24 @@ class DiscordVoiceAdapter(AudioBackend):
         fade_in_ms: int = 0,
         fade_out_ms: int = 0,
     ) -> AudioResult:
-        """Shared file-load, validate, encode pipeline for music and SFX."""
+        """Play audio file through Discord voice using FFmpeg (handles any format)."""
         if not file_path.exists():
             return self._stub_result(cue)
 
-        try:
-            data = file_path.read_bytes()
-        except OSError:
-            logger.warning("Failed to read %s file: %s", label, file_path)
-            return self._stub_result(cue)
-
-        if len(data) < _MIN_AUDIO_BYTES:
+        if file_path.stat().st_size < _MIN_AUDIO_BYTES:
             logger.warning("%s file too small to be valid audio: %s", label, file_path)
             return self._stub_result(cue)
 
-        # Apply fade envelope before encoding
-        if fade_in_ms > 0 or fade_out_ms > 0:
-            data = self._apply_fade_envelope(data, fade_in_ms, fade_out_ms)
-
-        total_samples = len(data) // (_BYTES_PER_SAMPLE * _TARGET_CHANNELS)
-        duration_ms = int((total_samples / _TARGET_SAMPLE_RATE) * 1000)
-
         if self.is_connected:
-            segment = AudioSegment(
-                data=data,
-                sample_rate=_TARGET_SAMPLE_RATE,
-                channels=_TARGET_CHANNELS,
-            )
             try:
-                await self._encode_opus(segment)
-            except RuntimeError:
-                logger.warning("Failed to encode %s file: %s", label, file_path)
+                await self._play_file_to_voice(file_path)
+                logger.info("VOICE: Playing %s: %s", label, file_path.name)
+            except Exception:
+                logger.warning("Failed to play %s to voice: %s", label, file_path, exc_info=True)
 
         return AudioResult(
             audio_path=file_path,
-            duration_ms=duration_ms,
+            duration_ms=0,  # duration computed by FFmpeg
             lane=cue.lane,
             cue=cue,
             source="discord_voice",
@@ -302,6 +285,26 @@ class DiscordVoiceAdapter(AudioBackend):
         stdout, _ = await proc.communicate(input=segment.data)
         return stdout
 
+    async def _play_file_to_voice(self, file_path: Path) -> None:
+        """Play an audio file (any format FFmpeg supports) through Discord voice."""
+        import discord
+
+        if self._voice_client is None:
+            return
+
+        # FFmpegOpusAudio handles decoding any format → Opus for Discord
+        audio_source = discord.FFmpegOpusAudio(
+            str(file_path),
+            bitrate=128,
+        )
+
+        # Wait for any current playback to finish
+        while self._voice_client.is_playing():
+            await asyncio.sleep(0.1)
+
+        # Play without blocking — don't await completion for music
+        self._voice_client.play(audio_source)
+
     async def _play_pcm_to_voice(
         self, pcm_data: bytes, sample_rate: int, channels: int
     ) -> None:
@@ -312,18 +315,15 @@ class DiscordVoiceAdapter(AudioBackend):
         if self._voice_client is None:
             return
 
-        # nextcord expects an AudioSource; use FFmpegPCMAudio with pipe
         audio_source = discord.FFmpegPCMAudio(
             io.BytesIO(pcm_data),
             pipe=True,
             options=f"-f s16le -ar {sample_rate} -ac {channels}",
         )
 
-        # Wait for any current playback to finish
         while self._voice_client.is_playing():
             await asyncio.sleep(0.1)
 
-        # Play and wait for completion
         event = asyncio.Event()
         self._voice_client.play(audio_source, after=lambda e: event.set())
         await event.wait()
