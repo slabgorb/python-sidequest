@@ -24,3 +24,11 @@ stories:
     repos: sidequest
     workflow: trivial
     type: chore
+  - id: 40-3
+    title: 'Spike: custom game client architecture'
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+    type: chore
