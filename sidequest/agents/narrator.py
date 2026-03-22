@@ -146,6 +146,10 @@ def format_character_context(character: Character) -> str:
     if item_context:
         lines.append(f"\n### Equipment & Inventory\n{item_context}")
 
+    if character.known_abilities:
+        ability_bullets = "\n".join(f"- {a}" for a in character.known_abilities)
+        lines.append(f"\n### Abilities\n{ability_bullets}")
+
     lines.append("<!-- END: character -->")
     return "\n".join(lines)
 
