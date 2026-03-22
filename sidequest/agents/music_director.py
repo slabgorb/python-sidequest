@@ -202,7 +202,7 @@ class MusicDirector:
             f"Recent mood history: {history_str}\n\n"
             f"Available moods: {list(self.audio_config.mood_tracks.keys())}\n"
             f"Available SFX: {list(self.audio_config.sfx_library.keys())}\n\n"
-            f'Return ONLY valid JSON: {{"mood": str|null, "intensity": float, '
+            f'Return ONLY valid JSON: {{"play": bool, "mood": str|null, "intensity": float, '
             f'"crossfade_ms": int, "sfx": [{{"sfx_id": str}}]}}'
         )
 

@@ -185,6 +185,12 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
 
 Only include keys that actually changed. If nothing changed, output: {}
 
+[INVENTORY TRACKING]
+When the narrator describes the player acquiring, finding, picking up, or receiving items,
+ALWAYS include them in inventory_add. Extract every distinct item mentioned, even if described
+casually in prose. Similarly, when items are consumed, destroyed, given away, or lost, include
+them in inventory_remove.
+
 [IMPORTANT — FIELD GUIDELINES]
 Do NOT use the following fields — they are not recognized:
 - player_character, player_status → use "character_updates" instead

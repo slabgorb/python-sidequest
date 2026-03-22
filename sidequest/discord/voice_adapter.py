@@ -205,8 +205,8 @@ class DiscordVoiceAdapter(AudioBackend):
             and self._voice_client.is_connected()
         )
 
-    async def connect(self, voice_channel: discord.VoiceChannel) -> None:
-        """Join a Discord voice channel.
+    async def connect(self, voice_channel: discord.VoiceChannel | discord.StageChannel) -> None:
+        """Join a Discord voice or stage channel.
 
         Pycord's VoiceClient natively supports both play() and
         start_recording() on the same connection.

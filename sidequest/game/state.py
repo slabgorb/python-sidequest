@@ -398,12 +398,14 @@ class GameState(BaseModel):
                         existing.location = npc_data["location"]
                 else:
                     try:
+                        raw_disp = npc_data.get("disposition", 0)
+                        disposition = raw_disp if isinstance(raw_disp, int) else 0
                         npc = NPC(
                             id=npc_id,
                             name=npc_data.get("name", npc_id),
                             role=npc_data.get("role", "unknown"),
                             description=npc_data.get("description", ""),
-                            disposition=npc_data.get("disposition", 0) or 0,
+                            disposition=disposition,
                             location=npc_data.get("location", ""),
                         )
                         self.npc_registry.add(npc)

@@ -159,7 +159,7 @@ class PromptComposer:
         # --- Fixed-priority parts (never trimmed) ---
         # Style goes FIRST so CLIP always sees it
         fixed_parts: list[str] = []
-        if style.positive_suffix:
+        if style.positive_suffix and cue.tier not in _FLUX_FORCED_TIERS:
             fixed_parts.append(style.positive_suffix)
         if tier_prefix:
             fixed_parts.append(tier_prefix)
@@ -245,7 +245,7 @@ class PromptComposer:
     def _build_negative(self, cue: StageCue, style: VisualStyle) -> str:
         parts: list[str] = [_BASE_NEGATIVES]
 
-        if style.negative_prompt:
+        if style.negative_prompt and cue.tier not in _FLUX_FORCED_TIERS:
             parts.append(style.negative_prompt)
 
         if cue.tier in (RenderTier.TACTICAL_SKETCH, RenderTier.SCENE_ILLUSTRATION):

@@ -97,8 +97,26 @@ def run_discord() -> None:
     load_dotenv()
     setup_logging()
 
-    # Startup banner with commit hash for staleness detection
+    # Guard against duplicate bot instances
     import subprocess as _sp
+    import sys
+
+    _pgrep = _sp.run(
+        ["pgrep", "-f", "sidequest.*--discord"],
+        capture_output=True, text=True,
+    )
+    other_pids = [
+        p for p in _pgrep.stdout.strip().split("\n")
+        if p and int(p) != os.getpid()
+    ]
+    if other_pids:
+        log.error(
+            "Another sidequest bot is already running (PIDs: %s). Kill it first.",
+            ", ".join(other_pids),
+        )
+        sys.exit(1)
+
+    # Startup banner with commit hash for staleness detection
 
     repo_root = Path(__file__).parent.parent
     _rev = _sp.run(
@@ -138,6 +156,11 @@ def run_discord() -> None:
     save_file = save_dir / "state.json"
     if save_file.exists():
         state = GameState.load(save_file)
+        # Backfill genre/world slugs for old saves
+        if not state.genre_slug:
+            state.genre_slug = genre_name
+        if not state.world_slug:
+            state.world_slug = world_name or "default"
         # Between-session trope advancement
         if state.last_saved_at is not None and genre_pack.tropes:
             from datetime import datetime, timezone
@@ -172,6 +195,8 @@ def run_discord() -> None:
         for npc in npcs:
             state.npc_registry.add(npc)
         state.npc_registry.load_archetypes(genre_pack.archetypes)
+        if genre_pack.cartography:
+            state.seed_discovery_from_origins(genre_pack.cartography)
 
     import asyncio
 

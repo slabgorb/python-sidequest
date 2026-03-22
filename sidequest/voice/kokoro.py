@@ -21,7 +21,7 @@ from sidequest.voice.protocol import (
 # 54 built-in Kokoro voices (indices 0-53)
 KOKORO_VOICES = [f"kokoro_voice_{i}" for i in range(54)]
 
-DEFAULT_MODEL = "kokoro-v0.19"
+DEFAULT_MODEL = "kokoro-v1_0"
 DEFAULT_VOICE_ID = 0
 BLEND_THRESHOLD = 54
 

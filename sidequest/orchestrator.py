@@ -1024,9 +1024,7 @@ class Orchestrator:
                     task = asyncio.create_task(coro)
                     self._bg_tasks.add(task)
                     task.add_done_callback(self._bg_tasks.discard)
-                    task.add_done_callback(
-                        lambda t: t.exception() if not t.cancelled() else None
-                    )
+                    task.add_done_callback(self._bg_task_done)
 
             # Pacing telemetry: mark response delivery for next input timing
             self.pacing_telemetry.mark_response_sent()
@@ -1035,6 +1033,14 @@ class Orchestrator:
         except Exception as exc:
             log.error("handle_player_input failed: %s", exc, exc_info=True)
             return sanitize_error_for_player(exc)
+
+    @staticmethod
+    def _bg_task_done(t: asyncio.Task) -> None:  # type: ignore[type-arg]
+        """Log exceptions from background tasks instead of swallowing them."""
+        if not t.cancelled():
+            exc = t.exception()
+            if exc:
+                log.warning("Background task %s failed: %s", t.get_name(), exc)
 
     async def _bg_render(self, response: str) -> None:
         """Background: emit StageCues to render queue."""
@@ -1060,6 +1066,7 @@ class Orchestrator:
     async def _bg_audio(self, response: str) -> None:
         """Background: MusicDirector with AudioInterpreter fallback."""
         if self.audio_queue is None:
+            log.debug("_bg_audio skipped: no audio_queue")
             return
         try:
             audio_cues = []

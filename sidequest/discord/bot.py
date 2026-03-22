@@ -339,10 +339,11 @@ class SidequestBot(discord.Bot):
     # -- Voice channel lifecycle -----------------------------------------------
 
     async def join_voice_channel(
-        self, voice_channel: _nextcord_typing.VoiceChannel
+        self, voice_channel: discord.VoiceChannel | discord.StageChannel,
     ) -> bool:
-        """Join a Discord voice channel via the voice adapter.
+        """Join a Discord voice/stage channel via the voice adapter.
 
+        For stage channels, also creates a stage instance and becomes a speaker.
         Returns True on success, False on failure.
         """
         if self.voice_adapter is None:
@@ -354,6 +355,23 @@ class SidequestBot(discord.Bot):
         except Exception:
             logger.exception("Failed to join voice channel")
             return False
+
+        # Stage channel: create instance and become a speaker
+        if isinstance(voice_channel, discord.StageChannel):
+            try:
+                # Create stage instance (goes "live") if none exists
+                if voice_channel.instance is None:
+                    await voice_channel.create_instance(
+                        topic="Sidequest — AI Dungeon Master",
+                    )
+                    logger.info("Created stage instance for %s", voice_channel.name)
+                # Suppress self (become a speaker without request)
+                guild = voice_channel.guild
+                await guild.me.edit(suppress=False)
+                logger.info("Bot is now a speaker in stage channel %s", voice_channel.name)
+            except Exception:
+                logger.exception("Stage channel speaker setup failed (audio may not work)")
+
         return True
 
     async def leave_voice_channel(self) -> None:
@@ -383,14 +401,37 @@ class SidequestBot(discord.Bot):
         except Exception:
             logger.exception("Voice shutdown failed during end_session")
 
-    def find_voice_channel(self) -> _nextcord_typing.VoiceChannel | None:
-        """Find the best voice channel — prefer one matching the game channel name."""
+    def find_voice_channel(self) -> discord.VoiceChannel | discord.StageChannel | None:
+        """Find the best voice/stage channel for audio.
+
+        Priority:
+        1. Stage channel matching game channel name (DAVE-exempt)
+        2. Stage channel named 'sidequest-stage' or similar
+        3. Any stage channel (preferred over voice — no DAVE encryption)
+        4. Voice channel matching game channel name
+        5. First voice channel
+        """
         for guild in self.guilds:
-            # Prefer a voice channel matching the game channel name
+            # 1. Stage channel matching game channel name
+            for sc in guild.stage_channels:
+                if sc.name.lower() == self.game_channel_name.lower():
+                    return sc
+
+            # 2. Stage channel with 'sidequest' in the name
+            for sc in guild.stage_channels:
+                if "sidequest" in sc.name.lower():
+                    return sc
+
+            # 3. Any stage channel
+            if guild.stage_channels:
+                return guild.stage_channels[0]
+
+            # 4. Voice channel matching game channel name
             for vc in guild.voice_channels:
                 if vc.name.lower() == self.game_channel_name.lower():
                     return vc
-            # Fall back to first voice channel
+
+            # 5. Fall back to first voice channel
             if guild.voice_channels:
                 return guild.voice_channels[0]
         return None
@@ -402,6 +443,20 @@ class SidequestBot(discord.Bot):
 
     async def on_ready(self):
         """Handle bot ready event."""
+        # Ensure Opus is loaded for voice support (macOS ARM64 can't auto-discover it)
+        if not discord.opus.is_loaded():
+            import ctypes.util
+
+            opus_path = ctypes.util.find_library("opus")
+            if opus_path:
+                try:
+                    discord.opus.load_opus(opus_path)
+                    logger.info("Opus loaded from %s", opus_path)
+                except Exception as exc:
+                    logger.warning("Failed to load Opus: %s — voice will not work", exc)
+            else:
+                logger.warning("Opus library not found — voice will not work")
+
         logger.info("Logged in as %s", self.user.name)
         activity = discord.Activity(
             type=discord.ActivityType.playing, name="Sidequest"
