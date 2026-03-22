@@ -61,6 +61,7 @@
 |-----|--------|---------|
 | [Illustrated Book TUI](adr-illustrated-book-tui.md) | Accepted | Inline images with narrative text, genre-themed responsive layout |
 | [Discord Multiplayer](adr-discord-multiplayer.md) | Proposed | Perception rewrites, barrier-sync turns, no Orchestrator changes |
+| [Custom Game Client](adr-custom-game-client.md) | Proposed | PySide6 + QWebEngineView Primer-inspired client, WebSocket server, walkie-talkie voice, silent asymmetry |
 
 ## Engineering Process
 

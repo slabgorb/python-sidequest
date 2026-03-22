@@ -1,0 +1,31 @@
+id: '48'
+type: epic
+title: 'Custom Client: Cross-Platform & Distribution'
+description: PyInstaller builds for macOS and Windows. First-run genre pack asset download. Whisper model management across platforms.
+priority: p1
+status: backlog
+repos: sidequest
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md
+stories:
+  - id: 48-1
+    title: Windows PyInstaller build and CI pipeline
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 48-2
+    title: macOS PyInstaller build
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 48-3
+    title: First-run genre pack asset download over HTTP
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature

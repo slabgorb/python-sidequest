@@ -1,0 +1,52 @@
+id: '42'
+type: epic
+title: 'Custom Client: Client Shell & Narrative'
+description: PySide6 application with QWebEngineView narrative panel, qasync event loop bridge, WebSocket client, connect-by-URL, genre CSS theming. The illustrated book.
+priority: p1
+status: backlog
+repos: sidequest
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md
+stories:
+  - id: 42-1
+    title: PySide6 application skeleton with qasync event loop bridge
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 42-2
+    title: QWebEngineView narrative panel with base HTML document
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 42-3
+    title: WebSocket client connection and message dispatch
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 42-4
+    title: Connect screen (URL input, player name)
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 42-5
+    title: Text action input bar with submit
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 42-6
+    title: Genre pack CSS theme engine (generate_web_theme_css)
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
