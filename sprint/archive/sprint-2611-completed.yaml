@@ -32,6 +32,7 @@ completed_epics:
   - '29'
   - '30'
   - '33'
+  - '35'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1478,3 +1479,18 @@ completed_stories:
     title: Consolidate voice_presets — remove redundant top-level field
     points: 1
     completed: '2026-03-22'
+  - id: 35-4
+    epic: ''
+    title: Validate required_voice_models at startup
+    points: 2
+    completed: '2026-03-22'
+  - id: 35-5
+    epic: ''
+    title: Wire custom_rules into prompt composer
+    points: 2
+    completed: '2026-03-22'
+  - id: 35-1
+    epic: '35'
+    title: Wire encounter_base_tension into TensionTracker
+    points: 2
+    completed: '2026-03-21'
