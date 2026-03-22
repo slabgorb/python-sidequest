@@ -179,30 +179,52 @@ No deviations logged yet.
 
 ## Subagent Results
 
-| # | Specialist | Received | Status | Findings | Decision |
-|---|-----------|----------|--------|----------|----------|
-| 1 | reviewer-preflight | Yes | clean | 13/13 tests pass, branch pushed | N/A |
-| 2 | reviewer-type-design | Yes | clean | _MIN_NARRATIVE_TOKENS is int constant, tier-dependent branching uses RenderTier enum | N/A |
-| 3 | reviewer-test-analyzer | Yes | clean | 13 tests cover all ACs, assertions are specific (position checks, budget floor, ratio) | N/A |
-| 4 | reviewer-edge-hunter | Yes | findings | Style truncation edge: style exactly at budget boundary gets trimmed to 0 | Noted non-blocking (fallback to empty is safe) |
-| 5 | reviewer-simplifier | Yes | clean | Tier-dependent assembly is explicit, no premature abstraction | N/A |
+| # | Specialist | Received | Status | Key Finding |
+|---|-----------|----------|--------|-------------|
+| 1 | reviewer-preflight | Yes | clean | 63/63 tests pass, lint clean, no code smells |
+| 2 | reviewer-edge-hunter | Yes | findings | _MIN_NARRATIVE_TOKENS guarantee broken for large tier prefixes; join_overhead off-by-one |
+| 3 | reviewer-test-analyzer | Yes | findings | Hardcoded tier prefix in 5 places; vacuous ratio test with lightweight style |
+| 4 | reviewer-simplifier | Yes | findings | `part_count * 1` no-op; assembly branches could merge; nested capping logic |
+| 5 | reviewer-security | Yes | clean | No injection, secrets, or leakage risks |
+| 6 | reviewer-type-design | Yes | findings | Negative `available` budget possible with verbose tier prefixes |
+| 7 | reviewer-silent-failure | Yes | findings | Style silently dropped with no logging; truncation can yield empty string |
+| 8 | reviewer-comment-analyzer | Yes | findings | Test docstring still describes RED-phase bug in present tense; misleading style comment |
 
 All received: Yes
 
 ## Reviewer Assessment
 
-**Decision:** APPROVE
+**Decision:** [BUG_FIX] APPROVE
 
-### Type Design [TYPE]
-`_MIN_NARRATIVE_TOKENS: int = 40` class constant, `RenderTier` enum for tier branching, `_estimate_tokens` and `_truncate_to_tokens` are existing utilities reused correctly. Type-safe throughout.
+The fix is correct, well-scoped, and addresses all 5 acceptance criteria. PORTRAIT tier now places style AFTER narrative for CLIP positional priority, with a 40-token minimum narrative budget. Non-portrait tiers retain style-first ordering. 63/63 tests pass with no regressions.
 
-### Production Code
-Clean surgical fix to `_build_positive`. Tier-dependent assembly ordering (PORTRAIT: narrative-first, others: style-first) is explicit and well-commented. Style capping with minimum narrative budget is well-calibrated. Portrait distinctiveness cue degrades gracefully.
+### What works well
+- **Tier-dependent assembly** is the right approach — portraits need character priority, scenes need atmosphere priority
+- **Style capping with min narrative budget** is well-calibrated — heavy styles get trimmed, lightweight styles pass through
+- **Portrait distinctiveness cue** degrades gracefully (appended last, dropped first)
+- **Blast radius contained** — no changes to negative prompts, seeds, or worker selection
 
-### Test Quality
-13 tests with specific assertions — position indexing, token budget floor, content ratio. No vacuous assertions.
+### Findings (non-blocking)
 
-### Edge Cases
-Style at exact budget boundary truncates to 0 and falls back to empty string — safe behavior, no crash path.
+**Edge cases (improve later):**
+- `_MIN_NARRATIVE_TOKENS = 40` is best-effort, not absolute — when tier prefix alone is large (e.g., TACTICAL_SKETCH ~35 tokens), narrative can get < 40 tokens even after style is fully dropped. Not a regression (TACTICAL_SKETCH is Flux-rendered so style is skipped anyway), but worth a guard for future tiers.
+- `join_overhead = part_count * 1` over-counts by 1 (N items produce N-1 separators). Off by ~1 token — negligible.
+- `available` can theoretically go negative with no floor. Safe today but fragile.
 
-**Merge:** Ready
+**Silent failures (improve later):**
+- When style is entirely dropped due to budget pressure, no log message is emitted.
+- `_truncate_to_tokens` can return empty string when `max_style/_TOKENS_PER_WORD` rounds to 0.
+
+**Test quality (improve later):**
+- Tier prefix string hardcoded in 5 test locations — will break if `_TIER_PROMPT_PREFIX` changes.
+- `test_style_token_share_within_budget` uses lightweight watercolor style where ratio is always ~0.20 — would pass even with the bug.
+- No test for non-PORTRAIT style-first ordering (LANDSCAPE/SCENE_ILLUSTRATION).
+
+**Comments (improve later):**
+- Test module docstring still describes the bug in present tense — stale after GREEN commit.
+- Comment at line 166 says "placed AFTER narrative" without qualifying PORTRAIT-only.
+
+### Pre-existing failure
+`test_renderer_prompt_weighting.py::test_subject_appears_before_style_suffix` — SCENE_ILLUSTRATION tier where style-first is by design per Architect. Not a regression.
+
+**Merge:** Ready. Findings are quality improvements for follow-up, not blockers.

@@ -1534,3 +1534,8 @@ completed_stories:
     title: Genre art style bias — character descriptions overwhelmed by genre prefix
     points: 2
     completed: '2026-03-22'
+  - id: 38-7
+    epic: ''
+    title: Visual map rendering — fog of war PNG tier, world slug cartography
+    points: 3
+    completed: '2026-03-22'

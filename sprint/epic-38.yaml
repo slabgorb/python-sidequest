@@ -71,6 +71,7 @@ stories:
     title: Visual map rendering — fog of war PNG tier, world slug cartography
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
