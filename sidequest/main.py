@@ -231,6 +231,16 @@ def run_discord(args=None) -> None:
         state.npc_registry.load_archetypes(genre_pack.archetypes)
         if genre_pack.cartography:
             state.seed_discovery_from_origins(genre_pack.cartography)
+            # Bootstrap initial location from starting region
+            sr = genre_pack.cartography.starting_region
+            if sr and not state.location:
+                region = genre_pack.cartography.regions.get(sr)
+                if region:
+                    state.location = region.name
+                    state.current_region = sr
+                    if sr not in state.discovered_regions:
+                        state.discovered_regions.append(sr)
+                    log.info("Bootstrapped location: %s (region: %s)", region.name, sr)
 
     import asyncio
 
