@@ -69,6 +69,11 @@ def parse_args() -> argparse.Namespace:
         help="Launch in Discord bot mode",
     )
     parser.add_argument(
+        "--client",
+        default=None,
+        help="Launch PySide6 game client, connecting to the given WebSocket URL",
+    )
+    parser.add_argument(
         "--world",
         default=None,
         help="World within the genre pack (e.g., shattered_reach)",
@@ -528,6 +533,10 @@ def main() -> None:
     args = parse_args()
     if args.discord:
         run_discord(args)
+        return
+    if args.client:
+        from sidequest.client.cli import run_client
+        run_client(url=args.client)
         return
 
     loader = GenrePackLoader()
