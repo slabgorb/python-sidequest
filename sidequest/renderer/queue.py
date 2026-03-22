@@ -28,8 +28,18 @@ class RenderQueue:
     ) -> None:
         self._renderer = renderer
         self._on_complete = on_complete
-        self._queue: asyncio.Queue[StageCue] = asyncio.Queue()
+        self._queue: asyncio.Queue[tuple[StageCue, asyncio.Future[RenderResult | None]]] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
+        self._current_turn_id: int = 0
+
+    @property
+    def current_turn_id(self) -> int:
+        """Current turn id for stale-cue filtering."""
+        return self._current_turn_id
+
+    def advance_turn(self, turn_id: int) -> None:
+        """Advance to a new turn — cues from older turns will be skipped."""
+        self._current_turn_id = turn_id
 
     async def start(self) -> None:
         """Start the background worker."""
@@ -43,21 +53,55 @@ class RenderQueue:
                 await self._task
             self._task = None
 
-    async def submit(self, cue: StageCue) -> None:
-        """Enqueue a render request."""
-        await self._queue.put(cue)
+    async def submit(self, cue: StageCue) -> asyncio.Future[RenderResult | None]:
+        """Enqueue a render request and return a Future that resolves on completion."""
+        loop = asyncio.get_running_loop()
+        future: asyncio.Future[RenderResult | None] = loop.create_future()
+        await self._queue.put((cue, future))
+        return future
+
+    async def flush(self) -> None:
+        """Discard all pending (not-yet-processing) cues from the queue."""
+        discarded: list[tuple[StageCue, asyncio.Future[RenderResult | None]]] = []
+        while not self._queue.empty():
+            try:
+                item = self._queue.get_nowait()
+                discarded.append(item)
+                self._queue.task_done()
+            except asyncio.QueueEmpty:
+                break
+        for _cue, fut in discarded:
+            if not fut.done():
+                fut.set_result(None)
 
     async def _worker(self) -> None:
         """Process cues one at a time (GPU is the bottleneck)."""
         while True:
-            cue = await self._queue.get()
+            cue, future = await self._queue.get()
+            # Skip stale cues from previous turns
+            if cue.turn_id < self._current_turn_id:
+                log.info("RenderQueue skipping stale cue: tier=%s turn_id=%d (current=%d)", cue.tier, cue.turn_id, self._current_turn_id)
+                if not future.done():
+                    future.set_result(None)
+                self._queue.task_done()
+                continue
             log.info("RenderQueue processing cue: tier=%s subject=%s", cue.tier, cue.subject)
             try:
                 result = await self._renderer.render(cue)
-                log.info("RenderQueue cue complete: tier=%s path=%s", cue.tier, result.image_path)
-                await self._on_complete(result)
+                # Suppress on_complete for results that became stale during rendering
+                if cue.turn_id < self._current_turn_id:
+                    log.info("RenderQueue suppressing stale result: tier=%s turn_id=%d", cue.tier, cue.turn_id)
+                    if not future.done():
+                        future.set_result(None)
+                else:
+                    log.info("RenderQueue cue complete: tier=%s path=%s", cue.tier, result.image_path)
+                    await self._on_complete(result)
+                    if not future.done():
+                        future.set_result(result)
             except Exception as exc:
                 log.warning("Render failed for cue %s: %s", cue.tier, exc)
+                if not future.done():
+                    future.set_result(None)
             finally:
                 self._queue.task_done()
 

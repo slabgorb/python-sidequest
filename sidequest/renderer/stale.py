@@ -9,6 +9,10 @@ from sidequest.renderer.models import RenderResult, RenderTier
 _DISCARDABLE_TIERS: frozenset[RenderTier] = frozenset(
     {
         RenderTier.TEXT_OVERLAY,
+        RenderTier.SCENE_ILLUSTRATION,
+        RenderTier.PORTRAIT,
+        RenderTier.LANDSCAPE,
+        RenderTier.CARTOGRAPHY,
     }
 )
 
