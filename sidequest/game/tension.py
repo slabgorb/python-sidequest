@@ -81,12 +81,10 @@ class TensionTracker:
                         f"encounter_base_tension[{etype!r}] must be between "
                         f"0.0 and 1.0, got {val}"
                     )
-            if self.encounter_type in self.encounter_base_tension:
-                self.encounter_base = self.encounter_base_tension[self.encounter_type]
-            elif "random" in self.encounter_base_tension:
-                self.encounter_base = self.encounter_base_tension["random"]
-            else:
-                self.encounter_base = _DEFAULT_ENCOUNTER_BASE
+            self.encounter_base = self.encounter_base_tension.get(
+                self.encounter_type,
+                self.encounter_base_tension.get("random", _DEFAULT_ENCOUNTER_BASE),
+            )
 
         if not 0.0 <= self.encounter_base <= 1.0:
             raise ValueError(
