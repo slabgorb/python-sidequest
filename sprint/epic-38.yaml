@@ -57,6 +57,7 @@ stories:
     repos: sidequest
     workflow: tdd
     type: bug
+    branch: feat/38-5-genre-art-style-bias
   - id: 38-6
     title: Tactical map quality — clearer position labels, readable layouts, legend
     points: 3
