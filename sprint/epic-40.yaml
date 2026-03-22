@@ -32,3 +32,15 @@ stories:
     repos: pennyfarthing
     workflow: trivial
     type: chore
+  - id: 40-4
+    title: Remove TUI — strip Rich console game client
+    points: 3
+    priority: p2
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
+    repos: sidequest
+    workflow: trivial
+    completed: '2026-03-22'
+    type: refactor
+    review_verdict: approved

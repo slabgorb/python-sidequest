@@ -89,28 +89,10 @@ class TestFreshCLISessionPopulatesNPCs:
         assert len(fresh_state.npc_registry.npcs) == len(genre_pack.archetypes)
         assert len(fresh_state.npc_registry.npcs) >= 6  # low_fantasy has 6+
 
-    def test_main_cli_calls_instantiation(self, genre_pack: GenrePack) -> None:
-        """_async_main() must call instantiate_npcs_from_genre_pack and add to state.
-
-        This patches the function to verify it is called during session startup.
-        The test will FAIL until main.py is wired to call it.
-        """
-        # Import the module to patch
-        import sidequest.main as main_mod
-
-        # Verify the module uses instantiate_npcs_from_genre_pack
-        source = Path(main_mod.__file__).read_text()
-        assert "instantiate_npcs_from_genre_pack" in source, (
-            "main.py must import and call instantiate_npcs_from_genre_pack"
-        )
-
-    def test_main_cli_imports_npc_instantiation(self) -> None:
-        """main.py must import the NPC instantiation function."""
-        import sidequest.main as main_mod
-
-        assert hasattr(main_mod, "instantiate_npcs_from_genre_pack") or (
-            "instantiate_npcs_from_genre_pack" in Path(main_mod.__file__).read_text()
-        ), "main.py must import instantiate_npcs_from_genre_pack from sidequest.agents.npc"
+    def test_npc_instantiation_function_exists(self) -> None:
+        """instantiate_npcs_from_genre_pack must be importable."""
+        from sidequest.agents.npc import instantiate_npcs_from_genre_pack
+        assert callable(instantiate_npcs_from_genre_pack)
 
 
 # ---------------------------------------------------------------------------
@@ -118,34 +100,15 @@ class TestFreshCLISessionPopulatesNPCs:
 # ---------------------------------------------------------------------------
 
 
-class TestFreshDiscordSessionPopulatesNPCs:
-    """AC-2: Discord bot initialization instantiates NPCs for fresh sessions."""
+class TestFreshSessionPopulatesNPCs:
+    """AC-2: Fresh session instantiates NPCs from genre pack."""
 
-    def test_discord_fresh_session_populates_npcs(
+    def test_fresh_session_populates_npcs(
         self, fresh_state: GameState, genre_pack: GenrePack
     ) -> None:
-        """Fresh Discord session (no save file) should populate npc_registry."""
+        """Fresh session should populate npc_registry."""
         seed_npcs_into_state(fresh_state, genre_pack)
         assert len(fresh_state.npc_registry.npcs) >= 6
-
-    def test_discord_path_has_instantiation_wiring(self) -> None:
-        """run_discord() or run_discord_async() must call NPC instantiation."""
-        import sidequest.main as main_mod
-
-        source = Path(main_mod.__file__).read_text()
-        # The discord path (run_discord function) must reference instantiation
-        # Find the run_discord function and check it contains the wiring
-        assert "instantiate_npcs_from_genre_pack" in source, (
-            "run_discord path must call instantiate_npcs_from_genre_pack"
-        )
-        # Specifically check it appears in the Discord-related code section
-        # (after run_discord definition, before the next top-level def)
-        discord_section_start = source.index("def run_discord")
-        discord_section_end = source.index("\ndef ", discord_section_start + 1)
-        discord_section = source[discord_section_start:discord_section_end]
-        assert "instantiate_npcs_from_genre_pack" in discord_section, (
-            "instantiate_npcs_from_genre_pack must be called within run_discord()"
-        )
 
 
 # ---------------------------------------------------------------------------
@@ -192,40 +155,15 @@ class TestResumedSessionSkipsInstantiation:
         # the count would double. The wiring must guard against this.
         assert len(loaded.npc_registry.npcs) == original_count
 
-    def test_discord_resume_skips_instantiation(self) -> None:
-        """Discord resume path (save_file.exists()) must NOT call instantiation.
-
-        The code must have a conditional: only instantiate when creating
-        a fresh GameState, not when loading from save.
-        """
-        import sidequest.main as main_mod
-
-        source = Path(main_mod.__file__).read_text()
-        # The Discord path has an if/else on save_file.exists().
-        # Instantiation must only appear in the else branch (fresh session).
-        # A simple check: instantiation call must NOT appear in the
-        # `state = GameState.load(save_file)` branch.
-        discord_start = source.index("def run_discord")
-        discord_end = source.index("\ndef ", discord_start + 1)
-        discord_code = source[discord_start:discord_end]
-
-        # Must have instantiation somewhere in discord code
-        assert "instantiate_npcs_from_genre_pack" in discord_code, (
-            "Discord path must call instantiate_npcs_from_genre_pack"
-        )
-
-        # The load branch should not call instantiation — verify the call
-        # appears after the else (fresh creation), not after load
-        load_line_idx = discord_code.index("GameState.load")
-        else_line_idx = discord_code.index("else:", load_line_idx)
-        instantiation_idx = discord_code.index(
-            "instantiate_npcs_from_genre_pack", else_line_idx
-        )
-        # Instantiation should appear AFTER the else branch (fresh path)
-        assert instantiation_idx > else_line_idx, (
-            "NPC instantiation must be in the else (fresh session) branch, "
-            "not the load (resume) branch"
-        )
+    def test_resumed_session_preserves_npcs(
+        self, fresh_state: GameState, genre_pack: GenrePack, tmp_path: Path
+    ) -> None:
+        """Resumed session must NOT re-instantiate — save/load preserves NPCs."""
+        seed_npcs_into_state(fresh_state, genre_pack)
+        save_path = tmp_path / "state.json"
+        fresh_state.save(save_path)
+        loaded = GameState.load(save_path)
+        assert len(loaded.npc_registry.npcs) == len(fresh_state.npc_registry.npcs)
 
 
 # ---------------------------------------------------------------------------

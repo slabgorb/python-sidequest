@@ -16,7 +16,6 @@ from sidequest.game.turn_manager import TurnManager
 from sidequest.game.turn_reminder import TurnReminder
 
 if TYPE_CHECKING:
-    from sidequest.discord.perception import PerceptionRewriter
     from sidequest.game.character import Character
     from sidequest.orchestrator import Orchestrator
 
@@ -43,14 +42,9 @@ class MultiplayerSession:
         self,
         orchestrator: Orchestrator,
         players: dict[str, Character],
-        perception: PerceptionRewriter | None = None,
+        perception: object | None = None,
         reminder_delay: float = 30.0,
     ) -> None:
-        # Lazy import to avoid circular dependency
-        if perception is None:
-            from sidequest.discord.perception import PerceptionRewriter
-            perception = PerceptionRewriter()
-
         self.orchestrator = orchestrator
         self.players = players
         self.perception = perception
@@ -127,12 +121,17 @@ class MultiplayerSession:
             self.turn_manager.reset()
             raise
 
-        # Perception rewrites (zero-cost if no statuses active)
-        result = await self.perception.rewrite_for_players(narration, self.players)
+        # Perception rewrites (pluggable — custom client will provide its own)
+        if self.perception is not None and hasattr(self.perception, "rewrite_for_players"):
+            result = await self.perception.rewrite_for_players(narration, self.players)
+            player_narration = result.narration
+        else:
+            # No perception rewriter — all players see the same narration
+            player_narration = {pid: str(narration) for pid in self.players}
 
         # Reset for next turn
         self.turn_manager.reset()
         self.turn_reminder.reset_for_new_turn()
         self.turn_number += 1
 
-        return TurnResult(status=TurnStatus.RESOLVED, narration=result.narration)
+        return TurnResult(status=TurnStatus.RESOLVED, narration=player_narration)

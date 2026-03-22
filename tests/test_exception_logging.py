@@ -285,8 +285,6 @@ class TestNoBareExceptPass:
         "sidequest/game/state.py",
         "sidequest/media/daemon.py",
         "sidequest/media/daemon_client.py",
-        "sidequest/ui/app.py",
-        "sidequest/ui/image_panel.py",
     ]
 
     @pytest.mark.parametrize("rel_path", CHECKED_FILES)
@@ -302,17 +300,6 @@ class TestNoBareExceptPass:
             re.MULTILINE,
         )
         matches = pattern.findall(source)
-        # Allow the _show_thinking flow-control pattern in app.py
-        if rel_path == "sidequest/ui/app.py":
-            # Filter out the one with "Expected:" comment
-            source_lines = source.split("\n")
-            real_matches = []
-            for i, line in enumerate(source_lines):
-                if "except Exception:" in line:
-                    next_line = source_lines[i + 1].strip() if i + 1 < len(source_lines) else ""
-                    if next_line == "pass":
-                        real_matches.append(line)
-            matches = real_matches
         assert len(matches) == 0, (
             f"Found bare `except Exception: pass` in {rel_path}: {matches}"
         )

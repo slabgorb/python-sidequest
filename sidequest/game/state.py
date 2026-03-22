@@ -271,7 +271,6 @@ class GameState(BaseModel):
     def apply_combat_patch(self, patch: Any) -> None:
         """Apply a CombatPatch to the combat state, syncing character HP."""
         from sidequest.agents.combat import CombatPatch
-        from sidequest.ui.messages import CharacterStatsChanged, CombatStateChanged
 
         if not isinstance(patch, CombatPatch):
             raise TypeError("Expected a CombatPatch instance")
@@ -292,19 +291,13 @@ class GameState(BaseModel):
             if char.name in hp_changes:
                 char.hp = max(0, min(char.max_hp, char.hp + hp_changes[char.name]))
 
-        # Emit reactive messages
-        self._emit(CombatStateChanged(self))
+        # Emit state change events
+        self._emit("combat_state_changed")
         if hp_changes:
-            self._emit(CharacterStatsChanged(self))
+            self._emit("character_stats_changed")
 
     def apply_patch(self, patch: dict, genre_pack: object | None = None) -> None:
         """Apply a partial update from the world_state agent."""
-        from sidequest.ui.messages import (
-            CharacterStatsChanged,
-            CombatStateChanged,
-            QuestLogChanged,
-        )
-
         if "location" in patch:
             self.location = patch["location"]
 
@@ -563,7 +556,7 @@ class GameState(BaseModel):
                         prog_char.max_hp = base * prog_char.level
                         prog_char.hp = prog_char.max_hp
                         prog_char.progression.milestone_count = 0
-                        self._emit(CharacterStatsChanged(self))
+                        self._emit("character_stats_changed")
 
         # Item evolution patches
         if "item_evolve" in patch and self.characters:
@@ -603,12 +596,12 @@ class GameState(BaseModel):
                 item_evolve_changed = True
 
             if item_evolve_changed:
-                self._emit(CharacterStatsChanged(self))
+                self._emit("character_stats_changed")
 
-        # Emit reactive messages based on what changed
+        # Emit state change events
         if "hp_changes" in patch and patch["hp_changes"]:
-            self._emit(CharacterStatsChanged(self))
+            self._emit("character_stats_changed")
         if "quest_updates" in patch and patch["quest_updates"]:
-            self._emit(QuestLogChanged(self))
+            self._emit("quest_log_changed")
         if "combat" in patch:
-            self._emit(CombatStateChanged(self))
+            self._emit("combat_state_changed")

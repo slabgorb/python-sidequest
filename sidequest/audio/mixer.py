@@ -7,7 +7,26 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sidequest.audio.models import MoodCategory
+
+
+@dataclass
+class MixerSnapshot:
+    """Frozen snapshot of AudioMixer state."""
+
+    channel_volumes: dict[str, float]
+    channel_tracks: dict[str, Path | None]
+    channel_playing: dict[str, bool]
+    channel_muted: dict[str, bool]
+    master_volume: float
+    ducked: bool
+    mood: MoodCategory | None
+    tts_state: str | None = None
 
 
 CHANNEL_NAMES = ("music", "sfx", "ambience")
@@ -298,8 +317,6 @@ class AudioMixer:
 
     def snapshot(self, mood=None):
         """Return a frozen MixerSnapshot of the current mixer state."""
-        from sidequest.ui.audio_status import MixerSnapshot
-
         return MixerSnapshot(
             channel_volumes=dict(self._volumes),
             channel_tracks={ch: self._current_track.get(ch) for ch in CHANNEL_NAMES},
