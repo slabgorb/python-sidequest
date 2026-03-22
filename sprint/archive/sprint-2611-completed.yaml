@@ -1514,3 +1514,8 @@ completed_stories:
     title: "WIRING: Inject banned_spells from genre pack into agent context"
     points: 2
     completed: '2026-03-22'
+  - id: 37-7
+    epic: ''
+    title: "WIRING: Update known_abilities when affinity tier advances"
+    points: 5
+    completed: '2026-03-22'
