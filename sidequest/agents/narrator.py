@@ -337,6 +337,35 @@ def format_topology_context(
     return "\n".join(lines)
 
 
+def format_ability_failure_instructions(
+    known_abilities: list[str] | None,
+) -> str:
+    """Return narrator instructions for handling ability failures in-fiction.
+
+    When the character has known abilities, the narrator needs guidance on how
+    to narrate attempts to use abilities the character does NOT possess.
+    Returns empty string when no abilities are known.
+    """
+    if not known_abilities:
+        return ""
+
+    return (
+        "<!-- START: ability-failure-instructions -->\n"
+        "[ABILITY FAILURE NARRATION]\n"
+        "The character's known abilities are listed in the Abilities section above.\n"
+        "When a player attempts an action requiring an ability NOT in that list:\n"
+        "- Narrate the failure in-fiction. Describe what happens in the world, "
+        "not as a system error. Example: \"Gravity, unmoved by your confidence, "
+        "returns you to the ground\" — never \"Error: you don't have Flight.\"\n"
+        "- Never break character or use system-error language.\n"
+        "- Rule-of-Cool for near-misses: if the attempted ability is close to one "
+        "they DO have, allow a degraded success. A fire-wielder reaching for lightning "
+        "might produce a shower of sparks — impressive but not what they intended.\n"
+        "- Always check the character's Abilities list before deciding outcome.\n"
+        "<!-- END: ability-failure-instructions -->"
+    )
+
+
 def compose_narrator_prompt(
     game_state: GameState,
     trope_defs: list[TropeDefinition],
