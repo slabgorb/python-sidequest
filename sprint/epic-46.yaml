@@ -1,0 +1,31 @@
+id: '46'
+type: epic
+title: 'Custom Client: Voice Input'
+description: Local mic capture, push-to-talk key binding, Whisper STT integration, transcript display. Game actions via voice.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 46-1
+    title: Local mic capture via sounddevice with push-to-talk key binding
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 46-2
+    title: Wire WhisperTranscriber for push-to-talk STT (CPU/CUDA/Metal)
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 46-3
+    title: Transcript display and verification UI
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

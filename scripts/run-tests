@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# run-tests — sidequest test runner wrapper
+#
+# Modes:
+#   fast      (default) parallel via xdist, use pytest cache
+#   full      complete suite, no shortcuts
+#   selective  only tests touching files changed since base branch
+#
+# Usage:
+#   scripts/run-tests              # fast mode
+#   scripts/run-tests full         # full suite
+#   scripts/run-tests selective    # changed-file tests only
+#   scripts/run-tests fast -k foo  # extra pytest args passed through
+
+set -euo pipefail
+
+MODE="${1:-fast}"
+# If first arg is a recognised mode, shift it off; otherwise treat everything as extra args
+case "$MODE" in
+    fast|full|selective) shift ;;
+    *) MODE="fast" ;;  # unrecognised first arg — default to fast, keep it as a pytest arg
+esac
+
+EXTRA_ARGS=("$@")
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$PROJECT_ROOT"
+
+BASE_BRANCH="${BASE_BRANCH:-develop}"
+
+# ---------------------------------------------------------------------------
+# Selective: find test files related to changed source files
+# ---------------------------------------------------------------------------
+collect_changed_tests() {
+    local changed_files
+    changed_files=$(git diff --name-only "$BASE_BRANCH"...HEAD -- 'sidequest/' 'tests/' 2>/dev/null || true)
+
+    if [ -z "$changed_files" ]; then
+        # Nothing changed vs base — fall back to fast mode
+        echo ""
+        return
+    fi
+
+    local test_targets=()
+    while IFS= read -r f; do
+        case "$f" in
+            tests/test_*.py|tests/*/test_*.py)
+                [ -f "$f" ] && test_targets+=("$f")
+                ;;
+            sidequest/*.py)
+                # Map source file to possible test file(s)
+                local base
+                base=$(basename "$f" .py)
+                local matches
+                matches=$(find tests -name "test_${base}.py" -o -name "test_*${base}*.py" 2>/dev/null | sort -u)
+                if [ -n "$matches" ]; then
+                    while IFS= read -r m; do
+                        test_targets+=("$m")
+                    done <<< "$matches"
+                fi
+                ;;
+        esac
+    done <<< "$changed_files"
+
+    # Deduplicate
+    printf '%s\n' "${test_targets[@]}" 2>/dev/null | sort -u | tr '\n' ' '
+}
+
+# ---------------------------------------------------------------------------
+# Build pytest command
+# ---------------------------------------------------------------------------
+PYTEST_CMD=(python -m pytest)
+
+case "$MODE" in
+    fast)
+        PYTEST_CMD+=(-n auto --dist loadgroup -q --tb=short -p cacheprovider)
+        ;;
+    full)
+        PYTEST_CMD+=(--tb=short -v)
+        ;;
+    selective)
+        targets=$(collect_changed_tests)
+        if [ -z "$targets" ]; then
+            echo "No changed files detected vs $BASE_BRANCH — running fast mode instead."
+            PYTEST_CMD+=(-n auto --dist loadgroup -q --tb=short -p cacheprovider)
+        else
+            echo "Running tests for changed files:"
+            echo "  $targets"
+            # shellcheck disable=SC2086
+            PYTEST_CMD+=(-n auto --dist loadgroup -q --tb=short $targets)
+        fi
+        ;;
+esac
+
+PYTEST_CMD+=("${EXTRA_ARGS[@]}")
+
+echo ">>> ${PYTEST_CMD[*]}"
+exec "${PYTEST_CMD[@]}"

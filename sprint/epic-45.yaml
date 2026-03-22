@@ -1,0 +1,45 @@
+id: '45'
+type: epic
+title: 'Custom Client: Audio Experience'
+description: Local TTS, music, SFX via existing pipelines. Audio cue protocol over WebSocket. Volume controls. Three-stream mixing design. Mostly wiring.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 45-1
+    title: Audio cue protocol (server sends mood/SFX/music messages over WebSocket)
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 45-2
+    title: Wire LocalVoiceAdapter and TTS pipeline to client
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 45-3
+    title: Wire AudioMixer to client for local music and SFX playback
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 45-4
+    title: Volume control UI (music, SFX, TTS sliders)
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 45-5
+    title: Audio ducking design for three-stream mixing (voice chat + TTS + music)
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

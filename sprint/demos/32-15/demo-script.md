@@ -1,27 +1,29 @@
 # Demo Script — 32-15
 
-This story is a cleanup fix with no visible player-facing change, so the demo is a code walkthrough rather than a live gameplay demo.
+**Runtime:** ~4 minutes | **Format:** Slides + optional live code walkthrough
 
-**Scene 1 — The Problem (Slide 2: Problem)**
-Show the old orchestrator code at line 741:
-```python
-self.channel.send("orchestrator", "player", summary)
-```
-Explain: "The Channel class routes messages between AI agents. There is no agent named 'player'. This call delivers nothing."
+**Slide 1 (Title) — 0:00–0:20**
+Open with: *"Today's story is a single deleted line — and why that matters."*
 
-**Scene 2 — The Fix (Slide 3: What We Built)**
-Show the current `orchestrator.py` `stop()` method. Point out that the `channel.send()` line is gone. The file-write line below it remains:
-```python
-(self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")
-```
-"The summary still lands on disk. Players don't lose anything."
+**Slide 2 (Problem) — 0:20–1:00**
+Walk through the before state. Describe the shutdown sequence: game ends → session ceremony runs → journey summary saved to `journey_summary.txt` → *then* a call fires to `channel.send("orchestrator", "player", summary)`. Explain: "The 'player' channel has no listener. This is a message sent to an empty room."
 
-**Scene 3 — Test Suite Green (Slide 3, continued)**
-```bash
-python -m pytest tests/ --tb=short
-```
-Show 50/50 passing. "We also removed the test that verified the dead call — no point in testing code we deleted."
+Point out: this wouldn't crash the game — but it would show up in logs, confuse debugging sessions, and mislead anyone tracking down a real communication failure.
 
-**Fallback:** If the terminal isn't available, show Slide 3 with the Before/After diff.
+**Slide 3 (What We Built) — 1:00–1:45**
+> Live terminal: `git show HEAD -- sidequest/orchestrator.py`
+
+Show the diff: one line removed from the `stop()` method. Fallback if git isn't available: show the Before/After slide.
+
+**Slide 4 (Why This Approach) — 1:45–2:30**
+"We could have patched the call to go somewhere valid. But where? No player agent exists. The summary was already on disk. The right fix was deletion." Reference the reviewer's verification: searched `channel.send` across the full codebase, confirmed no "player" subscriber exists anywhere.
+
+**Before/After (optional) — 2:30–3:00**
+Show the code comparison slide.
+
+**Roadmap — 3:00–3:30**
+Brief: "This is hygiene work that keeps the engine clean as we build the multiplayer Discord layer on top of it."
+
+**Questions — 3:30–4:00**
 
 ---

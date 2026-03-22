@@ -1,0 +1,31 @@
+id: "15"
+type: epic
+title: "Discord Scaling & Distribution"
+description: "Phase 3 — Scale past 4 players, multiple concurrent game sessions, public bot distribution. PRD: sprint/planning/prd-discord-multiplayer.md FRs 41-43."
+priority: p3
+status: done
+repos: sidequest
+stories:
+  - id: 15-1
+    title: "Support more than 4 concurrent players in a session"
+    points: 3
+    priority: p2
+    status: canceled
+    repos: sidequest
+    workflow: tdd
+  - id: 15-2
+    title: "Multiple concurrent game sessions on one bot instance"
+    points: 5
+    priority: p2
+    status: canceled
+    repos: sidequest
+    workflow: tdd
+  - id: 15-3
+    title: "Public bot distribution — other servers can add and run independently"
+    points: 5
+    priority: p3
+    status: canceled
+    repos: sidequest
+    workflow: tdd
+    depends_on: 15-2
+completed: '2026-03-22'

@@ -1,53 +1,58 @@
-"""Genre theme to Textual CSS conversion."""
+"""CSS theme generation for the PySide6 game client."""
 
-from __future__ import annotations
+from pathlib import Path
 
-from typing import TYPE_CHECKING
+from sidequest.genre.models import GenreTheme
 
-if TYPE_CHECKING:
-    from sidequest.genre.models import GenreTheme
+_DEFAULT_FONT = "Georgia, 'Times New Roman', serif"
 
 
-def generate_theme_css(theme: GenreTheme) -> str:
-    """Convert a GenreTheme into Textual CSS rules for the SidequestApp."""
-    lines: list[str] = []
+def generate_web_theme_css(theme: GenreTheme, *, pack_dir: Path | None = None) -> str:
+    """Generate CSS for the NarrativeView from a GenreTheme."""
+    font = getattr(theme, "web_font_family", None) or _DEFAULT_FONT
+    if font != _DEFAULT_FONT and "," not in font:
+        font = f"'{font}', {_DEFAULT_FONT}"
 
-    # Screen-level background and text color
-    lines.append("Screen {")
-    lines.append(f"    background: {theme.background};")
-    lines.append(f"    color: {theme.text};")
-    lines.append("}")
+    css = f""":root {{
+  --primary: {theme.primary};
+  --secondary: {theme.secondary};
+  --accent: {theme.accent};
+  --background: {theme.background};
+  --surface: {theme.surface};
+  --text: {theme.text};
+}}
 
-    # Panel definitions: (selector, default_border_color)
-    panels = [
-        ("#narrative", theme.primary),
-        ("#party-status", theme.secondary),
-        ("#image-panel", theme.secondary),
-    ]
+body {{
+  background-color: var(--background);
+  color: var(--text);
+  font-family: {font};
+  margin: 0 auto;
+  padding: 16px;
+  max-width: 720px;
+  line-height: 1.6;
+}}
 
-    for selector, default_border in panels:
-        panel_name = selector.lstrip("#")
-        override = theme.panel_overrides.get(panel_name, {})
-        border_color = override.get("border_color", default_border)
+.narration-block {{
+  margin-bottom: 1em;
+}}
 
-        lines.append(f"{selector} {{")
-        lines.append(f"    border: {theme.border_style} {border_color};")
-        lines.append(f"    background: {theme.surface};")
-        lines.append(f"    color: {theme.text};")
-        lines.append("}")
+.whisper {{
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+  font-style: italic;
+  opacity: 0.85;
+}}
 
-    # Character sheet overlay
-    lines.append("#character-sheet {")
-    lines.append(f"    border: {theme.border_style} {theme.primary};")
-    lines.append(f"    background: {theme.surface};")
-    lines.append(f"    color: {theme.text};")
-    lines.append("}")
+.scene-image {{
+  max-width: 100%;
+  border-radius: 4px;
+  margin: 8px 0;
+}}
+"""
 
-    # Character creation screen
-    lines.append("#creation-container {")
-    lines.append(f"    border: {theme.border_style} {theme.primary};")
-    lines.append(f"    background: {theme.surface};")
-    lines.append(f"    color: {theme.text};")
-    lines.append("}")
+    if pack_dir is not None:
+        override = pack_dir / "client_theme.css"
+        if override.exists():
+            css += "\n" + override.read_text()
 
-    return "\n".join(lines) + "\n"
+    return css

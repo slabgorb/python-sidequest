@@ -38,6 +38,7 @@ import re
 import subprocess
 import tempfile
 import uuid
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypedDict, TYPE_CHECKING
 
@@ -80,7 +81,6 @@ from sidequest.game.progression import (
     generate_journey_summary,
     update_abilities_on_tier_up,
 )
-from sidequest.discord.ability_announce import AbilityAnnouncement
 from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
@@ -92,6 +92,18 @@ from collections.abc import Awaitable, Callable
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
     from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
+
+
+@dataclass
+class AbilityAnnouncement:
+    """A tier-up ability announcement."""
+
+    character_name: str
+    affinity_name: str
+    old_tier: int
+    new_tier: int
+    tier_label: str
+    new_abilities: list[str] = field(default_factory=list)
 
 
 log = logging.getLogger(__name__)
@@ -762,7 +774,6 @@ class Orchestrator:
                 summary = generate_journey_summary(
                     char, self._progression_events, self.genre_pack
                 )
-                self.channel.send("orchestrator", "player", summary)
                 if self.save_dir is not None:
                     self.save_dir.mkdir(parents=True, exist_ok=True)
                     (self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")

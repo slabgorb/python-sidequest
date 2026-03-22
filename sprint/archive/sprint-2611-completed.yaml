@@ -34,6 +34,11 @@ completed_epics:
   - '33'
   - '35'
   - '37'
+  - '15'
+  - '39'
+  - '40'
+  - '42'
+  - '34'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1584,4 +1589,138 @@ completed_stories:
     epic: ''
     title: Wire 5 unwired genre pack config fields from architect audit
     points: 2
+    completed: '2026-03-22'
+  - id: 40-4
+    epic: ''
+    title: Remove TUI — strip Rich console game client
+    points: 3
+    completed: '2026-03-22'
+  - id: 50-1
+    epic: ''
+    title: Define WebSocket message protocol (MessageType enum, GameMessage dataclass)
+    points: 2
+    completed: '2026-03-22'
+  - id: 15-1
+    epic: '15'
+    title: "Support more than 4 concurrent players in a session"
+    points: 3
+    completed: '2026-03-22'
+  - id: 15-2
+    epic: '15'
+    title: "Multiple concurrent game sessions on one bot instance"
+    points: 5
+    completed: '2026-03-22'
+  - id: 15-3
+    epic: '15'
+    title: "Public bot distribution — other servers can add and run independently"
+    points: 5
+    completed: '2026-03-22'
+  - id: 39-1
+    epic: '39'
+    title: Migrate Pycord 2.6 to discord.py 2.7 for DAVE E2EE support
+    points: 5
+    completed: '2026-03-22'
+  - id: 39-3
+    epic: '39'
+    title: TTS narration delivery — sentence-paced text reveal synced with playback
+    points: 3
+    completed: '2026-03-22'
+  - id: 39-4
+    epic: '39'
+    title: Voice input — player speech to text via Whisper or alternative
+    points: 5
+    completed: '2026-03-22'
+  - id: 50-2
+    epic: ''
+    title: WebSocket server with aiohttp wrapping MultiplayerSession
+    points: 3
+    completed: '2026-03-22'
+  - id: 40-1
+    epic: '40'
+    title: Wire --preset world builder presets into Discord mode
+    points: 2
+    completed: '2026-03-22'
+  - id: 40-2
+    epic: '40'
+    title: Audit TUI-only init steps — systematic comparison of main.py flows
+    points: 3
+    completed: '2026-03-22'
+  - id: 40-3
+    epic: '40'
+    title: 'Spike: custom game client architecture'
+    points: 2
+    completed: '2026-03-22'
+  - id: 50-3
+    epic: ''
+    title: Session management commands (save/load/start) over WebSocket
+    points: 2
+    completed: '2026-03-22'
+  - id: 42-1
+    epic: '42'
+    title: PySide6 application skeleton with qasync event loop bridge
+    points: 3
+    completed: '2026-03-22'
+  - id: 42-2
+    epic: '42'
+    title: QWebEngineView narrative panel with base HTML document
+    points: 3
+    completed: '2026-03-22'
+  - id: 42-3
+    epic: '42'
+    title: WebSocket client connection and message dispatch
+    points: 2
+    completed: '2026-03-22'
+  - id: 42-4
+    epic: '42'
+    title: Connect screen (URL input, player name)
+    points: 1
+    completed: '2026-03-22'
+  - id: 42-5
+    epic: '42'
+    title: Text action input bar with submit
+    points: 2
+    completed: '2026-03-22'
+  - id: 42-6
+    epic: '42'
+    title: Genre pack CSS theme engine (generate_web_theme_css)
+    points: 2
+    completed: '2026-03-22'
+  - id: 34-7
+    epic: '34'
+    title: Genre pack voice config — YAML voice assignments per role
+    points: 2
+  - id: 50-4
+    epic: ''
+    title: Cloudflare Tunnel setup and server startup CLI (--server flag)
+    points: 1
+    completed: '2026-03-22'
+  - id: 34-1
+    epic: '34'
+    title: Fix TUI TTS truncation — full narration text spoken
+    points: 2
+    completed: '2026-03-21'
+  - id: 34-2
+    epic: '34'
+    title: KokoroEngine — SynthesisEngine implementation
+    points: 3
+    completed: '2026-03-21'
+  - id: 34-3
+    epic: '34'
+    title: Kokoro model manager — download, cache, validate
+    points: 2
+    completed: '2026-03-21'
+  - id: 34-4
+    epic: '34'
+    title: Wire Kokoro as default engine — replace Piper for narration
+    points: 3
+    completed: '2026-03-21'
+  - id: 34-5
+    epic: '34'
+    title: NPC voice assignment — distinct Kokoro voices per character
+    points: 3
+    completed: '2026-03-21'
+  - id: 34-6
+    epic: '34'
+    title: Tiered engine selector — drama_weight drives Piper vs Kokoro
+    points: 3
     completed: '2026-03-22'

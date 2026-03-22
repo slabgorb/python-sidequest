@@ -1,0 +1,45 @@
+id: '43'
+type: epic
+title: 'Custom Client: Game Flow'
+description: Character creation over WebSocket, character selection, party status sidebar, inline illustrations, map/sheet/inventory views. Full game loop.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 43-1
+    title: Character creation flow over WebSocket
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 43-2
+    title: Character selection and Previously On recap
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 43-3
+    title: Party status sidebar (portraits, HP, status effects)
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 43-4
+    title: Inline scene illustration display
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 43-5
+    title: Map, character sheet, and inventory views
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

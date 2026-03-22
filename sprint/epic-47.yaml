@@ -1,0 +1,24 @@
+id: '47'
+type: epic
+title: 'Custom Client: Secret Notes'
+description: Aside parameter on player actions, PRIVATE NOTES section in composed prompt, note-to-Narrator UI. Inbound asymmetry.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 47-1
+    title: Aside parameter on TurnManager.submit() and MessageComposer PRIVATE NOTES section
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 47-2
+    title: Note-to-Narrator input UI (Shift+Enter expand)
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

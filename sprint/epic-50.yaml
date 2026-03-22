@@ -1,0 +1,48 @@
+id: '50'
+type: epic
+title: 'Custom Client: Game Server & Protocol'
+description: WebSocket server wrapping MultiplayerSession, typed JSON message protocol, tunnel setup, image delivery. The transport layer that replaces Discord bot.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 50-1
+    title: Define WebSocket message protocol (MessageType enum, GameMessage dataclass)
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    completed: '2026-03-22'
+    type: feature
+  - id: 50-2
+    title: WebSocket server with aiohttp wrapping MultiplayerSession
+    points: 3
+    priority: p1
+    status: done
+    repos: sidequest
+    completed: '2026-03-22'
+    type: feature
+  - id: 50-3
+    title: Session management commands (save/load/start) over WebSocket
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    completed: '2026-03-22'
+    type: feature
+  - id: 50-4
+    title: Cloudflare Tunnel setup and server startup CLI (--server flag)
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+  - id: 50-5
+    title: Image delivery via HTTP static file serving
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

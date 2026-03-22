@@ -1,0 +1,48 @@
+id: '40'
+type: epic
+title: TUI Discord Parity
+description: Features working in TUI but not Discord. Every feature should work in both modes. Systematic audit needed.
+priority: p1
+status: done
+repos: sidequest
+stories:
+  - id: 40-1
+    title: Wire --preset world builder presets into Discord mode
+    points: 2
+    priority: p1
+    status: canceled
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 40-2
+    title: Audit TUI-only init steps — systematic comparison of main.py flows
+    points: 3
+    priority: p2
+    status: canceled
+    repos: sidequest
+    workflow: trivial
+    type: chore
+  - id: 40-3
+    title: 'Spike: custom game client architecture'
+    points: 2
+    priority: p2
+    status: done
+    repos: pennyfarthing
+    workflow: trivial
+    completed: '2026-03-22'
+    type: chore
+  - id: 40-4
+    title: Remove TUI — strip Rich console game client
+    points: 3
+    priority: p2
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
+    repos: sidequest
+    workflow: trivial
+    completed: '2026-03-22'
+    type: refactor
+    review_verdict: approved
+completed: '2026-03-22'

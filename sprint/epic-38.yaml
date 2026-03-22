@@ -75,3 +75,18 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-22'
+  - id: 38-8
+    title: Scene interpreter must distill visual descriptions, not pass narrative text as render prompts
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 38-9
+    title: Flip render priority to Flux-first for all tiers
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
