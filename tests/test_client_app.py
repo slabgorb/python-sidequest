@@ -175,15 +175,13 @@ class TestWindowOpens:
         """Window has a central widget set."""
         assert app_instance.centralWidget() is not None
 
-    def test_window_has_placeholder_label(self, app_instance):
-        """Window contains a placeholder 'Connecting...' label."""
-        from PySide6.QtWidgets import QLabel
+    def test_window_has_narrative_view(self, app_instance):
+        """Window contains a NarrativeView (replaced placeholder in 42-2)."""
+        from sidequest.client.narrative_view import NarrativeView
 
-        central = app_instance.centralWidget()
-        labels = central.findChildren(QLabel)
-        label_texts = [label.text() for label in labels]
-        assert any("Connecting" in text for text in label_texts), (
-            f"Expected a label containing 'Connecting', found: {label_texts}"
+        narrative_views = app_instance.findChildren(NarrativeView)
+        assert len(narrative_views) == 1, (
+            "Expected exactly one NarrativeView in the window"
         )
 
 

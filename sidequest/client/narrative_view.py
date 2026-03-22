@@ -76,15 +76,15 @@ class NarrativeView(QWebEngineView):
 
     def append_image(self, src, alt):
         """Append an image block with src and alt attributes."""
-        safe_src = html.escape(src, quote=True)
-        safe_alt = html.escape(alt, quote=True)
+        safe_src = json.dumps(src)
+        safe_alt = json.dumps(alt)
         js = (
             "var wrapper = document.createElement('div');"
             "wrapper.className = 'image-block';"
             "var img = document.createElement('img');"
             "img.className = 'scene-image';"
-            f"img.setAttribute('src', '{safe_src}');"
-            f"img.setAttribute('alt', '{safe_alt}');"
+            f"img.setAttribute('src', {safe_src});"
+            f"img.setAttribute('alt', {safe_alt});"
             "wrapper.appendChild(img);"
             "document.getElementById('narrative').appendChild(wrapper);"
             "window.scrollTo(0, document.body.scrollHeight);"

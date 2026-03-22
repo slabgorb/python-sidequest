@@ -497,3 +497,24 @@ class TestAppendImage:
             "document.querySelector('.image-block') !== null",
         )
         assert has_wrapper is True, "Image should be wrapped in div.image-block"
+
+    def test_append_image_js_escape_sequences(self, view):
+        """JS escape sequences in src/alt don't break out of JS strings."""
+        malicious_src = "http://evil.com/\\x27);alert(1);//"
+        malicious_alt = "\\u0027);alert(1);//"
+        view.append_image(malicious_src, malicious_alt)
+        _qapp.processEvents()
+        time.sleep(0.1)
+        _qapp.processEvents()
+
+        src = _run_js(
+            view.page(),
+            "document.querySelector('.scene-image').getAttribute('src')",
+        )
+        assert src == malicious_src, f"src should be stored literally, got {src}"
+
+        alt = _run_js(
+            view.page(),
+            "document.querySelector('.scene-image').getAttribute('alt')",
+        )
+        assert alt == malicious_alt, f"alt should be stored literally, got {alt}"
