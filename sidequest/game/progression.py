@@ -135,6 +135,34 @@ def check_affinity_thresholds(
     return events
 
 
+def resolve_abilities(character: Character, genre_pack: GenrePack) -> list[str]:
+    """Return all abilities the character has earned based on affinity tiers."""
+    if genre_pack.progression is None:
+        return []
+
+    def_by_name = {aff.name: aff for aff in genre_pack.progression.affinities}
+    abilities: list[str] = []
+
+    for aff_state in character.progression.affinities:
+        aff_def = def_by_name.get(aff_state.name)
+        if aff_def is None:
+            continue
+
+        unlocks = getattr(aff_def, "unlocks", None)
+        if unlocks is None:
+            unlocks = aff_def.model_extra.get("unlocks") if hasattr(aff_def, "model_extra") else None
+        if not unlocks:
+            continue
+
+        for tier_idx in range(aff_state.tier + 1):
+            tier_key = f"tier_{tier_idx}"
+            tier_data = unlocks.get(tier_key)
+            if tier_data:
+                abilities.extend(tier_data.get("abilities", []))
+
+    return abilities
+
+
 def update_abilities_on_tier_up(
     character: Character,
     event: AffinityTierUpEvent,
