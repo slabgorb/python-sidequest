@@ -890,10 +890,18 @@ class Orchestrator:
         char = self.state.characters[0] if self.state.characters else None
 
         if agent_name == "narrator" and char is not None:
-            state_block = format_character_context(char)
-            hooks_block = format_hooks_context(char)
-            if hooks_block:
-                state_block = state_block + "\n" + hooks_block
+            # Include ALL player characters so narrator knows everyone in the party
+            char_blocks = []
+            for pc in self.state.characters:
+                pc_block = format_character_context(pc)
+                pc_hooks = format_hooks_context(pc)
+                if pc_hooks:
+                    pc_block = pc_block + "\n" + pc_hooks
+                # Tag with player name so narrator maps Discord users to characters
+                if pc.player_name:
+                    pc_block = f"<!-- Player: {pc.player_name} -->\n" + pc_block
+                char_blocks.append(pc_block)
+            state_block = "\n\n".join(char_blocks)
             # Include world state so narrator knows location, combat results, etc.
             world_context_parts = []
             if self.state.location:
