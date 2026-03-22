@@ -342,9 +342,9 @@ class SidequestBot(commands.Bot):
     async def join_voice_channel(
         self, voice_channel: discord.VoiceChannel | discord.StageChannel,
     ) -> bool:
-        """Join a Discord voice/stage channel via the voice adapter.
+        """Join a Discord voice channel via the voice adapter.
 
-        For stage channels, also creates a stage instance and becomes a speaker.
+        DAVE handshake is automatic with discord.py 2.7+.
         Returns True on success, False on failure.
         """
         if self.voice_adapter is None:
@@ -356,40 +356,6 @@ class SidequestBot(commands.Bot):
         except Exception:
             logger.exception("Failed to join voice channel")
             return False
-
-        # Stage channel: ensure stage instance exists and become a speaker
-        if isinstance(voice_channel, discord.StageChannel):
-            try:
-                # Create stage instance (goes "live") only if none exists
-                if voice_channel.instance is None:
-                    await voice_channel.create_instance(
-                        topic="Sidequest — AI Dungeon Master",
-                    )
-                    logger.info("Created stage instance for %s", voice_channel.name)
-                else:
-                    logger.info("Stage instance already active for %s", voice_channel.name)
-
-                # Wait for voice state to propagate before requesting speaker
-                guild = voice_channel.guild
-                for attempt in range(5):
-                    if guild.me.voice is not None:
-                        break
-                    logger.debug("Waiting for voice state... (attempt %d)", attempt + 1)
-                    await asyncio.sleep(1)
-
-                await guild.me.edit(suppress=False)
-                logger.info("Bot is now a speaker in stage channel %s", voice_channel.name)
-            except discord.NotFound:
-                # Voice state not registered yet — retry once after delay
-                logger.warning("Voice state not found, retrying speaker promotion...")
-                await asyncio.sleep(3)
-                try:
-                    await guild.me.edit(suppress=False)
-                    logger.info("Speaker promotion succeeded on retry")
-                except Exception:
-                    logger.exception("Speaker promotion retry failed (audio may not work)")
-            except Exception:
-                logger.exception("Stage channel speaker setup failed (audio may not work)")
 
         return True
 
@@ -421,38 +387,32 @@ class SidequestBot(commands.Bot):
             logger.exception("Voice shutdown failed during end_session")
 
     def find_voice_channel(self) -> discord.VoiceChannel | discord.StageChannel | None:
-        """Find the best voice/stage channel for audio.
+        """Find the best voice channel for audio.
 
-        Priority:
-        1. Stage channel matching game channel name (DAVE-exempt)
-        2. Stage channel named 'sidequest-stage' or similar
-        3. Any stage channel (preferred over voice — no DAVE encryption)
-        4. Voice channel matching game channel name
-        5. First voice channel
+        Priority (voice first — DAVE handshake is automatic with discord.py 2.7):
+        1. Voice channel matching game channel name
+        2. Voice channel with 'sidequest' in name
+        3. Any voice channel
+        4. Stage channel (fallback only)
         """
         for guild in self.guilds:
-            # 1. Stage channel matching game channel name
-            for sc in guild.stage_channels:
-                if sc.name.lower() == self.game_channel_name.lower():
-                    return sc
-
-            # 2. Stage channel with 'sidequest' in the name
-            for sc in guild.stage_channels:
-                if "sidequest" in sc.name.lower():
-                    return sc
-
-            # 3. Any stage channel
-            if guild.stage_channels:
-                return guild.stage_channels[0]
-
-            # 4. Voice channel matching game channel name
+            # 1. Voice channel matching game channel name
             for vc in guild.voice_channels:
                 if vc.name.lower() == self.game_channel_name.lower():
                     return vc
 
-            # 5. Fall back to first voice channel
+            # 2. Voice channel with 'sidequest' in name
+            for vc in guild.voice_channels:
+                if "sidequest" in vc.name.lower():
+                    return vc
+
+            # 3. Any voice channel
             if guild.voice_channels:
                 return guild.voice_channels[0]
+
+            # 4. Stage channel fallback
+            if guild.stage_channels:
+                return guild.stage_channels[0]
         return None
 
     async def change_presence(self, **kwargs):
