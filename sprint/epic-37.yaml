@@ -186,8 +186,9 @@ stories:
     title: "WIRING: Inject known_abilities into combat agent context"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -214,8 +215,9 @@ stories:
     title: "WIRING: Inject banned_spells from genre pack into agent context"
     points: 2
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -244,8 +246,9 @@ stories:
     title: "WIRING: Update known_abilities when affinity tier advances"
     points: 5
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -286,8 +289,9 @@ stories:
     title: "WIRING: Announce new abilities on Discord when tier advances"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -325,8 +329,9 @@ stories:
     title: "Update narrator system prompt — ability-aware failure narration"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -364,8 +369,9 @@ stories:
     title: "Update combat system prompt — strict ability enforcement"
     points: 2
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -396,8 +402,9 @@ stories:
     title: "Behavioral tests — narrator respects ability boundaries"
     points: 5
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -433,8 +440,9 @@ stories:
     title: "Unit tests — ability resolution and progression wiring"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What

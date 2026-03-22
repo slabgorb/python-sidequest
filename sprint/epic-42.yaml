@@ -26,8 +26,9 @@ stories:
     title: WebSocket client connection and message dispatch
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
   - id: 42-4
     title: Connect screen (URL input, player name)
