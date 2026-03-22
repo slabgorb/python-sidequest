@@ -54,7 +54,6 @@ def resolve(genre: GenrePack, world: WorldConfig | None = None) -> GenrePack:
         archetypes=archetypes,
         char_creation=genre.char_creation,
         visual_style=visual_style,
-        voice_presets=genre.voice_presets,
         theme=genre.theme,
         intent_routing=genre.intent_routing,
         audio=audio,
