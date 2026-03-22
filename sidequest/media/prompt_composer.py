@@ -128,6 +128,9 @@ class ComposedPrompt(BaseModel):
 class PromptComposer:
     """Composes image-generation prompts from StageCue + VisualStyle."""
 
+    # Minimum CLIP tokens reserved for narrative (subject, mood, etc.)
+    _MIN_NARRATIVE_TOKENS = 40
+
     def __init__(
         self,
         visual_tag_overrides: dict[str, str] | None = None,
@@ -160,15 +163,13 @@ class PromptComposer:
     def _build_positive(self, cue: StageCue, style: VisualStyle) -> str:
         tier_prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
 
-        # --- Fixed-priority parts (never trimmed) ---
-        # Style goes FIRST so CLIP always sees it
-        fixed_parts: list[str] = []
+        # --- Style suffix: placed AFTER narrative so character subject gets
+        # CLIP positional priority.  Trimmable to guarantee narrative budget.
+        style_suffix = ""
         if style.positive_suffix and not self._is_flux_rendered(cue, style):
-            fixed_parts.append(style.positive_suffix)
-        if tier_prefix:
-            fixed_parts.append(tier_prefix)
+            style_suffix = style.positive_suffix
 
-        fixed_tokens = sum(_estimate_tokens(p) for p in fixed_parts)
+        tier_tokens = _estimate_tokens(tier_prefix) if tier_prefix else 0
 
         # --- Narrative parts (simplified + trimmed if over budget) ---
         narrative_parts: list[str] = []
@@ -183,10 +184,31 @@ class PromptComposer:
         if cue.tags:
             narrative_parts.append(", ".join(cue.tags))
 
-        # Budget for narrative = total limit minus fixed parts minus join
-        # overhead (commas + spaces between parts).
-        max_join_overhead = (len(fixed_parts) + len(narrative_parts)) * 1
-        narrative_budget = _CLIP_TOKEN_LIMIT - fixed_tokens - max_join_overhead
+        # For portrait renders, reinforce character distinctiveness in the
+        # narrative so SDXL treats each character as visually unique.
+        # Appended last so it's the first thing dropped under budget pressure.
+        if cue.tier == RenderTier.PORTRAIT:
+            narrative_parts.append(
+                "solo character, detailed distinctive features, unique appearance"
+            )
+
+        # Count parts for join overhead (commas + spaces between parts).
+        part_count = (1 if tier_prefix else 0) + len(narrative_parts) + (1 if style_suffix else 0)
+        join_overhead = part_count * 1
+        available = _CLIP_TOKEN_LIMIT - tier_tokens - join_overhead
+
+        # Cap style to guarantee narrative minimum budget.
+        style_tokens = _estimate_tokens(style_suffix)
+        if style_suffix and available - style_tokens < self._MIN_NARRATIVE_TOKENS:
+            max_style = max(0, available - self._MIN_NARRATIVE_TOKENS)
+            if max_style > 0:
+                style_suffix = _truncate_to_tokens(style_suffix, max_style)
+                style_tokens = _estimate_tokens(style_suffix)
+            else:
+                style_suffix = ""
+                style_tokens = 0
+
+        narrative_budget = available - style_tokens
 
         kept: list[str] = []
         used = 0
@@ -205,15 +227,28 @@ class PromptComposer:
                         used += _estimate_tokens(truncated)
                 log.debug(
                     "CLIP budget: trimmed narrative from %d to %d tokens "
-                    "(style prefix preserved)",
+                    "(style capped to preserve character detail)",
                     sum(_estimate_tokens(p) for p in narrative_parts),
                     used,
                 )
                 break  # remaining parts are lower priority — drop them
 
-        # Assemble: style + tier prefix + narrative (style is always first)
-        final: list[str] = list(fixed_parts)
-        final.extend(kept)
+        # Assemble order depends on tier:
+        # - PORTRAIT: tier + narrative + style (character subject gets CLIP priority)
+        # - Other tiers: style + tier + narrative (genre atmosphere leads)
+        final: list[str] = []
+        if cue.tier == RenderTier.PORTRAIT:
+            if tier_prefix:
+                final.append(tier_prefix)
+            final.extend(kept)
+            if style_suffix:
+                final.append(style_suffix)
+        else:
+            if style_suffix:
+                final.append(style_suffix)
+            if tier_prefix:
+                final.append(tier_prefix)
+            final.extend(kept)
 
         return ", ".join(final)
 
