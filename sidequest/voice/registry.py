@@ -52,3 +52,10 @@ class VoicePresetRegistry:
             registry.register(name, preset)
 
         return registry
+
+    @classmethod
+    def from_voice_config(cls, config) -> VoicePresetRegistry:
+        """Build a registry from a GenreVoiceConfig."""
+        narrator_preset = config.narrator.to_voice_preset("narrator")
+        fallback_preset = config.npc_default.to_voice_preset("npc_default")
+        return cls(narrator_preset=narrator_preset, fallback_preset=fallback_preset)
