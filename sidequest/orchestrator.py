@@ -1134,6 +1134,28 @@ class Orchestrator:
         except Exception as exc:
             log.warning("Render queue submission failed: %s", exc)
 
+    async def _render_document(self, event) -> Path | None:
+        """Render an in-game document and return the output path."""
+        from sidequest.tools.document_renderer import render_document
+
+        try:
+            output_dir = Path(".sidequest") / "renders"
+            output_dir.mkdir(parents=True, exist_ok=True)
+            import uuid as _uuid
+
+            output_path = output_dir / f"{_uuid.uuid4().hex}.png"
+            render_document(
+                event.genre,
+                event.template_name,
+                event.to_render_texts(),
+                output_path=output_path,
+            )
+            log.info("DOCUMENT: rendered %s → %s", event.title, output_path)
+            return output_path
+        except Exception as exc:
+            log.warning("Document rendering failed: %s", exc)
+            return None
+
     async def _bg_audio(self, response: str) -> None:
         """Background: MusicDirector with AudioInterpreter fallback."""
         if self.audio_queue is None:

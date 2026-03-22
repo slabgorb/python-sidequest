@@ -22,6 +22,9 @@ stories:
     title: Wire document renderer into game loop — trigger on in-game document events
     points: 3
     priority: p2
-    status: backlog
+    status: in_progress
+    assigned_to: Captain Carrot Ironfoundersson
     repos: pennyfarthing
     workflow: tdd
+    branch: feat/36-2-doc-renderer-game-loop
+    started: 2026-03-22
