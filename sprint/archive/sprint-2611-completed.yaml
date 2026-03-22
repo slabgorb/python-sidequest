@@ -1739,3 +1739,8 @@ completed_stories:
     title: Character selection and Previously On recap
     points: 2
     completed: '2026-03-22'
+  - id: 43-3
+    epic: ''
+    title: Party status sidebar (portraits, HP, status effects)
+    points: 2
+    completed: '2026-03-22'
