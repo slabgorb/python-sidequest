@@ -1627,3 +1627,8 @@ completed_stories:
     title: Voice input — player speech to text via Whisper or alternative
     points: 5
     completed: '2026-03-22'
+  - id: 50-2
+    epic: ''
+    title: WebSocket server with aiohttp wrapping MultiplayerSession
+    points: 3
+    completed: '2026-03-22'
