@@ -1226,9 +1226,9 @@ class Orchestrator:
             )
             patch_ok = self._apply_state_update(state_update)
 
-            # Fallback: extract location from narrative when patch fails
+            # When patch fails, preserve current location — don't guess from regex
             if not patch_ok:
-                self._fallback_location_from_narrative(response)
+                log.warning("State patch failed; location unchanged at %s", self.state.location)
 
             # Passive trope tick — pure computation, zero API cost
             self.turn_count += 1
@@ -1389,21 +1389,3 @@ class Orchestrator:
             )
             return False
 
-    def _fallback_location_from_narrative(self, narrative: str) -> None:
-        """Extract a location hint from narrative text when state patch fails.
-
-        Simple heuristic: look for phrases like "enter the X", "step inside the X",
-        "arrive at the X" and use the matched noun as a fallback location.
-        """
-        patterns = [
-            r"(?:enter|step inside|arrive at|walk into|push open|go to)\s+(?:the\s+)?(.{3,40}?)(?:\.|,|\s+and\s)",
-            r"(?:inside|in)\s+(?:the\s+)?(\w[\w\s]{2,30}?)(?:\.|,)",
-        ]
-        for pattern in patterns:
-            match = re.search(pattern, narrative, re.IGNORECASE)
-            if match:
-                location = match.group(1).strip().rstrip(".")
-                if location:
-                    log.info("Fallback location extracted from narrative: %s", location)
-                    self.state.location = location
-                    return

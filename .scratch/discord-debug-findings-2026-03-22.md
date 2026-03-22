@@ -1,6 +1,6 @@
 # Discord Debug Session Findings — 2026-03-22
 
-## Bugs Fixed (6 deployed)
+## Bugs Fixed (11 deployed, 2 commits pushed)
 
 1. **Kokoro TTS model 404** — `kokoro-v0.19` → `kokoro-v1_0` (voice/kokoro.py)
 2. **MusicDirector schema mismatch** — system/user prompt JSON schemas unified (agents/music_director.py)
@@ -9,6 +9,26 @@
 5. **NPC disposition `int_parsing`** — isinstance guard for string→int coercion (game/state.py)
 6. **Opus not auto-loaded on macOS ARM64** — ctypes.util.find_library discovery at startup (discord/bot.py)
 7. **Duplicate bot startup guard** — pgrep check prevents multiple bot instances (main.py)
+8. **Stage channel support** — DAVE E2EE workaround, auto-discover stage channels (discord/bot.py)
+9. **TACTICAL_SKETCH prompt contamination** — skip genre art style for Flux tiers (prompt_composer.py)
+10. **Map seeding missing in Discord mode** — seed_discovery_from_origins call added (main.py)
+11. **Stage speaker timing** — poll voice state before unsuppress, retry on NotFound (discord/bot.py)
+
+## CRITICAL: Game State Disconnected from Narrative
+
+The world state agent pipeline is NOT producing valid patches. The narrator tracks everything
+(items, location, NPCs, HP) in its own context, but the mechanical game state is nearly empty:
+
+- `/inventory` always returns "Inventory is empty" even after narrator describes acquiring items
+- `/map` returns garbage location ("a worn leather scabbard" instead of "stilt village")
+- `/status` works BUT is narrator-driven — it generates correct info from LLM context, not game state
+- HP damage from combat (7/10) was never persisted to game state
+- No character creation happened — narrator assigned "Human Fighter Level 1" on its own
+- Combat agent never triggered across 25+ turns including explicit fights
+
+**Root cause:** The world state agent is either not running, not producing valid JSON patches,
+or `apply_patch` is silently failing. The prompt fix (inventory extraction instructions) had no effect.
+This needs code-level investigation of the `_bg_state_update` → world_state agent → JSON patch pipeline.
 
 ## Bugs Found (not yet fixed, tracked for stories)
 

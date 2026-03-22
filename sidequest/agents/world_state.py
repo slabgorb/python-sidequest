@@ -6,7 +6,7 @@ import json
 import re
 from typing import Any, TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from sidequest.genre.models import GenrePack, TropeDefinition
 
@@ -44,6 +44,95 @@ class WorldStatePatch(BaseModel):
     active_stakes: str | None = None
     lore_established: list[str] | None = None
 
+    @field_validator("location", mode="before")
+    @classmethod
+    def _coerce_location(cls, v: Any) -> str | None:
+        """Accept dict location from LLM and extract the name string."""
+        if isinstance(v, dict):
+            return v.get("name") or v.get("location") or str(v)
+        return v
+
+    @field_validator("inventory_add", "inventory_remove", mode="before")
+    @classmethod
+    def _coerce_inventory(cls, v: Any) -> list[str] | None:
+        """Accept list of dicts from LLM and extract item name strings."""
+        if not isinstance(v, list):
+            return v
+        result: list[str] = []
+        for item in v:
+            if isinstance(item, dict):
+                name = item.get("name") or item.get("id") or str(item)
+                result.append(name)
+            elif isinstance(item, str):
+                result.append(item)
+            else:
+                result.append(str(item))
+        return result
+
+    @field_validator("hp_changes", mode="before")
+    @classmethod
+    def _coerce_hp_changes(cls, v: Any) -> dict[str, int] | None:
+        """Coerce string HP values to int."""
+        if not isinstance(v, dict):
+            return v
+        result: dict[str, int] = {}
+        for name, val in v.items():
+            if isinstance(val, int):
+                result[name] = val
+            elif isinstance(val, (float, str)):
+                try:
+                    result[name] = int(val)
+                except (ValueError, TypeError):
+                    pass
+        return result
+
+
+_JSON_FENCE_RE = re.compile(r"```(?:json)?\s*\n?(.*?)\n?\s*```", re.DOTALL)
+_JSON_OBJECT_RE = re.compile(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", re.DOTALL)
+
+
+def _extract_json_from_text(text: str) -> dict:
+    """Extract JSON dict from LLM text, tolerating markdown fences and prose.
+
+    Tries in order:
+    1. Direct json.loads
+    2. JSON inside markdown code fences
+    3. First JSON object found in freeform text
+    """
+    stripped = text.strip()
+    if not stripped:
+        raise ValueError("Empty response")
+
+    # 1. Direct parse
+    try:
+        data = json.loads(stripped)
+        if isinstance(data, dict):
+            return data
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # 2. Markdown code fences
+    fence_match = _JSON_FENCE_RE.search(stripped)
+    if fence_match:
+        try:
+            data = json.loads(fence_match.group(1))
+            if isinstance(data, dict):
+                return data
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    # 3. First JSON object in freeform text
+    obj_match = _JSON_OBJECT_RE.search(stripped)
+    if obj_match:
+        try:
+            data = json.loads(obj_match.group(0))
+            if isinstance(data, dict):
+                return data
+        except (json.JSONDecodeError, TypeError):
+            pass
+
+    raise ValueError("No valid JSON object found in response")
+
 
 def validate_patch(raw: Any) -> WorldStatePatch:
     """Validate a raw patch (dict or JSON string) and return a WorldStatePatch.
@@ -51,14 +140,7 @@ def validate_patch(raw: Any) -> WorldStatePatch:
     Raises ValueError/ValidationError on invalid input.
     """
     if isinstance(raw, str):
-        raw = re.sub(r"^```(?:json)?\s*", "", raw.strip())
-        raw = re.sub(r"\s*```$", "", raw)
-        if not raw.strip():
-            raise ValueError("Empty response")
-        try:
-            raw = json.loads(raw)
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"Invalid JSON string: {exc}") from exc
+        raw = _extract_json_from_text(raw)
 
     if not isinstance(raw, dict):
         raise TypeError(f"Expected dict, got {type(raw).__name__}")

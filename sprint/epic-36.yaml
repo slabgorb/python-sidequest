@@ -1,0 +1,23 @@
+id: '36'
+type: epic
+title: Document Renderer Integration
+description: Wire the existing document renderer (474 LOC, 0 tests) into the game loop. Add test coverage and define when in-game documents (scrolls, letters, terminals) should render.
+priority: p2
+status: backlog
+repos: pennyfarthing
+stories:
+  - id: 36-1
+    title: Add test coverage for document renderer
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: chore
+  - id: 36-2
+    title: Wire document renderer into game loop — trigger on in-game document events
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd

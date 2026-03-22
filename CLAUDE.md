@@ -4,7 +4,7 @@ This file provides guidance to Claude Code when working on this project.
 
 ## Project Overview
 
-An AI Dungeon Master powered by coordinated Claude agents, so everyone gets to play. Players interact with a shared game world narrated and managed by specialized AI agents.
+An AI Narrator powered by coordinated Claude agents, so everyone gets to play. Players interact with a shared game world narrated and managed by specialized AI agents.
 
 **Type:** CLI application
 **Language:** Python 3.11+

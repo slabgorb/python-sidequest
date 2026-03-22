@@ -1,14 +1,14 @@
 # SideQuest
 
-An AI Dungeon Master powered by coordinated Claude agents, so everyone gets to play.
+An AI Narrator powered by coordinated Claude agents, so everyone gets to play.
 
-SideQuest runs a council of specialized AI agents — narrator, combat, NPC, and world state — that collectively act as a Dungeon Master. You type actions; the system routes them to the right agent and returns narration. Swap in a genre pack to change the entire tone, rules, and setting.
+SideQuest runs a council of specialized AI agents — narrator, combat, NPC, and world state — that collectively act as your Narrator. You type actions; the system routes them to the right agent and returns narration. Swap in a genre pack to change the entire tone, rules, and setting.
 
 ## Quick Start
 
 ```bash
 # Install
-pip install -e .
+pip install .
 
 # Play (launches the terminal UI)
 sidequest
@@ -139,9 +139,8 @@ sidequest/
 
 | Doc | Audience | Description |
 |-----|----------|-------------|
-| [How to Play](docs/how-to-play.md) | Players | Getting started, commands, what to expect |
+| [How to Play](docs/how-to-play.md) | Players | Getting started, the world contract, commands, genre showcase |
 | [Features](docs/features.md) | Players / Prospective users | Full feature overview |
-| [World Interaction Guide](docs/world-interaction-guide.md) | Players | How the world works, player expectations |
 | [Architecture](docs/architecture.md) | Developers | System design, component diagrams, data flow |
 | [Genre Packs](docs/genre-packs.md) | Creators / Developers | Genre pack format and creation guide |
 | [Genre Pack Audio](docs/genre-pack-audio.md) | Creators | Audio configuration for genre packs |
