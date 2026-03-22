@@ -9,6 +9,9 @@ class MessageType(str, enum.Enum):
     """Recognized message types for client-server communication."""
 
     PARTY_STATUS = "PARTY_STATUS"
+    MAP_UPDATE = "MAP_UPDATE"
+    CHARACTER_SHEET = "CHARACTER_SHEET"
+    INVENTORY = "INVENTORY"
 
 
 @dataclass
