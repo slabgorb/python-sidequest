@@ -20,6 +20,7 @@ class MessageType(str, enum.Enum):
     ERROR = "ERROR"
     VOICE_SIGNAL = "VOICE_SIGNAL"
     IMAGE = "IMAGE"
+    AUDIO_CUE = "AUDIO_CUE"
 
 
 @dataclass

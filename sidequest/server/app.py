@@ -31,6 +31,7 @@ class GameServer:
         self.player_names: dict[str, str] = {}
         self.orchestrator = None
         self._genre_pack = None
+        self.audio_interpreter = None
 
     async def _init_orchestrator(self) -> None:
         """Lazy-init Orchestrator on first connection."""
@@ -61,7 +62,26 @@ class GameServer:
             renderer=renderer,
             on_render_complete=self._on_render_complete,
         )
+        # AudioInterpreter for extracting mood/SFX cues from narration
+        from sidequest.audio.interpreter import AudioInterpreter
+        self.audio_interpreter = AudioInterpreter()
+
         log.info("Orchestrator initialized for genre=%s (renderer=%s)", self.genre, type(renderer).__name__)
+
+    async def _broadcast_audio_cue(self, narration: str) -> None:
+        """Extract audio cues from narration and broadcast AUDIO_CUE to all clients."""
+        if self.audio_interpreter is None or self._genre_pack is None:
+            return
+
+        from sidequest.server.audio_cue import build_audio_cue_payload
+
+        audio_config = getattr(self._genre_pack, "audio", None)
+        if audio_config is None:
+            return
+
+        cues = self.audio_interpreter.interpret(narration, audio_config)
+        payload = build_audio_cue_payload(cues)
+        await self.broadcast(MessageType.AUDIO_CUE, payload)
 
     async def _on_render_complete(self, result: Any) -> None:
         """Copy rendered image to serves dir and broadcast to all clients."""
@@ -184,6 +204,8 @@ class GameServer:
                 "text": response,
                 "player_id": player_id,
             })
+            # Broadcast audio cues derived from narration
+            await self._broadcast_audio_cue(response)
         except Exception as exc:
             log.error("Orchestrator error: %s", exc)
             await self._send_ws(ws, MessageType.ERROR, {
