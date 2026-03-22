@@ -137,6 +137,19 @@ def run_discord() -> None:
         )
         raise SystemExit(1)
 
+    # Check renderer daemon is running
+    import subprocess as _sp
+    _renderer_check = _sp.run(
+        ["sidequest-renderer", "--status"], capture_output=True, text=True,
+    )
+    if _renderer_check.returncode != 0:
+        console.print(
+            "[red]Error: Renderer daemon not running. "
+            "Start it with: sidequest-renderer --warmup[/red]"
+        )
+        raise SystemExit(1)
+    log.info("Renderer daemon: %s", _renderer_check.stdout.strip().split('\n')[0])
+
     channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
     genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
     world_name = os.environ.get("DISCORD_WORLD", None)
