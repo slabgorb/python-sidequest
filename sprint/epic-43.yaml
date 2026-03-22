@@ -41,8 +41,9 @@ stories:
     title: Map, character sheet, and inventory views
     points: 2
     priority: p1
-    status: backlog
+    status: active
     repos: sidequest
     type: feature
+    branch: feat/43-5-map-sheet-inventory-views
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
