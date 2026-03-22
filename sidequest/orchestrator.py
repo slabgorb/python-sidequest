@@ -518,8 +518,9 @@ class Orchestrator:
                 self.audio_mixer: AudioMixer | None = AudioMixer(
                     duck_level=10 ** (mixer_settings.duck_amount_db / 20),
                 )
+                log.warning("AUDIO: AudioMixer initialized successfully")
             except Exception as exc:
-                log.warning("AudioMixer init failed: %s", exc)
+                log.warning("AUDIO: AudioMixer init FAILED: %s", exc)
                 self.audio_mixer = None
             if self.audio_mixer is not None and hasattr(self.audio_mixer, "channels"):
                 self.audio_mixer.set_volume("music", mixer_settings.music_volume)

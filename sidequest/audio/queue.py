@@ -88,6 +88,8 @@ class AudioQueue:
             self._process_cue(cue)
 
     def _process_cue(self, cue: AudioCue) -> None:
+        logger.warning("AUDIO: processing cue lane=%s mood=%s mixer=%s voice=%s",
+                       cue.lane, cue.mood, self._mixer is not None, self._voice_backend is not None)
         # FADE_OUT cues have no track to resolve — route directly to mixer.stop
         if cue.metadata.get("fade_out") and self._mixer is not None:
             channel = cue.lane.value

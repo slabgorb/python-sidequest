@@ -359,14 +359,14 @@ class SceneInterpreter:
                 characters=character_names,
             ))
 
-        # Rule 2: Combat → FOG_OF_WAR (programmatic PNG map)
-        # Previously used TACTICAL_SKETCH (AI-generated) but those were
-        # unusable. FOG_OF_WAR produces clear, labeled programmatic maps.
+        # Rule 2: Combat → TACTICAL_SKETCH
+        # FOG_OF_WAR is for /map command only (programmatic PNG, no daemon).
+        # TACTICAL_SKETCH goes through Flux for AI-generated combat maps.
         has_combat = _COMBAT_PATTERNS.search(narrative)
         if has_combat:
             combat_subject = _extract_combat_subject(narrative, character_names)
             cues.append(StageCue(
-                tier=RenderTier.FOG_OF_WAR,
+                tier=RenderTier.TACTICAL_SKETCH,
                 subject=combat_subject,
                 tags=["combat"],
                 characters=character_names,
