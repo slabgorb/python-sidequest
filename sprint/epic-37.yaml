@@ -402,8 +402,9 @@ stories:
     title: "Behavioral tests — narrator respects ability boundaries"
     points: 5
     priority: p1
-    status: ready
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
@@ -439,8 +440,9 @@ stories:
     title: "Unit tests — ability resolution and progression wiring"
     points: 3
     priority: p1
-    status: ready
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
