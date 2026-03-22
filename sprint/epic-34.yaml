@@ -60,13 +60,15 @@ stories:
     title: Tiered engine selector — drama_weight drives Piper vs Kokoro
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
   - id: 34-7
     title: Genre pack voice config — YAML voice assignments per role
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
