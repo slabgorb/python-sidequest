@@ -114,10 +114,11 @@ stories:
     title: Fix elemental_harmony media pipeline — audio, dialogue filter, HP, logging
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     started: '2026-03-21'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
     branch: feat/32-13-fix-elemental-media-pipeline
     session_file: .session/32-13-session.md
@@ -125,9 +126,10 @@ stories:
     title: Wire 5 unwired genre pack config fields from architect audit
     points: 2
     priority: p3
-    status: backlog
+    status: done
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-22'
     type: chore
   - id: 32-15
     title: Fix Channel.send wrong signature in orchestrator stop method

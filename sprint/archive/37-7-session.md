@@ -49,8 +49,8 @@ When a character's affinity tier advances (e.g., Air goes from tier_1 Gale to ti
 ## Workflow Tracking
 
 **Workflow:** tdd
-**Phase:** finish
-**Phase Started:** 2026-03-22T11:12:35Z
+**Phase:** spec-reconcile
+**Phase Started:** 2026-03-22T11:15:05Z
 
 ### Phase History
 | Phase | Started | Ended | Duration |
