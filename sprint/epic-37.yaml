@@ -1,0 +1,61 @@
+id: '37'
+type: epic
+title: Game State Pipeline Fix
+description: World state agent not producing valid JSON patches. Inventory, HP, combat, and location tracking all disconnected from narrative. Critical path for game day.
+priority: p0
+status: backlog
+repos: sidequest
+stories:
+  - id: 37-1
+    title: Diagnose and fix _bg_state_update world_state JSON patch pipeline
+    points: 5
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 37-2
+    title: Inventory extraction — world state agent tracks items from narration
+    points: 3
+    priority: p0
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 37-3
+    title: Combat agent trigger conditions — investigate and fix why it never fires
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 37-4
+    title: HP and damage persistence to game state from combat narration
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 37-5
+    title: Mechanical combat rounds — initiative, attack rolls, damage, turn order
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 37-6
+    title: XP and progression wiring — genre pack milestones and advancement
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 37-7
+    title: Character creation flow in Discord mode
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
