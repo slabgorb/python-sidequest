@@ -356,19 +356,37 @@ class SidequestBot(discord.Bot):
             logger.exception("Failed to join voice channel")
             return False
 
-        # Stage channel: create instance and become a speaker
+        # Stage channel: ensure stage instance exists and become a speaker
         if isinstance(voice_channel, discord.StageChannel):
             try:
-                # Create stage instance (goes "live") if none exists
+                # Create stage instance (goes "live") only if none exists
                 if voice_channel.instance is None:
                     await voice_channel.create_instance(
                         topic="Sidequest — AI Dungeon Master",
                     )
                     logger.info("Created stage instance for %s", voice_channel.name)
-                # Suppress self (become a speaker without request)
+                else:
+                    logger.info("Stage instance already active for %s", voice_channel.name)
+
+                # Wait for voice state to propagate before requesting speaker
                 guild = voice_channel.guild
+                for attempt in range(5):
+                    if guild.me.voice is not None:
+                        break
+                    logger.debug("Waiting for voice state... (attempt %d)", attempt + 1)
+                    await asyncio.sleep(1)
+
                 await guild.me.edit(suppress=False)
                 logger.info("Bot is now a speaker in stage channel %s", voice_channel.name)
+            except discord.NotFound:
+                # Voice state not registered yet — retry once after delay
+                logger.warning("Voice state not found, retrying speaker promotion...")
+                await asyncio.sleep(3)
+                try:
+                    await guild.me.edit(suppress=False)
+                    logger.info("Speaker promotion succeeded on retry")
+                except Exception:
+                    logger.exception("Speaker promotion retry failed (audio may not work)")
             except Exception:
                 logger.exception("Stage channel speaker setup failed (audio may not work)")
 
