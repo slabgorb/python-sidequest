@@ -19,19 +19,21 @@ stories:
     title: Beat filter default-deny with explicit allow patterns
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
   - id: 38-3
     title: TEXT_OVERLAY tier — add SceneInterpreter rules for documents and notices
     points: 2
     priority: p2
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
   - id: 38-4
     title: Image timing — render with narration not after, clear stale images
