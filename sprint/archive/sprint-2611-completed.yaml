@@ -1767,3 +1767,8 @@ completed_stories:
     title: Character creation flow over WebSocket
     points: 3
     completed: '2026-03-22'
+  - id: 44-1
+    epic: ''
+    title: Per-client narration delivery via PerceptionRewriter
+    points: 2
+    completed: '2026-03-22'
