@@ -1750,3 +1750,8 @@ completed_stories:
     title: Wire document renderer into game loop — trigger on in-game document events
     points: 3
     completed: '2026-03-22'
+  - id: 43-4
+    epic: ''
+    title: Inline scene illustration display
+    points: 2
+    completed: '2026-03-22'
