@@ -36,6 +36,14 @@ from sidequest.tools.document_renderer import (
 )
 
 
+_GENRE_PACKS_PATCH = "sidequest.tools.document_renderer.GENRE_PACKS_DIR"
+
+
+def _non_transparent_pixels(img: Image.Image) -> list[tuple]:
+    """Return pixels with alpha > 0."""
+    return [p for p in img.getdata() if p[3] > 0]
+
+
 # ── Fixtures ──────────────────────────────────────────────────────────
 
 
@@ -96,11 +104,7 @@ class TestLoadTemplate:
     """Load YAML + PNG template pairs."""
 
     def test_loads_image_and_metadata(self, scroll_template_dir: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             img, meta = load_template("test_genre", "scroll")
             assert isinstance(img, Image.Image)
             assert img.mode == "RGBA"
@@ -109,11 +113,7 @@ class TestLoadTemplate:
             assert meta["image"] == "scroll.png"
 
     def test_metadata_has_text_zones(self, scroll_template_dir: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             _, meta = load_template("test_genre", "scroll")
             zones = meta["text_zones"]
             assert len(zones) == 2
@@ -121,11 +121,7 @@ class TestLoadTemplate:
             assert zones[1]["name"] == "body"
 
     def test_missing_yaml_raises_file_not_found(self, empty_genre_dir: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            empty_genre_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, empty_genre_dir):
             with pytest.raises(FileNotFoundError, match="Template not found"):
                 load_template("empty_genre", "nonexistent")
 
@@ -137,11 +133,7 @@ class TestLoadTemplate:
         with open(doc_dir / "broken.yaml", "w") as f:
             yaml.dump(meta, f)
 
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            tmp_path,
-        ):
+        with patch(_GENRE_PACKS_PATCH, tmp_path):
             with pytest.raises(FileNotFoundError, match="Template image not found"):
                 load_template("broken_genre", "broken")
 
@@ -162,11 +154,7 @@ class TestListTemplates:
     """Discover available templates per genre."""
 
     def test_lists_templates_for_genre(self, scroll_template_dir: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             templates = list_templates("test_genre")
             assert "scroll" in templates
 
@@ -175,11 +163,7 @@ class TestListTemplates:
         assert templates == []
 
     def test_returns_empty_for_genre_with_no_yamls(self, empty_genre_dir: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            empty_genre_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, empty_genre_dir):
             templates = list_templates("empty_genre")
             assert templates == []
 
@@ -264,17 +248,12 @@ class TestRenderTextBlock:
     def test_text_renders_non_transparent_pixels(self) -> None:
         """Text should produce some non-transparent pixels."""
         img = render_text_block("Hello world", width=200, height=100, font_size=14)
-        pixels = list(img.getdata())
-        non_transparent = [p for p in pixels if p[3] > 0]
-        assert len(non_transparent) > 0, "Text should render visible pixels"
+        assert len(_non_transparent_pixels(img)) > 0, "Text should render visible pixels"
 
     def test_center_alignment(self) -> None:
         img = render_text_block("Hi", width=200, height=50, align="center")
         assert img.size == (200, 50)
-        # Should have some non-transparent pixels
-        pixels = list(img.getdata())
-        non_transparent = [p for p in pixels if p[3] > 0]
-        assert len(non_transparent) > 0
+        assert len(_non_transparent_pixels(img)) > 0
 
     def test_custom_color(self) -> None:
         img = render_text_block(
@@ -295,9 +274,7 @@ class TestRenderTextBlock:
         """Long text should wrap within the given width."""
         long_line = "This is a very long line that should wrap when rendered at a reasonable font size"
         img = render_text_block(long_line, width=100, height=200, font_size=12)
-        pixels = list(img.getdata())
-        non_transparent = [p for p in pixels if p[3] > 0]
-        assert len(non_transparent) > 0
+        assert len(_non_transparent_pixels(img)) > 0
 
     def test_paragraph_breaks_preserved(self) -> None:
         """Newlines in input should create paragraph breaks."""
@@ -364,11 +341,7 @@ class TestRenderDocument:
     """High-level end-to-end document rendering."""
 
     def test_renders_complete_document(self, scroll_template_dir: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             result = render_document(
                 "test_genre", "scroll",
                 {"title": "Royal Decree", "body": "All citizens shall report."},
@@ -378,11 +351,7 @@ class TestRenderDocument:
 
     def test_saves_to_output_path(self, scroll_template_dir: Path, tmp_path: Path) -> None:
         output = tmp_path / "output" / "test_doc.png"
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             render_document(
                 "test_genre", "scroll",
                 {"title": "Test"},
@@ -394,11 +363,7 @@ class TestRenderDocument:
 
     def test_missing_text_zone_skipped(self, scroll_template_dir: Path) -> None:
         """Zones with no matching text should be silently skipped."""
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             # Only provide title, body zone should be skipped
             result = render_document(
                 "test_genre", "scroll",
@@ -408,21 +373,13 @@ class TestRenderDocument:
 
     def test_empty_texts_dict(self, scroll_template_dir: Path) -> None:
         """Empty texts dict should render template without text."""
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             result = render_document("test_genre", "scroll", {})
             assert isinstance(result, Image.Image)
 
     def test_nonexistent_zone_name_ignored(self, scroll_template_dir: Path) -> None:
         """Text keys that don't match any zone should be silently ignored."""
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             result = render_document(
                 "test_genre", "scroll",
                 {"nonexistent_zone": "This text has nowhere to go"},
@@ -511,11 +468,7 @@ class TestGenerateAllTemplates:
     """Batch generation of all v1 templates."""
 
     def test_generates_all_genre_templates(self, tmp_path: Path) -> None:
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            tmp_path,
-        ):
+        with patch(_GENRE_PACKS_PATCH, tmp_path):
             generate_all_templates()
             assert (tmp_path / "low_fantasy" / "assets" / "documents" / "scroll.png").exists()
             assert (tmp_path / "low_fantasy" / "assets" / "documents" / "letter.png").exists()
@@ -578,10 +531,8 @@ class TestEdgeCases:
         img_tight = render_text_block(text, width=200, height=200, line_spacing=1.0)
         img_loose = render_text_block(text, width=200, height=200, line_spacing=2.5)
         # Both should render, but with different pixel distributions
-        tight_pixels = [p for p in img_tight.getdata() if p[3] > 0]
-        loose_pixels = [p for p in img_loose.getdata() if p[3] > 0]
-        assert len(tight_pixels) > 0
-        assert len(loose_pixels) > 0
+        assert len(_non_transparent_pixels(img_tight)) > 0
+        assert len(_non_transparent_pixels(img_loose)) > 0
 
 
 # ── Rule enforcement: Python review checklist ─────────────────────────
@@ -625,11 +576,7 @@ class TestRuleEnforcement:
     def test_render_document_output_path_creates_parent(self, scroll_template_dir: Path, tmp_path: Path) -> None:
         """Rule #5: Path handling — parent dirs should be created."""
         nested_output = tmp_path / "deep" / "nested" / "doc.png"
-        with patch.object(
-            __import__("sidequest.tools.document_renderer", fromlist=["GENRE_PACKS_DIR"]),
-            "GENRE_PACKS_DIR",
-            scroll_template_dir,
-        ):
+        with patch(_GENRE_PACKS_PATCH, scroll_template_dir):
             render_document(
                 "test_genre", "scroll",
                 {"title": "Test"},
