@@ -3,7 +3,7 @@
 ## Project
 
 - **Name:** Sidequest
-- **Description:** AI Dungeon Master powered by coordinated Claude agents
+- **Description:** AI Narrator powered by coordinated Claude agents
 - **Sprint Status:** `sprint/current-sprint.yaml`
 - **Active Work:** `.session/{story-id}-session.md`
 - **Agent Framework:** Pennyfarthing (pf CLI)

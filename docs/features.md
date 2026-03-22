@@ -15,7 +15,7 @@ You don't need to think about any of this. Just type what your character does. T
 
 ## Genre Pack System
 
-One game engine, infinite worlds. Genre packs are YAML configuration directories that completely change the game's setting, tone, rules, and feel:
+One game engine, infinite worlds. Genre packs are swappable configuration directories that completely change the game's setting, tone, rules, and feel:
 
 - **Lore** — World name, history, geography, factions, cosmology
 - **Rules** — Allowed classes and races, magic level, stat generation, banned spells
@@ -53,8 +53,8 @@ NPCs aren't quest dispensers. They have their own goals, plans, and relationship
 
 No XP grind. Characters grow through what they actually do:
 
-- **Affinities** (Iron, Shadow, Lore, Wild, Faith, Silver Tongue, Craft, Vigil) advance through natural play
-- Perform enough combat actions and your Iron affinity grows from Unawakened through Novice, Adept, and Master
+- **Affinities** advance through natural play — each genre pack defines its own set (e.g., Iron, Shadow, Lore, Wild, Faith, Silver Tongue in Low Fantasy)
+- Perform enough combat actions and your combat affinity grows from Unawakened through Novice, Adept, and Master
 - **Milestones** — narrative achievements (survival, discovery, sacrifice, triumph) accumulate toward level-ups
 - Items can evolve and gain names through use — a sword used in enough battles earns a title
 
@@ -71,7 +71,7 @@ A full Textual-based terminal interface with dedicated panels:
 | **Image Panel** | AI-generated scene art displayed inline |
 | **Character Sheet** | Detailed character overlay (via `/party` command) |
 | **Audio Status** | Now-playing indicator for background music |
-| **Session Picker** | Save/load game sessions |
+| **Session Picker** | Save/load game sessions (via `/save` or `/load`) |
 | **Command Input** | Text input with command history (up/down arrows) |
 
 The layout adapts to terminal size, collapsing panels gracefully on smaller screens.
@@ -85,8 +85,6 @@ Scene art generated on the fly, styled to match the genre:
 - Genre packs define art direction (watercolor for low fantasy, neon for cyberpunk, etc.)
 - Per-location visual overrides for consistent environmental art
 - Image cache prevents regenerating identical scenes
-- Beat filter suppresses redundant renders during rapid action
-- Stale detection discards renders when the scene has already moved on
 
 ## Audio System
 
@@ -98,7 +96,6 @@ Three-channel audio mixer with intelligent music selection:
 - Crossfade between tracks for smooth transitions
 - Automatic ducking — music volume drops when voice or important SFX play
 - Track rotation to avoid repetition
-- Loudness normalization across all tracks
 
 ## Voice / Text-to-Speech
 
@@ -110,7 +107,6 @@ Every character has a unique voice:
 - Environment-aware effects — cavern reverb, outdoor openness, tavern warmth, whisper mode
 - Creature voice presets (dragons get deep rumbles, goblins get chittering squeaks)
 - Narration voice distinct from dialogue voices
-- Audio effects via pedalboard: compressor, reverb, gain, high/low-pass filters
 
 ## Discord Multiplayer
 
@@ -119,39 +115,24 @@ Run SideQuest as a Discord bot for group play:
 - Players interact through Discord text channels
 - Per-player perception filtering — characters can have private knowledge
 - Voice channel integration for TTS output
-- Character creation and selection through Discord UI
+- Character creation through Discord UI
 - Session recovery for dropped connections
-- Channel mirroring maps Discord channels to game contexts
 
 ## Save/Load
 
 Full game persistence:
 
-- Save and resume sessions at any point
+- Save and resume sessions at any point via `/save` and `/load`
 - Character builder state saves mid-creation
-- Game state serializes as JSON (characters, location, quests, combat state, tropes, inventory)
-- Session statistics tracking
+- Game state includes characters, location, quests, combat state, inventory, and more
 
-## Slash Commands
+## Commands
 
 In-game commands for quick access:
 
 | Command | Description |
 |---------|-------------|
-| `/help` | Show available commands |
-| `/inventory` | View what you're carrying |
-| `/stats` | Check character stats and abilities |
-| `/map` | See your surroundings |
-| `/save` | Save current game |
-| `/start` | Begin a new game |
-
-## Three-Tier Prompt System
-
-Under the hood, agent prompts are assembled with careful attention management:
-
-- **Critical rules** — absolute constraints (player agency, no metagaming) that agents must never violate
-- **Firm rules** — agent-specific guidelines (living world behavior, mechanical grounding)
-- **Coherence rules** — style guidance (detail weight, brevity, sensory grounding)
-- Genre packs can override or extend any tier
-- SOUL.md principles are injected into every agent's prompt
-- Attention-aware positioning places high-priority content where the LLM pays most attention
+| `/party` | View your character sheet |
+| `/save` | Open the save/load screen |
+| `/load` | Open the save/load screen |
+| `/image` | View the current scene image |
