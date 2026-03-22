@@ -9,10 +9,6 @@ ACs:
 
 from __future__ import annotations
 
-import pytest
-
-from sidequest.game.character import AffinityState, Character
-from sidequest.game.progression import AffinityTierUpEvent
 from sidequest.discord.ability_announce import (
     AbilityAnnouncement,
     format_ability_embed,

@@ -291,6 +291,36 @@ Navigate to the sidequest game channel before starting a debug session.
 
 Use MCP for quick send/receive loops. Use screenshots for visual spot checks. Use Playwright when you need to read embed content programmatically or interact with the UI.
 
+## Troubleshooting
+
+### Discord MCP returns 401 Unauthorized
+
+The Discord MCP plugin gets its bot token from its own config file, **not** from your shell environment. Even if `DISCORD_DEBUG_TOKEN` is in `.zshrc`, the MCP server won't see it unless the token is explicitly set in the MCP config.
+
+**Fix:** Add the token to the MCP config's `env` block:
+
+```
+File: ~/.claude/plugins/marketplaces/claude-plugins-official/external_plugins/discord/.mcp.json
+```
+
+```json
+{
+  "mcpServers": {
+    "discord": {
+      "command": "bun",
+      "args": ["run", "--cwd", "${CLAUDE_PLUGIN_ROOT}", "--shell=bun", "--silent", "start"],
+      "env": {
+        "DISCORD_BOT_TOKEN": "<paste DISCORD_DEBUG_TOKEN value here>"
+      }
+    }
+  }
+}
+```
+
+**After editing:** Restart Claude Code so the MCP server relaunches with the new env.
+
+**Why DISCORD_DEBUG_TOKEN?** The MCP controls the debug bot, not the game bot. If you pointed it at `DISCORD_TOKEN`, the MCP would fight the running game server for control of the same bot.
+
 ## Tips
 
 1. **Start simple.** "I look around" before "I charge into battle." Verify narration before testing images.

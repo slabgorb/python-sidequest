@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import discord
 from discord.ext import commands
@@ -19,11 +19,9 @@ from sidequest.discord.commands import character_command, drop_command, equip_co
 from sidequest.discord.session_recovery import recover_session
 from sidequest.game.multiplayer_session import MultiplayerSession, TurnStatus
 from sidequest.game.turn_manager import InvalidTurnAction
-from sidequest.scene_interpreter import _MECHANICS_PATTERN, _strip_mechanics
+from sidequest.scene_interpreter import _strip_mechanics
 
 if TYPE_CHECKING:
-    import discord as _nextcord_typing
-
     from sidequest.discord.voice_adapter import DiscordVoiceAdapter
     from sidequest.game.character import Character
     from sidequest.orchestrator import Orchestrator

@@ -26,7 +26,7 @@ def setup_logging(testing: bool = False) -> logging.Logger:
             log_dir.mkdir(parents=True, exist_ok=True)
             file_handler = logging.FileHandler(log_dir / "discord.log")
             file_handler.setFormatter(logging.Formatter(LOG_FORMAT))
-            file_handler.setLevel(logging.WARNING)
+            file_handler.setLevel(logging.INFO)
             sq.addHandler(file_handler)
 
     return sq

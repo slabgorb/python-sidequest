@@ -1251,7 +1251,7 @@ class Orchestrator:
 
             # Render to temp file
             out_path = Path(tempfile.mktemp(suffix=".png", prefix=f"doc_{template_name}_"))
-            img = render_document(
+            render_document(
                 genre=genre_slug,
                 template_name=template_name,
                 texts={"title": title, "body": body},
