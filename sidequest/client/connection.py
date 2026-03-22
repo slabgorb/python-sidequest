@@ -37,6 +37,15 @@ class GameClient:
         self._session = aiohttp.ClientSession()
         self._ws = await self._session.ws_connect(self.url)
 
+    async def _cleanup_session(self):
+        """Close existing session/ws if open."""
+        if self._ws and not self._ws.closed:
+            await self._ws.close()
+        self._ws = None
+        if self._session and not self._session.closed:
+            await self._session.close()
+        self._session = None
+
     async def connect(self):
         """Connect to the server with auto-reconnect on failure."""
         self._state = "connecting"
@@ -51,13 +60,11 @@ class GameClient:
             except Exception as exc:
                 last_err = exc
                 log.warning("Connect attempt %d failed: %s", attempt + 1, exc)
+                await self._cleanup_session()
                 if attempt < _MAX_RETRIES:
                     await asyncio.sleep(_RETRY_DELAY)
 
         self._state = "error"
-        if self._session and not self._session.closed:
-            await self._session.close()
-            self._session = None
         raise last_err
 
     async def _receive_loop(self):
@@ -72,6 +79,9 @@ class GameClient:
             return
         except Exception as exc:
             log.warning("Receive loop error: %s", exc)
+        finally:
+            if self._state == "connected":
+                self._state = "disconnected"
 
     def _handle_message(self, data):
         """Parse JSON and dispatch to the registered handler."""
@@ -88,7 +98,10 @@ class GameClient:
 
         handler = self._dispatch.get(msg_type)
         if handler:
-            handler(msg.get("payload", {}))
+            try:
+                handler(msg.get("payload", {}))
+            except Exception as exc:
+                log.warning("Handler for '%s' raised: %s", msg_type, exc)
         else:
             log.debug("No handler for message type: %s", msg_type)
 
@@ -115,11 +128,6 @@ class GameClient:
                 await self._receive_task
             except asyncio.CancelledError:
                 pass
-        if self._ws and not self._ws.closed:
-            await self._ws.close()
-        if self._session and not self._session.closed:
-            await self._session.close()
-        self._ws = None
-        self._session = None
         self._receive_task = None
+        await self._cleanup_session()
         self._state = "disconnected"
