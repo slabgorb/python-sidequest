@@ -80,7 +80,7 @@ class TestCharacterCommandExists:
 
         bot = SidequestBot()
         command_names = [
-            cmd.name for cmd in bot.get_all_application_commands()
+            cmd.name for cmd in bot.tree.get_commands()
         ]
         assert "character" in command_names, (
             f"Expected 'character' in registered commands, got: {command_names}"

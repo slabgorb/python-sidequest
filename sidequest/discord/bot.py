@@ -8,6 +8,7 @@ import re
 from typing import TYPE_CHECKING
 
 import discord
+from discord.ext import commands
 
 from sidequest.discord.channel_mirror import ChannelMirror
 from sidequest.discord.character_create import CharacterCreationDM
@@ -146,7 +147,7 @@ class _ChannelUser:
         self.send = channel.send
 
 
-class SidequestBot(discord.Bot):
+class SidequestBot(commands.Bot):
     """Discord bot that runs Sidequest games in Discord channels."""
 
     def __init__(self, *, game_channel_name: str | None = None, **kwargs):
@@ -158,7 +159,7 @@ class SidequestBot(discord.Bot):
         intents.members = True
         intents.reactions = True
         intents.voice_states = True
-        super().__init__(intents=intents, **kwargs)
+        super().__init__(command_prefix="!", intents=intents, **kwargs)
         self.players: set[int] = set()
         self.join_message_id: int | None = None
         self._user_override = None
@@ -179,7 +180,7 @@ class SidequestBot(discord.Bot):
     def _register_slash_commands(self) -> None:
         """Register slash commands: /start, /load, /save, /map, /help, /inventory, /stats, /shop, /equip, /use, /drop, /volume."""
 
-        async def _handle_load(interaction, save_name: str = "latest"):
+        async def _handle_load(interaction: discord.Interaction, save_name: str = "latest"):
             if self.orchestrator is None or self.orchestrator.save_dir is None:
                 await interaction.response.send_message("No game session active.")
                 return
@@ -189,16 +190,16 @@ class SidequestBot(discord.Bot):
                 save_name=save_name,
             )
 
-        @self.slash_command(name="start", description="Load a saved game session (alias: /load)")
-        async def _start(interaction, save_name: str = "latest"):
+        @self.tree.command(name="start", description="Load a saved game session (alias: /load)")
+        async def _start(interaction: discord.Interaction, save_name: str = "latest"):
             await _handle_load(interaction, save_name)
 
-        @self.slash_command(name="load", description="Load a saved game session (alias: /start)")
-        async def _load(interaction, save_name: str = "latest"):
+        @self.tree.command(name="load", description="Load a saved game session (alias: /start)")
+        async def _load(interaction: discord.Interaction, save_name: str = "latest"):
             await _handle_load(interaction, save_name)
 
-        @self.slash_command(name="save", description="Save the current game")
-        async def _save(interaction, save_name: str = "latest"):
+        @self.tree.command(name="save", description="Save the current game")
+        async def _save(interaction: discord.Interaction, save_name: str = "latest"):
             if self.orchestrator is None or self.orchestrator.save_dir is None:
                 await interaction.response.send_message("No game session active.")
                 return
@@ -209,8 +210,8 @@ class SidequestBot(discord.Bot):
                 save_name=save_name,
             )
 
-        @self.slash_command(name="map", description="Show current area map")
-        async def _map(interaction):
+        @self.tree.command(name="map", description="Show current area map")
+        async def _map(interaction: discord.Interaction):
             if self.orchestrator is None:
                 await interaction.response.send_message("No game session active.")
                 return
@@ -227,8 +228,8 @@ class SidequestBot(discord.Bot):
                 world_slug=self.orchestrator.state.world_slug,
             )
 
-        @self.slash_command(name="help", description="Show help and game info")
-        async def _help(interaction):
+        @self.tree.command(name="help", description="Show help and game info")
+        async def _help(interaction: discord.Interaction):
             session_active = self.multiplayer_session is not None
             kwargs = {"session_active": session_active}
             if session_active:
@@ -236,23 +237,23 @@ class SidequestBot(discord.Bot):
                 kwargs["turn_number"] = self.multiplayer_session.turn_number
             await help_command(interaction, **kwargs)
 
-        @self.slash_command(name="inventory", description="Show your character inventory")
-        async def _inventory(interaction):
+        @self.tree.command(name="inventory", description="Show your character inventory")
+        async def _inventory(interaction: discord.Interaction):
             state = self.orchestrator.state if self.orchestrator else None
             await inventory_command(interaction, state=state)
 
-        @self.slash_command(name="character", description="Show your character sheet")
-        async def _character(interaction):
+        @self.tree.command(name="character", description="Show your character sheet")
+        async def _character(interaction: discord.Interaction):
             state = self.orchestrator.state if self.orchestrator else None
             await character_command(interaction, state=state)
 
-        @self.slash_command(name="shop", description="Browse a merchant's wares")
-        async def _shop(interaction, merchant_name: str):
+        @self.tree.command(name="shop", description="Browse a merchant's wares")
+        async def _shop(interaction: discord.Interaction, merchant_name: str):
             state = self.orchestrator.state if self.orchestrator else None
             await shop_command(interaction, state=state, merchant_name=merchant_name)
 
-        @self.slash_command(name="stats", description="Show session statistics")
-        async def _stats(interaction):
+        @self.tree.command(name="stats", description="Show session statistics")
+        async def _stats(interaction: discord.Interaction):
             if self.multiplayer_session is None:
                 await stats_command(interaction, stats=None)
                 return
@@ -262,23 +263,23 @@ class SidequestBot(discord.Bot):
                 players=self.multiplayer_session.players,
             )
 
-        @self.slash_command(name="equip", description="Equip a weapon or armor")
-        async def _equip(interaction, item_name: str):
+        @self.tree.command(name="equip", description="Equip a weapon or armor")
+        async def _equip(interaction: discord.Interaction, item_name: str):
             state = self.orchestrator.state if self.orchestrator else None
             await equip_command(interaction, state=state, item_name=item_name)
 
-        @self.slash_command(name="use", description="Use or consume an item")
-        async def _use(interaction, item_name: str):
+        @self.tree.command(name="use", description="Use or consume an item")
+        async def _use(interaction: discord.Interaction, item_name: str):
             state = self.orchestrator.state if self.orchestrator else None
             await use_command(interaction, state=state, item_name=item_name)
 
-        @self.slash_command(name="drop", description="Drop an item from your inventory")
-        async def _drop(interaction, item_name: str):
+        @self.tree.command(name="drop", description="Drop an item from your inventory")
+        async def _drop(interaction: discord.Interaction, item_name: str):
             state = self.orchestrator.state if self.orchestrator else None
             await drop_command(interaction, state=state, item_name=item_name)
 
-        @self.slash_command(name="volume", description="Set background music volume")
-        async def _volume(interaction, channel: str = None, level: int = None):
+        @self.tree.command(name="volume", description="Set background music volume")
+        async def _volume(interaction: discord.Interaction, channel: str = None, level: int = None):
             mixer = None
             if self.orchestrator is not None:
                 mixer = getattr(self.orchestrator, "audio_mixer", None)
@@ -480,6 +481,13 @@ class SidequestBot(discord.Bot):
             type=discord.ActivityType.playing, name="Sidequest"
         )
         await self.change_presence(activity=activity)
+
+        # Sync slash commands with Discord
+        try:
+            synced = await self.tree.sync()
+            logger.info("Synced %d slash commands", len(synced))
+        except Exception as exc:
+            logger.warning("Failed to sync slash commands: %s", exc)
 
         # Find the game channel by name
         if self.game_channel_name:
