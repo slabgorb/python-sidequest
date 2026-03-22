@@ -284,18 +284,6 @@ class VisualStyle(BaseModel):
     visual_tag_overrides: dict[str, str] = {}
 
 
-class VoicePresets(BaseModel):
-    model_config = ConfigDict(extra="allow")
-
-    def referenced_models(self) -> list[str]:
-        """Return unique model names referenced across all voice presets."""
-        models: set[str] = set()
-        for _key, value in self.__pydantic_extra__.items() if self.__pydantic_extra__ else []:
-            if isinstance(value, dict) and "model" in value:
-                models.add(value["model"])
-        return sorted(models)
-
-
 class GenreTheme(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -478,14 +466,6 @@ class AudioConfig(BaseModel):
     ai_generation: AIGenerationConfig = AIGenerationConfig()
     themes: list[ThemeFamily] = []
     variation_types: list[str] = []
-
-    def get_voice_preset(self, creature_type: str) -> CreatureVoicePreset:
-        """Look up a voice preset by creature type (case-insensitive). Returns default for unknown."""
-        key = creature_type.lower()
-        if key in self.creature_voice_presets:
-            return self.creature_voice_presets[key]
-        return CreatureVoicePreset()
-
 
 class AffinityDefinition(BaseModel):
     """A genre-pack-defined affinity category (e.g., Iron, Shadow, Lore)."""
@@ -882,7 +862,6 @@ class GenrePack(BaseModel):
     archetypes: list[NpcArchetype] = []
     char_creation: list[CharCreationScene] = []
     visual_style: VisualStyle = VisualStyle()
-    voice_presets: VoicePresets = VoicePresets()
     theme: GenreTheme = GenreTheme()
     intent_routing: IntentRoutingConfig = IntentRoutingConfig()
     audio: AudioConfig = AudioConfig()

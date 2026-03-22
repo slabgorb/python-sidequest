@@ -74,7 +74,6 @@ class TestLowFantasyDirectoryStructure:
             "archetypes.yaml",
             "char_creation.yaml",
             "visual_style.yaml",
-            "voice_presets.yaml",
         ],
     )
     def test_required_file_exists(self, filename):
@@ -335,12 +334,12 @@ class TestLowFantasyCharCreation:
 
 
 # ---------------------------------------------------------------------------
-# AC8: visual_style.yaml and voice_presets.yaml — valid stubs
+# AC8: visual_style.yaml — valid stub
 # ---------------------------------------------------------------------------
 
 
 class TestLowFantasyStubs:
-    """visual_style.yaml and voice_presets.yaml must be valid stubs."""
+    """visual_style.yaml must be a valid stub."""
 
     @pytest.fixture()
     def pack(self):
@@ -349,6 +348,3 @@ class TestLowFantasyStubs:
 
     def test_visual_style_loads(self, pack):
         assert pack.visual_style is not None
-
-    def test_voice_presets_loads(self, pack):
-        assert pack.voice_presets is not None

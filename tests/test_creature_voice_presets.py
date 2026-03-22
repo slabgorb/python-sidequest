@@ -17,7 +17,7 @@ import yaml
 from pydantic import ValidationError
 
 from sidequest.genre.loader import GenrePackLoader
-from sidequest.genre.models import AudioConfig, CreatureVoicePreset
+from sidequest.genre.models import CreatureVoicePreset
 
 
 # ---------------------------------------------------------------------------
@@ -111,78 +111,6 @@ class TestCreatureVoicePresetValidation:
     def test_negative_rate_rejected(self):
         with pytest.raises(ValidationError):
             CreatureVoicePreset(rate=-1.0)
-
-
-# ---------------------------------------------------------------------------
-# AudioConfig: get_voice_preset() lookup
-# ---------------------------------------------------------------------------
-
-
-class TestAudioConfigVoicePresetLookup:
-    """AudioConfig should provide lookup by creature type with fallback."""
-
-    @pytest.fixture()
-    def audio_config(self):
-        return AudioConfig(
-            creature_voice_presets={
-                "dragon": CreatureVoicePreset(
-                    creature_type="dragon",
-                    description="Deep rumbling voice",
-                    pitch=0.6,
-                    rate=0.8,
-                    effects=[{"type": "reverb", "params": {"room_size": 0.8}}],
-                ),
-                "goblin": CreatureVoicePreset(
-                    creature_type="goblin",
-                    description="High chittering voice",
-                    pitch=1.4,
-                    rate=1.3,
-                    effects=[{"type": "highpass_filter", "params": {"cutoff_hz": 300}}],
-                ),
-                "undead": CreatureVoicePreset(
-                    creature_type="undead",
-                    description="Hollow echoing rasp",
-                    pitch=0.7,
-                    rate=0.6,
-                    effects=[{"type": "reverb", "params": {"room_size": 0.6}}],
-                ),
-            },
-        )
-
-    def test_lookup_existing_creature(self, audio_config):
-        preset = audio_config.get_voice_preset("dragon")
-        assert preset.pitch == 0.6
-        assert preset.rate == 0.8
-
-    def test_lookup_another_creature(self, audio_config):
-        preset = audio_config.get_voice_preset("goblin")
-        assert preset.pitch == 1.4
-
-    def test_lookup_unknown_returns_default(self, audio_config):
-        preset = audio_config.get_voice_preset("treant")
-        assert preset.pitch == 1.0
-        assert preset.rate == 1.0
-        assert preset.effects == []
-
-    def test_lookup_empty_string_returns_default(self, audio_config):
-        preset = audio_config.get_voice_preset("")
-        assert preset.pitch == 1.0
-
-    def test_lookup_case_insensitive(self, audio_config):
-        preset = audio_config.get_voice_preset("Dragon")
-        assert preset.pitch == 0.6
-
-    def test_lookup_on_empty_config(self):
-        config = AudioConfig()
-        preset = config.get_voice_preset("anything")
-        assert preset.pitch == 1.0
-        assert preset.rate == 1.0
-
-    def test_default_preset_is_fresh_instance(self, audio_config):
-        """Each fallback call returns a new default, not a shared mutable."""
-        a = audio_config.get_voice_preset("unknown_a")
-        b = audio_config.get_voice_preset("unknown_b")
-        assert a is not b
 
 
 # ---------------------------------------------------------------------------
@@ -300,11 +228,6 @@ class TestLowFantasyCreatureVoicePresets:
         for name, preset in low_fantasy.audio.creature_voice_presets.items():
             assert preset.description != "", f"{name} preset missing description"
 
-    def test_lookup_dragon_via_method(self, low_fantasy):
-        preset = low_fantasy.audio.get_voice_preset("dragon")
+    def test_lookup_dragon_directly(self, low_fantasy):
+        preset = low_fantasy.audio.creature_voice_presets["dragon"]
         assert preset.pitch == 0.6
-
-    def test_lookup_unknown_creature_fallback(self, low_fantasy):
-        preset = low_fantasy.audio.get_voice_preset("pixie")
-        assert preset.pitch == 1.0
-        assert preset.rate == 1.0

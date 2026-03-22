@@ -30,7 +30,6 @@ from sidequest.genre.models import (
     RulesConfig,
     StatGenMethod,
     VisualStyle,
-    VoicePresets,
 )
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "genre_packs"
@@ -216,18 +215,6 @@ class TestVisualStyleModel:
         assert vs.mood == "grim"
 
 
-class TestVoicePresetsModel:
-    """AC3: VoicePresets is optional, defaults to empty stub."""
-
-    def test_empty_default(self):
-        vp = VoicePresets()
-        assert vp is not None
-
-    def test_extra_keys_allowed(self):
-        vp = VoicePresets(narrator_voice="deep", npc_voice="gruff")
-        assert vp.narrator_voice == "deep"
-
-
 class TestGenrePackModel:
     """AC1: GenrePack aggregates all sub-models."""
 
@@ -242,7 +229,6 @@ class TestGenrePackModel:
         assert pack.archetypes == []
         assert pack.char_creation == []
         assert isinstance(pack.visual_style, VisualStyle)
-        assert isinstance(pack.voice_presets, VoicePresets)
 
     def test_missing_meta_raises(self):
         with pytest.raises(Exception):
@@ -375,12 +361,6 @@ class TestOptionalFilesDefault:
         pack = loader.load("test_pack")
         assert isinstance(pack.visual_style, VisualStyle)
 
-    def test_no_voice_presets_file(self):
-        """Fixture test_pack has no voice_presets.yaml — should default."""
-        loader = GenrePackLoader(genre_packs_dir=FIXTURES_DIR)
-        pack = loader.load("test_pack")
-        assert isinstance(pack.voice_presets, VoicePresets)
-
     def test_optional_file_present_is_loaded(self, tmp_path):
         """When an optional file IS present, its data populates the model."""
         pack_dir = tmp_path / "full_pack"
@@ -394,12 +374,10 @@ class TestOptionalFilesDefault:
         (pack_dir / "archetypes.yaml").write_text("[]\n")
         (pack_dir / "char_creation.yaml").write_text("[]\n")
         (pack_dir / "visual_style.yaml").write_text("palette: dark\nmood: grim\n")
-        (pack_dir / "voice_presets.yaml").write_text("narrator_voice: deep\n")
 
         loader = GenrePackLoader(genre_packs_dir=tmp_path)
         pack = loader.load("full_pack")
         assert pack.visual_style.palette == "dark"
-        assert pack.voice_presets.narrator_voice == "deep"
 
 
 # ---------------------------------------------------------------------------
