@@ -267,7 +267,7 @@ class TestBotRegistration:
         from sidequest.discord.bot import SidequestBot
 
         bot = SidequestBot()
-        command_names = [cmd.name for cmd in bot.get_all_application_commands()]
+        command_names = [cmd.name for cmd in bot.tree.get_commands()]
         assert "help" in command_names, (
             f"/help must be registered as a slash command, found: {command_names}"
         )

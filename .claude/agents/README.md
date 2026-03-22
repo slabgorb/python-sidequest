@@ -21,6 +21,7 @@ This directory contains the **single source of truth** for all Pennyfarthing age
 | **Tech Writer** | Documentation |
 | **UX Designer** | UI design, accessibility |
 | **BA** | Requirements discovery, stakeholder analysis |
+| **World Smith** | Campaign world creation within genre packs |
 
 ### Official Subagents (Haiku-based)
 Lightweight subagents for mechanical tasks. Invoked via `Task tool` with `subagent_type: "general-purpose"` and `model: "haiku"`.

@@ -259,7 +259,7 @@ class TestBotRegistration:
         from sidequest.discord.bot import SidequestBot
 
         bot = SidequestBot()
-        command_names = [cmd.name for cmd in bot.get_all_application_commands()]
+        command_names = [cmd.name for cmd in bot.tree.get_commands()]
         assert "stats" in command_names, (
             f"/stats must be registered, found: {command_names}"
         )

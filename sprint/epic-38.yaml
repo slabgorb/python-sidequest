@@ -1,0 +1,68 @@
+id: '38'
+type: epic
+title: Render Pipeline Fixes
+description: Art routing, beat filter, and image timing bugs from Discord debug session. Genre art style bias, TEXT_OVERLAY missing, renders too aggressive and mis-timed.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 38-1
+    title: Genre art style scoping — stop prepending genre prefix to Flux and tactical tiers
+    points: 2
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-22'
+    type: bug
+  - id: 38-2
+    title: Beat filter default-deny with explicit allow patterns
+    points: 3
+    priority: p1
+    status: done
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-22'
+    type: bug
+  - id: 38-3
+    title: TEXT_OVERLAY tier — add SceneInterpreter rules for documents and notices
+    points: 2
+    priority: p2
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-22'
+    type: bug
+  - id: 38-4
+    title: Image timing — render with narration not after, clear stale images
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 38-5
+    title: Genre art style bias — character descriptions overwhelmed by genre prefix
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 38-6
+    title: Tactical map quality — clearer position labels, readable layouts, legend
+    points: 3
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 38-7
+    title: Visual map rendering — fog of war PNG tier, world slug cartography
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd

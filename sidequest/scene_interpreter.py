@@ -77,6 +77,15 @@ _MAGIC_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+_DOCUMENT_PATTERNS = re.compile(
+    r"\b(?:notice|noticeboard|poster|letter|scroll|parchment|tome|"
+    r"book|inscription|sign|placard|decree|proclamation|"
+    r"wanted\s+poster|map|journal|diary|note|message|"
+    r"reads?\s+(?:the|a)|written|scrawled|carved|etched|"
+    r"posted|pinned|nailed)\b",
+    re.IGNORECASE,
+)
+
 _MAX_SUBJECT_LEN = 350  # ~70 tokens, uses most of CLIP's 77-token budget (Compel handles overflow)
 
 _MECHANICS_PATTERN = re.compile(
@@ -327,6 +336,16 @@ class SceneInterpreter:
                 return [llm_cue]
 
         cues: list[StageCue] = []
+
+        # Rule 0: Document/notice/scroll → TEXT_OVERLAY
+        if _DOCUMENT_PATTERNS.search(narrative):
+            doc_subject = _extract_scene_subject(narrative, _DOCUMENT_PATTERNS)
+            cues.append(StageCue(
+                tier=RenderTier.TEXT_OVERLAY,
+                subject=doc_subject,
+                tags=["document"],
+                location=state.location,
+            ))
 
         # Rule 1: Location change → LANDSCAPE
         if _LOCATION_PATTERNS.search(narrative):

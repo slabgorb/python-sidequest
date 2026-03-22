@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -469,21 +469,6 @@ class TestOrchestratorStopCeremony:
             asyncio.get_event_loop().run_until_complete(orch.stop())
 
         mock_gen.assert_called_once()
-
-    def test_stop_emits_summary_to_channel(self):
-        """stop() sends the journey summary to the Channel."""
-        orch = self._make_orchestrator_with_events()
-
-        with patch(
-            "sidequest.orchestrator.generate_journey_summary",
-            return_value="Kael's journey summary text",
-        ):
-            with patch.object(orch.channel, "send", new_callable=AsyncMock) as mock_send:
-                asyncio.get_event_loop().run_until_complete(orch.stop())
-
-        # The summary text should appear in one of the channel send calls
-        sent_texts = [str(call.args) + str(call.kwargs) for call in mock_send.call_args_list]
-        assert any("journey" in t.lower() or "Kael" in t for t in sent_texts)
 
     def test_stop_persists_summary_to_disk(self):
         """stop() persists the summary via SessionManager or direct file write."""

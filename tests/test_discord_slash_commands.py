@@ -68,7 +68,7 @@ class TestLoadAlias:
         from sidequest.discord.bot import SidequestBot
 
         bot = SidequestBot()
-        cmd_names = [cmd.name for cmd in bot.get_all_application_commands()]
+        cmd_names = [cmd.name for cmd in bot.tree.get_commands()]
         assert "load" in cmd_names, f"/load not registered; found: {cmd_names}"
 
     def test_start_slash_command_still_registered(self):
@@ -76,7 +76,7 @@ class TestLoadAlias:
         from sidequest.discord.bot import SidequestBot
 
         bot = SidequestBot()
-        cmd_names = [cmd.name for cmd in bot.get_all_application_commands()]
+        cmd_names = [cmd.name for cmd in bot.tree.get_commands()]
         assert "start" in cmd_names, f"/start missing; found: {cmd_names}"
 
     @pytest.mark.asyncio

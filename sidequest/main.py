@@ -137,9 +137,32 @@ def run_discord() -> None:
         )
         raise SystemExit(1)
 
+    # Check renderer daemon is running
+    import subprocess as _sp
+    _renderer_check = _sp.run(
+        ["sidequest-renderer", "--status"], capture_output=True, text=True,
+    )
+    if _renderer_check.returncode != 0:
+        console.print(
+            "[red]Error: Renderer daemon not running. "
+            "Start it with: sidequest-renderer --warmup[/red]"
+        )
+        raise SystemExit(1)
+    log.info("Renderer daemon: %s", _renderer_check.stdout.strip().split('\n')[0])
+
     channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
     genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
     world_name = os.environ.get("DISCORD_WORLD", None)
+    preset_name = os.environ.get("DISCORD_PRESET", None)
+
+    # Auto-detect world if not specified and genre pack has exactly one
+    if not world_name:
+        worlds_dir = Path(f"genre_packs/{genre_name}/worlds")
+        if worlds_dir.exists():
+            subdirs = [d.name for d in worlds_dir.iterdir() if d.is_dir()]
+            if len(subdirs) == 1:
+                world_name = subdirs[0]
+                log.info("Auto-detected world: %s", world_name)
 
     # Load genre pack (with optional world)
     loader = GenrePackLoader()
@@ -152,15 +175,26 @@ def run_discord() -> None:
     save_dir = get_save_dir(genre_name, world_name or "default")
     save_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resume from saved state if available, otherwise create fresh
-    save_file = save_dir / "state.json"
-    if save_file.exists():
-        state = GameState.load(save_file)
+    # Preset bypasses save loading and character creation
+    if preset_name:
+        from sidequest.game.world_builder import WorldBuilder
+        from sidequest.genre.models import Maturity
+
+        maturity = Maturity(preset_name)
+        state = WorldBuilder(genre_name).at_maturity(maturity).build()
+        state.genre_slug = genre_name
+        state.world_slug = world_name or "default"
+        log.info("Loaded preset: %s", maturity.value)
+    elif (save_dir / "state.json").exists():
+        state = GameState.load(save_dir / "state.json")
         # Backfill genre/world slugs for old saves
         if not state.genre_slug:
             state.genre_slug = genre_name
         if not state.world_slug:
             state.world_slug = world_name or "default"
+        # Backfill cartography for old saves missing region data
+        if genre_pack.cartography and not state.current_region:
+            state.seed_discovery_from_origins(genre_pack.cartography)
         # Between-session trope advancement
         if state.last_saved_at is not None and genre_pack.tropes:
             from datetime import datetime, timezone

@@ -74,7 +74,7 @@ from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import AchievementTracker
 from sidequest.game.shopping import format_merchant_context
 from sidequest.game.playback_scheduler import PlaybackScheduler
-from sidequest.game.progression import ProgressionEvent, generate_journey_summary
+from sidequest.game.progression import generate_journey_summary
 from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
@@ -738,7 +738,6 @@ class Orchestrator:
                 summary = generate_journey_summary(
                     char, self._progression_events, self.genre_pack
                 )
-                await self.channel.send(summary)
                 if self.save_dir is not None:
                     self.save_dir.mkdir(parents=True, exist_ok=True)
                     (self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")
@@ -1201,7 +1200,7 @@ class Orchestrator:
 
             # Render to temp file
             out_path = Path(tempfile.mktemp(suffix=".png", prefix=f"doc_{template_name}_"))
-            img = render_document(
+            _ = render_document(
                 genre=genre_slug,
                 template_name=template_name,
                 texts={"title": title, "body": body},

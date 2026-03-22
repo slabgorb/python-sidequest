@@ -121,3 +121,56 @@ stories:
     type: bug
     branch: feat/32-13-fix-elemental-media-pipeline
     session_file: .session/32-13-session.md
+  - id: 32-14
+    title: Wire 5 unwired genre pack config fields from architect audit
+    points: 2
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore
+  - id: 32-15
+    title: Fix Channel.send wrong signature in orchestrator stop method
+    points: 1
+    priority: p3
+    status: in_progress
+    started: '2026-03-22'
+    repos: sidequest
+    workflow: trivial
+    type: bug
+    branch: feat/32-15-channel-send-signature
+    session_file: .session/32-15-session.md
+  - id: 32-16
+    title: NPC message spam — 15+ messages per turn when _voice_is_active true
+    points: 2
+    priority: p0
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
+    repos: sidequest
+    workflow: trivial
+    type: bug
+  - id: 32-17
+    title: Narrator continuity drift — state validation feedback to narrator context
+    points: 2
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 32-18
+    title: Unify /status and /inventory — mechanical state plus narrator flavor
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 32-19
+    title: Embed vs content inconsistency — consistent narration delivery format
+    points: 2
+    priority: p3
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: bug
