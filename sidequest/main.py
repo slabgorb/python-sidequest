@@ -141,6 +141,15 @@ def run_discord() -> None:
     genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
     world_name = os.environ.get("DISCORD_WORLD", None)
 
+    # Auto-detect world if not specified and genre pack has exactly one
+    if not world_name:
+        worlds_dir = Path(f"genre_packs/{genre_name}/worlds")
+        if worlds_dir.exists():
+            subdirs = [d.name for d in worlds_dir.iterdir() if d.is_dir()]
+            if len(subdirs) == 1:
+                world_name = subdirs[0]
+                log.info("Auto-detected world: %s", world_name)
+
     # Load genre pack (with optional world)
     loader = GenrePackLoader()
     try:
@@ -161,6 +170,9 @@ def run_discord() -> None:
             state.genre_slug = genre_name
         if not state.world_slug:
             state.world_slug = world_name or "default"
+        # Backfill cartography for old saves missing region data
+        if genre_pack.cartography and not state.current_region:
+            state.seed_discovery_from_origins(genre_pack.cartography)
         # Between-session trope advancement
         if state.last_saved_at is not None and genre_pack.tropes:
             from datetime import datetime, timezone
