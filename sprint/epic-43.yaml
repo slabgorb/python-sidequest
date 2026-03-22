@@ -17,9 +17,10 @@ stories:
     title: Character selection and Previously On recap
     points: 2
     priority: p1
-    status: backlog
+    status: active
     repos: sidequest
     type: feature
+    branch: feat/43-2-character-selection-recap
   - id: 43-3
     title: Party status sidebar (portraits, HP, status effects)
     points: 2

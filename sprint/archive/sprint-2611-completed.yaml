@@ -1734,3 +1734,8 @@ completed_stories:
     title: Add test coverage for document renderer
     points: 3
     completed: '2026-03-22'
+  - id: 43-2
+    epic: ''
+    title: Character selection and Previously On recap
+    points: 2
+    completed: '2026-03-22'
