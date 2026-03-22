@@ -70,7 +70,7 @@ class PerceptionRewriter:
     ) -> dict[str, str]:
         """Rewrite narration for multiple players. Returns {player_name: text}."""
         results: dict[str, str] = {}
-        tasks: list[tuple[str, asyncio.Task]] = []
+        tasks: list[tuple[str, asyncio.Task[str]]] = []
 
         for char in characters:
             player_key = char.player_name or char.name.lower()
@@ -114,7 +114,7 @@ class PerceptionRewriter:
         stdout, stderr = await proc.communicate()
 
         if proc.returncode != 0:
-            log.warning("claude -p exited with code %d: %s", proc.returncode, stderr.decode()[:200])
+            log.warning("claude -p exited with code %d: %s", proc.returncode, stderr.decode(errors="replace")[:200])
             return prompt  # Fall back to original narration on error
 
         return stdout.decode().strip()
