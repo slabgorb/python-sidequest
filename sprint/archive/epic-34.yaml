@@ -3,7 +3,7 @@ type: epic
 title: Voice Synthesis Upgrade
 description: 'Tiered TTS engine architecture — Piper for speed, Kokoro for quality, tier routing via drama_weight. PRD: docs/prd-voice-synthesis-upgrade.md'
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 34-1
@@ -72,3 +72,4 @@ stories:
     repos: sidequest
     workflow: tdd
     completed: '2026-03-22'
+completed: '2026-03-22'

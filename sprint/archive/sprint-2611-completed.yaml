@@ -38,6 +38,7 @@ completed_epics:
   - '39'
   - '40'
   - '42'
+  - '34'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1683,4 +1684,39 @@ completed_stories:
     epic: '42'
     title: Genre pack CSS theme engine (generate_web_theme_css)
     points: 2
+    completed: '2026-03-22'
+  - id: 34-7
+    epic: ''
+    title: Genre pack voice config — YAML voice assignments per role
+    points: 2
+    completed: '2026-03-22'
+  - id: 34-1
+    epic: '34'
+    title: Fix TUI TTS truncation — full narration text spoken
+    points: 2
+    completed: '2026-03-21'
+  - id: 34-2
+    epic: '34'
+    title: KokoroEngine — SynthesisEngine implementation
+    points: 3
+    completed: '2026-03-21'
+  - id: 34-3
+    epic: '34'
+    title: Kokoro model manager — download, cache, validate
+    points: 2
+    completed: '2026-03-21'
+  - id: 34-4
+    epic: '34'
+    title: Wire Kokoro as default engine — replace Piper for narration
+    points: 3
+    completed: '2026-03-21'
+  - id: 34-5
+    epic: '34'
+    title: NPC voice assignment — distinct Kokoro voices per character
+    points: 3
+    completed: '2026-03-21'
+  - id: 34-6
+    epic: '34'
+    title: Tiered engine selector — drama_weight drives Piper vs Kokoro
+    points: 3
     completed: '2026-03-22'
