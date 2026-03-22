@@ -1,0 +1,46 @@
+id: '41'
+type: epic
+title: Game State Reliability & Persistence
+description: World state agent fails to update game state. Player identity keyed on display_name instead of user ID. No game state backup system. From 2026-03-22 playtest post-mortem.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 41-1
+    title: Player identity by Discord user ID — prevent duplicate characters on reconnect
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 41-2
+    title: World state agent — include current state context on every call, not just first
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
+  - id: 41-3
+    title: Game state backup system — versioned snapshots with restore
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 41-4
+    title: Character deduplication — detect and merge characters from same Discord user
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 41-5
+    title: Player agency boundaries — narrator must not describe PC actions for other players
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    type: bug
