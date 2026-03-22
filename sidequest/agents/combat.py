@@ -126,5 +126,14 @@ def format_combat_context(character: Character) -> str:
     if character.inventory:
         lines.append(f"Equipment: {', '.join(character.inventory)}")
 
+    if character.known_abilities:
+        ability_bullets = "\n".join(f"- {a}" for a in character.known_abilities)
+        lines.append(
+            "\n### Abilities\n"
+            "The following abilities are the ONLY abilities this character can use.\n"
+            "Any action requiring an ability NOT listed here MUST fail.\n"
+            f"{ability_bullets}"
+        )
+
     lines.append("<!-- END: combat -->")
     return "\n".join(lines)
