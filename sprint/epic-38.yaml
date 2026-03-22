@@ -10,9 +10,10 @@ stories:
     title: Genre art style scoping — stop prepending genre prefix to Flux and tactical tiers
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
   - id: 38-2
     title: Beat filter default-deny with explicit allow patterns
