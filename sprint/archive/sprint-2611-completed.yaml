@@ -1509,3 +1509,8 @@ completed_stories:
     title: "WIRING: Inject known_abilities into combat agent context"
     points: 3
     completed: '2026-03-22'
+  - id: 37-6
+    epic: ''
+    title: "WIRING: Inject banned_spells from genre pack into agent context"
+    points: 2
+    completed: '2026-03-22'
