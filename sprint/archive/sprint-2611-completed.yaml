@@ -1777,3 +1777,8 @@ completed_stories:
     title: NarrationSegment structured output model with audience tags
     points: 3
     completed: '2026-03-22'
+  - id: 45-1
+    epic: ''
+    title: Audio cue protocol (server sends mood/SFX/music messages over WebSocket)
+    points: 2
+    completed: '2026-03-22'

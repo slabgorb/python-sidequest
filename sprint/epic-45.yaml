@@ -10,8 +10,11 @@ stories:
     title: Audio cue protocol (server sends mood/SFX/music messages over WebSocket)
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
   - id: 45-2
     title: Wire LocalVoiceAdapter and TTS pipeline to client
