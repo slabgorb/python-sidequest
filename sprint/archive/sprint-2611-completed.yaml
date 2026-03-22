@@ -1519,3 +1519,8 @@ completed_stories:
     title: "WIRING: Update known_abilities when affinity tier advances"
     points: 5
     completed: '2026-03-22'
+  - id: 39-2
+    epic: ''
+    title: Voice channel audio delivery — Discord streaming instead of local pygame
+    points: 3
+    completed: '2026-03-22'

@@ -20,9 +20,12 @@ stories:
     title: Voice channel audio delivery — Discord streaming instead of local pygame
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
   - id: 39-3
     title: TTS narration delivery — sentence-paced text reveal synced with playback
