@@ -193,6 +193,30 @@ class TestSafeEvaluation:
         with pytest.raises((ValueError, TypeError, SyntaxError)):
             char.apply_genre_defaults(pack)
 
+    def test_division_by_zero_raises_value_error(self) -> None:
+        """Division by zero in formula must raise ValueError, not
+        uncaught ZeroDivisionError."""
+        pack = _genre_pack("class_base // 0")
+        char = _char()
+        with pytest.raises(ValueError):
+            char.apply_genre_defaults(pack)
+
+    def test_zero_result_clamped_to_minimum_1(self) -> None:
+        """A formula producing 0 HP should be clamped to minimum 1."""
+        pack = _genre_pack("0")
+        char = _char("warrior", level=3)
+        char.apply_genre_defaults(pack)
+        assert char.hp >= 1
+        assert char.max_hp >= 1
+
+    def test_negative_result_clamped_to_minimum_1(self) -> None:
+        """A formula producing negative HP should be clamped to minimum 1."""
+        pack = _genre_pack("-class_base * level")
+        char = _char("warrior", level=3)  # would give -36
+        char.apply_genre_defaults(pack)
+        assert char.hp >= 1
+        assert char.max_hp >= 1
+
 
 # ===================================================================
 # AC3: Graceful fallback when hp_formula is None or empty
