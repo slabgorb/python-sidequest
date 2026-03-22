@@ -29,10 +29,14 @@ stories:
     title: Consolidate voice_presets — remove redundant top-level field
     points: 1
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: peloton
+    started: '2026-03-21'
     repos: pennyfarthing
     workflow: trivial
+    completed: '2026-03-22'
     type: chore
+    branch: feat/35-3-consolidate-voice-presets
   - id: 35-4
     title: Validate required_voice_models at startup
     points: 2

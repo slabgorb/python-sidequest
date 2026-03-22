@@ -1468,3 +1468,13 @@ completed_stories:
     title: Emotion analysis on audio — lightweight sentiment classifier alongside Whisper to detect player tone
     points: 5
     completed: '2026-03-21'
+  - id: 35-2
+    epic: ''
+    title: Wire hp_formula into character stat generation
+    points: 2
+    completed: '2026-03-21'
+  - id: 35-3
+    epic: ''
+    title: Consolidate voice_presets — remove redundant top-level field
+    points: 1
+    completed: '2026-03-22'
