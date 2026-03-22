@@ -140,6 +140,7 @@ def run_discord() -> None:
     channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
     genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
     world_name = os.environ.get("DISCORD_WORLD", None)
+    preset_name = os.environ.get("DISCORD_PRESET", None)
 
     # Auto-detect world if not specified and genre pack has exactly one
     if not world_name:
@@ -161,10 +162,18 @@ def run_discord() -> None:
     save_dir = get_save_dir(genre_name, world_name or "default")
     save_dir.mkdir(parents=True, exist_ok=True)
 
-    # Resume from saved state if available, otherwise create fresh
-    save_file = save_dir / "state.json"
-    if save_file.exists():
-        state = GameState.load(save_file)
+    # Preset bypasses save loading and character creation
+    if preset_name:
+        from sidequest.game.world_builder import WorldBuilder
+        from sidequest.genre.models import Maturity
+
+        maturity = Maturity(preset_name)
+        state = WorldBuilder(genre_name).at_maturity(maturity).build()
+        state.genre_slug = genre_name
+        state.world_slug = world_name or "default"
+        log.info("Loaded preset: %s", maturity.value)
+    elif (save_dir / "state.json").exists():
+        state = GameState.load(save_dir / "state.json")
         # Backfill genre/world slugs for old saves
         if not state.genre_slug:
             state.genre_slug = genre_name

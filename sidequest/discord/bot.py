@@ -313,7 +313,7 @@ class SidequestBot(commands.Bot):
     @property
     def _voice_is_active(self) -> bool:
         """True when the voice adapter is connected and TTS should pace text."""
-        return self.voice_adapter is not None and self.voice_adapter.is_connected
+        return False  # Disabled until DAVE/stage speaker is fully resolved
 
     def init_voice(
         self, mixer_settings: object | None = None
