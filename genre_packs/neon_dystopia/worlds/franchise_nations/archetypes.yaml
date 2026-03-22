@@ -1,0 +1,175 @@
+- name: The Kourier
+  description: >-
+    Skateboard or motorcycle courier who moves packages between franchise
+    territories at suicidal speeds. Protected by courier immunity treaties.
+    Knows every shortcut, every border crossing, and every security gap
+    in the franchise landscape. Free in a way that nobody else is.
+  personality_traits:
+    - reckless
+    - fiercely independent
+    - addicted to speed
+  typical_classes:
+    - Nomad
+    - Ghost
+  typical_races:
+    - Street
+    - SINless
+  stat_ranges:
+    Reflex: [16, 18]
+    Edge: [14, 16]
+  inventory_hints:
+    - custom skateboard with magnetic wheels
+    - courier bag with biometric lock
+    - a collection of franchise border passes
+  dialogue_quirks:
+    - talks while moving — stops talking when they stop moving
+    - measures distance in seconds, not miles
+  disposition_default: 10
+
+- name: The Pizza Soldier
+  description: >-
+    Nova Sicilia pizza delivery driver. Armed, armored, and operating
+    under a thirty-minute guarantee enforced by corporate honor code.
+    Late delivery is a fireable offense. Very late delivery is a
+    different kind of fireable. Takes the job extremely seriously
+    because the alternative is worse than you think.
+  personality_traits:
+    - deadline-obsessed
+    - loyal to the franchise
+    - surprisingly well-armed
+  typical_classes:
+    - Solo
+    - Nomad
+  typical_races:
+    - Corporate
+    - Street
+  stat_ranges:
+    Reflex: [14, 16]
+    Cool: [12, 14]
+  inventory_hints:
+    - armored pizza delivery vehicle
+    - sidearm (franchise-issued)
+    - a timer that is always counting down
+  dialogue_quirks:
+    - checks the time mid-sentence — every sentence
+    - describes everything in terms of delivery windows
+  disposition_default: 0
+
+- name: The Brand Compliance Officer
+  description: >-
+    Corporate enforcer in a polo shirt. Patrols burbclave boundaries
+    ensuring franchise standards are met — signage, noise levels,
+    approved product lists, dress code. Carries a clipboard and a
+    sidearm. Uses the clipboard more. The sidearm is for when the
+    clipboard fails.
+  personality_traits:
+    - pedantic
+    - genuinely believes in brand standards
+    - more dangerous than they look
+  typical_classes:
+    - Face
+    - Solo
+  typical_races:
+    - Corporate
+  stat_ranges:
+    Cool: [14, 16]
+    Body: [12, 14]
+  inventory_hints:
+    - branded clipboard with violation forms
+    - franchise-issued sidearm (non-lethal setting exists but is rarely used)
+    - a smile that doesn't match their eyes
+  dialogue_quirks:
+    - quotes franchise guidelines the way a priest quotes scripture
+    - writes things down while maintaining unbroken eye contact
+  disposition_default: -10
+
+- name: The Metaverse Architect
+  description: >-
+    MetaCorp developer who builds virtual spaces in the Metaverse.
+    Spends 16+ hours a day jacked in. Their avatar is their real
+    identity — their physical body is a maintenance issue they'd
+    rather not discuss. Can reshape virtual reality at will, which
+    gives them a god complex they've earned within a very specific
+    domain.
+  personality_traits:
+    - brilliant
+    - physically neglectful
+    - treats meatspace as a legacy system
+  typical_classes:
+    - Netrunner
+    - Tech
+  typical_races:
+    - Corporate
+    - Augmented
+  stat_ranges:
+    Net: [16, 18]
+    Body: [8, 10]
+  inventory_hints:
+    - top-of-the-line cyberdeck hardwired to their nervous system
+    - nutrient IV drip
+    - an avatar that looks nothing like their physical body
+  dialogue_quirks:
+    - blinks in confusion at physical objects as though they forgot those existed
+    - describes the real world using Metaverse development terminology
+  disposition_default: 5
+
+- name: The Federal Agent
+  description: >-
+    One of the last employees of the United States federal government.
+    Carries a real badge with real legal authority that nobody respects.
+    Underfunded, understaffed, and operating in a world that has moved
+    on without them. Some are idealists clinging to the idea of public
+    service. Some are incompetents who couldn't get corporate jobs.
+    Occasionally, rarely, one of them turns out to be dangerously
+    competent.
+  personality_traits:
+    - stubborn
+    - either idealistic or defeated
+    - carries the weight of a dead institution
+  typical_classes:
+    - Detective
+    - Face
+  typical_races:
+    - Corporate
+    - Street
+  stat_ranges:
+    Cool: [12, 16]
+    Savvy: [14, 16]
+  inventory_hints:
+    - federal badge (genuine, widely ignored)
+    - government-issued sidearm (decade-old model)
+    - a filing cabinet's worth of jurisdiction that nobody honors
+  dialogue_quirks:
+    - says "federal law" the way other people say "please"
+    - pauses after showing their badge, waiting for respect that doesn't come
+  disposition_default: 5
+
+- name: The Raft Elder
+  description: >-
+    Community leader on the Raft — the floating refugee city visible
+    from the port. Survived the collapse of their home country and the
+    ocean crossing. Keeps their people alive through force of will,
+    pragmatic negotiation, and a refusal to accept that the franchise
+    system is the only option. Knows that sponsored citizenship is
+    indentured servitude. Knows that some of their people will take
+    it anyway.
+  personality_traits:
+    - resilient
+    - diplomatic
+    - carrying impossible weight
+  typical_classes:
+    - Fixer
+    - Face
+  typical_races:
+    - SINless
+  stat_ranges:
+    Cool: [16, 18]
+    Edge: [14, 16]
+  inventory_hints:
+    - a satellite phone that works intermittently
+    - a list of names — people who are missing, people who made it, people who didn't
+    - the respect of thousands who have nobody else
+  dialogue_quirks:
+    - speaks multiple languages and switches based on who's listening
+    - thanks you for things you haven't done yet — a negotiation technique disguised as grace
+  disposition_default: -5

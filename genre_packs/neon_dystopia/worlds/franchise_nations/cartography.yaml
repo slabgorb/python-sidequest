@@ -1,0 +1,170 @@
+world_name: Franchise Nations
+
+starting_region: the_fairlanes
+
+map_style: >-
+  Corporate franchise map, clean vector graphics, color-coded territory
+  zones, logo-marked borders, highway system in bold lines, Metaverse
+  access points as glowing nodes, satirical branding everywhere
+
+map_resolution: [1920, 1080]
+
+regions:
+  the_fairlanes:
+    name: The Fairlanes
+    description: >-
+      The highway system — the only true neutral ground. Operated by
+      a consortium that charges by the mile and enforces traffic law
+      with armed drones. The Fairlanes connect every franchise territory
+      and belong to none of them. Kouriers race along the margins.
+      Armed convoys roll through at night. The rest stops are franchise
+      neutral zones where anything can be bought, sold, or arranged.
+    adjacent: [nova_sicilia, mr_lees, metacorp_campus, federal_enclave, the_burbclaves, the_port]
+
+  nova_sicilia:
+    name: Nova Sicilia
+    description: >-
+      The Mafia franchise territory. Clean streets, excellent Italian
+      food, and an absolute guarantee of personal safety — as long as
+      you follow the rules. Pizza delivery vehicles patrol like squad
+      cars. The Don's compound sits at the center, technically an
+      embassy with diplomatic immunity. The franchise motto: "We
+      deliver. Always."
+    adjacent: [the_fairlanes, the_burbclaves, the_port]
+
+  mr_lees:
+    name: Mr. Lee's Greater Hong Kong
+    description: >-
+      The most successful franchise-state. Pristine streets, efficient
+      services, and Rat Things patrolling the perimeter — cyborg guard
+      dogs that move at highway speed and have never failed to neutralize
+      a threat. Citizens wear ID badges. Visitors get temporary passes.
+      The food courts are genuinely excellent. The conformity is
+      genuinely unsettling.
+    adjacent: [the_fairlanes, metacorp_campus, the_burbclaves]
+
+  metacorp_campus:
+    name: MetaCorp Campus
+    description: >-
+      Server farms, development offices, and Metaverse access hubs.
+      The physical infrastructure that runs the virtual world. Most
+      employees live on campus and spend 16 hours a day jacked into
+      the Metaverse, which they consider the real world. The campus
+      is technically open to visitors. The security is technically
+      non-lethal. Neither of these facts is comforting.
+    adjacent: [the_fairlanes, mr_lees, the_undernet]
+
+  the_burbclaves:
+    name: The Burbclaves
+    description: >-
+      Suburban franchise enclaves — gated communities run by competing
+      corporate brands. Each burbclave has its own security, its own
+      HOA-equivalent franchise law, and its own approved list of
+      products, services, and behaviors. Crossing from one burbclave
+      to another requires ID and compliance with the destination's
+      brand standards. The lawns are perfect. The people are medicated.
+      The security is armed.
+    adjacent: [the_fairlanes, nova_sicilia, mr_lees, federal_enclave]
+
+  federal_enclave:
+    name: The Federal Enclave
+    description: >-
+      What's left of the US government — a few square blocks of
+      underfunded offices staffed by civil servants in outdated suits.
+      The flag still flies. The buildings need paint. The agents carry
+      real federal badges and genuine legal authority that nobody
+      respects. The cafeteria serves government-surplus food. The
+      parking lot is half empty. It's either the last hope for
+      democratic governance or the world's saddest office park.
+    adjacent: [the_fairlanes, the_burbclaves]
+
+  the_port:
+    name: The Port
+    description: >-
+      Container terminals, warehouses, and the edge of the ocean where
+      The Raft is visible on the horizon — a floating city of refugees
+      drifting closer every month. The port is technically franchise
+      neutral, which means it's controlled by whoever has the most
+      guns this week. Smugglers, refugee advocates, and franchise
+      recruiters all work the docks.
+    adjacent: [the_fairlanes, nova_sicilia]
+
+  the_undernet:
+    name: The Undernet
+    description: >-
+      Not a physical location — a region of the Metaverse that
+      MetaCorp doesn't officially acknowledge. Underground servers,
+      pirate access points, and virtual spaces that exist outside
+      franchise jurisdiction. The Hacker Republic operates here.
+      Black market data is traded here. The rules of the Metaverse
+      don't fully apply — physics is optional, identity is fluid,
+      and the ICE is both illegal and extremely aggressive.
+    adjacent: [metacorp_campus]
+
+routes:
+  - from_id: the_fairlanes
+    to_id: nova_sicilia
+    name: Exit 17 — Nova Sicilia
+    distance: short
+    danger: safe
+    description: >-
+      Take the exit, pass the checkpoint, smell the pizza. The
+      border guards are polite. The guns are visible.
+
+  - from_id: the_fairlanes
+    to_id: mr_lees
+    name: Exit 23 — Mr. Lee's Greater Hong Kong
+    distance: short
+    danger: safe
+    description: >-
+      The cleanest off-ramp you've ever seen. Rat Things patrol
+      the border at speeds that make your eyes water.
+
+  - from_id: the_fairlanes
+    to_id: metacorp_campus
+    name: MetaCorp Interchange
+    distance: medium
+    danger: safe
+    description: >-
+      Follow the holographic signs to the campus. The road gets
+      smoother. The ads get more targeted. By the time you arrive,
+      the campus knows your name.
+
+  - from_id: the_fairlanes
+    to_id: the_burbclaves
+    name: Burbclave Ring Road
+    distance: medium
+    danger: safe
+    description: >-
+      A ring of exits, each one leading to a different branded
+      suburb. The gates are automatic. The ID check is not.
+
+  - from_id: the_fairlanes
+    to_id: the_port
+    name: Harbor Highway
+    distance: long
+    danger: moderate
+    description: >-
+      South to the coast. The franchise territories thin out
+      as you approach the water. The last mile is unbranded
+      and unpoliced.
+
+  - from_id: nova_sicilia
+    to_id: the_port
+    name: The Supply Line
+    distance: medium
+    danger: moderate
+    description: >-
+      Nova Sicilia controls import routes from the port. Armed
+      convoys move product inland. Don't get between a Mafia
+      truck and its destination.
+
+  - from_id: metacorp_campus
+    to_id: the_undernet
+    name: Jack In
+    distance: short
+    danger: dangerous
+    description: >-
+      Not a physical route — a digital one. Find an unauthorized
+      access point on campus, jack in with a clean deck, and pray
+      the ICE doesn't fry your frontal lobe.

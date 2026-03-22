@@ -1,0 +1,78 @@
+# Franchise Nations cultures — names reflect corporate branding
+# and the absurdity of franchise citizenship
+
+- name: Franchise Employee
+  description: >-
+    People defined by their corporate employer. Names often include
+    a franchise identifier — not because they want to, but because
+    their employment contract requires brand representation in all
+    professional interactions.
+  slots:
+    given_name:
+      corpora:
+        - corpus: english.txt
+          weight: 0.7
+        - corpus: french.txt
+          weight: 0.3
+      lookback: 3
+    family_name:
+      corpora:
+        - corpus: english.txt
+          weight: 1.0
+      lookback: 3
+    title:
+      word_list: [Associate, Specialist, Representative, Team Lead, Brand Ambassador, Delivery Specialist, Compliance Officer]
+    place_noun:
+      word_list: [outlet, hub, center, plaza, campus, zone, facility, terminal]
+    adjective:
+      word_list: [premium, express, prime, select, value, core, apex]
+  person_patterns:
+    - "{given_name} {family_name}"
+    - "{title} {family_name}"
+  place_patterns:
+    - "{adjective} {place_noun}"
+    - "{family_name} {place_noun}"
+
+- name: Unfranchised
+  description: >-
+    People outside the franchise system — Raft refugees, SINless
+    drifters, Kouriers between runs. Names are real names from real
+    cultures, untouched by corporate branding. The last people who
+    just have names.
+  slots:
+    given_name:
+      corpora:
+        - corpus: english.txt
+          weight: 0.3
+        - corpus: french.txt
+          weight: 0.2
+        - corpus: hungarian.txt
+          weight: 0.2
+        - corpus: polish.txt
+          weight: 0.15
+        - corpus: finnish.txt
+          weight: 0.15
+      lookback: 3
+    family_name:
+      corpora:
+        - corpus: english.txt
+          weight: 0.3
+        - corpus: french.txt
+          weight: 0.3
+        - corpus: hungarian.txt
+          weight: 0.2
+        - corpus: polish.txt
+          weight: 0.2
+      lookback: 3
+    title:
+      word_list: [Elder, Runner, Doc, Chief, Sister, Brother]
+    place_noun:
+      word_list: [camp, dock, berth, hold, deck, shelter, clinic]
+    adjective:
+      word_list: [old, floating, last, free, open, shared]
+  person_patterns:
+    - "{given_name} {family_name}"
+    - "{title} {given_name}"
+  place_patterns:
+    - "The {adjective} {place_noun}"
+    - "{given_name}'s {place_noun}"

@@ -1,0 +1,156 @@
+- name: The Great Default
+  era: "20 years ago"
+  summary: >-
+    The United States federal government defaulted on its debt. Not
+    dramatically — there was no revolution, no invasion. The Treasury
+    simply couldn't make a bond payment. Then another. Then another.
+    The markets shrugged. The corporations stepped in. Within five
+    years, every essential government function had been franchised out.
+    The transition was so smooth that most people didn't realize their
+    country had ended until they noticed the flag had been replaced
+    by a logo.
+  cultural_impact: >-
+    Nobody trusts institutions anymore — because there aren't any.
+    Citizenship is a contract, not a birthright. Patriotism is brand
+    loyalty. The older generation remembers what it was like before.
+    The younger generation doesn't understand what they're nostalgic for.
+  affected_cultures:
+    - Corporate
+    - Street
+  faction_grudges:
+    - from: Franchise Federals
+      to: Nova Sicilia
+      reason: >-
+        The Mafia bought government contracts at fire-sale prices
+        during the default. The Federals consider this profiteering.
+        The Mafia considers it good business.
+    - from: The Hacker Republic
+      to: MetaCorp
+      reason: >-
+        MetaCorp built the Metaverse on government research that
+        was supposed to be public domain. The hackers have the
+        original source code and a grudge.
+  monuments:
+    - The last functioning post office (a tourist attraction)
+    - The unfinished border wall, now covered in franchise advertising
+  terrain_scars:
+    - type: political
+      region: federal_enclave
+      name: The Flag That Still Flies
+      description: >-
+        A full-size American flag on a hundred-foot pole. The last
+        one that the government maintains. Corporate drones
+        occasionally fly banner ads past it.
+
+- name: The Metaverse Launch
+  era: "15 years ago"
+  summary: >-
+    MetaCorp launched the Metaverse — a shared virtual reality
+    accessible to anyone with a deck and a connection. Within two
+    years, a billion people were spending more time in the Metaverse
+    than in physical reality. The virtual world became the primary
+    economy, the primary social space, and the primary battleground
+    for corporate competition. Physical reality didn't stop mattering,
+    but it stopped mattering most.
+  cultural_impact: >-
+    The Metaverse created a new class divide — those with high-bandwidth
+    access and custom avatars, and those who jack in from public
+    terminals with default skins. Your avatar is your identity. Your
+    physical appearance is increasingly irrelevant. The Metaverse is
+    the most democratic space ever created and the most unequal, often
+    simultaneously.
+  affected_cultures:
+    - Corporate
+    - Street
+    - Nomad
+  faction_grudges:
+    - from: The Raft
+      to: MetaCorp
+      reason: >-
+        Raft refugees have no Metaverse access. They're invisible
+        to the digital economy. MetaCorp considers them a market
+        that isn't worth the infrastructure cost.
+  monuments:
+    - The Black Sun — the first and most famous Metaverse bar
+    - The Street — the main boulevard of the Metaverse, infinite in length
+  terrain_scars:
+    - type: digital
+      region: the_undernet
+      name: The Original Architecture
+      description: >-
+        The first code of the Metaverse — written by hackers, not
+        corporations. Still running beneath MetaCorp's layers.
+        Still accessible if you know where to look.
+
+- name: The Rat Thing Incident
+  era: "8 years ago"
+  summary: >-
+    A Mr. Lee's Rat Thing — cyborg guard dog, nuclear-powered, faster
+    than a car — went rogue during a territory dispute. It crossed
+    three franchise borders in ninety seconds, destroyed a Nova Sicilia
+    pizza truck, breached a burbclave perimeter, and had to be stopped
+    by an orbital kinetic strike that Mr. Lee's paid for out of petty
+    cash. The incident led to the Franchise Border Accords — the
+    closest thing to international law in the franchise landscape.
+  cultural_impact: >-
+    Everyone is terrified of Rat Things. Everyone. The Border Accords
+    are the only rules that all franchises follow, because the
+    alternative is nuclear-powered cyborg dogs crossing borders at
+    will. Mr. Lee's apologized with a coupon book.
+  affected_cultures:
+    - Corporate
+  faction_grudges:
+    - from: Nova Sicilia
+      to: Mr. Lee's Greater Hong Kong
+      reason: >-
+        The destroyed pizza truck was carrying a full load. The
+        Mafia does not forgive disrupted deliveries.
+  monuments:
+    - The crater where the kinetic strike landed (now a parking lot)
+  terrain_scars:
+    - type: impact
+      region: the_burbclaves
+      name: The Parking Lot
+      description: >-
+        A perfectly circular parking lot that used to be a
+        burbclave intersection. The asphalt is slightly newer
+        than the surrounding area. Nobody parks there.
+
+- name: The Raft's Arrival
+  era: "3 years ago"
+  summary: >-
+    The Raft — a floating city of refugees from collapsed Pacific
+    Rim nations — drifted close enough to the coast to be visible
+    from the port. Thousands of people on interconnected vessels,
+    with no franchise citizenship, no Metaverse access, and no
+    legal status. The franchises argued about who was responsible.
+    Nobody took responsibility. The Raft is still there, growing
+    slowly, a reminder that the franchise system has an edge and
+    the people on the other side of it are real.
+  cultural_impact: >-
+    The Raft changed the politics of the port district. Refugee
+    advocates, franchise recruiters, and smugglers all work the
+    docks now. Some franchises offer "sponsored citizenship" —
+    work contracts that amount to indentured servitude with better
+    branding. The Kouriers run supplies to the Raft because nobody
+    else will.
+  affected_cultures:
+    - Street
+    - Nomad
+  faction_grudges:
+    - from: The Raft
+      to: Franchise Federals
+      reason: >-
+        The Federals are the only entity with legal authority to
+        grant asylum. They won't, because they can't afford to
+        process the applications.
+  monuments:
+    - The Raft itself — visible from the port on clear days
+  terrain_scars:
+    - type: humanitarian
+      region: the_port
+      name: Refugee Row
+      description: >-
+        A strip of the port where Raft refugees who've made it to
+        shore live in converted shipping containers. Technically
+        not part of any franchise. Technically not anyone's problem.

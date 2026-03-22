@@ -1,0 +1,16 @@
+name: Franchise Nations
+slug: franchise_nations
+description: >-
+  The United States federal government collapsed under its own debt and
+  irrelevance. What replaced it is worse — and funnier. Every corporation
+  is a sovereign nation. Every franchise is a fiefdom. Mr. Lee's Greater
+  Hong Kong offers citizenship with your noodle order. The Mafia runs
+  pizza delivery with a 30-minute-or-free guarantee enforced by armed
+  drivers. The Metaverse is more real than reality — because at least in
+  the Metaverse, the pizza arrives on time. Inspired by Snow Crash,
+  Idiocracy, and the logical endpoint of late-stage capitalism.
+
+axis_snapshot:
+  chrome: 0.5
+  corporate: 0.7
+  satire: 0.9

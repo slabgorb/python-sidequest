@@ -1,0 +1,129 @@
+world_name: Franchise Nations
+
+history: >-
+  Nobody remembers exactly when the federal government stopped mattering.
+  It didn't collapse dramatically — it just became irrelevant, like a
+  newspaper or a landline phone. The deficit was unpayable. The military
+  was privatized. The highways were sold to consortiums. One by one, the
+  functions of government were outsourced to corporations that did them
+  faster, cheaper, and with better branding. By the time anyone noticed,
+  there was nothing left to save. The Constitution is technically still
+  in effect. Nobody enforces it. The IRS still sends letters. Nobody
+  reads them. What emerged from the wreckage is a patchwork of corporate
+  franchise-states, each one sovereign within its own parking lot. The
+  borders are marked by logos, not flags. Citizenship is a subscription.
+  And the pizza always arrives in thirty minutes or less, because the
+  alternative is a Mafia enforcement action.
+
+geography: >-
+  The former United States is a quilt of franchise territories. The
+  highways — the Fairlanes — are the only true neutral ground, operated
+  by a road consortium that charges by the mile and employs armed drones
+  to enforce traffic law. Between the Fairlanes, the landscape is a
+  repeating pattern of franchise enclaves: Mr. Lee's Greater Hong Kong
+  (Hong Kong rules, excellent noodles), Nova Sicilia (Mafia-run, best
+  pizza, don't be late), MetaCorp zones (Metaverse access points, server
+  farms, data havens), Franchise Federals (what's left of the government,
+  mostly staffed by people who couldn't get corporate jobs), and thousands
+  of smaller franchises competing for every block. The cities didn't
+  disappear — they were absorbed, rezoned, and rebranded. Los Angeles
+  is now a dense mosaic of franchise territories where you can cross
+  three national borders on a skateboard run.
+
+cosmology: >-
+  God has been franchised. Religious organizations operate as corporations
+  — Reverend Wayne's Pearly Gates franchise offers salvation with a
+  money-back guarantee. The Church of Latter-Day Saints has the most
+  efficient logistics network in the former Western states. The only
+  thing that might be genuinely sacred is the Metaverse — the shared
+  virtual reality that everyone jacks into, the only space where
+  franchise borders don't exist. In the Metaverse, you are your
+  avatar. Your avatar is who you wish you were. The Metaverse is
+  more democratic, more creative, and more dangerous than meatspace.
+  It's also where the real power lives — the infrastructure, the data,
+  the AI systems that keep the franchise nations running. Control the
+  Metaverse and you control everything. Nobody controls the Metaverse.
+  Yet.
+
+factions:
+  - name: Nova Sicilia
+    description: >-
+      The Mafia, but legal. A sovereign franchise-state that runs
+      pizza delivery, waste management, and "personal security services."
+      Their pizza delivery is the most reliable service in the former
+      United States — 30 minutes or free, enforced by armed drivers
+      in armored delivery vehicles. The Don runs the franchise from
+      a compound that's technically an embassy. Membership has its
+      privileges. Late delivery has its consequences.
+    disposition: cautious
+
+  - name: Mr. Lee's Greater Hong Kong
+    description: >-
+      The largest and most successful franchise-state. Offers
+      citizenship, banking, medical care, and excellent Cantonese
+      food. Mr. Lee's enclaves are clean, safe, and aggressively
+      well-managed. Citizens wear identification badges and follow
+      a code of conduct. Violations are handled by Rat Things —
+      cyborg guard dogs that move faster than you can see and
+      absolutely will not stop until the threat is neutralized.
+      Mr. Lee's is the closest thing to a functioning society in
+      the franchise landscape.
+    disposition: neutral
+
+  - name: MetaCorp
+    description: >-
+      The corporation that built and maintains the Metaverse — the
+      shared virtual reality that has become more important than the
+      physical world. MetaCorp controls the infrastructure, the
+      server farms, and the access protocols. They don't technically
+      own the Metaverse, but they own everything the Metaverse runs
+      on, which amounts to the same thing. Their CEO believes that
+      physical reality is a legacy platform that will eventually be
+      deprecated.
+    disposition: wary
+
+  - name: The Kouriers
+    description: >-
+      Skateboard and motorcycle couriers who move physical packages
+      between franchise territories. Independent, fast, and legally
+      protected by courier immunity treaties that most franchises
+      honor (because they all need packages delivered). The Kouriers
+      are the closest thing to free citizens in the franchise landscape
+      — they belong to no franchise and move through all of them.
+      Their culture is speed, style, and radical independence.
+    disposition: neutral
+
+  - name: Franchise Federals
+    description: >-
+      What's left of the US federal government. Operates out of
+      underfunded enclaves staffed by civil servants who couldn't
+      get corporate jobs. Still technically has jurisdiction
+      everywhere. Practically has jurisdiction nowhere. Their law
+      enforcement agents carry badges that most franchise security
+      guards find amusing. Occasionally useful when franchise
+      disputes need a neutral arbiter, which is the only reason
+      anyone tolerates their existence.
+    disposition: neutral
+
+  - name: The Raft
+    description: >-
+      A floating mass of ships, platforms, and repurposed vessels
+      in the Pacific — a refugee city that drifts toward the coast
+      carrying people from collapsed nations who want into the
+      franchise system. Thousands of people living on interconnected
+      vessels with no franchise citizenship, no Metaverse access,
+      and no future anyone's planned for. The franchises see them
+      as cheap labor or a threat, depending on the quarter.
+    disposition: wary
+
+  - name: The Hacker Republic
+    description: >-
+      A loose collective of netrunners, Metaverse architects, and
+      data anarchists who believe information should be free —
+      including the information that corporations use to maintain
+      power. They don't have territory. They have bandwidth. They
+      operate from the Metaverse, from mobile rigs, from the back
+      rooms of franchises whose security they've already compromised.
+      The franchises consider them terrorists. They consider the
+      franchises a bug in the system they're debugging.
+    disposition: cautious

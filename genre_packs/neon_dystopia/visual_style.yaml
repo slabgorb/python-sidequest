@@ -1,0 +1,28 @@
+positive_suffix: >-
+  cyberpunk illustration, neon lighting, rain reflections,
+  holographic ads, chrome and glass, dark atmosphere,
+  high contrast, cinematic composition
+
+negative_prompt: >-
+  photorealistic, bright daylight, pastoral, fantasy, medieval,
+  cheerful, cartoon, pixel art, watercolor, soft lighting,
+  natural landscape, sunny
+
+preferred_model: sdxl
+
+base_seed: 42
+
+visual_tag_overrides:
+  street: "rain-slicked megacity street, neon signs, holographic ads, crowds"
+  bar: "underground club, neon strip lights, smoke, chrome bar top"
+  office: "corporate tower interior, glass walls, holographic displays, sterile"
+  market: "street market under highway overpass, LED stalls, drone deliveries"
+  clinic: "ripperdoc clinic, surgical lights, chrome tools, operating chair"
+  alley: "narrow alley between megabuildings, steam vents, flickering neon"
+  rooftop: "megacity rooftop, skyline of towers, flying vehicles, rain"
+  highway: "elevated highway, autonomous traffic, nomad convoy, dust"
+  arcade: "VR arcade, jacked-in users, holographic games, blue light"
+  warehouse: "abandoned warehouse, server racks, makeshift netrunner den"
+  penthouse: "corporate penthouse, floor-to-ceiling windows, city lights below"
+  undercity: "lower levels, pipe infrastructure, dim emergency lighting, dripping"
+  cyberspace: "virtual architecture, data streams, geometric ICE walls, digital void"
