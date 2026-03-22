@@ -5,8 +5,6 @@ description: PyInstaller builds for macOS and Windows. First-run genre pack asse
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 48-1
     title: Windows PyInstaller build and CI pipeline
@@ -29,3 +27,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

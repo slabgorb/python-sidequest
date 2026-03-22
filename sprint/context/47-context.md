@@ -26,9 +26,9 @@ The feature has two layers:
 |---|---|---|---|
 | `TurnManager` | `sidequest/game/turn_manager.py` | Done | Must extend `submit()` signature |
 | `MessageComposer` | `sidequest/game/message_composer.py` | Done | Must add `[PRIVATE NOTES]` section |
-| WebSocket game server (E41) | `sidequest/server/app.py` | Depends on E41 | Server must pass `aside` from protocol to `submit()` |
+| WebSocket game server (E50) | `sidequest/server/app.py` | Depends on E50 | Server must pass `aside` from protocol to `submit()` |
 | PySide6 client shell (E42) | `sidequest/client/` | Depends on E42 | Input bar widget must exist before adding secondary field |
-| WebSocket message protocol (E41) | `sidequest/server/protocol.py` | Depends on E41 | `PLAYER_ACTION` message type must include `aside` field |
+| WebSocket message protocol (E50) | `sidequest/server/protocol.py` | Depends on E50 | `PLAYER_ACTION` message type must include `aside` field |
 
 ### Downstream Dependents
 

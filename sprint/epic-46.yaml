@@ -5,8 +5,6 @@ description: Local mic capture, push-to-talk key binding, Whisper STT integratio
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 46-1
     title: Local mic capture via sounddevice with push-to-talk key binding
@@ -29,3 +27,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

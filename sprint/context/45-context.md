@@ -29,7 +29,7 @@ The only genuinely new work is: (1) a WebSocket audio cue protocol so the server
 | `VoiceRouter` | `sidequest/voice/router.py` | Done | Routes narration text to `(text, VoicePreset)` pairs |
 | `SynthesisStream` | `sidequest/voice/stream.py` | Done | Async streaming TTS synthesis |
 | Piper / XTTS / Kokoro engines | `sidequest/voice/piper.py`, `xtts.py`, `kokoro.py` | Done | TTS backends |
-| `GameServer` + message protocol | `sidequest/server/app.py`, `protocol.py` | E41 | Server must exist to send `AUDIO_CUE` messages |
+| `GameServer` + message protocol | `sidequest/server/app.py`, `protocol.py` | E50 | Server must exist to send `AUDIO_CUE` messages |
 | `NarrativeView` + client shell | `sidequest/client/app.py` | E42 | Client must exist to receive and act on audio cue messages |
 
 ### Downstream Dependents

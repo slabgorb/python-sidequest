@@ -26,7 +26,7 @@ The four stories progress from wiring the existing perception pipeline into the 
 | Dependency | File | Status | Why |
 |---|---|---|---|
 | `PerceptionRewriter.rewrite_for_players()` | `sidequest/discord/perception.py` | Done | Returns `PartyResponse.narration: dict[str, str]` — the per-player text the server will route |
-| `GameServer` (WebSocket server) | `sidequest/server/app.py` | E41 | Server must exist before narration delivery can be wired |
+| `GameServer` (WebSocket server) | `sidequest/server/app.py` | E50 | Server must exist before narration delivery can be wired |
 | `NarrativeView` (PySide6 client) | `sidequest/client/narrative_view.py` | E42 | Client panel must exist to receive and render narration blocks |
 | `LocalVoiceAdapter` | `sidequest/voice/local_adapter.py` | Done | Handles local TTS playback — called by client for whisper audio |
 | `VoiceRouter` + TTS pipeline | `sidequest/voice/router.py` | Done | Routes narration text to voice presets for synthesis |

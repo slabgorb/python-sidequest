@@ -5,8 +5,6 @@ description: Per-client narration via PerceptionRewriter, NarrationSegment struc
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 44-1
     title: Per-client narration delivery via PerceptionRewriter
@@ -36,3 +34,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

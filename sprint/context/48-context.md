@@ -64,7 +64,7 @@ Cross-compiling Python apps between platforms is unreliable. Build Windows artif
 
 ### 3.4. First-Run Download: HTTP from Game Server, Not CDN
 
-Genre pack audio files live on Keith's server (M3 Max). The server already serves them via HTTP (part of Epic 41's `GameServer`). On first connect, the client checks a manifest (`/assets/manifest.json`), diffs against local cache, and downloads missing files. Downloads happen in a background thread so character creation can proceed simultaneously.
+Genre pack audio files live on Keith's server (M3 Max). The server already serves them via HTTP (part of Epic 50's `GameServer`). On first connect, the client checks a manifest (`/assets/manifest.json`), diffs against local cache, and downloads missing files. Downloads happen in a background thread so character creation can proceed simultaneously.
 
 Cache location: platform-appropriate app data dir (`%APPDATA%\SideQuest\` on Windows, `~/Library/Application Support/SideQuest/` on macOS).
 

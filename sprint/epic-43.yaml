@@ -5,8 +5,6 @@ description: Character creation over WebSocket, character selection, party statu
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 43-1
     title: Character creation flow over WebSocket
@@ -43,3 +41,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md

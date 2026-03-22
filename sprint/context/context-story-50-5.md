@@ -1,8 +1,8 @@
 ---
-parent: 41-context.md
+parent: 50-context.md
 workflow: tdd
 ---
-# Story 41-5: Image delivery via HTTP static file serving
+# Story 50-5: Image delivery via HTTP static file serving
 
 ## Business Context
 

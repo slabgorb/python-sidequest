@@ -5,8 +5,6 @@ description: WebRTC peer mesh for always-on group voice, signaling server, walki
 priority: p1
 status: backlog
 repos: sidequest
-prd: sprint/planning/prd-custom-game-client.md
-adr: docs/adr-custom-game-client.md
 stories:
   - id: 49-1
     title: WebRTC signaling server (relay SDP/ICE between clients)
@@ -36,3 +34,5 @@ stories:
     status: backlog
     repos: sidequest
     type: feature
+prd: sprint/planning/prd-custom-game-client.md
+adr: docs/adr-custom-game-client.md
