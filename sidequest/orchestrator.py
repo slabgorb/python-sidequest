@@ -871,7 +871,12 @@ class Orchestrator:
             if hooks_block:
                 state_block = state_block + "\n" + hooks_block
         elif agent_name == "combat" and char is not None:
-            state_block = format_combat_context(char)
+            banned_spells = (
+                self.genre_pack.rules.banned_spells
+                if self.genre_pack and self.genre_pack.rules
+                else None
+            )
+            state_block = format_combat_context(char, banned_spells=banned_spells)
             hooks_block = format_hooks_context(char)
             if hooks_block:
                 state_block = state_block + "\n" + hooks_block
