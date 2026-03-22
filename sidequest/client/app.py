@@ -3,7 +3,9 @@
 import asyncio
 
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QLabel, QMainWindow, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QMainWindow
+
+from sidequest.client.narrative_view import NarrativeView
 
 
 class SidequestClientApp(QMainWindow):
@@ -14,10 +16,8 @@ class SidequestClientApp(QMainWindow):
         self.setWindowTitle("SideQuest")
         self.setMinimumSize(QSize(800, 600))
 
-        central = QWidget()
-        layout = QVBoxLayout(central)
-        layout.addWidget(QLabel("Connecting..."))
-        self.setCentralWidget(central)
+        self.narrative_view = NarrativeView()
+        self.setCentralWidget(self.narrative_view)
 
     def closeEvent(self, event):
         """Cancel all running asyncio tasks on window close."""
