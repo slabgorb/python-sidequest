@@ -10,9 +10,10 @@ stories:
     title: Wire encounter_base_tension into TensionTracker
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-21'
     branch: feat/35-1-wire-encounter-base-tension
   - id: 35-2
     title: Wire hp_formula into character stat generation

@@ -114,10 +114,10 @@ stories:
     title: Fix elemental_harmony media pipeline — audio, dialogue filter, HP, logging
     points: 3
     priority: p1
-    status: in-progress
+    status: in_progress
+    started: '2026-03-21'
     repos: pennyfarthing
     workflow: tdd
     type: bug
-    started: '2026-03-21'
     branch: feat/32-13-fix-elemental-media-pipeline
     session_file: .session/32-13-session.md
