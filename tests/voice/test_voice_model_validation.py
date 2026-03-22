@@ -14,7 +14,6 @@ AC:
 from __future__ import annotations
 
 import logging
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -142,8 +141,9 @@ class TestGracefulDegradation:
         pack = _genre_pack(["kokoro", "piper", "nonexistent_engine"])
         available_engines: list[SynthesisEngine] = []
 
-        # Must not raise
-        validate_required_voice_models(pack, available_engines)
+        # Must not raise — and should report all three missing
+        missing = validate_required_voice_models(pack, available_engines)
+        assert missing == ["kokoro", "piper", "nonexistent_engine"]
 
     def test_returns_list_of_missing_models(self) -> None:
         """The function should return the list of missing model names
