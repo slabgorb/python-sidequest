@@ -147,11 +147,12 @@ stories:
     title: NPC message spam — 15+ messages per turn when _voice_is_active true
     points: 2
     priority: p0
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-22'
     type: bug
   - id: 32-17
     title: Narrator continuity drift — state validation feedback to narrator context
