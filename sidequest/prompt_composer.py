@@ -530,6 +530,13 @@ class GamePromptComposer:
             zone=SectionZone.EARLY, content=self._fmt_genre_rules(agent_name),
             source="genre_pack",
         ))
+        custom_rules_content = self._fmt_custom_rules()
+        if custom_rules_content:
+            s.append(PromptSection(
+                name="custom_rules", category=SectionCategory.GENRE,
+                zone=SectionZone.EARLY, content=custom_rules_content,
+                source="genre_pack",
+            ))
         if agent_name == "narrator":
             s.append(PromptSection(
                 name="narrative_guidelines", category=SectionCategory.GENRE,
@@ -641,6 +648,16 @@ class GamePromptComposer:
         rules = self._prompt_composer.get_agent_rules(agent_name)
         lines = [f"- {r.name}: {r.text}" for r in rules.firm]
         lines.extend(f"- {r.name}: {r.text}" for r in rules.coherence)
+        return "\n".join(lines)
+
+    def _fmt_custom_rules(self) -> str:
+        """Format custom_rules from genre pack as bullet list."""
+        if self._genre_pack is None:
+            return ""
+        custom = self._genre_pack.rules.custom_rules
+        if not custom:
+            return ""
+        lines = [f"- {name}: {text}" for name, text in custom.items()]
         return "\n".join(lines)
 
     def _get_lore(self) -> str:
