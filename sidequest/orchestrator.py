@@ -894,6 +894,27 @@ class Orchestrator:
             hooks_block = format_hooks_context(char)
             if hooks_block:
                 state_block = state_block + "\n" + hooks_block
+            # Include world state so narrator knows location, combat results, etc.
+            world_context_parts = []
+            if self.state.location:
+                world_context_parts.append(f"Current location: {self.state.location}")
+            if self.state.atmosphere:
+                world_context_parts.append(f"Atmosphere: {self.state.atmosphere}")
+            if self.state.combat.in_combat:
+                cb = self.state.combat
+                world_context_parts.append(
+                    f"COMBAT ACTIVE: Round {cb.round_number}, "
+                    f"Turn order: {', '.join(cb.turn_order)}, "
+                    f"Current turn: {cb.current_turn}"
+                )
+                if cb.enemies:
+                    enemy_status = ", ".join(
+                        f"{e.get('name', '?')} HP:{e.get('hp', '?')}/{e.get('max_hp', '?')}"
+                        for e in cb.enemies
+                    )
+                    world_context_parts.append(f"Enemies: {enemy_status}")
+            if world_context_parts:
+                state_block = state_block + "\n\n<!-- World State -->\n" + "\n".join(world_context_parts)
         elif agent_name == "combat" and char is not None:
             banned_spells = (
                 self.genre_pack.rules.banned_spells
