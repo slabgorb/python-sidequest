@@ -88,7 +88,7 @@ def get_discord_token() -> str | None:
     return token or None
 
 
-def run_discord() -> None:
+def run_discord(args=None) -> None:
     """Launch the Discord bot with a full game session."""
     from dotenv import load_dotenv
 
@@ -151,9 +151,9 @@ def run_discord() -> None:
     log.info("Renderer daemon: %s", _renderer_check.stdout.strip().split('\n')[0])
 
     channel_name = os.environ.get("DISCORD_CHANNEL", "sidequest")
-    genre_name = os.environ.get("DISCORD_GENRE", "low_fantasy")
-    world_name = os.environ.get("DISCORD_WORLD", None)
-    preset_name = os.environ.get("DISCORD_PRESET", None)
+    genre_name = (args.genre if args and args.genre else None) or os.environ.get("DISCORD_GENRE", "low_fantasy")
+    world_name = (args.world if args and hasattr(args, "world") and args.world else None) or os.environ.get("DISCORD_WORLD", None)
+    preset_name = (args.preset if args and hasattr(args, "preset") and args.preset else None) or os.environ.get("DISCORD_PRESET", None)
 
     # Auto-detect world if not specified and genre pack has exactly one
     if not world_name:
@@ -517,7 +517,7 @@ async def _async_main() -> None:
 def main() -> None:
     args = parse_args()
     if args.discord:
-        run_discord()
+        run_discord(args)
         return
 
     loader = GenrePackLoader()
