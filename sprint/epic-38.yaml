@@ -39,10 +39,14 @@ stories:
     title: Image timing — render with narration not after, clear stale images
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
+    branch: feat/38-4-image-timing
   - id: 38-5
     title: Genre art style bias — character descriptions overwhelmed by genre prefix
     points: 2

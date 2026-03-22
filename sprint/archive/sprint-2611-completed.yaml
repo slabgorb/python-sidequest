@@ -1524,3 +1524,8 @@ completed_stories:
     title: Voice channel audio delivery — Discord streaming instead of local pygame
     points: 3
     completed: '2026-03-22'
+  - id: 38-4
+    epic: ''
+    title: Image timing — render with narration not after, clear stale images
+    points: 3
+    completed: '2026-03-22'
