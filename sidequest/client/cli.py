@@ -14,7 +14,7 @@ def run_client(url=None):
     app = QApplication.instance() or QApplication(sys.argv)
     loop = qasync.QEventLoop(app)
 
-    window = SidequestClientApp()
+    window = SidequestClientApp(url=url)
     window.show()
 
     with loop:

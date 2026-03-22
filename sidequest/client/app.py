@@ -1,34 +1,157 @@
 """PySide6 client application window."""
 
 import asyncio
+import logging
 
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QMainWindow, QSplitter
+from PySide6.QtWidgets import QMainWindow, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
+from sidequest.client.connect_screen import ConnectScreen
+from sidequest.client.connection import GameClient
+from sidequest.client.input_bar import InputBar
 from sidequest.client.narrative_view import NarrativeView
 from sidequest.client.party_panel import PartyPanel
+
+log = logging.getLogger(__name__)
+
 
 
 class SidequestClientApp(QMainWindow):
     """Main application window for the SideQuest game client."""
 
-    def __init__(self, parent=None):
+    def __init__(self, url=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle("SideQuest")
-        self.setMinimumSize(QSize(800, 600))
+        self.setMinimumSize(QSize(900, 650))
 
-        self.narrative_view = NarrativeView()
-        self.party_panel = PartyPanel()
+        self._client: GameClient | None = None
+        self._player_id = ""
+        self._player_name = ""
+
+        # Stacked widget: connect screen vs game view
+        self._stack = QStackedWidget()
+        self.setCentralWidget(self._stack)
+
+        # Screen 0: Connect
+        self._connect_screen = ConnectScreen(url=url)
+        self._connect_screen.connect_requested.connect(self._on_connect_requested)
+        self._stack.addWidget(self._connect_screen)
+
+        # Screen 1: Game
+        game_widget = QWidget()
+        game_layout = QVBoxLayout(game_widget)
+        game_layout.setContentsMargins(0, 0, 0, 0)
 
         splitter = QSplitter()
+        self.narrative_view = NarrativeView()
+        self.party_panel = PartyPanel()
         splitter.addWidget(self.narrative_view)
         splitter.addWidget(self.party_panel)
         splitter.setStretchFactor(0, 7)
         splitter.setStretchFactor(1, 3)
-        self.setCentralWidget(splitter)
+        game_layout.addWidget(splitter)
+
+        self.input_bar = InputBar()
+        self.input_bar.action_submitted.connect(self._on_action_submitted)
+        game_layout.addWidget(self.input_bar)
+
+        self._stack.addWidget(game_widget)
+
+        # Start on connect screen
+        self._stack.setCurrentIndex(0)
+
+    def _on_connect_requested(self, url: str, player_name: str) -> None:
+        """Handle connect button press from ConnectScreen."""
+        self._player_name = player_name
+        self._player_id = self._connect_screen.player_id
+
+        dispatch = {
+            "NARRATION": self._on_narration,
+            "SESSION_EVENT": self._on_session_event,
+            "CHARACTER_CREATION": self._on_character_creation,
+            "PARTY_STATUS": self._on_party_status,
+            "ERROR": self._on_error,
+            "TURN_STATUS": self._on_turn_status,
+        }
+
+        self._client = GameClient(url, dispatch)
+        asyncio.ensure_future(self._do_connect())
+
+    async def _do_connect(self) -> None:
+        """Establish connection and send session event."""
+        try:
+            await self._client.connect()
+            # Send connect event with player name
+            await self._client.send(
+                "SESSION_EVENT",
+                {"event": "connect", "player_name": self._player_name},
+                player_id=self._player_id,
+            )
+            # Switch to game view
+            self._stack.setCurrentIndex(1)
+            self.narrative_view.append_html(
+                f"<i>Connected as {self._player_name}.</i>"
+            )
+        except Exception as exc:
+            log.error("Connection failed: %s", exc)
+            self._connect_screen._error_label.setText(f"Connection failed: {exc}")
+
+    def _on_action_submitted(self, action: str, aside: object) -> None:
+        """Send player action to server."""
+        if self._client and self._client.is_connected:
+            payload = {"action": action}
+            if aside:
+                payload["aside"] = str(aside)
+            asyncio.ensure_future(
+                self._client.send("PLAYER_ACTION", payload, player_id=self._player_id)
+            )
+            # Show what player typed
+            self.narrative_view.append_html(
+                f'<p style="color: #6a9fb5;"><b>{self._player_name}:</b> {action}</p>'
+            )
+
+    def _on_narration(self, payload: dict) -> None:
+        """Handle narration from server."""
+        text = payload.get("text", "")
+        if text:
+            self.narrative_view.append_markdown(text)
+        self.input_bar.on_narration_received()
+
+    def _on_session_event(self, payload: dict) -> None:
+        """Handle session lifecycle events."""
+        message = payload.get("message", "")
+        if message:
+            self.narrative_view.append_html(f"<p><i>{message}</i></p>")
+
+    def _on_character_creation(self, payload: dict) -> None:
+        """Handle character creation prompts."""
+        state = payload.get("state", "")
+        self.narrative_view.append_html(
+            f"<p><i>Character creation: {state}</i></p>"
+        )
+
+    def _on_party_status(self, payload: dict) -> None:
+        """Handle party status updates."""
+        members = payload.get("members", [])
+        log.debug("Party status: %d members", len(members))
+
+    def _on_error(self, payload: dict) -> None:
+        """Handle error messages."""
+        message = payload.get("message", "Unknown error")
+        self.narrative_view.append_html(
+            f'<p style="color: #cc6666;"><b>Error:</b> {message}</p>'
+        )
+        self.input_bar.on_narration_received()
+
+    def _on_turn_status(self, payload: dict) -> None:
+        """Handle turn status updates."""
+        log.debug("Turn status: %s", payload)
 
     def closeEvent(self, event):
         """Cancel all running asyncio tasks on window close."""
+        if self._client:
+            asyncio.ensure_future(self._client.close())
+
         loop = None
         try:
             loop = asyncio.get_event_loop()

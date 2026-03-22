@@ -10,9 +10,12 @@ _BASE_HTML = """\
 <!DOCTYPE html>
 <html>
 <head>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style id="base-styles">
-  body { margin: 0; padding: 16px; font-family: sans-serif; }
-  .narration-block { margin-bottom: 12px; }
+  body { margin: 0; padding: 16px; font-family: Georgia, 'Times New Roman', serif;
+         color: #e0d8c8; background: #1a1a2e; line-height: 1.6; }
+  .narration-block { margin-bottom: 16px; }
+  .narration-block p { margin: 0 0 8px 0; }
   .image-block { margin-bottom: 12px; }
   .scene-image { max-width: 100%; }
   .inline-illustration { max-width: 90%; height: auto; display: block; }
@@ -23,6 +26,36 @@ _BASE_HTML = """\
 </head>
 <body>
 <div id="narrative"></div>
+<script>
+function cleanClaudeMarkdown(md) {
+  // Strip XML-style tags Claude sometimes emits
+  md = md.replace(/<\/?(?:thinking|artifact|result|response|output|answer)[^>]*>/gi, '');
+  // Strip YAML frontmatter
+  md = md.replace(/^---[\s\S]*?---\n*/m, '');
+  // Strip bare --- horizontal rules at the very start
+  md = md.replace(/^\s*---\s*\n/, '');
+  return md.trim();
+}
+function appendMarkdown(md) {
+  var d = document.createElement('div');
+  d.className = 'narration-block';
+  md = cleanClaudeMarkdown(md);
+  if (typeof marked !== 'undefined' && marked.parse) {
+    d.innerHTML = marked.parse(md);
+  } else {
+    d.textContent = md;
+  }
+  document.getElementById('narrative').appendChild(d);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function appendHtml(html) {
+  var d = document.createElement('div');
+  d.className = 'narration-block';
+  d.innerHTML = html;
+  document.getElementById('narrative').appendChild(d);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+</script>
 </body>
 </html>
 """
@@ -94,6 +127,16 @@ class NarrativeView(QWebEngineView):
             "window.scrollTo(0, document.body.scrollHeight);"
         )
         self.page().runJavaScript(js)
+
+    def append_html(self, html):
+        """Append a narration block with pre-formatted HTML (trusted source only)."""
+        safe = json.dumps(html)
+        self.page().runJavaScript(f"appendHtml({safe})")
+
+    def append_markdown(self, md):
+        """Append a narration block, converting markdown to HTML via marked.js."""
+        safe = json.dumps(md)
+        self.page().runJavaScript(f"appendMarkdown({safe})")
 
     def _is_safe_url(self, url):
         """Check that a URL is safe for use as an image src (allowlist approach)."""

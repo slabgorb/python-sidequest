@@ -9,6 +9,13 @@ class MessageType(str, enum.Enum):
     """Recognized message types for client-server communication."""
 
     PARTY_STATUS = "PARTY_STATUS"
+    PLAYER_ACTION = "PLAYER_ACTION"
+    NARRATION = "NARRATION"
+    TURN_STATUS = "TURN_STATUS"
+    CHARACTER_CREATION = "CHARACTER_CREATION"
+    SESSION_EVENT = "SESSION_EVENT"
+    ERROR = "ERROR"
+    VOICE_SIGNAL = "VOICE_SIGNAL"
 
 
 @dataclass
@@ -17,7 +24,21 @@ class GameMessage:
 
     type: MessageType
     payload: dict[str, Any] = field(default_factory=dict)
+    player_id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a plain dict for JSON transport."""
-        return {"type": self.type.value, "payload": self.payload}
+        return {
+            "type": self.type.value,
+            "payload": self.payload,
+            "player_id": self.player_id,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "GameMessage":
+        """Deserialize from a plain dict."""
+        return cls(
+            type=MessageType(data["type"]),
+            payload=data.get("payload", {}),
+            player_id=data.get("player_id", ""),
+        )
