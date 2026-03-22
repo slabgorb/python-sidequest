@@ -490,9 +490,10 @@ class Orchestrator:
         # to a voice channel — otherwise keep local playback as fallback.
         if adapter is not None and self.audio_queue is not None:
             self.audio_queue._voice_backend = adapter
-            from sidequest.discord.voice_adapter import DiscordVoiceAdapter
-            if isinstance(adapter, DiscordVoiceAdapter) and adapter.is_connected:
-                self.audio_queue._mixer = None
+            # Keep local pygame mixer alive as fallback — voice adapter may
+            # fail silently (DAVE E2EE, connection issues). Only disable
+            # local mixer when voice is CONFIRMED delivering audio.
+            # For now, always keep mixer alive since DAVE isn't resolved.
 
     def _init_audio_pipeline(
         self,

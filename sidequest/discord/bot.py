@@ -657,6 +657,21 @@ class SidequestBot(commands.Bot):
                     try:
                         dm_channel = await message.author.create_dm()
                         user_proxy = _ChannelUser(dm_channel, message.author)
+                        # Welcome embed with genre context
+                        genre_title = getattr(self.orchestrator.genre_pack, "title", "Adventure")
+                        genre_desc = getattr(self.orchestrator.genre_pack, "description", "")
+                        welcome = discord.Embed(
+                            title=f"Welcome to {genre_title}!",
+                            description=(
+                                f"{genre_desc[:200]}\n\n"
+                                "You're about to create your character. "
+                                "Check your DMs — I'll walk you through it!"
+                            ),
+                            color=0x5865F2,
+                        )
+                        await message.channel.send(
+                            f"{message.author.mention}", embed=welcome
+                        )
                         dm = CharacterCreationDM(
                             user=user_proxy,
                             genre_pack=self.orchestrator.genre_pack,
@@ -664,9 +679,6 @@ class SidequestBot(commands.Bot):
                         )
                         self._creation_flows[author_id] = dm
                         await dm.start()
-                        await message.channel.send(
-                            f"{message.author.mention} Check your DMs to create your character!"
-                        )
                     except Exception:
                         logger.exception("Failed to start character creation for %s", message.author)
                         self._creation_failed.add(author_id)
