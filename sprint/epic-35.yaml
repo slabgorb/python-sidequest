@@ -1,0 +1,45 @@
+id: '35'
+type: epic
+title: Genre Pack Config Wiring
+description: Wire genre pack config fields that are loaded but never consulted by game systems. Identified by Architect audit 2026-03-21.
+priority: p1
+status: active
+repos: pennyfarthing
+stories:
+  - id: 35-1
+    title: Wire encounter_base_tension into TensionTracker
+    points: 2
+    priority: p1
+    status: in_progress
+    repos: pennyfarthing
+    workflow: tdd
+    branch: feat/35-1-wire-encounter-base-tension
+  - id: 35-2
+    title: Wire hp_formula into character stat generation
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 35-3
+    title: Consolidate voice_presets — remove redundant top-level field
+    points: 1
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+    type: chore
+  - id: 35-4
+    title: Validate required_voice_models at startup
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 35-5
+    title: Wire custom_rules into prompt composer
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
