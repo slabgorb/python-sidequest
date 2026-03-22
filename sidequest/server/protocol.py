@@ -19,6 +19,7 @@ class MessageType(str, enum.Enum):
     SESSION_EVENT = "SESSION_EVENT"
     ERROR = "ERROR"
     VOICE_SIGNAL = "VOICE_SIGNAL"
+    IMAGE = "IMAGE"
 
 
 @dataclass

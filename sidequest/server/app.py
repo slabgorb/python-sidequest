@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +14,8 @@ from aiohttp import web, WSMsgType
 from sidequest.server.protocol import GameMessage, MessageType
 
 log = logging.getLogger(__name__)
+
+RENDERS_DIR = Path(".sidequest") / "renders"
 
 
 class GameServer:
@@ -35,6 +39,7 @@ class GameServer:
 
         from sidequest.game.state import GameState
         from sidequest.genre.loader import GenrePackLoader
+        from sidequest.media.renderer_factory import create_renderer
         from sidequest.orchestrator import Orchestrator
 
         loader = GenrePackLoader()
@@ -46,12 +51,53 @@ class GameServer:
         else:
             state = GameState()
 
+        visual_style = getattr(self._genre_pack, "visual_style", None)
+        renderer = await create_renderer(visual_style)
+
         self.orchestrator = Orchestrator(
             state=state,
             genre_pack=self._genre_pack,
             save_dir=self.save_dir,
+            renderer=renderer,
+            on_render_complete=self._on_render_complete,
         )
-        log.info("Orchestrator initialized for genre=%s", self.genre)
+        log.info("Orchestrator initialized for genre=%s (renderer=%s)", self.genre, type(renderer).__name__)
+
+    async def _on_render_complete(self, result: Any) -> None:
+        """Copy rendered image to serves dir and broadcast to all clients."""
+        image_path = None
+        tier = ""
+        description = ""
+
+        if isinstance(result, dict):
+            image_path = Path(result.get("image_path", ""))
+            tier = result.get("type", "")
+            description = result.get("description", tier)
+        else:
+            image_path = getattr(result, "image_path", None)
+            tier = getattr(getattr(result, "tier", ""), "value", str(getattr(result, "tier", "")))
+            cue = getattr(result, "cue", None)
+            description = getattr(cue, "subject", tier) if cue else tier
+
+        if image_path is None or not Path(image_path).exists():
+            log.warning("Render complete but image not found: %s", image_path)
+            return
+
+        # Copy to serves dir with unique name
+        RENDERS_DIR.mkdir(parents=True, exist_ok=True)
+        ext = Path(image_path).suffix or ".png"
+        serve_name = f"{uuid.uuid4().hex}{ext}"
+        serve_path = RENDERS_DIR / serve_name
+        shutil.copy2(image_path, serve_path)
+
+        url = f"/renders/{serve_name}"
+        log.info("IMAGE broadcast: tier=%s url=%s", tier, url)
+
+        await self.broadcast(MessageType.IMAGE, {
+            "url": url,
+            "tier": tier,
+            "description": description,
+        })
 
     def create_app(self) -> web.Application:
         """Create the aiohttp application with WebSocket and static routes."""
@@ -59,9 +105,8 @@ class GameServer:
         app.router.add_get("/ws", self.handle_ws)
 
         # Serve rendered images
-        renders_dir = Path(".sidequest") / "renders"
-        renders_dir.mkdir(parents=True, exist_ok=True)
-        app.router.add_static("/renders", renders_dir, show_index=False)
+        RENDERS_DIR.mkdir(parents=True, exist_ok=True)
+        app.router.add_static("/renders", RENDERS_DIR, show_index=False)
 
         return app
 

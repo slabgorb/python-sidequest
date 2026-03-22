@@ -64,6 +64,8 @@ class SidequestClientApp(QMainWindow):
         """Handle connect button press from ConnectScreen."""
         self._player_name = player_name
         self._player_id = self._connect_screen.player_id
+        # Store base URL for resolving relative image paths
+        self._server_base_url = url.replace("/ws", "").rstrip("/")
 
         dispatch = {
             "NARRATION": self._on_narration,
@@ -72,6 +74,7 @@ class SidequestClientApp(QMainWindow):
             "PARTY_STATUS": self._on_party_status,
             "ERROR": self._on_error,
             "TURN_STATUS": self._on_turn_status,
+            "IMAGE": self._on_image,
         }
 
         self._client = GameClient(url, dispatch)
@@ -142,6 +145,22 @@ class SidequestClientApp(QMainWindow):
             f'<p style="color: #cc6666;"><b>Error:</b> {message}</p>'
         )
         self.input_bar.on_narration_received()
+
+    def _on_image(self, payload: dict) -> None:
+        """Handle image messages — display rendered illustration inline."""
+        url = payload.get("url", "")
+        description = payload.get("description", "")
+        if not url:
+            return
+        # Resolve relative URLs against the server base
+        if url.startswith("/"):
+            base = getattr(self, "_server_base_url", "")
+            if base:
+                # Convert ws:// to http:// for image serving
+                http_base = base.replace("ws://", "http://").replace("wss://", "https://")
+                url = f"{http_base}{url}"
+        log.info("IMAGE received: %s", url)
+        self.narrative_view.append_image(url, description)
 
     def _on_turn_status(self, payload: dict) -> None:
         """Handle turn status updates."""
