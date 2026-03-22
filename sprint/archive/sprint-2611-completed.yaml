@@ -1755,3 +1755,8 @@ completed_stories:
     title: Inline scene illustration display
     points: 2
     completed: '2026-03-22'
+  - id: 43-5
+    epic: ''
+    title: Map, character sheet, and inventory views
+    points: 2
+    completed: '2026-03-22'
