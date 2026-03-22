@@ -1504,3 +1504,8 @@ completed_stories:
     title: Fix Channel.send wrong signature in orchestrator stop method
     points: 1
     completed: '2026-03-22'
+  - id: 37-5
+    epic: ''
+    title: "WIRING: Inject known_abilities into combat agent context"
+    points: 3
+    completed: '2026-03-22'

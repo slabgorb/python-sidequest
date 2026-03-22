@@ -186,8 +186,9 @@ stories:
     title: "WIRING: Inject known_abilities into combat agent context"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     workflow: tdd
+    completed: '2026-03-22'
     type: feature
     context: |
       ## What
