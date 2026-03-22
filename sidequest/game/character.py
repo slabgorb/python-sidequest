@@ -139,6 +139,7 @@ class Character(BaseModel):
     ac: int = 0
     inventory: Inventory = Field(default_factory=Inventory)
     progression: ProgressionState = Field(default_factory=ProgressionState)
+    known_abilities: list[str] = Field(default_factory=list)
 
     @field_validator("inventory", mode="before")
     @classmethod
