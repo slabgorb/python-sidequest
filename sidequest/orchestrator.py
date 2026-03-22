@@ -80,6 +80,7 @@ from sidequest.game.progression import (
     generate_journey_summary,
     update_abilities_on_tier_up,
 )
+from sidequest.discord.ability_announce import AbilityAnnouncement
 from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
@@ -465,6 +466,9 @@ class Orchestrator:
         # Session-end ceremony event buffer
         self._progression_events: list = []
 
+        # Ability announcements buffer — drained by Discord bot after each turn
+        self._ability_announcements: list = []
+
         # Background task retention: prevent GC of fire-and-forget tasks
         self._bg_tasks: set[asyncio.Task] = set()
 
@@ -725,6 +729,12 @@ class Orchestrator:
         """Write current game state to disk so all agents can reference it."""
         state_file = self.workdir / "game_state.json"
         state_file.write_text(self.state.to_json())
+
+    def consume_ability_announcements(self) -> list:
+        """Drain and return buffered ability announcements (37-8)."""
+        announcements = list(self._ability_announcements)
+        self._ability_announcements.clear()
+        return announcements
 
     async def start(self) -> None:
         """Boot all agent sessions and start audio queue."""
@@ -1233,6 +1243,25 @@ class Orchestrator:
         except Exception as exc:
             log.warning("Document rendering failed: %s", exc)
 
+    _TIER_NAMES = ["Unawakened", "Novice", "Adept", "Master"]
+
+    def _resolve_tier_label(self, event) -> str:
+        """Get a human-readable tier label from unlock data or fallback names."""
+        if self.genre_pack and self.genre_pack.progression:
+            for aff_def in self.genre_pack.progression.affinities:
+                if aff_def.name == event.affinity_name:
+                    unlocks = getattr(aff_def, "unlocks", None)
+                    if unlocks is None and hasattr(aff_def, "model_extra"):
+                        unlocks = aff_def.model_extra.get("unlocks")
+                    if unlocks:
+                        tier_data = unlocks.get(f"tier_{event.new_tier}", {})
+                        name = tier_data.get("name")
+                        if name:
+                            return name
+        if 0 <= event.new_tier < len(self._TIER_NAMES):
+            return self._TIER_NAMES[event.new_tier]
+        return f"Tier {event.new_tier}"
+
     async def _bg_state_update(self, player_input: str, response: str) -> None:
         """Background: world_state agent update, sync, auto-save, passive trope tick."""
         try:
@@ -1292,6 +1321,36 @@ class Orchestrator:
                         earned = self.achievement_tracker.check(ts, old_status=old_status)
                         if earned:
                             self._progression_events.extend(earned)
+
+            # Affinity tier checks — 37-8: detect tier-ups and announce abilities
+            if self.genre_pack and self.state.characters:
+                for char in self.state.characters:
+                    tier_events = check_affinity_thresholds(char, self.genre_pack)
+                    for evt in tier_events:
+                        new_abilities = update_abilities_on_tier_up(
+                            char, evt, self.genre_pack
+                        )
+                        # Resolve tier label from unlock data or fallback
+                        tier_label = self._resolve_tier_label(evt)
+                        self._ability_announcements.append(
+                            AbilityAnnouncement(
+                                character_name=evt.character_name,
+                                affinity_name=evt.affinity_name,
+                                old_tier=evt.old_tier,
+                                new_tier=evt.new_tier,
+                                tier_label=tier_label,
+                                new_abilities=new_abilities,
+                            )
+                        )
+                        self._progression_events.append(
+                            ProgressionEvent(
+                                char_name=evt.character_name,
+                                event_type="affinity_tier_up",
+                                detail=f"{evt.affinity_name} tier advanced",
+                                before=str(evt.old_tier),
+                                after=str(evt.new_tier),
+                            )
+                        )
 
             self._sync_state()
             self._auto_save()
