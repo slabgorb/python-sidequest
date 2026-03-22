@@ -1,6 +1,6 @@
 """Data models for the render pipeline.
 
-RenderTier: 6 image tiers with distinct latency/quality tradeoffs.
+RenderTier: 7 image tiers with distinct latency/quality tradeoffs.
 StageCue: Backend-agnostic render request.
 RenderResult: Render output with image path, dimensions, timing.
 """
@@ -23,6 +23,7 @@ class RenderTier(str, Enum):
     LANDSCAPE = "landscape"
     TEXT_OVERLAY = "text_overlay"
     CARTOGRAPHY = "cartography"
+    FOG_OF_WAR = "fog_of_war"
 
 
 class StageCue(BaseModel):

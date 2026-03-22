@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import io
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import discord
+
 from sidequest.game.state import GameState
+from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import CartographyConfig
 from sidequest.renderer.models import RenderTier, StageCue
+from sidequest.tools.map_labels import set_genre
+from sidequest.tools.map_overlay import render_map_with_overlays
 
 if TYPE_CHECKING:
     from sidequest.renderer.queue import RenderQueue
@@ -35,7 +41,7 @@ def _build_region_table(
     for region_id, region in cartography.regions.items():
         if region_id in state.discovered_regions:
             marker = "\u2605" if region_id == state.current_region else " "
-            lines.append(f"  {marker} {region.name} — {region.description}")
+            lines.append(f"  {marker} {region.name} \u2014 {region.description}")
         elif region_id in adjacent_ids:
             # Adjacent to a discovered region — show as undiscovered
             lines.append("    ??? (undiscovered)")
@@ -53,7 +59,7 @@ def _build_region_table(
             distance = route.distance if route.distance else "unknown"
             danger = route.danger if route.danger else "unknown"
             lines.append(
-                f"  {route.name}: {from_label} → {to_label} "
+                f"  {route.name}: {from_label} \u2192 {to_label} "
                 f"(distance: {distance}, danger: {danger})"
             )
 
@@ -70,14 +76,6 @@ def _render_player_map(
 
     Returns the path to the rendered PNG, or None if base map doesn't exist.
     """
-    try:
-        from sidequest.tools.map_overlay import render_map_with_overlays
-        from sidequest.tools.map_labels import set_genre
-        from sidequest.genre.loader import GenrePackLoader
-    except ImportError:
-        logger.warning("Map overlay tools not available")
-        return None
-
     loader = GenrePackLoader()
     world_dir = loader.base_dir / genre_slug / "worlds" / world_slug
     base_map = world_dir / "maps" / "world_map.png"
@@ -127,10 +125,16 @@ async def map_command(
         try:
             map_path = _render_player_map(state, cartography, genre_slug, world_slug)
             if map_path and map_path.exists():
-                import discord
-                # Send the map image with the text table as caption
+                # Read file bytes to avoid path-opening issues
                 table_text = _build_region_table(state, cartography)
-                file = discord.File(str(map_path), filename="world_map.png")
+                filename = "fog_of_war_map.png"
+                try:
+                    file_data = Path(str(map_path)).read_bytes()
+                except (OSError, TypeError):
+                    file_data = b""
+                file = discord.File(
+                    io.BytesIO(file_data), filename=filename,
+                )
                 await interaction.response.send_message(
                     content=table_text,
                     file=file,
