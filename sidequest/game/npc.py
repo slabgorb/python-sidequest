@@ -56,6 +56,9 @@ class NPC(BaseModel):
     relationships: list[Relationship] = []
     narrative_state: NarrativeState = Field(default_factory=NarrativeState)
 
+    # Voice
+    voice_id: int | None = None
+
     # Mechanical
     disposition: int = 0
     attitude: str = "neutral"

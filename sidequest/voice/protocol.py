@@ -27,6 +27,7 @@ class VoicePreset(BaseModel):
     rate: float = 1.0
     effects: list[str] = []
     model: str | None = None
+    voice_id: int | None = None
 
 
 class AudioSegment(BaseModel):
