@@ -188,6 +188,7 @@ class NpcArchetype(BaseModel):
     catalog_items: list[str] = []
     dialogue_quirks: list[str] = []
     disposition_default: int = 0
+    voice_id: int | None = None
 
     def model_post_init(self, __context: object) -> None:
         if not self.id:
@@ -234,6 +235,7 @@ class NpcArchetype(BaseModel):
             "personality": ", ".join(self.personality_traits),
             "dialogue_quirks": list(self.dialogue_quirks),
             "disposition": self.disposition_default,
+            "voice_id": self.voice_id,
             "inventory": inv,
             "stats": generated_stats,
         }

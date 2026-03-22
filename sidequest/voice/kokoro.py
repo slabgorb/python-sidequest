@@ -129,10 +129,11 @@ class KokoroEngine(SynthesisEngine):
     def _resolve_voice_id(self, preset: VoicePreset) -> int:
         """Resolve a VoicePreset to a Kokoro voice_id.
 
-        If preset.model is set, parse it as an integer voice_id.
-        Otherwise fall back to the engine's default_voice_id.
+        Priority: preset.voice_id > preset.model (as int) > engine default.
         """
-        if preset.model is not None:
+        if preset.voice_id is not None:
+            vid = preset.voice_id
+        elif preset.model is not None:
             try:
                 vid = int(preset.model)
             except ValueError as exc:

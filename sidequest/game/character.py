@@ -71,6 +71,9 @@ class Character(BaseModel):
 
     player_name: str = ""
 
+    # Voice
+    voice_id: int | None = None
+
     # Mechanical stats — defaults are genre-agnostic; genre pack overrides at creation
     char_class: str = ""
     race: str = ""
