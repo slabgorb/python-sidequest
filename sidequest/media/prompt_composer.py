@@ -141,6 +141,10 @@ class PromptComposer:
             "subject": max(0.0, min(1.0, subject_weight)),
         }
 
+    def _is_flux_rendered(self, cue: StageCue, style: VisualStyle) -> bool:
+        """Return True if this cue will be rendered by the Flux worker."""
+        return cue.tier in _FLUX_FORCED_TIERS or style.preferred_model == "flux"
+
     def compose(self, cue: StageCue, style: VisualStyle) -> ComposedPrompt:
         positive = self._build_positive(cue, style)
         negative = self._build_negative(cue, style)
@@ -159,7 +163,7 @@ class PromptComposer:
         # --- Fixed-priority parts (never trimmed) ---
         # Style goes FIRST so CLIP always sees it
         fixed_parts: list[str] = []
-        if style.positive_suffix and cue.tier not in _FLUX_FORCED_TIERS:
+        if style.positive_suffix and not self._is_flux_rendered(cue, style):
             fixed_parts.append(style.positive_suffix)
         if tier_prefix:
             fixed_parts.append(tier_prefix)
@@ -245,7 +249,7 @@ class PromptComposer:
     def _build_negative(self, cue: StageCue, style: VisualStyle) -> str:
         parts: list[str] = [_BASE_NEGATIVES]
 
-        if style.negative_prompt and cue.tier not in _FLUX_FORCED_TIERS:
+        if style.negative_prompt and not self._is_flux_rendered(cue, style):
             parts.append(style.negative_prompt)
 
         if cue.tier in (RenderTier.TACTICAL_SKETCH, RenderTier.SCENE_ILLUSTRATION):

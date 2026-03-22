@@ -738,7 +738,7 @@ class Orchestrator:
                 summary = generate_journey_summary(
                     char, self._progression_events, self.genre_pack
                 )
-                await self.channel.send(summary)
+                self.channel.send("orchestrator", "player", summary)
                 if self.save_dir is not None:
                     self.save_dir.mkdir(parents=True, exist_ok=True)
                     (self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")

@@ -36,21 +36,19 @@ def should_generate(
 ) -> bool:
     """Decide whether a narrative beat should trigger image generation.
 
-    Returns True for: location changes, combat initiation, significant NPC
-    introductions, dramatic moments.
+    Default-deny: only beats matching an explicit allow pattern trigger renders.
+    Deny checks run first so skip patterns are never overridden by allows.
 
-    Returns False for: minor dialogue, inventory management, repeated actions
-    in the same scene.
+    Allow: location changes, combat, significant NPC introductions.
+    Deny: empty text, inventory/meta, dialogue-heavy, everything else.
     """
-    # Location change — always generate
-    if previous_location is not None and state.location != previous_location:
-        return True
+    # --- Deny checks (evaluated first) ---
 
-    # Combat initiation — always generate
-    if state.combat.in_combat:
-        return True
+    # Empty / whitespace-only text
+    if not text or not text.strip():
+        return False
 
-    # Skip inventory management
+    # Skip inventory management and meta text
     if _SKIP_PATTERNS.search(text):
         return False
 
@@ -59,10 +57,23 @@ def should_generate(
     if len(text) > 0 and quoted / len(text) > _DIALOGUE_RATIO_THRESHOLD:
         return False
 
+    # --- Allow checks (explicit patterns only) ---
+
+    # Combat — always generate
+    if state.combat.in_combat:
+        return True
+
+    # Location change — always generate
+    if previous_location is not None and state.location != previous_location:
+        return True
+
+    # First scene (no previous location yet) — render the opening
+    if previous_location is None and state.location:
+        return True
+
     # Significant NPC introduction
     if _INTRO_PATTERNS.search(text):
         return True
 
-    # Default: generate for any non-trivial narrative
-    # The skip patterns above filter out mundane actions
-    return True
+    # Default-deny: no explicit allow pattern matched
+    return False
