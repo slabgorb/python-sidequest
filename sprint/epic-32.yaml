@@ -133,10 +133,13 @@ stories:
     title: Fix Channel.send wrong signature in orchestrator stop method
     points: 1
     priority: p3
-    status: backlog
+    status: in_progress
+    started: '2026-03-22'
     repos: sidequest
     workflow: trivial
     type: bug
+    branch: feat/32-15-channel-send-signature
+    session_file: .session/32-15-session.md
   - id: 32-16
     title: NPC message spam — 15+ messages per turn when _voice_is_active true
     points: 2
