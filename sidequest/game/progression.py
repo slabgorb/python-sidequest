@@ -135,6 +135,43 @@ def check_affinity_thresholds(
     return events
 
 
+def update_abilities_on_tier_up(
+    character: Character,
+    event: AffinityTierUpEvent,
+    genre_pack: GenrePack,
+) -> list[str]:
+    """Add new tier's abilities to character.known_abilities. Returns new abilities."""
+    if genre_pack.progression is None:
+        return []
+
+    # Find the affinity definition
+    aff_def = None
+    for a in genre_pack.progression.affinities:
+        if a.name == event.affinity_name:
+            aff_def = a
+            break
+    if aff_def is None:
+        return []
+
+    # Get unlocks from extra fields
+    unlocks = getattr(aff_def, "unlocks", None)
+    if unlocks is None:
+        # Try extra fields (Pydantic extra="allow")
+        unlocks = aff_def.__dict__.get("unlocks") or aff_def.model_extra.get("unlocks") if hasattr(aff_def, "model_extra") else None
+    if not unlocks:
+        return []
+
+    tier_key = f"tier_{event.new_tier}"
+    tier_data = unlocks.get(tier_key)
+    if not tier_data:
+        return []
+
+    abilities = tier_data.get("abilities", [])
+    new_abilities = [a for a in abilities if a not in character.known_abilities]
+    character.known_abilities.extend(new_abilities)
+    return new_abilities
+
+
 # ---------------------------------------------------------------------------
 # Item evolution — 24-7
 # ---------------------------------------------------------------------------

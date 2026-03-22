@@ -74,7 +74,12 @@ from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import AchievementTracker
 from sidequest.game.shopping import format_merchant_context
 from sidequest.game.playback_scheduler import PlaybackScheduler
-from sidequest.game.progression import ProgressionEvent, generate_journey_summary
+from sidequest.game.progression import (
+    ProgressionEvent,
+    check_affinity_thresholds,
+    generate_journey_summary,
+    update_abilities_on_tier_up,
+)
 from sidequest.game.session_stats import SessionStats
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
