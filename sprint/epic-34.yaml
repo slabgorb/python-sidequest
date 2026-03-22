@@ -49,11 +49,12 @@ stories:
     title: NPC voice assignment — distinct Kokoro voices per character
     points: 3
     priority: p2
-    status: in_progress
+    status: done
     assigned_to: keithavery
     started: '2026-03-21'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-21'
     branch: feat/34-5-npc-voice-assignment
   - id: 34-6
     title: Tiered engine selector — drama_weight drives Piper vs Kokoro
