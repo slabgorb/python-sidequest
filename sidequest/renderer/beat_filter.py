@@ -42,24 +42,13 @@ def should_generate(
     Allow: location changes, combat, significant NPC introductions.
     Deny: empty text, inventory/meta, dialogue-heavy, everything else.
     """
-    # --- Deny checks (evaluated first) ---
-
-    # Empty / whitespace-only text
+    # --- Empty guard ---
     if not text or not text.strip():
         return False
 
-    # Skip inventory management and meta text
-    if _SKIP_PATTERNS.search(text):
-        return False
+    # --- Priority allows (override deny patterns) ---
 
-    # Skip dialogue-heavy beats (more than half the text is quoted speech)
-    quoted = sum(len(m.group()) for m in re.finditer(r'"[^"]*"', text))
-    if len(text) > 0 and quoted / len(text) > _DIALOGUE_RATIO_THRESHOLD:
-        return False
-
-    # --- Allow checks (explicit patterns only) ---
-
-    # Combat — always generate
+    # Combat — always generate, even if text contains skip keywords
     if state.combat.in_combat:
         return True
 
@@ -70,6 +59,19 @@ def should_generate(
     # First scene (no previous location yet) — render the opening
     if previous_location is None and state.location:
         return True
+
+    # --- Deny checks ---
+
+    # Skip inventory management and meta text
+    if _SKIP_PATTERNS.search(text):
+        return False
+
+    # Skip dialogue-heavy beats (more than half the text is quoted speech)
+    quoted = sum(len(m.group()) for m in re.finditer(r'"[^"]*"', text))
+    if len(text) > 0 and quoted / len(text) > _DIALOGUE_RATIO_THRESHOLD:
+        return False
+
+    # --- Secondary allows ---
 
     # Significant NPC introduction
     if _INTRO_PATTERNS.search(text):

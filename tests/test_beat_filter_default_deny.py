@@ -243,7 +243,7 @@ class TestInventoryMetaDeny:
         result = should_generate(
             "You pick up the rusty key and add it to your inventory.",
             state,
-            previous_location=None,
+            previous_location="forest clearing",
         )
         assert result is False, "Inventory pickup should not render"
 
@@ -252,7 +252,7 @@ class TestInventoryMetaDeny:
         result = should_generate(
             "You equip the leather armor and store the old tunic.",
             state,
-            previous_location=None,
+            previous_location="forest clearing",
         )
         assert result is False, "Equipment change should not render"
 
@@ -261,16 +261,16 @@ class TestInventoryMetaDeny:
         result = should_generate(
             "Game saved. Your progress has been recorded.",
             state,
-            previous_location=None,
+            previous_location="forest clearing",
         )
         assert result is False, "Save notification should not render"
 
     def test_orders_another_round(self):
-        state = _state()
+        state = _state(location="tavern")
         result = should_generate(
             "The barkeep nods and orders another round of ale.",
             state,
-            previous_location=None,
+            previous_location="tavern",
         )
         assert result is False, "Mundane tavern action should not render"
 
@@ -351,7 +351,7 @@ class TestDialogueFiltering:
     """Dialogue-heavy text should be denied (existing behavior)."""
 
     def test_mostly_dialogue(self):
-        state = _state()
+        state = _state(location="tavern")
         text = (
             '"Hello there, traveler," the innkeeper says. '
             '"Would you like a room for the night?" '
@@ -369,3 +369,47 @@ class TestDialogueFiltering:
         )
         result = should_generate(text, state, previous_location="forest clearing")
         assert result is True, "NPC intro should override dialogue content"
+
+
+# ---------------------------------------------------------------------------
+# Priority allows override skip patterns (Granny review fix)
+# ---------------------------------------------------------------------------
+
+
+class TestPriorityAllowOverridesSkip:
+    """Combat and location changes must render even when text has skip keywords."""
+
+    def test_combat_with_pickup_keyword(self):
+        """Combat text containing 'picks up' should still render."""
+        state = _state(combat=CombatState(in_combat=True))
+        text = "Brokk picks up the fallen sword and swings at the orc."
+        result = should_generate(text, state, previous_location="arena")
+        assert result is True, "Combat should override skip patterns"
+
+    def test_combat_with_equip_keyword(self):
+        """Combat text containing 'equips' should still render."""
+        state = _state(combat=CombatState(in_combat=True))
+        text = "The warrior equips a shield mid-combat and braces for impact."
+        result = should_generate(text, state, previous_location="arena")
+        assert result is True, "Combat should override skip patterns"
+
+    def test_location_change_with_pickup_keyword(self):
+        """Location change text containing 'pick up' should still render."""
+        state = _state(location="dungeon")
+        text = "You pick up the rusty key as you enter the dungeon."
+        result = should_generate(text, state, previous_location="corridor")
+        assert result is True, "Location change should override skip patterns"
+
+    def test_location_change_with_inventory_keyword(self):
+        """Location change text mentioning inventory should still render."""
+        state = _state(location="market square")
+        text = "You add the merchant's map to your inventory as you arrive at the market square."
+        result = should_generate(text, state, previous_location="side street")
+        assert result is True, "Location change should override skip patterns"
+
+    def test_first_scene_with_skip_keyword(self):
+        """First scene (no previous location) with skip keyword should still render."""
+        state = _state(location="tavern")
+        text = "You pick up your ale and survey the crowded tavern."
+        result = should_generate(text, state, previous_location=None)
+        assert result is True, "First scene should override skip patterns"
