@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 from sidequest.renderer.models import RenderTier, StageCue
 
 if TYPE_CHECKING:
+    from sidequest.game.document_event import DocumentEvent
     from sidequest.game.state import GameState
     from sidequest.genre.models import GenrePack
     from sidequest.media.subject_extractor import SubjectExtractor
@@ -453,7 +454,7 @@ class SceneInterpreter:
         re.DOTALL,
     )
 
-    def extract_documents(self, narrative: str, *, genre: str) -> list:
+    def extract_documents(self, narrative: str, *, genre: str) -> list[DocumentEvent]:
         """Extract DocumentEvent objects from [DOCUMENT:...] markers in narrative."""
         from sidequest.game.document_event import DocumentEvent
 

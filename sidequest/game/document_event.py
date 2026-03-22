@@ -12,6 +12,8 @@ from typing import Any
 
 from pydantic import BaseModel, field_validator
 
+from sidequest.game.validators import validate_not_blank
+
 
 class DocumentPayload(BaseModel):
     """Reference to a rendered document image, carried in messages to clients."""
@@ -38,16 +40,12 @@ class DocumentEvent(BaseModel):
     @field_validator("genre")
     @classmethod
     def genre_not_empty(cls, v: str) -> str:
-        if not v:
-            raise ValueError("genre must not be empty")
-        return v
+        return validate_not_blank(v, "genre")
 
     @field_validator("template_name")
     @classmethod
     def template_name_not_empty(cls, v: str) -> str:
-        if not v:
-            raise ValueError("template_name must not be empty")
-        return v
+        return validate_not_blank(v, "template_name")
 
     def to_render_texts(self) -> dict[str, str]:
         """Build the texts dict expected by render_document()."""
