@@ -41,9 +41,13 @@ stories:
     title: Validate required_voice_models at startup
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: peloton
+    started: '2026-03-22'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-22'
+    branch: feat/35-4-validate-required-voice-models
   - id: 35-5
     title: Wire custom_rules into prompt composer
     points: 2
