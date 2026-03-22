@@ -480,9 +480,8 @@ class SidequestBot(commands.Bot):
                     joined = await self.join_voice_channel(voice_channel)
                     if joined:
                         logger.info("Joined voice channel: %s", voice_channel.name)
-                        # Disable local pygame mixer — audio goes through Discord voice only
-                        if self.orchestrator and self.orchestrator.audio_queue:
-                            self.orchestrator.audio_queue._mixer = None
+                        # Keep local pygame mixer alive as fallback — Discord voice
+                        # can't deliver audio yet (DAVE E2EE unresolved).
 
                         # Start voice INPUT pipeline — reuse the voice adapter's
                         # connection. Pycord's VoiceClient supports both play()

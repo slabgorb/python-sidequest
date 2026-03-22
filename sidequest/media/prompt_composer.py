@@ -17,7 +17,7 @@ from sidequest.renderer.models import RenderTier, StageCue
 _TIER_PROMPT_PREFIX: dict[RenderTier, str] = {
     RenderTier.TACTICAL_SKETCH: "simple top-down tactical map on grid paper, flat minimalist style, labeled position markers, square grid, token markers for characters, clean line art, boardgame diagram, no perspective, no shading, no detail",
     RenderTier.LANDSCAPE: "wide establishing shot, scenic vista, atmospheric",
-    RenderTier.PORTRAIT: "character portrait, detailed face and attire, centered subject, fantasy clothing and armor",
+    RenderTier.PORTRAIT: "character portrait, detailed face and attire, centered subject",
     RenderTier.SCENE_ILLUSTRATION: "",
 }
 
