@@ -51,11 +51,12 @@ stories:
     title: Genre art style bias — character descriptions overwhelmed by genre prefix
     points: 2
     priority: p2
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-22'
     type: bug
     branch: feat/38-5-genre-art-style-bias
   - id: 38-6

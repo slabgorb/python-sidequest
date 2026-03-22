@@ -1529,3 +1529,8 @@ completed_stories:
     title: Image timing — render with narration not after, clear stale images
     points: 3
     completed: '2026-03-22'
+  - id: 38-5
+    epic: ''
+    title: Genre art style bias — character descriptions overwhelmed by genre prefix
+    points: 2
+    completed: '2026-03-22'
