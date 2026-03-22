@@ -537,6 +537,22 @@ class GamePromptComposer:
                 zone=SectionZone.EARLY, content=custom_rules_content,
                 source="genre_pack",
             ))
+        banned_spells_content = self._fmt_banned_spells()
+        if banned_spells_content and agent_name in ("narrator", "combat"):
+            s.append(PromptSection(
+                name="banned_spells", category=SectionCategory.GENRE,
+                zone=SectionZone.EARLY, content=banned_spells_content,
+                source="genre_pack",
+            ))
+        encounter_tension_content = self._fmt_encounter_base_tension()
+        if encounter_tension_content and agent_name in ("narrator", "combat"):
+            s.append(PromptSection(
+                name="encounter_base_tension",
+                category=SectionCategory.GENRE,
+                zone=SectionZone.EARLY,
+                content=encounter_tension_content,
+                source="genre_pack",
+            ))
         if agent_name == "narrator":
             s.append(PromptSection(
                 name="narrative_guidelines", category=SectionCategory.GENRE,
@@ -658,6 +674,35 @@ class GamePromptComposer:
         if not custom:
             return ""
         lines = [f"- {name}: {text}" for name, text in custom.items()]
+        return "\n".join(lines)
+
+    def _fmt_banned_spells(self) -> str:
+        """Format banned_spells from genre pack as a constraint block."""
+        if self._genre_pack is None:
+            return ""
+        banned = self._genre_pack.rules.banned_spells
+        if not banned:
+            return ""
+        spell_list = ", ".join(banned)
+        return (
+            "[BANNED SPELLS]\n"
+            "The following spells are forbidden in this setting and must NEVER "
+            f"be used, cast, or referenced as available: {spell_list}"
+        )
+
+    def _fmt_encounter_base_tension(self) -> str:
+        """Format encounter_base_tension from genre pack for combat context."""
+        if self._genre_pack is None:
+            return ""
+        tension_map = self._genre_pack.rules.encounter_base_tension
+        if not tension_map:
+            return ""
+        lines = [
+            "[ENCOUNTER TENSION LEVELS]",
+            "Base tension by encounter type (0.0 = routine, 1.0 = maximum peril):",
+        ]
+        for etype, val in tension_map.items():
+            lines.append(f"- {etype}: {val}")
         return "\n".join(lines)
 
     def _get_lore(self) -> str:

@@ -369,6 +369,13 @@ class Orchestrator:
         from sidequest.game.tension import PacingTelemetry
         self.pacing_telemetry = PacingTelemetry()
 
+        # Log encounter_base_tension from genre pack (consumed by TensionTracker
+        # when it is integrated into the combat loop)
+        if genre_pack is not None:
+            ebt = genre_pack.rules.encounter_base_tension
+            if ebt:
+                log.info("Genre encounter_base_tension: %s", ebt)
+
         # Active trope system: track turn count and pending escalation beats
         self.turn_count: int = 0
         self._pending_escalation_beats: list[tuple] = []
