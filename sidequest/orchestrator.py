@@ -592,6 +592,15 @@ class Orchestrator:
                 log.warning("Failed to initialize TTS synthesis stream: %s", piper_exc)
                 self._synthesis_stream = None
 
+        # Validate required voice models from genre pack
+        if genre_pack is not None and genre_pack.required_voice_models:
+            from sidequest.voice.validation import validate_required_voice_models
+
+            available_engines = []
+            if self._synthesis_stream is not None:
+                available_engines = [self._synthesis_stream._engine]
+            validate_required_voice_models(genre_pack, available_engines)
+
         # Digest processor for long narrations
         from sidequest.voice.digest import DigestProcessor
 
