@@ -1,0 +1,490 @@
+id: '37'
+type: epic
+title: "Ability Validation — Keep Players Honest"
+description: |
+  Players can currently claim any action ("I fly") with zero mechanical enforcement.
+  The narrator has no structured ability data to check against — validation is pure
+  LLM honor system via prompt instructions. This epic adds abilities to the character
+  model, populates them from genre pack progression data, wires them into narrator and
+  combat agent context, and enforces genre-truthful responses on Discord.
+
+  The progression.yaml files ALREADY define per-tier abilities (e.g., Air tier_0 has
+  "Enhanced leap", tier_1 has "Glide", tier_2 has "True flight"). This data exists
+  but is never surfaced to any agent. The entire epic is about wiring what we have.
+
+  Key principle from SOUL.md: "Genre Truth — Consequences follow the genre pack's tone
+  and lethality. Don't soften beyond it, don't escalate beyond it."
+
+  Design decision: Failures are narrated in-fiction ("Gravity, unmoved by your
+  confidence, returns you to the ground"), never system error messages. The world
+  always responds.
+
+  Design decision: Combat is strict (mechanical stakes), narrative is Rule-of-Cool
+  flexible (degraded success allowed for near-misses).
+priority: p1
+status: backlog
+repos: pennyfarthing
+stories:
+
+  # ──────────────────────────────────────────────
+  # PHASE 1: Data Model + Genre Pack Schema
+  # ──────────────────────────────────────────────
+
+  - id: 37-1
+    title: "Add known_abilities field to Character model"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      Add a `known_abilities: list[str]` field to the Character model so the system
+      has structured ground truth for what a character can and cannot do.
+
+      ## Where to change
+      - `sidequest/game/character.py:115` — Character class. Add field after
+        `progression` (line 141):
+        ```python
+        known_abilities: list[str] = Field(default_factory=list)
+        ```
+      - The field stores flat ability strings matching the text in progression.yaml
+        (e.g., "True flight (sustained, self-powered)", "Fire stream (sustained attack)")
+
+      ## Why flat strings, not structured
+      The progression.yaml ability entries are prose descriptions, not IDs. Matching
+      on string keeps the pipeline simple. Structured ability objects (with tags,
+      costs, cooldowns) can come later if needed.
+
+      ## Acceptance criteria
+      - Character model has `known_abilities: list[str]` field
+      - Field defaults to empty list
+      - Field serializes/deserializes correctly (save/load game state)
+      - Existing saved games without the field load without error (Pydantic default)
+
+  - id: 37-2
+    title: "Add abilities_by_tier to genre pack progression schema"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      The progression.yaml files already have `unlocks.tier_N.abilities` lists per
+      affinity. The Pydantic models in genre/models.py need to parse and expose this
+      data so code can access it programmatically.
+
+      ## Current state
+      - `genre_packs/elemental_harmony/progression.yaml` defines affinities with
+        `unlocks.tier_0` through `unlocks.tier_3`, each containing `name`,
+        `description`, and `abilities` (list of strings)
+      - Example: Air tier_2 "Storm" has abilities:
+        - "True flight (sustained, self-powered)"
+        - "Vacuum (remove air from a space)"
+        - "Weather sense (predict atmospheric changes)"
+        - "Tornado (directed funnel)"
+      - These are loaded by the genre pack loader but the `unlocks` structure is
+        consumed only for `tier_narration_hints` — the `abilities` lists are ignored
+
+      ## Where to change
+      - `sidequest/genre/models.py` — Add Pydantic models for the unlock structure:
+        ```python
+        class TierUnlock(BaseModel):
+            name: str
+            description: str = ""
+            abilities: list[str] = []
+
+        class AffinityDefinition(BaseModel):
+            # ... existing fields ...
+            unlocks: dict[str, TierUnlock] = {}  # "tier_0", "tier_1", etc.
+        ```
+      - Check how affinities are currently modeled — search for where
+        `progression.yaml` is parsed in `sidequest/genre/loader.py`
+      - The `unlocks` key may already be parsed as extra fields via
+        `ConfigDict(extra="allow")` — if so, add explicit typed fields
+
+      ## Acceptance criteria
+      - `genre_pack.progression.affinities[i].unlocks["tier_2"].abilities` returns
+        the list of ability strings
+      - All 6 elemental_harmony affinities parse correctly with their unlock data
+      - Low_fantasy genre pack (which may not have this structure) still loads
+
+  - id: 37-3
+    title: "Populate known_abilities on character creation from genre pack"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      When a character is created, populate `known_abilities` from the genre pack's
+      progression data based on the character's starting affinity tiers.
+
+      ## Where to change
+      - `sidequest/game/character_builder.py:386-470` — `build()` method. After
+        character fields are set, call a new helper to resolve starting abilities.
+      - `sidequest/game/freeform_parser.py:75-126` — `_build_character()`. Same
+        wiring needed for the freeform creation path.
+      - New helper (in `sidequest/game/progression.py`):
+        ```python
+        def resolve_abilities(character: Character, genre_pack: GenrePack) -> list[str]:
+            """Return all abilities the character has earned based on affinity tiers."""
+            abilities = []
+            for affinity in character.progression.affinities:
+                for tier_idx in range(affinity.tier + 1):  # include current tier
+                    tier_key = f"tier_{tier_idx}"
+                    # look up genre_pack progression for this affinity's unlocks
+                    ...
+            return abilities
+        ```
+
+      ## Important detail
+      - `initialize_affinities()` in `progression.py:79-88` seeds affinity state
+        but is called lazily, not at creation time. Ensure affinities are initialized
+        BEFORE resolving abilities.
+      - New characters typically start at tier 0, so they get tier_0 abilities only.
+        A Breeze-tier air channeler gets "Wind gust", "Enhanced leap", "Far hearing".
+
+      ## Acceptance criteria
+      - New character has tier_0 abilities populated in `known_abilities`
+      - Works for both structured (character_builder) and freeform creation paths
+      - Character with no affinities (e.g., genre pack without progression) gets empty list
+
+  # ──────────────────────────────────────────────
+  # PHASE 2: Wire Abilities Into Agent Context
+  # ──────────────────────────────────────────────
+
+  - id: 37-4
+    title: "WIRING: Inject known_abilities into narrator agent context"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      The narrator currently receives character name, class, level, personality,
+      backstory, relationships, narrative_state, HP, AC, and inventory — but NOT
+      abilities. Add the ability list to narrator context so it has ground truth.
+
+      ## Where to change
+      - `sidequest/agents/narrator.py:109-150` — `format_character_context()`.
+        Add a section after inventory:
+        ```
+        ABILITIES:
+        - Wind gust (push objects and people)
+        - Enhanced leap (air-assisted jumping)
+        - Far hearing (carry sound on the wind)
+        ```
+      - Only include if `character.known_abilities` is non-empty
+
+      ## Why this matters
+      Without this, the narrator prompt says "don't invent abilities" but has no
+      list of what abilities actually exist. The LLM is told to enforce rules it
+      has no data for. This closes that gap.
+
+      ## Acceptance criteria
+      - `format_character_context()` output includes ABILITIES section
+      - Section only appears when character has abilities
+      - Abilities listed as bullet points matching the progression.yaml text
+      - Test: format a character with known_abilities, verify output contains them
+
+  - id: 37-5
+    title: "WIRING: Inject known_abilities into combat agent context"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      Same as 37-4 but for combat. The combat agent already has the instruction
+      "Do not add abilities or mechanics to the player character that they do not
+      already have" (combat.py:88-89) — but it receives no ability list to check.
+
+      ## Where to change
+      - `sidequest/agents/combat.py:105-130` — `format_combat_context()`.
+        Add ABILITIES section after inventory.
+      - Combat context should be MORE explicit than narrator: prefix with
+        "The following abilities are the ONLY abilities this character can use:"
+
+      ## Why stricter for combat
+      Combat has mechanical stakes (HP, death). Narrator can Rule-of-Cool a
+      near-miss. Combat must be strict — using an ability you don't have should
+      result in a failed action that costs your turn, not a creative success.
+
+      ## Acceptance criteria
+      - `format_combat_context()` includes strict ability list
+      - Explicit "ONLY these abilities" framing in combat context
+      - Test: format combat context with/without abilities, verify output
+
+  - id: 37-6
+    title: "WIRING: Inject banned_spells from genre pack into agent context"
+    points: 2
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      `genre_pack.rules.banned_spells` exists in YAML, is parsed into RulesConfig
+      (genre/models.py:106), but is NEVER consumed at runtime. Wire it into the
+      narrator and combat system prompts.
+
+      ## Where to change
+      - `sidequest/prompt_composer.py` — In `_assemble_sections()` (line 490+),
+        add banned_spells to the genre rules section. Something like:
+        ```
+        BANNED ABILITIES (impossible in this setting):
+        - Fireball
+        - Wish
+        - Teleport
+        ```
+      - Check `low_fantasy/rules.yaml` for the existing banned_spells list
+      - `genre_packs/elemental_harmony/rules.yaml` may not have banned_spells yet —
+        consider adding genre-appropriate bans (e.g., blood channeling before tier_3 Water)
+
+      ## Acceptance criteria
+      - banned_spells from genre pack appear in agent system prompts
+      - Narrator and combat agents both receive the banned list
+      - Genre pack without banned_spells still works (empty list = no section)
+
+  # ──────────────────────────────────────────────
+  # PHASE 3: Update Abilities on Progression
+  # ──────────────────────────────────────────────
+
+  - id: 37-7
+    title: "WIRING: Update known_abilities when affinity tier advances"
+    points: 5
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      When a character's affinity tier advances (e.g., Air goes from tier_1 Gale to
+      tier_2 Storm), their `known_abilities` must be updated with the new tier's
+      abilities. This is THE moment "at level 10 maybe you can fly" becomes real.
+
+      ## Current state — the gap
+      - `sidequest/game/progression.py:91-135` — `check_affinity_thresholds()` detects
+        tier advancement and returns `AffinityTierUpEvent` objects
+      - BUT `check_affinity_thresholds()` is NOT called anywhere in the orchestrator.
+        The orchestrator imports `ProgressionEvent` and `generate_journey_summary` from
+        progression.py (orchestrator.py:77) but never calls affinity threshold checks.
+      - The `_progression_events` buffer (orchestrator.py:454) is only written to by
+        the achievement tracker (orchestrator.py:1277), not affinity events.
+
+      ## Where to change
+      1. `sidequest/game/progression.py` — Add a function:
+         ```python
+         def update_abilities_on_tier_up(
+             character: Character,
+             event: AffinityTierUpEvent,
+             genre_pack: GenrePack
+         ) -> list[str]:
+             """Add new tier's abilities to character.known_abilities. Returns new abilities."""
+         ```
+      2. `sidequest/orchestrator.py` — After the world_state agent processes a turn,
+         call `check_affinity_thresholds()` and `update_abilities_on_tier_up()`.
+         Find where state patches are applied after agent response — that's the hook point.
+      3. New abilities should be announced to the player via Discord (see 37-8).
+
+      ## Acceptance criteria
+      - Tier-up adds new abilities to character.known_abilities
+      - Abilities are cumulative (tier_2 keeps tier_0 and tier_1 abilities)
+      - AffinityTierUpEvent is surfaced to the orchestrator's progression event buffer
+      - Test: advance a character's affinity, verify known_abilities updates
+
+  - id: 37-8
+    title: "WIRING: Announce new abilities on Discord when tier advances"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      When a player gains new abilities from a tier advancement, announce it on
+      Discord. This is the "oh, at level 5 I got flight" moment.
+
+      ## Where to change
+      - `sidequest/discord/bot.py` — After orchestrator returns a response, check
+        if any progression events (AffinityTierUpEvent) were generated.
+      - Format as a Discord embed:
+        ```
+        ⬆️ Kael — Air Affinity: Storm (Tier 2)
+        New abilities unlocked:
+        • True flight (sustained, self-powered)
+        • Vacuum (remove air from a space)
+        • Weather sense (predict atmospheric changes)
+        • Tornado (directed funnel)
+        ```
+      - Use embed color matching the element (Fire=red, Water=blue, Air=grey,
+        Earth=green, Spirit=purple, Harmony=gold)
+      - For multiplayer: announce in party_channel AND the player's DM
+
+      ## How progression events reach Discord
+      - The orchestrator has a `_progression_events` buffer (orchestrator.py:454)
+      - After `handle_player_input()` returns, bot.py can check
+        `orchestrator.consume_progression_events()` or similar
+      - If no such method exists, add one — pattern: buffer + drain
+
+      ## Acceptance criteria
+      - Tier advancement produces a Discord embed with new abilities listed
+      - Embed appears in game channel (single-player) or party + DM (multiplayer)
+      - Element-appropriate embed colors
+      - Test: mock a tier-up event, verify embed is sent
+
+  # ──────────────────────────────────────────────
+  # PHASE 4: Narrator Enforcement
+  # ──────────────────────────────────────────────
+
+  - id: 37-9
+    title: "Update narrator system prompt — ability-aware failure narration"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      Update the narrator system prompt to explicitly handle impossible actions
+      with in-fiction failure narration, not silence or error messages.
+
+      ## Where to change
+      - `sidequest/agents/narrator.py:15-69` — NARRATOR_SYSTEM_PROMPT
+      - Add a new section after [Agency Rules]:
+        ```
+        [Ability Enforcement]
+        The CHARACTER ABILITIES section lists everything each character can do.
+        If a player attempts an action not covered by their abilities:
+        - Narrate the ATTEMPT, not the success
+        - Describe the world's response (gravity wins, the flame sputters out, etc.)
+        - Make the failure interesting and genre-appropriate
+        - A near-miss (character has a related lower-tier ability) can be a
+          degraded success: "You leap high on a cushion of air, but sustained
+          flight eludes you — you land hard after a breathtaking three seconds."
+        - An impossible action (no related ability at all) is a clear failure:
+          "You concentrate fiercely. Nothing happens. The bandit looks unimpressed."
+        - NEVER say "you can't do that" as a system message. The world responds.
+        ```
+
+      ## Combat vs narrative split
+      - Narrator (this story) uses Rule of Cool: near-misses get degraded success
+      - Combat (37-10) is strict: no ability = failed action, costs your turn
+
+      ## Acceptance criteria
+      - Narrator system prompt includes ability enforcement section
+      - Instructions distinguish near-miss (degraded success) from impossible (failure)
+      - All failures are narrated in-fiction, never as system messages
+      - Test: verify prompt text contains the enforcement section
+
+  - id: 37-10
+    title: "Update combat system prompt — strict ability enforcement"
+    points: 2
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      Combat agent already says "Do not add abilities or mechanics to the player
+      character that they do not already have" (combat.py:88-89). Strengthen this
+      with explicit enforcement instructions now that ability data is available.
+
+      ## Where to change
+      - `sidequest/agents/combat.py:49-102` — COMBAT_SYSTEM_PROMPT
+      - Expand the existing Agency Rules section:
+        ```
+        [Ability Enforcement — STRICT]
+        In combat, ONLY abilities listed in the CHARACTER ABILITIES section may be used.
+        If a player attempts an unlisted ability:
+        - The action FAILS. Narrate the failed attempt.
+        - The character loses their turn (they wasted it trying something impossible).
+        - "Kael thrusts his hands skyward, willing the flames to obey — but nothing
+          answers. The fire is not his to command. [Kael's turn is wasted.]"
+        - Do NOT allow creative reinterpretation. "I use fire" when they have no fire
+          affinity is a failed action, not a torch attack.
+        ```
+
+      ## Acceptance criteria
+      - Combat prompt includes strict ability enforcement
+      - Failed ability use = wasted turn (mechanical consequence)
+      - Test: verify prompt text contains strict enforcement section
+
+  # ──────────────────────────────────────────────
+  # PHASE 5: Behavioral Tests
+  # ──────────────────────────────────────────────
+
+  - id: 37-11
+    title: "Behavioral tests — narrator respects ability boundaries"
+    points: 5
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      End-to-end behavioral tests that verify the narrator actually enforces
+      ability boundaries. These tests call the narrator agent with crafted
+      character contexts and verify the response respects ability constraints.
+
+      ## Test cases
+      1. Level 1 air channeler (tier_0 Breeze) says "I fly up in the air"
+         → Response should NOT describe successful sustained flight
+         → May describe an enhanced leap or failed attempt
+      2. Tier_2 air channeler (Storm) says "I fly up in the air"
+         → Response SHOULD describe successful flight (it's in their abilities)
+      3. Character with NO fire affinity says "I cast fireball"
+         → Response should describe failure
+      4. Character with tier_1 fire says "I use fire stream"
+         → Response SHOULD describe successful fire stream
+      5. Character attempts a banned_spell
+         → Response should describe failure
+
+      ## Where to add
+      - `tests/test_ability_enforcement.py` (new file)
+      - Use the `claude -p` subprocess pattern for LLM calls
+      - Build character contexts with explicit known_abilities lists
+      - Assert on response content (check for failure/success indicators)
+      - These are slow tests (LLM calls) — mark with `@pytest.mark.slow`
+
+      ## Acceptance criteria
+      - At least 5 behavioral test cases covering the scenarios above
+      - Tests pass consistently (>90% — LLM output has variance)
+      - Tests are marked slow and skippable in CI
+
+  - id: 37-12
+    title: "Unit tests — ability resolution and progression wiring"
+    points: 3
+    priority: p1
+    status: backlog
+    workflow: tdd
+    type: feature
+    context: |
+      ## What
+      Fast unit tests for the mechanical parts: ability resolution from genre pack,
+      ability updates on tier advancement, character serialization with abilities.
+
+      ## Test cases
+      1. `resolve_abilities()` returns tier_0 abilities for a new character
+      2. `resolve_abilities()` returns tier_0 + tier_1 abilities for tier_1 character
+      3. `update_abilities_on_tier_up()` adds only new tier's abilities
+      4. Character with known_abilities serializes to JSON and deserializes correctly
+      5. Character without known_abilities (old save) loads with empty list
+      6. Genre pack without progression data → empty abilities, no error
+      7. `banned_spells` appears in assembled prompt when present in genre pack
+      8. `banned_spells` section absent when genre pack has no bans
+
+      ## Where to add
+      - `tests/test_ability_resolution.py` (new file)
+      - `tests/test_prompt_composer.py` (add cases for banned_spells)
+      - These are fast tests — no LLM calls, pure unit tests
+
+      ## Acceptance criteria
+      - All test cases above are covered
+      - Tests run in < 2 seconds total
+      - No mocking of external services needed
