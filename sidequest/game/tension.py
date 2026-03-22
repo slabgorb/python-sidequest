@@ -48,6 +48,9 @@ class _ActiveSpike:
     decay: float
 
 
+_DEFAULT_ENCOUNTER_BASE: float = 0.10
+
+
 @dataclass
 class TensionTracker:
     """Tracks combat tension across turns via dual-track model.
@@ -55,14 +58,36 @@ class TensionTracker:
     Args:
         encounter_base: Starting tension floor (0.0-1.0). Defaults to 0.10
             for random encounters; higher for boss fights, ambushes, etc.
+        encounter_base_tension: Genre-pack-defined mapping of encounter type
+            to base tension value (e.g., {"ambush": 0.7, "social": 0.2}).
+            When provided with encounter_type, overrides encounter_base.
+        encounter_type: The type of encounter (e.g., "random", "ambush",
+            "boss"). Used to look up the base tension from
+            encounter_base_tension dict.
     """
 
-    encounter_base: float = 0.10
+    encounter_base: float = _DEFAULT_ENCOUNTER_BASE
+    encounter_base_tension: dict[str, float] | None = field(default=None)
+    encounter_type: str = "random"
     boring_streak: int = field(default=0, init=False)
     _active_spikes: list[_ActiveSpike] = field(default_factory=list, init=False)
     _cooldown_remaining: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
+        if self.encounter_base_tension is not None:
+            for etype, val in self.encounter_base_tension.items():
+                if not 0.0 <= val <= 1.0:
+                    raise ValueError(
+                        f"encounter_base_tension[{etype!r}] must be between "
+                        f"0.0 and 1.0, got {val}"
+                    )
+            if self.encounter_type in self.encounter_base_tension:
+                self.encounter_base = self.encounter_base_tension[self.encounter_type]
+            elif "random" in self.encounter_base_tension:
+                self.encounter_base = self.encounter_base_tension["random"]
+            else:
+                self.encounter_base = _DEFAULT_ENCOUNTER_BASE
+
         if not 0.0 <= self.encounter_base <= 1.0:
             raise ValueError(
                 f"encounter_base must be between 0.0 and 1.0, got {self.encounter_base}"
