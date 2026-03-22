@@ -204,13 +204,18 @@ class GameServer:
                 "text": response,
                 "player_id": player_id,
             })
-            # Broadcast audio cues derived from narration
-            await self._broadcast_audio_cue(response)
         except Exception as exc:
             log.error("Orchestrator error: %s", exc)
             await self._send_ws(ws, MessageType.ERROR, {
                 "message": "The narrator is momentarily confused. Try again."
             })
+            return
+
+        # Audio cues are non-critical — failures must not affect narration delivery
+        try:
+            await self._broadcast_audio_cue(response)
+        except Exception as exc:
+            log.warning("Audio cue broadcast failed: %s", exc)
 
     async def _handle_session_event(
         self, player_id: str, msg: GameMessage, ws: web.WebSocketResponse
