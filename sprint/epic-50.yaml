@@ -41,8 +41,10 @@ stories:
     title: Image delivery via HTTP static file serving
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
+    branch: feat/50-5-http-image-delivery
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
