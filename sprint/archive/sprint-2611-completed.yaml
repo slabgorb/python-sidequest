@@ -1686,9 +1686,13 @@ completed_stories:
     points: 2
     completed: '2026-03-22'
   - id: 34-7
-    epic: ''
+    epic: '34'
     title: Genre pack voice config — YAML voice assignments per role
     points: 2
+  - id: 50-4
+    epic: ''
+    title: Cloudflare Tunnel setup and server startup CLI (--server flag)
+    points: 1
     completed: '2026-03-22'
   - id: 34-1
     epic: '34'
