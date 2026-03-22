@@ -64,7 +64,6 @@ _SAFE_OPS: dict[type, object] = {
     ast.Mult: operator.mul,
     ast.FloorDiv: operator.floordiv,
     ast.Mod: operator.mod,
-    ast.Pow: operator.pow,
     ast.USub: operator.neg,
     ast.UAdd: operator.pos,
 }
@@ -73,7 +72,7 @@ _SAFE_OPS: dict[type, object] = {
 def _safe_eval_formula(formula: str, variables: dict[str, int]) -> int:
     """Evaluate an arithmetic formula with only whitelisted variables.
 
-    Supports: +, -, *, //, %, **, parentheses, integer literals, and
+    Supports: +, -, *, //, %, parentheses, integer literals, and
     variable names from the variables dict. Rejects everything else.
     """
     try:
@@ -107,7 +106,10 @@ def _safe_eval_formula(formula: str, variables: dict[str, int]) -> int:
             f"Unsupported expression in hp_formula: {type(node).__name__}"
         )
 
-    return _eval(tree)
+    try:
+        return _eval(tree)
+    except ZeroDivisionError:
+        raise ValueError("Division by zero in hp_formula")
 
 
 class Character(BaseModel):
@@ -168,8 +170,9 @@ class Character(BaseModel):
             class_base = rules.class_hp_bases.get(
                 self.char_class, rules.default_hp or 8
             )
-            formula = rules.hp_formula if rules.hp_formula else "class_base * level"
+            formula = rules.hp_formula.strip() if rules.hp_formula else "class_base * level"
+            formula = formula or "class_base * level"
             variables = {"class_base": class_base, "level": self.level}
-            hp = _safe_eval_formula(formula, variables)
+            hp = max(1, _safe_eval_formula(formula, variables))
             self.hp = hp
             self.max_hp = hp
