@@ -3,9 +3,10 @@
 import asyncio
 
 from PySide6.QtCore import QSize
-from PySide6.QtWidgets import QMainWindow
+from PySide6.QtWidgets import QMainWindow, QSplitter
 
 from sidequest.client.narrative_view import NarrativeView
+from sidequest.client.party_panel import PartyPanel
 
 
 class SidequestClientApp(QMainWindow):
@@ -17,7 +18,14 @@ class SidequestClientApp(QMainWindow):
         self.setMinimumSize(QSize(800, 600))
 
         self.narrative_view = NarrativeView()
-        self.setCentralWidget(self.narrative_view)
+        self.party_panel = PartyPanel()
+
+        splitter = QSplitter()
+        splitter.addWidget(self.narrative_view)
+        splitter.addWidget(self.party_panel)
+        splitter.setStretchFactor(0, 7)
+        splitter.setStretchFactor(1, 3)
+        self.setCentralWidget(splitter)
 
     def closeEvent(self, event):
         """Cancel all running asyncio tasks on window close."""

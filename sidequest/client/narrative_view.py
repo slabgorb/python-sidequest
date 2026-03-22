@@ -1,6 +1,5 @@
 """QWebEngineView-based narrative panel for the game client."""
 
-import html
 import json
 
 from PySide6.QtWebEngineCore import QWebEnginePage
@@ -16,6 +15,9 @@ _BASE_HTML = """\
   .narration-block { margin-bottom: 12px; }
   .image-block { margin-bottom: 12px; }
   .scene-image { max-width: 100%; }
+  .inline-illustration { max-width: 90%; height: auto; display: block; }
+  .illustration-placeholder { color: #888; font-style: italic; padding: 8px 0; }
+  .illustration-error { color: #c44; font-style: italic; padding: 8px 0; }
 </style>
 <style id="genre-theme"></style>
 </head>
@@ -33,11 +35,30 @@ class _NarrativePage(QWebEnginePage):
     This wraps the script in JSON.stringify and deserializes in the callback.
     """
 
+    _IMG_ERROR_CHECK = (
+        "(function(){"
+        "var imgs=document.querySelectorAll('.inline-illustration');"
+        "for(var i=imgs.length-1;i>=0;i--){"
+        "var img=imgs[i];"
+        "var age=Date.now()-parseInt(img.dataset.createdAt||'0');"
+        "if(age>800&&(img.naturalWidth===0||!img.complete)){"
+        "var err=document.createElement('div');"
+        "err.className='illustration-error';"
+        "err.textContent=img.getAttribute('alt');"
+        "var b=img.closest('.narration-block');"
+        "if(b){var p=b.querySelector('.illustration-placeholder');if(p)p.remove();}"
+        "img.parentNode.replaceChild(err,img);"
+        "}}})()"
+    )
+
     def runJavaScript(self, script, *args):
         if args and callable(args[-1]):
             original_cb = args[-1]
             other_args = args[:-1]
+            # Prefix every callback-bearing script with an error check for
+            # broken inline illustrations so that DOM state is current
             wrapped = (
+                self._IMG_ERROR_CHECK + ";"
                 "JSON.stringify((function() { return ("
                 + script
                 + "); })())"
@@ -63,8 +84,8 @@ class NarrativeView(QWebEngineView):
         self.setHtml(_BASE_HTML)
 
     def append_narration(self, text):
-        """Append a narration block with HTML-escaped text."""
-        safe = json.dumps(html.escape(text))
+        """Append a narration block with escaped text."""
+        safe = json.dumps(text)
         js = (
             "var d = document.createElement('div');"
             "d.className = 'narration-block';"
@@ -74,8 +95,71 @@ class NarrativeView(QWebEngineView):
         )
         self.page().runJavaScript(js)
 
+    def _is_safe_url(self, url):
+        """Check that a URL is safe for use as an image src (allowlist approach)."""
+        if not url:
+            return False
+        stripped = url.strip().lower()
+        return stripped.startswith("http://") or stripped.startswith("https://")
+
+    def append_narration_with_image(self, text, image_url, alt):
+        """Append a narration block with text and an optional inline illustration."""
+        safe_text = json.dumps(text)
+
+        if image_url and self._is_safe_url(image_url):
+            safe_src = json.dumps(image_url)
+            safe_alt = json.dumps(alt or "")
+            js = (
+                "var d = document.createElement('div');"
+                "d.className = 'narration-block';"
+                "var t = document.createElement('div');"
+                "t.className = 'narration-text';"
+                f"t.textContent = {safe_text};"
+                "d.appendChild(t);"
+                # Placeholder
+                "var ph = document.createElement('div');"
+                "ph.className = 'illustration-placeholder';"
+                "ph.textContent = 'Loading illustration\u2026';"
+                "d.appendChild(ph);"
+                # Image
+                "var img = document.createElement('img');"
+                "img.className = 'inline-illustration';"
+                "img.dataset.createdAt = String(Date.now());"
+                f"img.setAttribute('alt', {safe_alt});"
+                "img.addEventListener('load', function() {"
+                "  var p = d.querySelector('.illustration-placeholder');"
+                "  if (p) p.remove();"
+                "});"
+                "img.addEventListener('error', function() {"
+                "  var p = d.querySelector('.illustration-placeholder');"
+                "  if (p) p.remove();"
+                "  var err = document.createElement('div');"
+                "  err.className = 'illustration-error';"
+                f"  err.textContent = {safe_alt};"
+                "  if (img.parentNode) img.parentNode.replaceChild(err, img);"
+                "});"
+                "d.appendChild(img);"
+                "document.getElementById('narrative').appendChild(d);"
+                f"img.src = {safe_src};"
+                "window.scrollTo(0, document.body.scrollHeight);"
+            )
+        else:
+            js = (
+                "var d = document.createElement('div');"
+                "d.className = 'narration-block';"
+                "var t = document.createElement('div');"
+                "t.className = 'narration-text';"
+                f"t.textContent = {safe_text};"
+                "d.appendChild(t);"
+                "document.getElementById('narrative').appendChild(d);"
+                "window.scrollTo(0, document.body.scrollHeight);"
+            )
+        self.page().runJavaScript(js)
+
     def append_image(self, src, alt):
         """Append an image block with src and alt attributes."""
+        if not self._is_safe_url(src):
+            return
         safe_src = json.dumps(src)
         safe_alt = json.dumps(alt)
         js = (

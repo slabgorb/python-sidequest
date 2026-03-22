@@ -127,6 +127,9 @@ class Character(BaseModel):
 
     player_name: str = ""
 
+    # Portrait
+    portrait_url: str | None = None
+
     # Voice
     voice_id: int | None = None
 
@@ -150,6 +153,16 @@ class Character(BaseModel):
     @classmethod
     def name_must_not_be_blank(cls, v: str) -> str:
         return validate_not_blank(v, "name")
+
+    def to_party_status(self) -> dict:
+        """Return a dict suitable for PARTY_STATUS payload."""
+        return {
+            "name": self.name,
+            "portrait_url": self.portrait_url,
+            "current_hp": self.hp,
+            "max_hp": self.max_hp,
+            "status_effects": list(self.statuses),
+        }
 
     def wealth_descriptor(self, genre_pack: "GenrePack") -> str:
         """Return the wealth tier label for this character's current gold."""

@@ -25,16 +25,18 @@ stories:
     title: Party status sidebar (portraits, HP, status effects)
     points: 2
     priority: p1
-    status: backlog
+    status: active
     repos: sidequest
     type: feature
+    branch: feat/43-3-party-status-sidebar
   - id: 43-4
     title: Inline scene illustration display
     points: 2
     priority: p1
-    status: backlog
+    status: active
     repos: sidequest
     type: feature
+    branch: feat/43-4-inline-scene-illustrations
   - id: 43-5
     title: Map, character sheet, and inventory views
     points: 2
