@@ -37,6 +37,7 @@ completed_epics:
   - '15'
   - '39'
   - '40'
+  - '42'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1646,5 +1647,40 @@ completed_stories:
   - id: 40-3
     epic: '40'
     title: 'Spike: custom game client architecture'
+    points: 2
+    completed: '2026-03-22'
+  - id: 50-3
+    epic: ''
+    title: Session management commands (save/load/start) over WebSocket
+    points: 2
+    completed: '2026-03-22'
+  - id: 42-1
+    epic: '42'
+    title: PySide6 application skeleton with qasync event loop bridge
+    points: 3
+    completed: '2026-03-22'
+  - id: 42-2
+    epic: '42'
+    title: QWebEngineView narrative panel with base HTML document
+    points: 3
+    completed: '2026-03-22'
+  - id: 42-3
+    epic: '42'
+    title: WebSocket client connection and message dispatch
+    points: 2
+    completed: '2026-03-22'
+  - id: 42-4
+    epic: '42'
+    title: Connect screen (URL input, player name)
+    points: 1
+    completed: '2026-03-22'
+  - id: 42-5
+    epic: '42'
+    title: Text action input bar with submit
+    points: 2
+    completed: '2026-03-22'
+  - id: 42-6
+    epic: '42'
+    title: Genre pack CSS theme engine (generate_web_theme_css)
     points: 2
     completed: '2026-03-22'
