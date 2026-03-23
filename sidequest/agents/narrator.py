@@ -4,6 +4,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from sidequest.agents.format_helpers import (
+    append_if,
+    context_boundary,
+    format_backstory,
+    format_bullet_list,
+    format_character_header,
+    format_narrative_state,
+    format_personality,
+    format_relationships,
+    format_stat_line,
+)
 from sidequest.comms.sanitize import sanitize_player_text
 
 if TYPE_CHECKING:
@@ -116,48 +127,29 @@ def format_item_context(inventory: Inventory) -> str:
 def format_character_context(character: Character) -> str:
     """Format a character's narrative and mechanical data for agent context."""
     lines = [
-        "<!-- START: character -->",
-        f"## {character.name} — {character.race} {character.char_class} (Level {character.level})",
+        context_boundary("character", "start"),
+        format_character_header(character.name, character.race, character.char_class, character.level),
     ]
 
     if character.description:
         lines.append(f"Description: {character.description}")
 
-    if character.personality:
-        lines.append(f"Personality: {character.personality}")
+    append_if(lines, format_personality(character.personality))
+    append_if(lines, format_backstory(character.backstory))
+    append_if(lines, format_relationships(character.relationships))
+    lines.extend(format_narrative_state(character.narrative_state))
 
-    if character.backstory:
-        lines.append(f"Backstory: {character.backstory}")
-
-    if character.relationships:
-        rels = ", ".join(
-            f"{r.target} ({r.description})" for r in character.relationships
-        )
-        lines.append(f"Relationships: {rels}")
-
-    ns = character.narrative_state
-    if ns.situation:
-        lines.append(f"Current situation: {ns.situation}")
-    if ns.emotional_state:
-        lines.append(f"Emotional state: {ns.emotional_state}")
-    if ns.goals:
-        lines.append(f"Goals: {', '.join(ns.goals)}")
-
-    stat_parts = [f"HP: {character.hp}/{character.max_hp}"]
     ac_val = getattr(character, "ac", 0)
-    if ac_val:
-        stat_parts.append(f"AC: {ac_val}")
-    lines.append(" | ".join(stat_parts))
+    lines.append(format_stat_line(character.hp, character.max_hp, ac_val or None))
 
     item_context = format_item_context(character.inventory)
     if item_context:
         lines.append(f"\n### Equipment & Inventory\n{item_context}")
 
     if character.known_abilities:
-        ability_bullets = "\n".join(f"- {a}" for a in character.known_abilities)
-        lines.append(f"\n### Abilities\n{ability_bullets}")
+        lines.append(f"\n### Abilities\n{format_bullet_list(character.known_abilities)}")
 
-    lines.append("<!-- END: character -->")
+    lines.append(context_boundary("character", "end"))
     return "\n".join(lines)
 
 

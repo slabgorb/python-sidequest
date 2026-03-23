@@ -5,6 +5,15 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from sidequest.agents.format_helpers import (
+    append_if,
+    context_boundary,
+    format_backstory,
+    format_narrative_state,
+    format_personality,
+    format_relationships,
+    format_stat_line,
+)
 from sidequest.game.npc import NPC
 from sidequest.game.state import GameState
 from sidequest.genre.models import GenrePack, NpcArchetype
@@ -110,18 +119,15 @@ def format_npc_context(
     role = getattr(npc, "char_class", None) or getattr(npc, "role", "")
     descriptor = f" — {' '.join(filter(None, [race, role]))}" if (race or role) else ""
     lines = [
-        "<!-- START: npc -->",
+        context_boundary("npc", "start"),
         f"## {npc.name}{descriptor} (Level {npc.level})",
     ]
 
     if npc.description:
         lines.append(f"Appearance: {npc.description}")
 
-    if npc.personality:
-        lines.append(f"Personality: {npc.personality}")
-
-    if npc.backstory:
-        lines.append(f"Backstory: {npc.backstory}")
+    append_if(lines, format_personality(npc.personality))
+    append_if(lines, format_backstory(npc.backstory))
 
     # Disposition and attitude (NPC-specific fields)
     disposition = getattr(npc, "disposition", None)
@@ -131,19 +137,10 @@ def format_npc_context(
     if disposition is not None and disposition != 0:
         lines.append(f"Disposition: {disposition}")
 
-    if npc.relationships:
-        rels = ", ".join(f"{r.target} ({r.description})" for r in npc.relationships)
-        lines.append(f"Relationships: {rels}")
+    append_if(lines, format_relationships(npc.relationships))
+    lines.extend(format_narrative_state(npc.narrative_state))
 
-    ns = npc.narrative_state
-    if ns.situation:
-        lines.append(f"Current situation: {ns.situation}")
-    if ns.emotional_state:
-        lines.append(f"Emotional state: {ns.emotional_state}")
-    if ns.goals:
-        lines.append(f"Goals: {', '.join(ns.goals)}")
-
-    lines.append(f"HP: {npc.hp}/{npc.max_hp} | AC: {npc.ac}")
+    lines.append(format_stat_line(npc.hp, npc.max_hp, npc.ac))
 
     if npc.inventory:
         inv_parts: list[str] = []
@@ -157,5 +154,5 @@ def format_npc_context(
         lines.append(f"Location: {game_state.location}")
         lines.append(f"Time: {game_state.time_of_day}")
 
-    lines.append("<!-- END: npc -->")
+    lines.append(context_boundary("npc", "end"))
     return "\n".join(lines)

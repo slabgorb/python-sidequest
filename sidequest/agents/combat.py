@@ -8,6 +8,15 @@ from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
+from sidequest.agents.format_helpers import (
+    context_boundary,
+    format_bullet_list,
+    format_character_header,
+    format_narrative_state,
+    format_personality,
+    format_relationships,
+    format_stat_line,
+)
 from sidequest.game.combat_models import ActiveEffect, Enemy
 
 if TYPE_CHECKING:
@@ -126,43 +135,41 @@ def format_combat_context(
 ) -> str:
     """Format a character's data for combat context — mechanics + narrative flavour."""
     lines = [
-        "<!-- START: combat -->",
-        f"## {character.name} — {character.race} {character.char_class} (Level {character.level})",
+        context_boundary("combat", "start"),
+        format_character_header(character.name, character.race, character.char_class, character.level),
     ]
-    lines.append(f"HP: {character.hp}/{character.max_hp} | AC: {character.ac}")
+    lines.append(format_stat_line(character.hp, character.max_hp, character.ac))
 
-    if character.personality:
-        lines.append(f"Fighting style/personality: {character.personality}")
+    personality = format_personality(character.personality, label="Fighting style/personality")
+    if personality:
+        lines.append(personality)
 
+    # Combat only needs emotional state from narrative_state
     ns = character.narrative_state
     if ns.emotional_state:
         lines.append(f"Emotional state: {ns.emotional_state}")
 
-    if character.relationships:
-        rels = ", ".join(
-            f"{r.target} ({r.description})" for r in character.relationships
-        )
-        lines.append(f"Relationships: {rels}")
+    rels = format_relationships(character.relationships)
+    if rels:
+        lines.append(rels)
 
     if character.inventory:
         lines.append(f"Equipment: {', '.join(character.inventory)}")
 
     if character.known_abilities:
-        ability_bullets = "\n".join(f"- {a}" for a in character.known_abilities)
         lines.append(
             "\n### Abilities\n"
             "The following abilities are the ONLY abilities this character can use.\n"
             "Any action requiring an ability NOT listed here MUST fail.\n"
-            f"{ability_bullets}"
+            f"{format_bullet_list(character.known_abilities)}"
         )
 
     if banned_spells:
-        spell_bullets = "\n".join(f"- {s}" for s in banned_spells)
         lines.append(
             "\n### Banned Spells\n"
             "The following spells are FORBIDDEN. Attempts to use them MUST fail outright.\n"
-            f"{spell_bullets}"
+            f"{format_bullet_list(banned_spells)}"
         )
 
-    lines.append("<!-- END: combat -->")
+    lines.append(context_boundary("combat", "end"))
     return "\n".join(lines)

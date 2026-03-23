@@ -8,6 +8,16 @@ from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from sidequest.agents.format_helpers import (
+    append_if,
+    context_boundary,
+    format_backstory,
+    format_character_header,
+    format_narrative_state,
+    format_personality,
+    format_relationships,
+    format_stat_line,
+)
 from sidequest.genre.models import GenrePack, TropeDefinition
 
 if TYPE_CHECKING:
@@ -378,7 +388,7 @@ def evaluate_trope_triggers(
 
 def format_world_state_context(state: GameState) -> str:
     """Format the current game state for the World State agent."""
-    lines = ["<!-- START: world_state -->", "## World State"]
+    lines = [context_boundary("world_state", "start"), "## World State"]
     lines.append(f"Location: {state.location}")
     lines.append(f"Time: {state.time_of_day}")
 
@@ -391,29 +401,14 @@ def format_world_state_context(state: GameState) -> str:
 
     for char in state.characters:
         lines.append(
-            f"\n### {char.name} — {char.race} {char.char_class} (Level {char.level})"
+            f"\n{format_character_header(char.name, char.race, char.char_class, char.level, heading='###')}"
         )
-        lines.append(f"HP: {char.hp}/{char.max_hp} | AC: {char.ac}")
+        lines.append(format_stat_line(char.hp, char.max_hp, char.ac))
 
-        if char.personality:
-            lines.append(f"Personality: {char.personality}")
-
-        if char.backstory:
-            lines.append(f"Backstory: {char.backstory}")
-
-        if char.relationships:
-            rels = ", ".join(
-                f"{r.target} ({r.description})" for r in char.relationships
-            )
-            lines.append(f"Relationships: {rels}")
-
-        ns = char.narrative_state
-        if ns.situation:
-            lines.append(f"Situation: {ns.situation}")
-        if ns.emotional_state:
-            lines.append(f"Emotional state: {ns.emotional_state}")
-        if ns.goals:
-            lines.append(f"Goals: {', '.join(ns.goals)}")
+        append_if(lines, format_personality(char.personality))
+        append_if(lines, format_backstory(char.backstory))
+        append_if(lines, format_relationships(char.relationships))
+        lines.extend(format_narrative_state(char.narrative_state, situation_label="Situation"))
 
         if char.statuses:
             lines.append(f"Statuses: {', '.join(char.statuses)}")
@@ -457,5 +452,5 @@ def format_world_state_context(state: GameState) -> str:
             for note in t.notes:
                 lines.append(f"  - {note}")
 
-    lines.append("<!-- END: world_state -->")
+    lines.append(context_boundary("world_state", "end"))
     return "\n".join(lines)
