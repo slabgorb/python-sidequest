@@ -1921,3 +1921,8 @@ completed_stories:
     title: Scene weight detection — fast travel vs full narration gating
     points: 3
     completed: '2026-03-23'
+  - id: 18-7
+    epic: ''
+    title: Genie wish consequence engine — Rule of Cool power-grab responses
+    points: 3
+    completed: '2026-03-23'
