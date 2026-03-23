@@ -52,7 +52,9 @@ stories:
     title: Wire backup_dir into _auto_save for automatic game state backups
     points: 1
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: in_progress
+    repos: sidequest
     workflow: trivial
     type: chore
+    branch: feat/41-6-wire-backup-auto-save
+    started: '2026-03-23'
