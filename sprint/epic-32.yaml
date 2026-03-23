@@ -162,10 +162,15 @@ stories:
     title: Narrator continuity drift — state validation feedback to narrator context
     points: 2
     priority: p3
-    status: backlog
+    status: done
+    assigned_to: keithavery
+    started: '2026-03-23'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: bug
+    branch: feat/32-17-narrator-continuity-drift
+    session_file: .session/32-17-session.md
   - id: 32-18
     title: Unify /status and /inventory — mechanical state plus narrator flavor
     points: 3

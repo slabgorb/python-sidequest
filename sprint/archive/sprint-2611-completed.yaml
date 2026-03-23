@@ -1833,3 +1833,8 @@ completed_stories:
     title: Unify /status and /inventory — mechanical state plus narrator flavor
     points: 3
     completed: '2026-03-23'
+  - id: 32-17
+    epic: ''
+    title: Narrator continuity drift — state validation feedback to narrator context
+    points: 2
+    completed: '2026-03-23'
