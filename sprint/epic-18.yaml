@@ -61,6 +61,7 @@ stories:
     status: done
     repos: sq-1
     workflow: tdd
+    review_verdict: approved
   - id: 18-8
     title: Beat vocabulary per genre pack — chase/heist/escape templates
     points: 2
