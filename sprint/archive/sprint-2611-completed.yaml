@@ -2131,3 +2131,8 @@ completed_stories:
     title: ScenarioPack schema — assignment matrix, clue graph, atmosphere matrix, pacing clock models
     points: 3
     completed: '2026-03-23'
+  - id: 38-11
+    epic: ''
+    title: Flux dual encoder prompt split — CLIP style, T5 content
+    points: 2
+    completed: '2026-03-23'
