@@ -258,15 +258,96 @@ class GameState(BaseModel):
     def to_json(self) -> str:
         return self.model_dump_json(indent=2)
 
-    def save(self, path: Path) -> None:
-        """Save game state to a JSON file."""
+    def save(self, path: Path, backup_dir: Path | None = None) -> None:
+        """Save game state to a JSON file, optionally creating a backup."""
         self.last_saved_at = datetime.now(tz=timezone.utc)
         path.write_text(self.model_dump_json(indent=2))
+        if backup_dir is not None:
+            self.create_backup(backup_dir)
 
     @classmethod
     def load(cls, path: Path) -> GameState:
         """Load game state from a JSON file."""
         return cls.model_validate_json(path.read_text())
+
+    @staticmethod
+    def _get_version_dirs(backups_root: Path) -> list[Path]:
+        """Get all versioned backup directories sorted by version number."""
+        if not backups_root.exists():
+            return []
+        return sorted(
+            (d for d in backups_root.iterdir() if d.is_dir() and d.name.startswith("v")),
+            key=lambda d: int(d.name[1:]),
+        )
+
+    def create_backup(self, backup_dir: Path) -> dict:
+        """Create a versioned backup snapshot with metadata."""
+        import json as _json
+
+        backups_root = backup_dir / "backups"
+        backups_root.mkdir(parents=True, exist_ok=True)
+
+        existing = self._get_version_dirs(backups_root)
+        version = (int(existing[-1].name[1:]) + 1) if existing else 1
+
+        version_dir = backups_root / f"v{version}"
+        version_dir.mkdir()
+
+        # Write state
+        (version_dir / "state.json").write_text(self.model_dump_json(indent=2))
+
+        # Build metadata
+        now = datetime.now(tz=timezone.utc)
+        metadata = {
+            "version": version,
+            "timestamp": now.isoformat(),
+            "genre_slug": self.genre_slug,
+            "world_slug": self.world_slug,
+            "character_count": len(self.characters),
+            "location": self.location,
+            "time_of_day": self.time_of_day,
+        }
+
+        (version_dir / "metadata.json").write_text(
+            _json.dumps(metadata, indent=2)
+        )
+
+        return metadata
+
+    @classmethod
+    def restore_from_backup(
+        cls, backup_dir: Path, version: int | None = None
+    ) -> GameState:
+        """Restore game state from a versioned backup."""
+        backups_root = backup_dir / "backups"
+
+        if version is None:
+            existing = cls._get_version_dirs(backups_root)
+            if not existing:
+                raise FileNotFoundError("No backups found")
+            version_dir = existing[-1]
+        else:
+            version_dir = backups_root / f"v{version}"
+
+        state_file = version_dir / "state.json"
+        if not state_file.exists():
+            resolved_version = version if version is not None else version_dir.name
+            raise FileNotFoundError(f"Backup version {resolved_version} not found at {state_file}")
+
+        return cls.model_validate_json(state_file.read_text())
+
+    @classmethod
+    def list_backups(cls, backup_dir: Path) -> list[dict]:
+        """List all available backups with their metadata."""
+        import json as _json
+
+        backups_root = backup_dir / "backups"
+        result = []
+        for d in cls._get_version_dirs(backups_root):
+            meta_file = d / "metadata.json"
+            if meta_file.exists():
+                result.append(_json.loads(meta_file.read_text()))
+        return result
 
     def apply_combat_patch(self, patch: Any) -> None:
         """Apply a CombatPatch to the combat state, syncing character HP."""
