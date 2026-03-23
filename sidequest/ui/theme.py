@@ -99,6 +99,18 @@ body {{
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
 }}
+
+.dinkus {{
+  text-align: center;
+  margin: 24px 0;
+  opacity: 0.5;
+  user-select: none;
+}}
+
+.dinkus img {{
+  max-width: 60%;
+  height: auto;
+}}
 """
 
     if pack_dir is not None:
