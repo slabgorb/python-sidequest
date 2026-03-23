@@ -2054,3 +2054,8 @@ completed_stories:
     title: Add setting_anchor field to Lore model with auto-generation fallback
     points: 1
     completed: '2026-03-23'
+  - id: 54-2
+    epic: ''
+    title: "WebSocket actor — connect to game server, send player actions, collect responses"
+    points: 3
+    completed: '2026-03-23'
