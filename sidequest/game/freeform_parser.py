@@ -112,7 +112,7 @@ def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character
     name = parsed.get("name", "") or "Unnamed Wanderer"
 
     base_hp = genre_pack.rules.class_hp_bases.get(char_class, genre_pack.rules.default_hp or 0)
-    return Character(
+    character = Character(
         name=name,
         race=race,
         char_class=char_class,
@@ -124,6 +124,13 @@ def _build_character(parsed: dict[str, Any], genre_pack: GenrePack) -> Character
         relationships=relationships,
         narrative_state=narrative_state,
     )
+
+    from sidequest.game.progression import initialize_affinities, resolve_abilities
+
+    initialize_affinities(character, genre_pack)
+    resolve_abilities(character, genre_pack)
+
+    return character
 
 
 def fallback_keyword_parse(text: str, genre_pack: GenrePack) -> dict[str, Any]:
