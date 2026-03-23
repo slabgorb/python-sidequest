@@ -663,7 +663,10 @@ class GameServer:
                 character.player_name = self.player_names.get(player_id, "")
                 self.orchestrator.state.characters.append(character)
                 del self._builders[player_id]
-                log.info("Character '%s' created for %s", character.name, player_id)
+                self._save_builders()
+                # Persist state so the new character survives reconnects
+                self.orchestrator._auto_save()
+                log.info("Character '%s' created and saved for %s", character.name, player_id)
 
                 await self._send_ws(ws, MessageType.CHARACTER_CREATION, {
                     "phase": "complete",
