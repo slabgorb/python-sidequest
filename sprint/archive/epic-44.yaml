@@ -3,7 +3,7 @@ type: epic
 title: 'Custom Client: Asymmetric Information'
 description: Per-client narration via PerceptionRewriter, NarrationSegment structured output, whisper text blocks, whisper TTS to one client. The killer feature.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 44-1
@@ -49,3 +49,4 @@ stories:
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
+completed: '2026-03-23'

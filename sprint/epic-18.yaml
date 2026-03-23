@@ -79,3 +79,4 @@ stories:
     status: backlog
     repos: sq-1
     workflow: tdd
+    review_verdict: approved

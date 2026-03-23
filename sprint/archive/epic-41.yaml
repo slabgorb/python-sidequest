@@ -3,7 +3,7 @@ type: epic
 title: Game State Reliability & Persistence
 description: World state agent fails to update game state. Player identity keyed on display_name instead of user ID. No game state backup system. From 2026-03-22 playtest post-mortem.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 41-1
@@ -60,3 +60,4 @@ stories:
     completed: '2026-03-23'
     type: chore
     branch: feat/41-6-wire-backup-auto-save
+completed: '2026-03-23'

@@ -44,6 +44,8 @@ completed_epics:
   - '50'
   - '45'
   - '32'
+  - '41'
+  - '44'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1897,5 +1899,20 @@ completed_stories:
   - id: 46-1
     epic: ''
     title: Local mic capture via sounddevice with push-to-talk key binding
+    points: 2
+    completed: '2026-03-23'
+  - id: 18-9
+    epic: ''
+    title: Narrator transition prompt injection — film grammar in system prompt
+    points: 2
+    completed: '2026-03-23'
+  - id: 41-1
+    epic: '41'
+    title: Player identity by Discord user ID — prevent duplicate characters on reconnect
+    points: 3
+    completed: '2026-03-23'
+  - id: 41-4
+    epic: '41'
+    title: Character deduplication — detect and merge characters from same Discord user
     points: 2
     completed: '2026-03-23'
