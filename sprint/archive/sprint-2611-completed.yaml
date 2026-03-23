@@ -2136,3 +2136,8 @@ completed_stories:
     title: Flux dual encoder prompt split — CLIP style, T5 content
     points: 2
     completed: '2026-03-23'
+  - id: 18-10
+    epic: ''
+    title: Mode selection UI — creation mode prompt before first scene
+    points: 2
+    completed: '2026-03-23'

@@ -90,6 +90,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 18-11
     title: Quick Start previews — mechanical transparency for menu choices
     description: >-
