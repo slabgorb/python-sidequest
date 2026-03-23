@@ -110,7 +110,7 @@ def format_item_context(inventory: Inventory) -> str:
     if inventory.gold > 0:
         sections.append(f"- Gold: {inventory.gold}")
 
-    return f"<!-- START: inventory -->\n" + "\n".join(sections) + "\n<!-- END: inventory -->"
+    return "<!-- START: inventory -->\n" + "\n".join(sections) + "\n<!-- END: inventory -->"
 
 
 def format_character_context(character: Character) -> str:
