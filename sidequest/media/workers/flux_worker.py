@@ -8,11 +8,15 @@ Does not import from sidequest at runtime.
 from __future__ import annotations
 
 import json
+import logging
 import sys
 import tempfile
 import time
 import uuid
 from pathlib import Path
+
+# Suppress CLIP token truncation warnings — T5 handles full 512 tokens
+logging.getLogger("transformers").setLevel(logging.ERROR)
 
 
 class FluxWorker:

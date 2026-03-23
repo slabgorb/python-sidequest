@@ -88,6 +88,7 @@ class GameServer:
         if self.audio_interpreter is None or self._genre_pack is None:
             return
 
+        from sidequest.audio.library_backend import LibraryBackend
         from sidequest.server.audio_cue import build_audio_cue_payload
 
         audio_config = getattr(self._genre_pack, "audio", None)
@@ -95,7 +96,20 @@ class GameServer:
             return
 
         cues = self.audio_interpreter.interpret(narration, audio_config)
-        payload = build_audio_cue_payload(cues)
+
+        # Construct backend to resolve mood→track
+        pack_dir = getattr(self._genre_pack, "pack_dir", None)
+        backend = None
+        if pack_dir is not None:
+            backend = LibraryBackend(audio_config=audio_config, base_path=pack_dir)
+
+        payload = build_audio_cue_payload(cues, audio_backend=backend)
+        log.info(
+            "AUDIO_CUE: mood=%s, track=%s, sfx=%d triggers",
+            payload.get("mood"),
+            payload.get("music_track"),
+            len(payload.get("sfx_triggers", [])),
+        )
         await self.broadcast(MessageType.AUDIO_CUE, payload)
 
     async def _on_render_complete(self, result: Any) -> None:
@@ -212,6 +226,18 @@ class GameServer:
         # Serve rendered images
         RENDERS_DIR.mkdir(parents=True, exist_ok=True)
         app.router.add_static("/renders", RENDERS_DIR, show_index=False)
+
+        # Serve genre pack audio files (added after orchestrator init via on_startup)
+        async def _add_audio_route(app: web.Application) -> None:
+            if self._genre_pack is not None:
+                pack_dir = getattr(self._genre_pack, "pack_dir", None)
+                if pack_dir is not None:
+                    audio_dir = Path(pack_dir)
+                    if audio_dir.is_dir():
+                        app.router.add_static("/audio", audio_dir, show_index=False)
+                        log.info("Serving audio from %s", audio_dir)
+
+        app.on_startup.append(_add_audio_route)
 
         return app
 
