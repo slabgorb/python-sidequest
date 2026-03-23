@@ -46,6 +46,7 @@ class ConnectScreen(QWidget):
         layout.addWidget(self._error_label)
 
         self._connect_btn = QPushButton("Connect")
+        self._connect_btn.setObjectName("connect_button")
         self._connect_btn.setEnabled(False)
         layout.addWidget(self._connect_btn)
 

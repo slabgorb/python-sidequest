@@ -46,6 +46,7 @@ class InputBar(QWidget):
         row = QHBoxLayout()
         row.setSpacing(4)
         self._action_input = _ActionInput()
+        self._action_input.setObjectName("action_input")
         self._action_input.setPlaceholderText(self._default_placeholder)
         self._action_input.setMinimumHeight(60)
         self._action_input.setMaximumHeight(120)
@@ -53,6 +54,7 @@ class InputBar(QWidget):
         row.addWidget(self._action_input)
 
         self._submit_btn = QPushButton("Send")
+        self._submit_btn.setObjectName("send_button")
         self._submit_btn.setFixedWidth(60)
         self._submit_btn.clicked.connect(self._on_submit)
         row.addWidget(self._submit_btn, alignment=Qt.AlignBottom)
@@ -60,6 +62,7 @@ class InputBar(QWidget):
         layout.addLayout(row)
 
         self._aside_input = QLineEdit()
+        self._aside_input.setObjectName("aside_input")
         self._aside_input.setPlaceholderText("Aside (secret note to Narrator)")
         self._aside_input.setVisible(False)
         self._aside_input.returnPressed.connect(self._on_submit)

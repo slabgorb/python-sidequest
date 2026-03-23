@@ -36,6 +36,7 @@ class SidequestClientApp(QMainWindow):
 
         # Screen 0: Connect
         self._connect_screen = ConnectScreen(url=url)
+        self._connect_screen.setObjectName("connect_screen")
         self._connect_screen.connect_requested.connect(self._on_connect_requested)
         self._stack.addWidget(self._connect_screen)
 
@@ -45,7 +46,9 @@ class SidequestClientApp(QMainWindow):
         game_layout.setContentsMargins(0, 0, 0, 0)
 
         self.narrative_view = NarrativeView()
+        self.narrative_view.setObjectName("narrative_view")
         self.party_panel = PartyPanel()
+        self.party_panel.setObjectName("party_panel")
         self.party_panel.hide()
         splitter = QSplitter()
         splitter.addWidget(self.narrative_view)
@@ -55,9 +58,11 @@ class SidequestClientApp(QMainWindow):
         game_layout.addWidget(splitter, stretch=1)
 
         self.audio_status = AudioStatusBar()
+        self.audio_status.setObjectName("audio_status")
         game_layout.addWidget(self.audio_status, stretch=0)
 
         self.input_bar = InputBar()
+        self.input_bar.setObjectName("input_bar")
         self.input_bar.action_submitted.connect(self._on_action_submitted)
         game_layout.addWidget(self.input_bar, stretch=0)
 

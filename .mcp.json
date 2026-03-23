@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "qt-pilot": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["/Users/keithavery/.claude/plugins/qt-pilot/server/main.py"]
+    }
+  }
+}
