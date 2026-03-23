@@ -1,0 +1,3 @@
+Action: I approach the nearest person and ask them what's going on around here
+Timing: 8693ms
+

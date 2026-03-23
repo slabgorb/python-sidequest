@@ -1,0 +1,82 @@
+{
+  "genre_slug": "mutant_wasteland",
+  "world_slug": "",
+  "characters": [
+    {
+      "name": "Rust",
+      "description": "A brave soul known as Rust.",
+      "backstory": "",
+      "personality": "",
+      "relationships": [],
+      "narrative_state": {
+        "situation": "",
+        "emotional_state": "",
+        "goals": []
+      },
+      "statuses": [],
+      "hooks": [],
+      "player_name": "Rust",
+      "portrait_url": null,
+      "voice_id": null,
+      "char_class": "adventurer",
+      "race": "",
+      "level": 1,
+      "hp": 10,
+      "max_hp": 10,
+      "ac": 0,
+      "inventory": {
+        "items": [],
+        "unstructured": [],
+        "gold": 0
+      },
+      "progression": {
+        "affinities": [],
+        "milestones": [],
+        "milestone_count": 0
+      },
+      "known_abilities": []
+    }
+  ],
+  "npc_registry": {
+    "npcs": [],
+    "archetypes": []
+  },
+  "location": "the town square",
+  "time_of_day": "",
+  "quest_log": {},
+  "notes": [],
+  "narrative_log": [],
+  "combat": {
+    "in_combat": false,
+    "turn_order": [],
+    "current_turn": "",
+    "available_actions": [],
+    "enemies": [],
+    "round_number": 0,
+    "active_effects": [],
+    "drama_weight": null
+  },
+  "agent_sessions": {
+    "narrator": "a8877b1e-bd9f-4715-93ad-eb8c132ba9c4",
+    "combat": "02e5b9cd-a312-44b7-937e-b385e7025bd1",
+    "npc": "bd940160-94b3-4cf6-b347-34f7085b7239",
+    "world_state": "d0637e27-469f-4b51-affe-199fbb3600a5"
+  },
+  "atmosphere": "",
+  "points_of_interest": [],
+  "active_stakes": "",
+  "lore_established": [],
+  "current_region": "",
+  "previous_region": "",
+  "discovered_regions": [],
+  "discovered_routes": [],
+  "active_tropes": [],
+  "genie_wishes": [],
+  "last_saved_at": "2026-03-23T18:08:57.463299Z",
+  "axis_values": [],
+  "inventory_philosophy": {
+    "carry_limit": 30,
+    "restricted_categories": [],
+    "progression_gates": {}
+  }
+}

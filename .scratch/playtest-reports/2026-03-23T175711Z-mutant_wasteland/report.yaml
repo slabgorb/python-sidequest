@@ -1,0 +1,48 @@
+metadata:
+  genre: mutant_wasteland
+  player: Rust
+  timestamp: '2026-03-23T14:09:18Z'
+steps:
+- messages:
+  - event: connected
+    message: Welcome, Rust. The story awaits.
+  - event: ready
+    message: "The hum beneath the cobblestones has gotten slightly louder since you\
+      \ last stood here.\n\nThe town square stretches out in the late afternoon haze\
+      \ \u2014 the cracked fountain still dry, the merchants still hawking, the goat\
+      \ still on the roof of the civic building watching you with the patience of\
+      \ something that has nowhere else to be. A new face has appeared at the edge\
+      \ of the market: a courier in patched leathers, scanning faces with the practiced\
+      \ urgency of someone carrying news that won't keep.\n\nThe shadow-man's stall\
+      \ is shuttered. No one is mentioning it.\n\nWhat do you do?"
+  step: connect
+- action: I look around the town square carefully, taking in the sights
+  message_count: 1
+  narration: ''
+  status: empty
+  step: Look Around
+  timing_ms: 10533.820374999777
+- action: I approach the nearest person and ask them what's going on around here
+  message_count: 2
+  narration: ''
+  status: empty
+  step: Talk to NPC
+  timing_ms: 8693.09129100293
+- action: I head north toward the sounds I hear in the distance
+  message_count: 2
+  narration: ''
+  status: empty
+  step: Explore
+  timing_ms: 9510.185791994445
+- action: /status
+  message_count: 2
+  narration: ''
+  status: empty
+  step: Check Status
+  timing_ms: 7770.9899580077035
+- action: I search for anything useful in the rubble nearby
+  message_count: 2
+  narration: ''
+  status: empty
+  step: Action Choice
+  timing_ms: 11830.320458000642
