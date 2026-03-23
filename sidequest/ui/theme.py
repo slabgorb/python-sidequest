@@ -83,6 +83,22 @@ body {{
   border-radius: 4px;
   margin: 8px 0;
 }}
+
+.drop-cap-block img {{
+  float: left;
+  width: 80px;
+  height: 80px;
+  margin: 0 12px 4px 0;
+}}
+
+.visually-hidden {{
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}}
 """
 
     if pack_dir is not None:
