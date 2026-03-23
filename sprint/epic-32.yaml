@@ -170,10 +170,14 @@ stories:
     title: Unify /status and /inventory — mechanical state plus narrator flavor
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-23'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: bug
+    branch: feat/32-18-unify-status-inventory
+    session_file: .session/32-18-session.md
   - id: 32-19
     title: Embed vs content inconsistency — consistent narration delivery format
     points: 2

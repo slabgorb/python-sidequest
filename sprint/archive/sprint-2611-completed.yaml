@@ -1828,3 +1828,8 @@ completed_stories:
     title: Type combat and narrative collections — replace list[dict] with Pydantic models
     points: 3
     completed: '2026-03-23'
+  - id: 32-18
+    epic: ''
+    title: Unify /status and /inventory — mechanical state plus narrator flavor
+    points: 3
+    completed: '2026-03-23'
