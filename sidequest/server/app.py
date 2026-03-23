@@ -147,6 +147,32 @@ class GameServer:
             "render_id": render_id,
         })
 
+    def broadcast_party_status(self) -> None:
+        """Build and broadcast PARTY_STATUS to all clients."""
+        characters = getattr(self, "_characters", None)
+        if characters is None and self.orchestrator is not None:
+            characters = self.orchestrator.state.characters
+        if characters is None:
+            characters = []
+
+        members = []
+        for char in characters:
+            members.append({
+                "name": char.name,
+                "current_hp": char.hp,
+                "max_hp": char.max_hp,
+                "statuses": [
+                    s.value if hasattr(s, "value") else str(s)
+                    for s in getattr(char, "statuses", [])
+                ],
+                "portrait_url": getattr(char, "portrait_url", ""),
+            })
+
+        msg = {"type": "PARTY_STATUS", "payload": {"members": members}}
+        _broadcast = getattr(self, "_broadcast", None)
+        if _broadcast is not None:
+            _broadcast(msg)
+
     def _save_builders(self) -> None:
         """Persist in-progress character builders to disk."""
         if not self._builders:

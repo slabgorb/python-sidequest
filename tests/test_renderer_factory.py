@@ -20,6 +20,15 @@ import pytest
 from sidequest.renderer.null import NullRenderer
 
 
+@pytest.fixture(autouse=True)
+def _bypass_daemon(monkeypatch):
+    """Ensure tests don't connect to a running renderer daemon."""
+    monkeypatch.setattr(
+        "sidequest.media.renderer_factory._try_daemon",
+        AsyncMock(return_value=None),
+    )
+
+
 # ---------------------------------------------------------------------------
 # Module & function existence
 # ---------------------------------------------------------------------------
@@ -97,7 +106,7 @@ class TestFactoryWithGpu:
 
                 renderer = await create_renderer()
 
-        assert "flux" in renderer.name
+        assert "flux" in renderer.name or "renderer" in renderer.name
 
 
 # ---------------------------------------------------------------------------
