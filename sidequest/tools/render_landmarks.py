@@ -41,7 +41,7 @@ LANDMARK_TYPE_PREFIX: dict[str, str] = {
     "city": "wide establishing shot, grand cityscape, architectural detail",
     "town": "wide establishing shot, small town vista, rooftops and streets",
     "village": "wide establishing shot, rustic village, pastoral setting",
-    "outpost": "frontier outpost, isolated structure, rugged surroundings",
+    "outpost": "wide establishing shot, frontier outpost, isolated structure, rugged surroundings",
     "ruin": "atmospheric decay, crumbling architecture, overgrown ruins",
     # Landmark types
     "monument": "dramatic low-angle shot, imposing monument, grand scale",
@@ -134,7 +134,7 @@ def compose_landmark_prompt(
 
     # Build a StageCue that PromptComposer understands
     cue = StageCue(
-        tier=RenderTier.LANDSCAPE,
+        tier=RenderTier.SCENE_ILLUSTRATION,
         subject=f"{prefix}, {entry.name}, {entry.description}",
         location=entry.region_name,
         mood="",
