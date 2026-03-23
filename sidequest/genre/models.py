@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -201,6 +201,14 @@ class PromptExtensions(BaseModel):
     genie_wish_examples: list[dict[str, str]] = Field(default_factory=list)
 
 
+class NpcDepthLayer(BaseModel):
+    """Progressive NPC revelation layer — depth 0 is always available."""
+
+    depth: int
+    facts: list[str]
+    dialogue_style: str = ""
+
+
 class NpcArchetype(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -217,6 +225,7 @@ class NpcArchetype(BaseModel):
     dialogue_quirks: list[str] = []
     disposition_default: int = 0
     voice_id: int | None = None
+    layers: list[NpcDepthLayer] = []
 
     def model_post_init(self, __context: object) -> None:
         if not self.id:
@@ -926,3 +935,237 @@ class GenrePack(BaseModel):
     history: WorldHistory | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False
+
+
+# ---------------------------------------------------------------------------
+# Scenario Pack models (Story 56-1)
+# ---------------------------------------------------------------------------
+
+
+class ScenarioMeta(BaseModel):
+    """Metadata for a replayable scenario."""
+
+    name: str
+    version: str
+    description: str
+    duration_minutes: int
+    max_players: int
+
+
+class Suspect(BaseModel):
+    """A suspect in the assignment matrix."""
+
+    id: str
+    archetype_ref: str
+    can_be_guilty: bool = True
+    motives: list[str]
+    methods: list[str]
+    opportunities: list[str]
+
+
+class AssignmentMatrix(BaseModel):
+    """Combinatorial suspect/motive/method/opportunity matrix."""
+
+    suspects: list[Suspect]
+    motives: list[str]
+    methods: list[str]
+    opportunities: list[str]
+
+    @model_validator(mode="after")
+    def _validate_matrix(self) -> AssignmentMatrix:
+        if not self.suspects:
+            raise ValueError("AssignmentMatrix must have at least one suspect")
+        if not any(s.can_be_guilty for s in self.suspects):
+            raise ValueError("AssignmentMatrix must have at least one guilty-eligible suspect")
+        motive_set = set(self.motives)
+        method_set = set(self.methods)
+        opportunity_set = set(self.opportunities)
+        for s in self.suspects:
+            for m in s.motives:
+                if m not in motive_set:
+                    raise ValueError(f"Suspect '{s.id}' references unknown motive '{m}'")
+            for m in s.methods:
+                if m not in method_set:
+                    raise ValueError(f"Suspect '{s.id}' references unknown method '{m}'")
+            for o in s.opportunities:
+                if o not in opportunity_set:
+                    raise ValueError(f"Suspect '{s.id}' references unknown opportunity '{o}'")
+        return self
+
+
+class ClueNode(BaseModel):
+    """A single clue or deduction in the investigation graph."""
+
+    id: str
+    type: Literal["physical", "behavioral", "testimonial", "deduction"]
+    description: str
+    discovery_method: Literal["search", "interrogate", "observe", "forensic"]
+    visibility: Literal["obvious", "hidden", "requires_skill"]
+    locations: list[str] = []
+    implicates: list[str] = []
+    requires: list[str] = []
+    red_herring: bool = False
+    planted_by: str | None = None
+
+
+class ClueEdge(BaseModel):
+    """A relationship between two clue nodes."""
+
+    from_node: str
+    to_node: str
+    relationship: Literal["proves", "suggests", "contradicts", "eliminates"]
+
+
+class ClueGraph(BaseModel):
+    """Directed acyclic graph of clues and deductions."""
+
+    nodes: list[ClueNode]
+    edges: list[ClueEdge] = []
+    red_herrings: list[ClueNode] = []
+
+    @model_validator(mode="after")
+    def _validate_dag(self) -> ClueGraph:
+        node_ids = {n.id for n in self.nodes}
+        # Validate requires references
+        for node in self.nodes:
+            for req in node.requires:
+                if req not in node_ids:
+                    raise ValueError(
+                        f"ClueNode '{node.id}' has dangling requires reference '{req}'"
+                    )
+        # Validate edge references
+        for edge in self.edges:
+            if edge.from_node not in node_ids:
+                raise ValueError(
+                    f"ClueEdge has dangling from_node reference '{edge.from_node}'"
+                )
+            if edge.to_node not in node_ids:
+                raise ValueError(
+                    f"ClueEdge has dangling to_node reference '{edge.to_node}'"
+                )
+        # Cycle detection via DFS on requires graph
+        adj: dict[str, list[str]] = {n.id: list(n.requires) for n in self.nodes}
+        WHITE, GRAY, BLACK = 0, 1, 2
+        color: dict[str, int] = {nid: WHITE for nid in node_ids}
+
+        def dfs(nid: str) -> None:
+            color[nid] = GRAY
+            for dep in adj.get(nid, []):
+                if color[dep] == GRAY:
+                    raise ValueError(
+                        f"ClueGraph contains a cycle involving node '{dep}'"
+                    )
+                if color[dep] == WHITE:
+                    dfs(dep)
+            color[nid] = BLACK
+
+        for nid in node_ids:
+            if color[nid] == WHITE:
+                dfs(nid)
+        return self
+
+
+class AtmosphereVariant(BaseModel):
+    """One atmosphere configuration for a scenario run."""
+
+    id: str
+    weather: str
+    setting_status: str
+    mood_baseline: str
+    concurrent_event: str | None = None
+    npc_mood_overrides: dict[str, str] = {}
+
+
+class AtmosphereMatrix(BaseModel):
+    """Collection of atmosphere variants for randomization."""
+
+    variants: list[AtmosphereVariant]
+
+
+class PacingAct(BaseModel):
+    """One act in a scenario's pacing structure."""
+
+    id: str
+    name: str
+    scenes: int
+    trope_range: tuple[float, float]
+    narrator_tone: str
+
+
+class PressureEvent(BaseModel):
+    """A timed narrative injection at a specific scene."""
+
+    at_scene: int
+    event: str
+
+
+class PacingEscalationBeat(BaseModel):
+    """A pacing escalation beat at a trope progression threshold."""
+
+    at: float
+    inject: str
+
+
+class PacingClock(BaseModel):
+    """Scenario pacing structure — acts, pressure events, escalation."""
+
+    scene_budget: int = 14
+    acts: list[PacingAct]
+    pressure_events: list[PressureEvent] = []
+    escalation_beats: list[PacingEscalationBeat] = []
+
+
+class NpcRoleOverlay(BaseModel):
+    """What an NPC did when guilty."""
+
+    truth: str
+    cover_story: str
+    breaking_evidence: list[str]
+
+
+class NpcInnocentOverlay(BaseModel):
+    """What an NPC was actually doing when innocent."""
+
+    actual_activity: str
+    suspicion: str
+    secret: str
+
+
+class ScenarioNpc(BaseModel):
+    """An NPC with scenario-specific guilty/innocent overlays."""
+
+    id: str
+    archetype_ref: str
+    name: str
+    when_guilty: NpcRoleOverlay
+    when_innocent: NpcInnocentOverlay
+
+
+class PlayerRoleHook(BaseModel):
+    """A hook question for compressed character creation."""
+
+    type: str
+    prompt: str
+
+
+class PlayerRole(BaseModel):
+    """A suggested player archetype for a scenario."""
+
+    id: str
+    archetype_hint: str
+    narrative_position: str
+    required_hooks: list[PlayerRoleHook] = []
+    constraints: list[str] = []
+    suggested_flavors: list[str] = []
+
+
+class ScenarioPack(BaseModel):
+    """A replayable scenario within a genre pack."""
+
+    meta: ScenarioMeta
+    assignment_matrix: AssignmentMatrix
+    clue_graph: ClueGraph
+    atmosphere: AtmosphereMatrix
+    pacing: PacingClock
+    npcs: list[ScenarioNpc]
+    player_roles: list[PlayerRole] = []

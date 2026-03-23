@@ -11,10 +11,13 @@ from pydantic import ValidationError
 
 from sidequest.genre.models import (
     AchievementDef,
+    AssignmentMatrix,
+    AtmosphereMatrix,
     AudioConfig,
     AxisConfig,
     CartographyConfig,
     CharCreationScene,
+    ClueGraph,
     CultureConfig,
     GenrePack,
     GenreTheme,
@@ -24,9 +27,14 @@ from sidequest.genre.models import (
     Lore,
     NpcArchetype,
     PackMeta,
+    PacingClock,
+    PlayerRole,
     ProgressionConfig,
     PromptExtensions,
     RulesConfig,
+    ScenarioMeta,
+    ScenarioNpc,
+    ScenarioPack,
     TropeDefinition,
     VisualStyle,
 
@@ -148,6 +156,66 @@ class GenrePackLoader:
         if not self.base_dir.is_dir():
             return []
         return sorted(d.name for d in self.base_dir.iterdir() if d.is_dir())
+
+    def list_scenarios(self, pack_name: str) -> list[str]:
+        """Return names of available scenarios within a genre pack."""
+        scenarios_dir = self.base_dir / pack_name / "scenarios"
+        if not scenarios_dir.is_dir():
+            return []
+        return sorted(
+            d.name
+            for d in scenarios_dir.iterdir()
+            if d.is_dir() and _VALID_PACK_NAME.match(d.name)
+        )
+
+    def load_scenario(self, pack_name: str, scenario_name: str) -> ScenarioPack:
+        """Load a scenario from genre_packs/{pack}/scenarios/{scenario}/."""
+        pack_dir = self.base_dir / pack_name
+        if not pack_dir.is_dir():
+            raise FileNotFoundError(
+                f"Genre pack '{pack_name}' not found at {pack_dir}"
+            )
+        scenario_dir = pack_dir / "scenarios" / scenario_name
+        if not scenario_dir.is_dir():
+            raise FileNotFoundError(
+                f"Scenario '{scenario_name}' not found in genre pack '{pack_name}' "
+                f"at {scenario_dir}"
+            )
+
+        scenario_raw = yaml.safe_load(
+            (scenario_dir / "scenario.yaml").read_text(encoding="utf-8")
+        )
+        matrix_raw = yaml.safe_load(
+            (scenario_dir / "assignment_matrix.yaml").read_text(encoding="utf-8")
+        )
+        clue_raw = yaml.safe_load(
+            (scenario_dir / "clue_graph.yaml").read_text(encoding="utf-8")
+        )
+        atm_raw = yaml.safe_load(
+            (scenario_dir / "atmosphere_matrix.yaml").read_text(encoding="utf-8")
+        )
+        npcs_raw = yaml.safe_load(
+            (scenario_dir / "npcs.yaml").read_text(encoding="utf-8")
+        )
+
+        return ScenarioPack(
+            meta=ScenarioMeta(
+                name=scenario_raw["name"],
+                version=scenario_raw["version"],
+                description=scenario_raw["description"],
+                duration_minutes=scenario_raw["duration_minutes"],
+                max_players=scenario_raw["max_players"],
+            ),
+            assignment_matrix=AssignmentMatrix.model_validate(matrix_raw),
+            clue_graph=ClueGraph.model_validate(clue_raw),
+            atmosphere=AtmosphereMatrix.model_validate(atm_raw),
+            pacing=PacingClock.model_validate(scenario_raw["pacing"]),
+            npcs=[ScenarioNpc.model_validate(n) for n in npcs_raw],
+            player_roles=[
+                PlayerRole.model_validate(r)
+                for r in scenario_raw.get("player_roles", [])
+            ],
+        )
 
     def list_worlds(self, pack_name: str) -> list[str]:
         """Return names of available worlds within a genre pack."""
