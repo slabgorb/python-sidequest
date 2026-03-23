@@ -1,8 +1,10 @@
-# E18: Character Personality Capture & Narrative Experience — Epic Context
+# E18: Character Personality Capture, Three-Mode Creation & Narrative Experience — Epic Context
 
 ## 1. Epic Overview
 
-E18 started as "Character Personality Capture" — extracting and persisting character details from creation conversations. It has expanded to encompass the full **Narrative Experience** system: how the narrator handles scene transitions, action sequences, player-initiated world building, and the gating logic that decides what gets screen time.
+E18 started as "Character Personality Capture" — extracting and persisting character details from creation conversations. It has expanded to encompass the full **Narrative Experience** system and a **Three-Mode Character Creation** system. The narrative experience covers scene transitions, action sequences, player-initiated world building, and scene weight gating. The character creation expansion offers three paths (Quick Start, Guided, Freeform) to serve different player types while ensuring every character arrives in the world with lore hooks.
+
+See `docs/prd-three-mode-character-creation.md` for the full creation mode PRD.
 
 The unifying principle is **Cut the Dull Bits** from SOUL.md: the narrator is a film editor, not a security camera. Every scene earns its screen time through decisions, revelations, or rising stakes. Travel without complication is fast travel. Chases are three decision points, not ten skill checks. Player inventions get canonized into world state. Power grabs get the genie wish.
 
@@ -13,11 +15,17 @@ See `docs/prd-narrative-experience.md` for the full PRD.
 - Character personality persists from creation and feeds into narrator prompts (18-1, 18-2)
 - Player-introduced world details are canonized into persistent world state (18-3)
 - Chases, heists, and escapes use a beat system with 3-5 branching decisions (18-4)
-- The narrator uses film grammar transitions — smash cuts, dissolves, montages (18-5)
-- Travel scenes are auto-gated: no complication = fast travel, complication = full scene (18-6)
-- Rule of Cool power grabs receive ironic genie-wish consequences (18-7)
+- The narrator uses film grammar transitions — smash cuts, dissolves, montages (18-5) ✅
+- Travel scenes are auto-gated: no complication = fast travel, complication = full scene (18-6) ✅
+- Rule of Cool power grabs receive ironic genie-wish consequences (18-7) ✅
 - Genre packs provide beat vocabularies for action sequences (18-8)
-- Narrator prompts include transition type injection based on scene context (18-9)
+- Narrator prompts include transition type injection based on scene context (18-9) ✅
+- Players choose from three creation modes: Quick Start, Guided, or Freeform (18-10)
+- Quick Start choices show mechanical previews (18-11)
+- Freeform creation maps player concepts to mechanics and lore (18-12)
+- Guided creation drives conversational character building (18-13)
+- Every character exits creation with faction, NPC, and location anchors (18-14)
+- Freeform inventions feed into world-shaping canonization (18-15)
 
 ## 2. Dependencies
 
@@ -236,21 +244,102 @@ Begin this scene mid-action. No bridging narration.
 - [ ] Genre-specific transition voice (Noir = hard cuts and voice-over; Cyberpunk = glitch cuts)
 - [ ] Transition injection is optional — narrator falls back to natural transitions if not injected
 
+### 18-10: Mode Selection UI (2pts, P1)
+
+**What:** Add a mode selection step before the first CharCreationScene. Player chooses Quick Start, Guided, or Freeform. `CreationMode` enum gates which presentation path the builder uses.
+
+**ACs:**
+- [ ] Mode selection prompt before first scene
+- [ ] Default to Quick Start (backward compatible)
+- [ ] Guided/Freeform stub gracefully until implemented
+
+---
+
+### 18-11: Quick Start Previews (3pts, P1)
+
+**What:** Add optional `preview` field to scene choices showing mechanical implications. Client displays on request.
+
+**ACs:**
+- [ ] `preview` field on choice model
+- [ ] Low fantasy genre pack has previews for key choices
+- [ ] Preview supplements atmospheric text, doesn't replace it
+
+---
+
+### 18-12: Freeform Creation Agent (5pts, P1)
+
+**What:** LLM agent (Claude subprocess) that takes freeform character description and maps to closest mechanical archetype + lore connections. Explains each connection. Flags inventions for canonization.
+
+**ACs:**
+- [ ] Freeform concept maps to valid Character
+- [ ] Lore connections reference existing world elements
+- [ ] Inventions flagged for 18-3 canonization
+- [ ] Conlang names used for all invented entities
+- [ ] Power grabs flagged with genie-wish notes
+
+---
+
+### 18-13: Guided Creation Agent (5pts, P2)
+
+**What:** LLM agent driving back-and-forth character creation dialogue. System proposes, player reacts. Maps conversation to scene choices. Converges within 8-12 exchanges.
+
+**ACs:**
+- [ ] Conversational flow covers all required scenes
+- [ ] Player reactions adjust choice mapping
+- [ ] Summary presented before build
+- [ ] Rich personality data extracted from conversation
+
+---
+
+### 18-14: Lore Hook Weaving (3pts, P1)
+
+**What:** Validate every character exits creation with minimum anchors: 1 faction, 1 NPC, 1 location. Prompt for missing anchors if needed.
+
+**ACs:**
+- [ ] Anchor validation at build() time
+- [ ] Missing-anchor follow-up prompt
+- [ ] Freeform inventions count as valid anchors
+- [ ] All three modes produce anchored characters
+
+---
+
+### 18-15: World-Shaping Integration (2pts, P2)
+
+**What:** Wire Mode 3 freeform inventions into 18-3's canonization ladder at Referenced stage (skipping Mentioned). Character creation is the first world-shaping opportunity.
+
+**ACs:**
+- [ ] Freeform inventions enter world state at Referenced stage
+- [ ] Metadata includes player ID and source: "character_creation"
+- [ ] Narrator sees inventions from first turn
+
+---
+
 ## 4. Implementation Order
 
 **Recommended sequence (dependencies flow downward):**
 
-1. **18-9** Transition prompt injection (P1, 2pts) — foundation for all narrator behavior
-2. **18-6** Scene weight detection (P1, 3pts) — gating logic, uses transition injection
-3. **18-5** Narrator cinematography (P1, 5pts) — full transition vocabulary, builds on 18-9 + 18-6
-4. **18-2** Personality extraction (P2, 5pts) — independent, can parallel above
-5. **18-1** Visual identity feedback (P2, 5pts) — independent, can parallel above
-6. **18-3** Player world building (P2, 5pts) — needs world state agent changes
-7. **18-4** Chase beat system (P2, 5pts) — needs 18-8 beat vocabulary
-8. **18-8** Beat vocabulary (P2, 2pts) — can parallel 18-3
-9. **18-7** Genie wish engine (P2, 3pts) — builds on 18-3 canonization logic
+### Done
+1. ~~**18-9** Transition prompt injection (P1, 2pts)~~ ✅
+2. ~~**18-6** Scene weight detection (P1, 3pts)~~ ✅
+3. ~~**18-5** Narrator cinematography (P1, 5pts)~~ ✅
+4. ~~**18-7** Genie wish engine (P2, 3pts)~~ ✅
 
-**Total: 35 points across 9 stories.**
+### Remaining — Narrative Experience
+5. **18-2** Personality extraction (P2, 5pts) — independent
+6. **18-1** Visual identity feedback (P2, 5pts) — independent
+7. **18-3** Player world building (P2, 5pts) — needs world state agent changes
+8. **18-8** Beat vocabulary (P2, 2pts) — can parallel 18-3
+9. **18-4** Chase beat system (P2, 5pts) — needs 18-8
+
+### Remaining — Three-Mode Creation
+10. **18-10** Mode selection UI (P1, 2pts) — gate for all modes
+11. **18-11** Quick Start previews (P1, 3pts) — depends on 18-10
+12. **18-12** Freeform creation agent (P1, 5pts) — depends on 18-10
+13. **18-14** Lore hook weaving (P1, 3pts) — depends on 18-10, validates all modes
+14. **18-13** Guided creation agent (P2, 5pts) — depends on 18-10
+15. **18-15** World-shaping integration (P2, 2pts) — depends on 18-3 + 18-12
+
+**Total: 55 points across 15 stories (13 pts done, 42 pts remaining).**
 
 ## 5. Design Lineage
 
@@ -259,3 +348,4 @@ Begin this scene mid-action. No bridging narration.
 - **Film grammar** — transitions communicate meaning; the narrator has a cinematographic vocabulary
 - **Tabletop DM instincts** — fast travel boring routes, linger on tension, improvise when surprised
 - **RPG chase dissatisfaction** — every system from D&D to Cyberpunk RED gets chases wrong by simulating physics instead of cinema
+- **Three player archetypes** — frozen (guardrails), tweaker (guidance + control), anarchist (freedom + hooks). All paths converge on the same Character output

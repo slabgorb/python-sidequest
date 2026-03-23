@@ -1,7 +1,13 @@
 id: '18'
 type: epic
 title: Character Personality Capture
-description: Extract and persist character personality, backstory, and tone from creation conversations. Feed personality context into narrator prompts so AI narration matches the character the player actually created. Without this, richly-created characters get generic murder-hobo narration.
+description: >-
+  Character personality capture, three-mode character creation (Quick Start,
+  Guided, Freeform), and narrative experience features. Extract personality
+  from creation conversations, offer three creation paths for different
+  player types, weave lore hooks into every character, and connect character
+  creation to world-shaping. Also includes chase beat system, player-initiated
+  world building, and visual identity feedback loop.
 priority: p1
 status: backlog
 repos: sidequest
@@ -70,3 +76,87 @@ stories:
     repos: sq-1
     workflow: tdd
     review_verdict: approved
+  - id: 18-10
+    title: Mode selection UI — creation mode prompt before first scene
+    description: >-
+      Add a mode selection step before the first CharCreationScene. Player
+      chooses Quick Start (menu-driven with previews), Guided (conversational
+      back-and-forth), or Freeform (write your concept, system finds your
+      place). CreationMode enum gates which presentation path the builder
+      uses. All modes produce the same Character output.
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 18-11
+    title: Quick Start previews — mechanical transparency for menu choices
+    description: >-
+      Add optional preview field to CharCreationScene choices showing what
+      each option produces mechanically (archetype, stat tendency, key
+      abilities). Client displays preview on request — tooltip, expandable
+      section, or ? option. Atmospheric text remains primary; preview
+      supplements for players who want to know what they are choosing.
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 18-12
+    title: Freeform creation agent — map player concepts to mechanics and lore
+    description: >-
+      LLM agent (Claude subprocess) that takes freeform character description
+      and maps it to the closest existing mechanical archetype plus lore
+      connections. System prompt includes genre pack lore (factions, named
+      NPCs, locations) and mechanical options (stat spreads, abilities).
+      Agent explains each lore connection. Inventions that do not map to
+      existing lore become player inventions for 18-3 canonization. Rule of
+      Cool gate applies — power grabs get genie-wish treatment.
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 18-13
+    title: Guided creation agent — conversational character building
+    description: >-
+      LLM agent (Claude subprocess) that drives back-and-forth character
+      creation dialogue. System proposes concepts based on genre pack scenes,
+      player reacts and adjusts. Agent maps conversational choices to the
+      nearest CharCreationScene choices and applies mechanical_effects.
+      Richer personality data extracted from conversation (connects to 18-2).
+      Must still map to the same scene/choice structure — conversation
+      navigates mechanics, does not bypass them.
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 18-14
+    title: Lore hook weaving — minimum anchors for all creation modes
+    description: >-
+      Ensure every character exits creation with at least one faction
+      connection, one named NPC relationship, and one location anchor,
+      regardless of creation mode. Mode 1 derives these from scene choices.
+      Mode 2 derives from guided conversation. Mode 3 derives from freeform
+      agent lore weaving. Validate at build() time and prompt for missing
+      anchors if needed.
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 18-15
+    title: World-shaping integration — connect freeform inventions to canonization
+    description: >-
+      Wire Mode 3 freeform character inventions into Story 18-3 player
+      invention canonization ladder. Character creation is the first
+      world-shaping opportunity — invented guilds, NPCs, locations, and
+      events enter the promotion ladder at Referenced stage (skipping
+      Mentioned, since the player explicitly created them). Depends on
+      18-3 and 18-12.
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd

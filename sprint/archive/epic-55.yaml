@@ -60,13 +60,9 @@ stories:
     title: Wire illustrated book components into live pipeline — SessionOpener, drop caps, dinkus, genre config
     points: 3
     priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-23'
-    repos: sq-2
+    status: backlog
+    repos: pennyfarthing
     workflow: tdd
-    completed: '2026-03-23'
-    branch: feat/55-6-wire-illustrated-book-pipeline
   - id: 55-7
     title: Generate drop cap and dinkus assets for genre packs — World Builder
     points: 2

@@ -79,10 +79,14 @@ stories:
     title: Scene interpreter must distill visual descriptions, not pass narrative text as render prompts
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: bug
+    branch: feat/38-8-scene-interpreter-distill
   - id: 38-9
     title: Flip render priority to Flux-first for all tiers
     points: 3
