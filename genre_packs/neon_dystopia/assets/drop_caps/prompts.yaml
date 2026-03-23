@@ -1,0 +1,47 @@
+# Drop cap generation prompts — neon_dystopia
+# Feed these to Flux dev at 256x256 per letter
+# Style: holographic neon letter with glitch artifacts
+# Generate one PNG per letter: A.png, B.png, ... Z.png
+
+common:
+  size: [256, 256]
+  negative_prompt: >-
+    photorealistic, 3d render, medieval, fantasy, watercolor,
+    natural, organic, handwritten, calligraphy, warm tones,
+    blurry, low quality
+
+template: >-
+  decorative capital letter "{letter}" as a glowing holographic
+  neon sign, cyan and magenta neon tubes forming the letter shape
+  with slight chromatic aberration and digital glitch artifacts,
+  reflection on wet dark surface below, flickering light bloom,
+  cyberpunk typography, circuit trace details in the letter strokes,
+  single letter centered in frame, isolated on black background
+
+letters:
+  - A
+  - B
+  - C
+  - D
+  - E
+  - F
+  - G
+  - H
+  - I
+  - J
+  - K
+  - L
+  - M
+  - N
+  - O
+  - P
+  - Q
+  - R
+  - S
+  - T
+  - U
+  - V
+  - W
+  - X
+  - Y
+  - Z

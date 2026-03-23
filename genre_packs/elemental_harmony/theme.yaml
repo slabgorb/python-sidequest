@@ -1,6 +1,25 @@
-primary_color: "#c84b31"
-secondary_color: "#2d6a4f"
-accent_color: "#e9c46a"
-background_color: "#1a1a2e"
-text_color: "#edf2f4"
+primary: '#c84b31'
+secondary: '#2d6a4f'
+accent: '#e9c46a'
+background: '#1a1a2e'
+surface: '#1f2937'
+text: '#edf2f4'
+border_style: solid
 web_font_family: Cormorant Garamond
+
+drop_caps:
+  enabled: true
+  cooldown: 6
+  triggers:
+    - session_open
+    - location_change
+    - combat_start
+    - major_npc
+
+dinkus:
+  enabled: true
+  cooldown: 2
+  default_weight: medium
+
+session_opener:
+  enabled: true

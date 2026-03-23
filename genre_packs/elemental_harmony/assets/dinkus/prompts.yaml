@@ -1,0 +1,32 @@
+# Dinkus generation prompts — elemental_harmony
+# Feed these to Flux dev at 512x128 (light/medium) or 512x192 (heavy)
+# Style: sumi-e ink wash on rice paper
+
+light:
+  prompt: >-
+    simple horizontal divider of three small ink dots in a row,
+    sumi-e ink wash on textured rice paper, minimal brushwork,
+    zen simplicity, isolated on plain background, decorative
+    book typography element
+  size: [512, 128]
+  notes: "Subtle — a breath between moments"
+
+medium:
+  prompt: >-
+    horizontal ornamental divider with a circular ensō brush stroke
+    at center flanked by flowing ink wash tendrils tapering to points,
+    sumi-e ink on rice paper, bold black ink with grey wash gradation,
+    East Asian calligraphic style, isolated on plain background,
+    decorative book typography element
+  size: [512, 128]
+  notes: "Standard scene break — the ensō circle represents completeness"
+
+heavy:
+  prompt: >-
+    elaborate horizontal divider with four elemental symbols arranged
+    in a diamond — flame, wave, stone, wind — connected by flowing
+    sumi-e ink brush strokes, bold black ink with vermillion and
+    indigo woodblock color accents, rice paper texture visible,
+    traditional East Asian decorative art, isolated on plain background
+  size: [512, 192]
+  notes: "Dramatic break — all four elements united"

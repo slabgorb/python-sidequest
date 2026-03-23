@@ -1,7 +1,10 @@
 """Genre pack loader — discovers and validates genre pack directories."""
 
+import logging
 import re
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 import yaml
 from pydantic import ValidationError
@@ -262,6 +265,14 @@ class GenrePackLoader:
         world_map_file = pack_dir / "maps" / "world_map.png"
         if world_map_file.exists():
             pack_data["world_map_path"] = world_map_file
+
+        # Load power_tiers.yaml as raw dict (keyed by class name) if present
+        power_tiers_path = pack_dir / "power_tiers.yaml"
+        if power_tiers_path.exists():
+            try:
+                pack_data["power_tiers"] = yaml.safe_load(power_tiers_path.read_text()) or {}
+            except yaml.YAMLError as e:
+                logger.warning("Failed to load power_tiers.yaml for '%s': %s", pack_name, e)
 
         genre_pack = GenrePack.model_validate(pack_data)
         genre_pack.pack_dir = pack_dir  # type: ignore[attr-defined]

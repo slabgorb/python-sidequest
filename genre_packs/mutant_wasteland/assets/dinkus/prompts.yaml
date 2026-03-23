@@ -1,0 +1,34 @@
+# Dinkus generation prompts — mutant_wasteland
+# Feed these to Flux dev at 512x128 (light/medium) or 512x192 (heavy)
+# Style: gritty post-apocalyptic, rust and radiation
+
+light:
+  prompt: >-
+    simple horizontal divider of three radiation warning trefoil
+    symbols in a row connected by thin scratched metal lines,
+    rusted metal texture, muted orange and dark brown tones,
+    post-apocalyptic style, isolated on dark background,
+    decorative typography element
+  size: [512, 128]
+  notes: "Subtle — Geiger tick between scenes"
+
+medium:
+  prompt: >-
+    horizontal ornamental divider with a cracked biohazard symbol
+    at center flanked by twisted rusted barbed wire extending to
+    both sides, bioluminescent green glow on the symbol, corroded
+    metal texture, post-apocalyptic digital painting style,
+    isolated on dark background, decorative typography element
+  size: [512, 128]
+  notes: "Standard scene break — the wasteland's signature"
+
+heavy:
+  prompt: >-
+    elaborate horizontal divider with a mutated skull at center
+    wearing a cracked gas mask, flanked by twisted rebar and
+    overgrown bioluminescent vines, radiation warning symbols
+    at the outer edges, rusted metal and toxic green color palette,
+    gritty post-apocalyptic digital painting, environmental decay
+    and mutation, isolated on dark background
+  size: [512, 192]
+  notes: "Dramatic break — something terrible happened here"

@@ -1,0 +1,34 @@
+# Dinkus generation prompts — neon_dystopia
+# Feed these to Flux dev at 512x128 (light/medium) or 512x192 (heavy)
+# Style: cyberpunk, neon and chrome, digital glitch
+
+light:
+  prompt: >-
+    simple horizontal divider of three small neon dots in cyan
+    connected by a thin glowing line with subtle digital glitch
+    artifacts, dark background, cyberpunk minimal UI element,
+    clean vector style with slight chromatic aberration,
+    isolated on black background, decorative typography element
+  size: [512, 128]
+  notes: "Subtle — a data packet between segments"
+
+medium:
+  prompt: >-
+    horizontal ornamental divider with a small hexagonal circuit
+    node at center emitting cyan neon glow, flanked by circuit
+    trace lines extending outward with small data nodes along them,
+    holographic shimmer effect, dark background with neon reflection,
+    cyberpunk UI design element, isolated on black background
+  size: [512, 128]
+  notes: "Standard scene break — the network connecting moments"
+
+heavy:
+  prompt: >-
+    elaborate horizontal divider with a glitching corporate logo
+    at center fragmenting into digital artifacts, flanked by
+    complex circuit board trace patterns with neon cyan and magenta
+    lighting, holographic interference patterns, data stream
+    particles, cyberpunk digital art, high contrast neon on black,
+    isolated on black background
+  size: [512, 192]
+  notes: "Dramatic break — system crash between acts"

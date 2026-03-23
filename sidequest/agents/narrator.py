@@ -126,7 +126,22 @@ def format_item_context(inventory: Inventory) -> str:
     return "<!-- START: inventory -->\n" + "\n".join(sections) + "\n<!-- END: inventory -->"
 
 
-def format_character_context(character: Character) -> str:
+def _lookup_power_tier(
+    char_class: str, level: int, power_tiers: dict | None,
+) -> str | None:
+    """Look up the visual description for a class at a given level."""
+    if not power_tiers or char_class not in power_tiers:
+        return None
+    for tier in power_tiers[char_class]:
+        low, high = tier.get("level_range", [0, 0])
+        if low <= level <= high:
+            return tier.get("player", None)
+    return None
+
+
+def format_character_context(
+    character: Character, *, power_tiers: dict | None = None,
+) -> str:
     """Format a character's narrative and mechanical data for agent context."""
     lines = [
         context_boundary("character", "start"),
@@ -135,6 +150,11 @@ def format_character_context(character: Character) -> str:
 
     if character.description:
         lines.append(f"Description: {character.description}")
+
+    # Inject power tier visual description if available
+    tier_desc = _lookup_power_tier(character.char_class, character.level, power_tiers)
+    if tier_desc:
+        lines.append(f"Appearance (gear & bearing): {tier_desc}")
 
     append_if(lines, format_personality(character.personality))
     append_if(lines, format_backstory(character.backstory))

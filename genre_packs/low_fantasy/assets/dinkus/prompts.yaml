@@ -1,0 +1,32 @@
+# Dinkus generation prompts — low_fantasy
+# Feed these to Flux dev at 512x128 (light/medium) or 512x192 (heavy)
+# Transparent background or dark (#1a1a1a) background preferred
+# After generation, trim whitespace and export as PNG with alpha
+
+light:
+  prompt: >-
+    simple horizontal ornamental divider, three small dots connected
+    by thin ink lines, watercolor wash on aged paper, warm sepia tone,
+    delicate and minimal, isolated on plain background, decorative
+    book typography element
+  size: [512, 128]
+  notes: "Subtle — used for time_skip, minor transitions"
+
+medium:
+  prompt: >-
+    horizontal ornamental divider with a small heraldic knot at center
+    flanked by flowing ink tendrils, watercolor painting on rough paper,
+    warm ochre and brown tones, medieval manuscript decoration style,
+    isolated on plain background, decorative book typography element
+  size: [512, 128]
+  notes: "Standard scene break — used for location_change"
+
+heavy:
+  prompt: >-
+    elaborate horizontal ornamental divider with crossed swords behind
+    a weathered shield at center, flowing vine scrollwork extending
+    to both sides, watercolor painting on rough paper with visible
+    paper grain, warm muted tones of ochre sienna and brown, medieval
+    illuminated manuscript decoration, isolated on plain background
+  size: [512, 192]
+  notes: "Dramatic break — used for act_break, major transitions"

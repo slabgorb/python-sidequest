@@ -1,6 +1,24 @@
-primary_color: "#4a7c2e"
-secondary_color: "#8b4513"
-accent_color: "#ff6600"
-background_color: "#1a1a0e"
-text_color: "#c8d6a0"
+primary: '#4a7c2e'
+secondary: '#8b4513'
+accent: '#ff6600'
+background: '#1a1a0e'
+surface: '#2a2a1a'
+text: '#c8d6a0'
+border_style: heavy
 web_font_family: Special Elite
+
+drop_caps:
+  enabled: true
+  cooldown: 7
+  triggers:
+    - session_open
+    - location_change
+    - combat_start
+
+dinkus:
+  enabled: true
+  cooldown: 2
+  default_weight: medium
+
+session_opener:
+  enabled: true

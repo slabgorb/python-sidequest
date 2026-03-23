@@ -1,0 +1,46 @@
+# Drop cap generation prompts — low_fantasy
+# Feed these to Flux dev at 256x256 per letter
+# Style: medieval illuminated manuscript, watercolor on vellum
+# Generate one PNG per letter: A.png, B.png, ... Z.png
+
+common:
+  size: [256, 256]
+  negative_prompt: >-
+    photorealistic, 3d render, modern font, sans-serif, digital,
+    neon, blurry, low quality
+
+template: >-
+  illuminated manuscript capital letter "{letter}" in medieval
+  style, watercolor and gold leaf on aged vellum, intricate vine
+  and leaf border decoration around the letter, warm ochre sienna
+  and deep green tones with gold accents, visible parchment texture,
+  single letter centered in frame, decorative initial cap,
+  high detail, isolated on aged paper background
+
+letters:
+  - A
+  - B
+  - C
+  - D
+  - E
+  - F
+  - G
+  - H
+  - I
+  - J
+  - K
+  - L
+  - M
+  - N
+  - O
+  - P
+  - Q
+  - R
+  - S
+  - T
+  - U
+  - V
+  - W
+  - X
+  - Y
+  - Z
