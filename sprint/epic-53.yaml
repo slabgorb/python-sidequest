@@ -88,9 +88,14 @@ stories:
     title: Wire apply_patch lore_established additions to LoreIndexWorker queue
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
+    branch: feat/53-8-wire-apply-patch-lore
+    review_verdict: approved
   - id: 53-9
     title: Add setting_anchor field to Lore model with auto-generation fallback
     points: 1

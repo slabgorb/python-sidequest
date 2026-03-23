@@ -2018,3 +2018,8 @@ completed_stories:
     title: Wire retriever into GamePromptComposer lore section — replace static _get_lore()
     points: 3
     completed: '2026-03-23'
+  - id: 53-8
+    epic: ''
+    title: Wire apply_patch lore_established additions to LoreIndexWorker queue
+    points: 2
+    completed: '2026-03-23'
