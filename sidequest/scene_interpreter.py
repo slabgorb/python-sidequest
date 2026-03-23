@@ -107,6 +107,101 @@ def _strip_mechanics(text: str) -> str:
     return cleaned
 
 
+# --- Visual distillation helpers (Story 38-8) ---
+
+_DIALOGUE_QUOTE_PATTERN = re.compile(
+    r'["\u201c][^"\u201d]*["\u201d]'      # double / smart-double quotes
+    r"|[\u2018][^\u2019]*[\u2019]"          # smart single quotes
+    r"|(?<!\w)'.+?'(?=[,.\s!?]|\Z)",       # straight single-quoted speech (handles contractions)
+    re.DOTALL,
+)
+
+_ATTRIBUTION_VERB_PATTERN = re.compile(
+    r',?\s*\b(?:said|says|whispered?|whispers?|muttered?|mutters?|'
+    r'shouted?|shouts?|asked?|asks?|replied?|replies?|'
+    r'grumbled?|grumbles?|growled?|growls?|exclaimed?|exclaims?|warned?)\b'
+    r'[,]?(?:\s+\w+){0,4}[.]?',
+    re.IGNORECASE,
+)
+
+_ABSTRACTION_PATTERN = re.compile(
+    r'\b(?:sense\s+of\s+(?:dread|foreboding|unease|wonder|loss|hope|doom)|'
+    r'(?:felt|feeling|feels)\s+(?:a|the|like|as)\b|'
+    r'seemed?\s+(?:to|alive|dead|wrong|right)\b|'
+    r'as\s+(?:if|though)\s+[^,.]{0,60}|'
+    r'darkness\s+of\s+(?:the\s+)?soul|'
+    r'weight\s+of\s+(?:despair|sorrow|grief|ages|centuries)|'
+    r'couldn[\'\u2019]t\s+(?:help\s+but|shake)|'
+    r'shouldn[\'\u2019]t\s+be\s+here|'
+    r'like\s+a\s+(?:sleeping\s+giant|burial\s+shroud)|'
+    r'(?:heavens?|gods?)\s+(?:themselves\s+)?(?:mourned?|wept|cried)|'
+    r'one\s+could\s+(?:almost\s+)?(?:feel|sense|hear)\b[^,.]*|'
+    r'sleeping\s+giant|'
+    r'its\s+breath\s+the\s+[^,.]+)',
+    re.IGNORECASE,
+)
+
+_NON_VISUAL_WORDS = frozenset({
+    'the', 'a', 'an', 'of', 'in', 'at', 'to', 'and', 'or', 'but', 'for',
+    'with', 'on', 'by', 'from', 'into', 'through', 'onto', 'upon', 'over',
+    'under', 'between', 'behind', 'beyond', 'where', 'while', 'as', 'its',
+    'their', 'his', 'her', 'he', 'she', 'it', 'they', 'you', 'your',
+    'who', 'whom', 'that', 'which', 'this', 'these', 'those',
+    'is', 'are', 'was', 'were', 'be', 'been', 'being',
+    'has', 'have', 'had', 'do', 'does', 'did',
+    'will', 'would', 'could', 'should', 'may', 'might', 'can',
+    'not', 'no', 'nor', 'neither',
+})
+
+
+def _strip_dialogue(text: str) -> str:
+    """Remove all quoted speech and dialogue attribution verbs from text."""
+    result = _DIALOGUE_QUOTE_PATTERN.sub('', text)
+    result = _ATTRIBUTION_VERB_PATTERN.sub('', result)
+    result = re.sub(r'\s+', ' ', result)
+    result = re.sub(r'[.,]{2,}', '.', result)
+    result = re.sub(r'\.\s*,|,\s*\.', '.', result)
+    result = re.sub(r'\s*,\s*,+', ',', result)
+    result = re.sub(r'^\s*[,.]+\s*|\s*[,.]+\s*$', '', result)
+    return result.strip()
+
+
+def _strip_abstractions(text: str) -> str:
+    """Remove emotional and abstract language, keeping concrete visual elements."""
+    result = _ABSTRACTION_PATTERN.sub('', text)
+    result = re.sub(r'\s+', ' ', result)
+    result = re.sub(r'[.,]{2,}', '.', result)
+    result = re.sub(r'\.\s*,|,\s*\.', '.', result)
+    result = re.sub(r'\s*,\s*,+', ',', result)
+    result = re.sub(r'^\s*[,.]+\s*|\s*[,.]+\s*$', '', result)
+    return result.strip()
+
+
+def _extract_visual_nouns(text: str) -> str:
+    """Extract concrete visual nouns and adjectives from text."""
+    words = re.findall(r'\b[a-zA-Z]+\b', text)
+    visual = [w for w in words if w.lower() not in _NON_VISUAL_WORDS and len(w) > 2]
+    seen: set[str] = set()
+    unique: list[str] = []
+    for w in visual:
+        low = w.lower()
+        if low not in seen:
+            seen.add(low)
+            unique.append(low)
+    return ', '.join(unique)
+
+
+def _distill_visual(text: str) -> str:
+    """Chain visual distillation: mechanics -> dialogue -> abstractions -> cleanup."""
+    result = _strip_mechanics(text)
+    result = _strip_dialogue(result)
+    result = _strip_abstractions(result)
+    # Remove stray apostrophes — render prompts don't need possessives or quotes
+    result = result.replace("'", "").replace("\u2019", "")
+    result = re.sub(r'\s+', ' ', result).strip()
+    return result
+
+
 def _truncate(text: str, max_len: int = _MAX_SUBJECT_LEN) -> str:
     """Truncate text at a word boundary, avoiding mid-word splits."""
     if len(text) <= max_len:
@@ -152,15 +247,15 @@ def _extract_combat_subject(narrative: str, character_names: list[str]) -> str:
             re.IGNORECASE,
         )
         if match:
-            return _truncate(_strip_mechanics(f"{name} {match.group(1)} {match.group(2)}"))
+            return _truncate(_distill_visual(f"{name} {match.group(1)} {match.group(2)}") or f"{name} {match.group(1)} {match.group(2)}")
     # Fallback: find the sentence containing combat keywords
     for sentence in _split_sentences(clean):
         if _COMBAT_PATTERNS.search(sentence):
-            return _truncate(_strip_mechanics(sentence))
+            return _truncate(_distill_visual(sentence) or sentence)
     # Last resort: character names + "in combat"
     if character_names:
         return _truncate(", ".join(character_names) + " in combat")
-    return _truncate(_strip_mechanics(clean))
+    return _truncate(_distill_visual(clean) or clean)
 
 
 def _extract_portrait_subject(narrative: str) -> str:
@@ -168,13 +263,17 @@ def _extract_portrait_subject(narrative: str) -> str:
     clean = re.sub(r'\*+|—|_', '', narrative).strip()
     for sentence in _split_sentences(clean):
         if _PORTRAIT_INDICATORS.search(sentence):
-            return _truncate(_strip_mechanics(sentence))
-    return _truncate(_strip_mechanics(clean))
+            return _truncate(_distill_visual(sentence) or sentence)
+    return _truncate(_distill_visual(clean) or clean)
 
 
 def _extract_scene_subject(narrative: str, pattern: re.Pattern) -> str:
-    """Extract the sentence containing the keyword match for SCENE_ILLUSTRATION."""
+    """Extract visual content from narrative for SCENE_ILLUSTRATION."""
     clean = re.sub(r'\*+|—|_', '', narrative).strip()
+    distilled = _distill_visual(clean)
+    if distilled:
+        return _truncate(distilled)
+    # Fallback: find sentence matching the pattern
     for sentence in _split_sentences(clean):
         if pattern.search(sentence):
             return _truncate(sentence)
@@ -195,8 +294,8 @@ def _extract_location_subject(narrative: str) -> str:
         re.IGNORECASE,
     )
     if match:
-        return match.group(1).strip()
-    return narrative[:80]
+        return _truncate(match.group(1).strip())
+    return _truncate(narrative[:80])
 
 
 def _word_tokens(text: str) -> set[str]:
@@ -415,6 +514,18 @@ class SceneInterpreter:
                 location=state.location,
                 characters=character_names,
             ))
+
+        # Fallback: if no rules matched, distill visual content
+        if not cues:
+            distilled = _distill_visual(re.sub(r'\*+|—|_', '', narrative).strip())
+            if distilled and len(distilled.strip()) > 10:
+                cues.append(StageCue(
+                    tier=RenderTier.SCENE_ILLUSTRATION,
+                    subject=_truncate(distilled),
+                    mood=_detect_mood(narrative),
+                    location=state.location,
+                    characters=character_names,
+                ))
 
         # Location-aware LANDSCAPE dedup
         if self._location_cooldown_turns > 0:
