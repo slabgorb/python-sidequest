@@ -30,3 +30,10 @@ stories:
       the character the player actually created.
     points: 5
     status: backlog
+  - id: 18-3
+    title: Player-initiated world building — canonize player inventions into world state
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sq-1
+    workflow: tdd
