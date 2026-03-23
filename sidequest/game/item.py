@@ -116,6 +116,9 @@ class Inventory(BaseModel):
     def __len__(self) -> int:
         return len(self.items) + len(self.unstructured)
 
+    def __bool__(self) -> bool:
+        return bool(self.items) or bool(self.unstructured) or self.gold > 0
+
     def __contains__(self, item_name: str) -> bool:
         return item_name in self.unstructured or any(
             i.name == item_name for i in self.items
