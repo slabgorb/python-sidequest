@@ -8,6 +8,9 @@ These fixtures depend on sidequest.testing which does not yet exist (RED state).
 
 from __future__ import annotations
 
+import os
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 import sqlite3 as _sqlite3
 
 import sqlite_vec as _sqlite_vec
