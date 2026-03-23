@@ -33,6 +33,7 @@ from sidequest.game.achievements import Achievement, AchievementTracker
 from sidequest.game.character import Character
 from sidequest.game.state import GameState, TropeState, TropeStatus
 from sidequest.genre.models import (
+    AchievementDef,
     GenrePack,
     Lore,
     PackMeta,
@@ -61,15 +62,15 @@ def _make_trope_definition(
     )
 
 
-SAMPLE_ACHIEVEMENTS = [
-    Achievement(
+SAMPLE_ACHIEVEMENT_DEFS = [
+    AchievementDef(
         id="mentor_activated",
         name="The Mentor Appears",
         description="A mentor figure has entered the story.",
         trope_id="mentors_death",
         trigger_status="activated",
     ),
-    Achievement(
+    AchievementDef(
         id="mentor_resolved",
         name="Survived the Mentor's Death",
         description="The mentor has fallen.",
@@ -81,20 +82,17 @@ SAMPLE_ACHIEVEMENTS = [
 
 def _make_pack(
     tropes: list[TropeDefinition] | None = None,
-    achievements: list[Achievement] | None = None,
+    achievements: list[AchievementDef] | None = None,
 ) -> GenrePack:
     """Build a minimal GenrePack with optional tropes and achievements."""
-    pack = GenrePack(
+    return GenrePack(
         meta=PackMeta(name="test_pack", version="1.0.0", description="Test"),
         lore=Lore(world_name="Testworld"),
         rules=RulesConfig(),
         prompts=PromptExtensions(),
         tropes=tropes or [_make_trope_definition()],
+        achievements=achievements or [],
     )
-    # Attach achievements to pack — this is part of the wiring contract
-    if achievements is not None:
-        pack.achievements = achievements
-    return pack
 
 
 def _make_character() -> Character:
@@ -168,9 +166,9 @@ class TestAchievementTrackerInit:
 
     def test_achievement_tracker_loaded_from_pack(self):
         """When genre pack has achievements, they are loaded into the tracker."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         orch = _make_orchestrator(pack=pack)
-        assert len(orch.achievement_tracker.achievements) == len(SAMPLE_ACHIEVEMENTS)
+        assert len(orch.achievement_tracker.achievements) == len(SAMPLE_ACHIEVEMENT_DEFS)
         ids = [a.id for a in orch.achievement_tracker.achievements]
         assert "mentor_activated" in ids
         assert "mentor_resolved" in ids
@@ -186,7 +184,7 @@ class TestAchievementCheckOnTropeTransition:
 
     def test_achievement_earned_on_trope_activation(self):
         """When a trope is activated during game loop, matching achievements fire."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -201,7 +199,7 @@ class TestAchievementCheckOnTropeTransition:
 
     def test_achievement_earned_on_trope_resolution(self):
         """When a trope is resolved, resolution achievements fire."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         active_trope = TropeState(
             trope_definition_id="mentors_death",
             status=TropeStatus.ACTIVE,
@@ -218,7 +216,7 @@ class TestAchievementCheckOnTropeTransition:
 
     def test_no_achievement_when_no_trope_transition(self):
         """No achievements fire when trope status doesn't change."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         active_trope = TropeState(
             trope_definition_id="mentors_death",
             status=TropeStatus.ACTIVE,
@@ -234,7 +232,7 @@ class TestAchievementCheckOnTropeTransition:
 
     def test_no_duplicate_achievements(self):
         """Same achievement cannot be earned twice."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -248,7 +246,7 @@ class TestAchievementCheckOnTropeTransition:
 
     def test_achievement_for_unrelated_trope_does_not_fire(self):
         """Achievements only fire for matching trope_id."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -271,7 +269,7 @@ class TestAchievementPersistence:
 
     def test_earned_achievements_accessible_via_tracker(self):
         """After earning achievements, get_all_earned returns them."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -284,7 +282,7 @@ class TestAchievementPersistence:
 
     def test_earned_set_serializable(self):
         """The earned set survives model_dump/restore cycle."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -297,7 +295,7 @@ class TestAchievementPersistence:
 
     def test_multiple_achievements_accumulate(self):
         """Multiple achievements from different transitions all persist."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -386,7 +384,7 @@ class TestAchievementTrackingIntegration:
         This is the key integration point: after the passive trope tick fires
         in _bg_state_update, any trope transitions should trigger achievement checks.
         """
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -396,7 +394,7 @@ class TestAchievementTrackingIntegration:
 
     def test_full_lifecycle_earns_all_achievements(self):
         """Walking a trope through activate→resolve earns both achievements."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -431,7 +429,7 @@ class TestAchievementTrackingIntegration:
 
     def test_orchestrator_exposes_earned_achievements(self):
         """Earned achievements should be queryable from the orchestrator."""
-        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENTS)
+        pack = _make_pack(achievements=SAMPLE_ACHIEVEMENT_DEFS)
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)
 
@@ -448,7 +446,7 @@ class TestAchievementTrackingIntegration:
         second_trope = _make_trope_definition(
             trope_id="prophecy", name="The Prophecy"
         )
-        second_achievement = Achievement(
+        second_achievement = AchievementDef(
             id="prophecy_activated",
             name="Prophecy Spoken",
             description="A prophecy has been declared.",
@@ -457,7 +455,7 @@ class TestAchievementTrackingIntegration:
         )
         pack = _make_pack(
             tropes=[_make_trope_definition(), second_trope],
-            achievements=SAMPLE_ACHIEVEMENTS + [second_achievement],
+            achievements=SAMPLE_ACHIEVEMENT_DEFS + [second_achievement],
         )
         state = _make_state()
         orch = _make_orchestrator(state=state, pack=pack)

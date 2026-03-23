@@ -72,6 +72,19 @@ class TropeDefinition(BaseModel):
             self.id = str(uuid.uuid4())
 
 
+class AchievementDef(BaseModel):
+    """Achievement definition within a genre pack — maps to game Achievement at runtime."""
+
+    model_config = ConfigDict(extra="allow")
+
+    id: str
+    name: str
+    description: str
+    trope_id: str
+    trigger_status: str  # "activated", "progressing", "resolved", "subverted"
+    emoji: str = ""
+
+
 class Faction(BaseModel):
     model_config = ConfigDict(extra="allow")
 
@@ -881,6 +894,7 @@ class GenrePack(BaseModel):
     cartography: CartographyConfig | None = None
     world_map_path: Path | None = None
     axes: AxisConfig | None = None
+    achievements: list[AchievementDef] = []
     history: WorldHistory | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False
