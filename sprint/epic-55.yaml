@@ -41,9 +41,10 @@ stories:
     title: Pull quotes — narrator-tagged dramatic text with genre-styled emphasis
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sq-2
     workflow: tdd
+    completed: '2026-03-23'
   - id: 55-5
     title: Session opener — cinematic entry via recap, cold open, or wisdom quote
     points: 3
