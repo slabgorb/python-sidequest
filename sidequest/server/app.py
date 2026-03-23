@@ -32,6 +32,7 @@ class GameServer:
         self.orchestrator = None
         self._genre_pack = None
         self.audio_interpreter = None
+        self._render_id_by_subject: dict[str, str] = {}
 
     async def _init_orchestrator(self) -> None:
         """Lazy-init Orchestrator on first connection."""
@@ -90,6 +91,7 @@ class GameServer:
         image_path = None
         tier = ""
         description = ""
+        cue = None
 
         if isinstance(result, dict):
             image_path = Path(result.get("image_path", ""))
@@ -115,9 +117,16 @@ class GameServer:
         url = f"/renders/{serve_name}"
         log.info("IMAGE broadcast: tier=%s url=%s", tier, url)
 
+        # Extract render_id: try result dict, then cue metadata, then subject registry
         render_id = ""
-        if cue and hasattr(cue, "metadata"):
+        if isinstance(result, dict):
+            render_id = result.get("render_id", "")
+        if not render_id and cue and hasattr(cue, "metadata"):
             render_id = cue.metadata.get("render_id", "")
+        if not render_id:
+            # Match by subject prefix — links placeholder to render result
+            subject_key = (description or "")[:40]
+            render_id = self._render_id_by_subject.pop(subject_key, "")
 
         await self.broadcast(MessageType.IMAGE, {
             "url": url,
@@ -212,15 +221,20 @@ class GameServer:
                 "player_id": player_id,
             })
 
-            # Notify clients about pending renders so they can show placeholders
+            # Notify clients about pending renders so they can show placeholders.
+            # Note: _bg_render already interpreted and submitted cues. We re-interpret
+            # here just for placeholder metadata. To link placeholders to render results,
+            # we store render_ids keyed by (tier, subject_prefix) so _on_render_complete
+            # can match them.
             if self.orchestrator.render_queue is not None:
                 cues = self.orchestrator.scene_interpreter.interpret(
                     response, self.orchestrator.state
                 )
                 for cue in cues:
                     render_id = uuid.uuid4().hex[:8]
-                    cue.metadata["render_id"] = render_id
                     tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
+                    subject_key = (cue.subject or "")[:40]
+                    self._render_id_by_subject[subject_key] = render_id
                     await self.broadcast(MessageType.SESSION_EVENT, {
                         "event": "render_start",
                         "render_id": render_id,

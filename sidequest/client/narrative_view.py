@@ -16,10 +16,10 @@ _BASE_HTML = """\
   .narration-block { margin-bottom: 16px; }
   .narration-block p { margin: 0 0 8px 0; }
   .image-block { margin-bottom: 12px; }
-  .scene-image { max-width: 45%; border-radius: 4px; }
+  .scene-image { max-width: 45%; max-height: 300px; border-radius: 4px; object-fit: cover; }
   .scene-image.float-left { float: left; margin: 0 16px 12px 0; }
   .scene-image.float-right { float: right; margin: 0 0 12px 16px; }
-  .scene-image.float-center { display: block; margin: 12px auto; max-width: 80%; float: none; }
+  .scene-image.float-center { display: block; margin: 12px auto; max-width: 80%; max-height: 400px; float: none; }
   .narration-block::after, .image-block::after { content: ''; display: table; clear: both; }
   .render-placeholder {
     border-radius: 4px;
