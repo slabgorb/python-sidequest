@@ -1341,7 +1341,15 @@ class Orchestrator:
     async def _bg_state_update(self, player_input: str, response: str) -> None:
         """Background: world_state agent update, sync, auto-save, passive trope tick."""
         try:
+            # Build context matching _build_agent_context("world_state")
+            state_block = format_world_state_context(self.state)
+            if self.genre_pack:
+                carto_block = format_cartography_context(self.state, self.genre_pack)
+                if carto_block:
+                    state_block = state_block + "\n" + carto_block
+
             state_update = await self.sessions["world_state"].send(
+                f"{state_block}\n\n"
                 f"Given this player action and Narrator response, output ONLY a JSON "
                 f"patch to the game state. Action: {player_input} | "
                 f"Response: {response}"
