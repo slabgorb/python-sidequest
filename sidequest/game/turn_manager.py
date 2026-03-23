@@ -28,6 +28,7 @@ class TurnManager(BaseModel):
 
     player_ids: list[str]
     actions: dict[str, str] = {}
+    asides: dict[str, str] = {}
     phase: TurnPhase = TurnPhase.PENDING
 
     @field_validator("player_ids")
@@ -44,7 +45,7 @@ class TurnManager(BaseModel):
         """True when every player has submitted an action."""
         return self.phase == TurnPhase.ALL_SUBMITTED
 
-    def submit(self, player_id: str, action: str) -> bool:
+    def submit(self, player_id: str, action: str, *, aside: str | None = None) -> bool:
         """Record a player's action. Returns True when barrier is reached."""
         if not action:
             raise InvalidTurnAction("Action cannot be empty")
@@ -56,6 +57,8 @@ class TurnManager(BaseModel):
             raise InvalidTurnAction(f"Player {player_id} has already submitted")
 
         self.actions[player_id] = action
+        if aside:
+            self.asides[player_id] = aside
 
         if len(self.actions) == len(self.player_ids):
             self.phase = TurnPhase.ALL_SUBMITTED
@@ -77,6 +80,7 @@ class TurnManager(BaseModel):
             raise InvalidTurnAction("Cannot remove player after barrier reached")
         self.player_ids.remove(player_id)
         self.actions.pop(player_id, None)
+        self.asides.pop(player_id, None)
         if self.actions and len(self.actions) == len(self.player_ids):
             self.phase = TurnPhase.ALL_SUBMITTED
             return True
@@ -99,4 +103,5 @@ class TurnManager(BaseModel):
     def reset(self) -> None:
         """Clear all actions and return to PENDING phase."""
         self.actions.clear()
+        self.asides.clear()
         self.phase = TurnPhase.PENDING

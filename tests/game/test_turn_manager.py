@@ -313,6 +313,163 @@ class TestMultipleTurnCycles:
 # ---------------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# Story 47-1 AC1: TurnManager stores aside
+# ---------------------------------------------------------------------------
+
+
+class TestAsideStorage:
+    """submit() with aside kwarg stores it in turn_manager.asides."""
+
+    def test_aside_stored_on_submit(self):
+        tm = make_tm()
+        tm.submit("alice", "I help search", aside="I'm palming the ruby")
+        assert tm.asides == {"alice": "I'm palming the ruby"}
+
+    def test_aside_stored_alongside_action(self):
+        tm = make_tm()
+        tm.submit("alice", "I help search", aside="I'm palming the ruby")
+        assert tm.actions["alice"] == "I help search"
+        assert tm.asides["alice"] == "I'm palming the ruby"
+
+    def test_multiple_players_with_asides(self):
+        tm = make_tm()
+        tm.submit("alice", "I search the room", aside="palming the ruby")
+        tm.submit("bob", "I keep watch", aside="I signal the thieves guild")
+        assert tm.asides["alice"] == "palming the ruby"
+        assert tm.asides["bob"] == "I signal the thieves guild"
+
+    def test_mixed_aside_and_no_aside(self):
+        """One player submits aside, another doesn't — both actions recorded."""
+        tm = make_tm()
+        tm.submit("alice", "I search", aside="palming the ruby")
+        tm.submit("bob", "I keep watch")
+        assert "alice" in tm.asides
+        assert "bob" not in tm.asides
+        assert tm.actions["alice"] == "I search"
+        assert tm.actions["bob"] == "I keep watch"
+
+
+# ---------------------------------------------------------------------------
+# Story 47-1 AC2: Aside is optional
+# ---------------------------------------------------------------------------
+
+
+class TestAsideOptional:
+    """submit() without aside kwarg works exactly as before."""
+
+    def test_submit_without_aside_succeeds(self):
+        tm = make_tm()
+        tm.submit("alice", "I keep watch")
+        assert tm.actions["alice"] == "I keep watch"
+
+    def test_submit_without_aside_no_entry_in_asides(self):
+        tm = make_tm()
+        tm.submit("alice", "I keep watch")
+        assert "alice" not in tm.asides
+
+    def test_submit_with_none_aside_no_entry(self):
+        tm = make_tm()
+        tm.submit("alice", "I keep watch", aside=None)
+        assert "alice" not in tm.asides
+
+    def test_submit_with_empty_string_aside_no_entry(self):
+        """Empty string aside should NOT create an entry (non-empty guard)."""
+        tm = make_tm()
+        tm.submit("alice", "I keep watch", aside="")
+        assert "alice" not in tm.asides
+
+    def test_asides_dict_empty_initially(self):
+        tm = make_tm()
+        assert tm.asides == {}
+
+
+# ---------------------------------------------------------------------------
+# Story 47-1 AC3: Asides cleared on reset
+# ---------------------------------------------------------------------------
+
+
+class TestAsidesClearedOnReset:
+    """reset() clears both actions and asides."""
+
+    def test_reset_clears_asides(self):
+        tm = make_tm(["alice", "bob"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        tm.submit("bob", "watch")
+        tm.reset()
+        assert tm.asides == {}
+
+    def test_reset_clears_both_actions_and_asides(self):
+        tm = make_tm(["alice", "bob"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        tm.submit("bob", "watch", aside="signaling thieves")
+        tm.reset()
+        assert tm.actions == {}
+        assert tm.asides == {}
+
+    def test_aside_survives_until_reset(self):
+        """Asides persist through partial submissions, cleared only on reset."""
+        tm = make_tm()
+        tm.submit("alice", "search", aside="secret")
+        assert tm.asides == {"alice": "secret"}
+        tm.submit("bob", "wait")
+        assert tm.asides == {"alice": "secret"}
+        tm.submit("charlie", "guard")
+        assert tm.asides == {"alice": "secret"}
+        tm.reset()
+        assert tm.asides == {}
+
+
+# ---------------------------------------------------------------------------
+# Story 47-1: remove_player() clears aside (Architect gap)
+# ---------------------------------------------------------------------------
+
+
+class TestRemovePlayerClearsAside:
+    """remove_player() must also remove that player's aside to prevent data leakage."""
+
+    def test_remove_player_clears_aside(self):
+        tm = make_tm(["alice", "bob", "charlie"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        tm.remove_player("alice")
+        assert "alice" not in tm.asides
+
+    def test_remove_player_without_aside_is_safe(self):
+        """Removing a player who never submitted an aside doesn't error."""
+        tm = make_tm(["alice", "bob", "charlie"])
+        tm.submit("alice", "search")
+        tm.remove_player("alice")
+        assert "alice" not in tm.asides
+
+    def test_remove_player_preserves_other_asides(self):
+        """Only the removed player's aside is cleared; others remain."""
+        tm = make_tm(["alice", "bob", "charlie"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        tm.submit("bob", "watch", aside="signaling thieves")
+        tm.remove_player("charlie")
+        assert tm.asides == {"alice": "palming the ruby", "bob": "signaling thieves"}
+
+
+# ---------------------------------------------------------------------------
+# Story 47-1: Aside serialization
+# ---------------------------------------------------------------------------
+
+
+class TestAsideSerialization:
+    """Asides field round-trips through Pydantic serialization."""
+
+    def test_asides_in_model_dump(self):
+        tm = make_tm(["alice"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        data = tm.model_dump()
+        assert data["asides"] == {"alice": "palming the ruby"}
+
+    def test_asides_empty_in_model_dump_when_none_submitted(self):
+        tm = make_tm()
+        data = tm.model_dump()
+        assert data["asides"] == {}
+
+
 class TestPydanticModel:
     """TurnManager is a Pydantic BaseModel with proper serialization."""
 
