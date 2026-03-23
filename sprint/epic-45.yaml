@@ -31,10 +31,11 @@ stories:
     title: Wire AudioMixer to client for local music and SFX playback
     points: 2
     priority: p1
-    status: active
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
     branch: feat/45-3-audio-mixer-client
   - id: 45-4
