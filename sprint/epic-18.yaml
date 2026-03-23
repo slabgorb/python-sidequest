@@ -37,3 +37,17 @@ stories:
     status: backlog
     repos: sq-1
     workflow: tdd
+  - id: 18-4
+    title: Chase beat system — cinematic chase scenes as branching decision points
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sq-1
+    workflow: tdd
+  - id: 18-5
+    title: Narrator cinematography — scene transitions as film grammar (smash cut, dissolve, montage)
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sq-1
+    workflow: tdd
