@@ -228,7 +228,9 @@ marco_the_bartender:
       trigger: "Player confronted him about Naples police connection"
 ```
 
-On the next session (or next scenario run), the NPC agent receives depth 0-2 facts in its context. Marco *volunteers* depth 1 information he previously hid — because the world remembers the player earned it. Depth 3 requires a new breakthrough.
+On the next session (or next scenario run), the NPC agent receives depth 0-2 facts in its context. Marco is now a *richer character* — his daughter's illness and gambling debt are part of who he is, not secrets he's hiding from this particular detective. The player might be someone entirely new; Marco doesn't remember them. But the *world* remembers that these facts have been surfaced, so Marco volunteers them naturally. Depth 3 requires a new breakthrough in this run.
+
+**Important distinction:** In scenarios, cumulative memory enriches the *world*, not the NPC-player relationship. The player character may change between runs. In campaigns, it's both — the NPC remembers the player *and* gets deeper.
 
 #### Unlock Evaluation
 
