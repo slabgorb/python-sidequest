@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import enum
+import hashlib
 import logging
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from sidequest.game.character import Character
+from sidequest.lore.worker import LoreIndexWorker
 from sidequest.game.combat_models import ActiveEffect, Enemy
 from sidequest.game.consequence import GenieWish
 from sidequest.game.narrative_character import Relationship
@@ -93,6 +95,7 @@ class GameState(BaseModel):
     inventory_philosophy: InventoryPhilosophy = Field(
         default_factory=lambda: InventoryPhilosophy(carry_limit=30)
     )
+    lore_worker: LoreIndexWorker | None = Field(default=None, exclude=True)
     on_message: Callable | None = Field(default=None, exclude=True)
 
     def _find_trope(self, trope_definition_id: str) -> TropeState | None:
@@ -254,6 +257,24 @@ class GameState(BaseModel):
             if rate > 0:
                 ts.progression = min(1.0, ts.progression + rate * elapsed_days)
         return self.check_escalation_beats(trope_defs)
+
+    def _enqueue_lore(self, content: str) -> None:
+        """Enqueue a lore fragment to the worker if available."""
+        if self.lore_worker is None:
+            return
+        try:
+            from sidequest.lore.models import LoreFragment
+
+            frag_id = f"lore_established:{hashlib.md5(content.encode()).hexdigest()[:8]}"
+            frag = LoreFragment(
+                id=frag_id,
+                source="lore_established",
+                content=content,
+                token_estimate=max(1, len(content) // 4),
+            )
+            self.lore_worker.enqueue(frag)
+        except Exception:
+            _log.warning("Failed to enqueue lore fragment", exc_info=True)
 
     def _emit(self, msg: Any) -> None:
         """Send a message via the on_message callback if set."""
@@ -447,6 +468,7 @@ class GameState(BaseModel):
             for entry in patch["lore_established"]:
                 if entry not in self.lore_established:
                     self.lore_established.append(entry)
+                    self._enqueue_lore(entry)
 
         # Axis values merge by axis_id
         if "axis_values" in patch:
@@ -678,6 +700,7 @@ class GameState(BaseModel):
                 if lore_entry:
                     if lore_entry not in self.lore_established:
                         self.lore_established.append(lore_entry)
+                        self._enqueue_lore(lore_entry)
 
                 item_evolve_changed = True
 
