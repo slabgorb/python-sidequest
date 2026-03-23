@@ -1782,3 +1782,8 @@ completed_stories:
     title: Audio cue protocol (server sends mood/SFX/music messages over WebSocket)
     points: 2
     completed: '2026-03-22'
+  - id: 45-2
+    epic: ''
+    title: Wire LocalVoiceAdapter and TTS pipeline to client
+    points: 2
+    completed: '2026-03-22'

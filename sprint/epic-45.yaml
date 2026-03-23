@@ -20,10 +20,11 @@ stories:
     title: Wire LocalVoiceAdapter and TTS pipeline to client
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
     branch: feat/45-2-tts-pipeline-client
   - id: 45-3
