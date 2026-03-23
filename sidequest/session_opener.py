@@ -115,6 +115,8 @@ class SessionOpener:
 
         # Apply drop cap
         self._drop_cap_resolver.maybe_apply(segment, trigger="session_open")
+        # Apply dinkus ornament
+        self._dinkus_resolver.maybe_apply(segment, trigger="session_open")
 
         return OpenerResult(
             text=recap_text,
@@ -137,6 +139,8 @@ class SessionOpener:
 
         # Apply drop cap — cold open is cinematic
         self._drop_cap_resolver.maybe_apply(segment, trigger="session_open")
+        # Apply dinkus ornament
+        self._dinkus_resolver.maybe_apply(segment, trigger="session_open")
 
         return OpenerResult(
             text=open_text,
@@ -166,6 +170,8 @@ class SessionOpener:
 
         # Apply drop cap
         self._drop_cap_resolver.maybe_apply(segment, trigger="session_open")
+        # Apply dinkus ornament
+        self._dinkus_resolver.maybe_apply(segment, trigger="session_open")
 
         return OpenerResult(
             text=text,

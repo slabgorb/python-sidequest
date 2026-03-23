@@ -6,3 +6,20 @@ surface: '#2d2d2d'
 text: '#d4c5a9'
 border_style: heavy
 web_font_family: EB Garamond
+
+drop_caps:
+  enabled: true
+  cooldown: 5
+  triggers:
+    - session_open
+    - location_change
+    - combat_start
+    - major_npc
+
+dinkus:
+  enabled: true
+  cooldown: 2
+  default_weight: medium
+
+session_opener:
+  enabled: true
