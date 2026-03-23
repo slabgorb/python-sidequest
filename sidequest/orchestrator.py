@@ -72,7 +72,7 @@ from sidequest.media.subject_extractor import SubjectExtractor
 from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
-from sidequest.game.achievements import AchievementTracker
+from sidequest.game.achievements import Achievement, AchievementTracker
 from sidequest.game.shopping import format_merchant_context
 from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import (
@@ -463,8 +463,10 @@ class Orchestrator:
         self._init_voice_pipeline(genre_pack)
 
         # Achievement tracker: watches trope transitions and fires achievements
-        pack_achievements = getattr(genre_pack, "achievements", None) or []
-        self.achievement_tracker = AchievementTracker(achievements=list(pack_achievements))
+        pack_defs = genre_pack.achievements if genre_pack else []
+        self.achievement_tracker = AchievementTracker(
+            achievements=[Achievement(**d.model_dump()) for d in pack_defs]
+        )
 
         # Playback scheduler: speculative pre-generation during voice windows
         self.playback_scheduler = PlaybackScheduler(
