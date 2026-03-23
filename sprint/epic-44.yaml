@@ -21,10 +21,11 @@ stories:
     title: NarrationSegment structured output model with audience tags
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
-    type: feature
     workflow: tdd
+    completed: '2026-03-23'
+    type: feature
     branch: feat/44-2-narration-segment-model
     assignee: Keith Avery
   - id: 44-3
