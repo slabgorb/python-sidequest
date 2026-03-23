@@ -16,6 +16,7 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from sidequest.game.transition import SceneContext, TransitionType, compute_transition_type
 from sidequest.genre.models import GenrePack, RuleDefinition, RuleTierConfig
 
 if TYPE_CHECKING:
@@ -435,6 +436,7 @@ class GamePromptComposer:
         agent_name: str,
         game_state: GameState,
         active_character_index: int = 0,
+        scene_context: SceneContext | None = None,
     ) -> str:
         """Assemble a full system prompt from named sections in attention-optimal zone order.
 
@@ -445,7 +447,7 @@ class GamePromptComposer:
 
         self.clear_registry(agent_name)
 
-        sections = self._assemble_sections(agent_name, game_state, active_character_index)
+        sections = self._assemble_sections(agent_name, game_state, active_character_index, scene_context=scene_context)
         parts: list[str] = []
         for section in sections:
             self.register_section(agent_name, section)
@@ -493,6 +495,8 @@ class GamePromptComposer:
         agent_name: str,
         game_state: GameState,
         active_character_index: int = 0,
+        *,
+        scene_context: SceneContext | None = None,
     ) -> list[PromptSection]:
         """Build the full ordered list of PromptSections for *agent_name*."""
         s: list[PromptSection] = []
@@ -617,6 +621,24 @@ class GamePromptComposer:
             content=self._fmt_active_character(game_state, active_character_index),
             source="game_state",
         ))
+
+        # Transition hint — narrator only, omitted when type is none
+        if agent_name == "narrator" and scene_context is not None:
+            transition_type = compute_transition_type(scene_context)
+            if transition_type != TransitionType.NONE:
+                genre_hint = ""
+                if self._genre_pack is not None:
+                    hints = getattr(self._genre_pack.prompts, "transition_hints", None) or {}
+                    genre_hint = hints.get(transition_type.value, "")
+                content = f"[TRANSITION: {transition_type.value}]"
+                if genre_hint:
+                    content = f"{content}\n{genre_hint}"
+                s.append(PromptSection(
+                    name="transition_hint", category=SectionCategory.STATE,
+                    zone=SectionZone.LATE, content=content,
+                    source="transition",
+                ))
+
         s.append(PromptSection(
             name="output_format", category=SectionCategory.FORMAT,
             zone=SectionZone.LATE, content=_OUTPUT_FORMATS.get(agent_name, ""),

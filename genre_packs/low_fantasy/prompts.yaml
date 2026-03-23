@@ -90,3 +90,11 @@ world_state: >-
   something the player did not ask to do, cut it.
   </rule>
   </rules>
+
+transition_hints:
+  smash_cut: "No bridge. The calm shatters — steel rings, a door slams, a scream cuts the night. Begin mid-action with no warning."
+  dissolve: "The scene fades like fog lifting at dawn. Let rain, firelight, or shifting seasons carry one moment into the next."
+  match_cut: "Link the scenes through a shared image — a candle flame becomes a distant campfire, a closing door echoes an opening gate."
+  fade_to_black: "The fire burns low. Darkness settles. When light returns, time has passed and the world has moved on."
+  cold_open: "Start in the middle of something. The player is already there — boots in mud, breath in cold air, hand on a hilt."
+  montage: "Days blur. Summarize the journey in sensory fragments — dust on the road, changing skies, the ache of miles."

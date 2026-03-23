@@ -47,3 +47,11 @@ world_state: >-
   Technology has lasting effects — a power source that gets turned
   on stays on. A beacon that starts broadcasting attracts attention.
   The world responds to what the players do to it.
+
+transition_hints:
+  smash_cut: "Static burst. The wasteland tears from one moment to the next — no warning, no transition. Something just changed and you're already in it."
+  dissolve: "Radiation shimmer blurs the edges. The scene bleeds away like heat haze off irradiated asphalt, and something new takes shape."
+  match_cut: "The image holds — a rusted barrel becomes a water tank, a distant signal fire becomes a reactor glow. Same shape, different danger."
+  fade_to_black: "The Geiger counter clicks slow, then silent. Darkness. When the dust settles, the world has shifted."
+  cold_open: "No setup. The player is already mid-stride — scavenging, running, bleeding. The wasteland doesn't wait for introductions."
+  montage: "Time collapses. Dust storms, camp fires, rad-checks, and the endless horizon. Compress the journey into grit and survival."
