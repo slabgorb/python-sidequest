@@ -46,6 +46,7 @@ completed_epics:
   - '32'
   - '41'
   - '44'
+  - '52'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1950,4 +1951,49 @@ completed_stories:
     epic: ''
     title: EmbeddingLoreRetriever — sentence-transformers encoding + SQLite-vec search
     points: 3
+    completed: '2026-03-23'
+  - id: 51-1
+    epic: ''
+    title: Landmark art pipeline — pre-generate cinematic images for world POIs
+    points: 5
+    completed: '2026-03-23'
+  - id: 52-1
+    epic: '52'
+    title: Streaming narrator response — token-level text delivery to client
+    points: 5
+    completed: '2026-03-23'
+  - id: 52-2
+    epic: '52'
+    title: Collect window — adaptive timer batches player actions before narrator call
+    points: 5
+    completed: '2026-03-23'
+  - id: 52-3
+    epic: '52'
+    title: Action framing classifier — SPEECH/ACTION/EMOTE/META tags on player input
+    points: 3
+    completed: '2026-03-23'
+  - id: 52-4
+    epic: '52'
+    title: Action queue broadcast — players see each others pending actions during collect window
+    points: 3
+    completed: '2026-03-23'
+  - id: 52-5
+    epic: '52'
+    title: Turn mode state machine — free play vs structured combat vs cinematic, narrator-driven transitions
+    points: 5
+    completed: '2026-03-23'
+  - id: 52-6
+    epic: '52'
+    title: Wire MultiplayerSession into server action handler — replace single-player dispatch with batched turns
+    points: 3
+    completed: '2026-03-23'
+  - id: 52-7
+    epic: '52'
+    title: Transcript flash-confirm UX — 2s preview with cancel before auto-send
+    points: 2
+    completed: '2026-03-23'
+  - id: 52-8
+    epic: '52'
+    title: Narrator idle prompt — soft nudge when no player input for N seconds
+    points: 2
     completed: '2026-03-23'

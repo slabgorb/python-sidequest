@@ -10,9 +10,13 @@ stories:
     title: Landmark art pipeline — pre-generate cinematic images for world POIs
     points: 5
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: sq-1
     workflow: tdd
+    completed: '2026-03-23'
+    review_verdict: approved
   - id: 51-2
     title: Production music renders — high-quality 120s tracks at infer_step 100+
     points: 3
