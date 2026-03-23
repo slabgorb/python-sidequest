@@ -24,9 +24,10 @@ stories:
     title: Genre typography — web fonts per genre pack via GenreTheme
     points: 2
     priority: p2
-    status: backlog
+    status: in_progress
     repos: sq-2
     workflow: trivial
+    branch: feat/55-3-genre-typography
   - id: 55-4
     title: Pull quotes — narrator-tagged dramatic text with genre-styled emphasis
     points: 3
