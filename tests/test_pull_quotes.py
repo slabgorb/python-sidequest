@@ -173,19 +173,6 @@ class TestPullQuoteThemeConfig:
 class TestSimpleMarkdownBlockquote:
     """simpleMarkdown() JS parses > blockquote syntax into pull-quote HTML."""
 
-    def _run_simple_markdown(self, md_text: str) -> str:
-        """Execute simpleMarkdown() in the NarrativeView JS engine and return HTML."""
-        from sidequest.client.narrative_view import NarrativeView
-
-        view = NarrativeView()
-        # Execute simpleMarkdown and capture result
-        result = view.page().runJavaScript(
-            f"simpleMarkdown({_js_string(md_text)})",
-            0,
-        )
-        # runJavaScript is async — use blocking variant for tests
-        return _run_js_sync(view, f"simpleMarkdown({_js_string(md_text)})")
-
     def test_single_blockquote_becomes_pull_quote(self):
         """Single > line renders as pull-quote element."""
         html = _render_markdown("> The river does not push. It flows.")
@@ -329,7 +316,6 @@ def _render_markdown(md_text: str) -> str:
     import json
 
     from PySide6.QtCore import QEventLoop, QTimer
-    from PySide6.QtWebEngineWidgets import QWebEngineView
 
     from sidequest.client.narrative_view import NarrativeView
 
