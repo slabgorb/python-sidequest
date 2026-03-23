@@ -95,7 +95,9 @@ class GameServer:
         if audio_config is None:
             return
 
+        log.info("AudioInterpreter input: %d chars, text=%s", len(narration), repr(narration[:100]) if narration else "EMPTY")
         cues = self.audio_interpreter.interpret(narration, audio_config)
+        log.info("AudioInterpreter output: %d cues", len(cues))
 
         # Construct backend to resolve mood→track
         pack_dir = getattr(self._genre_pack, "pack_dir", None)
@@ -234,8 +236,8 @@ class GameServer:
                 if pack_dir is not None:
                     audio_dir = Path(pack_dir)
                     if audio_dir.is_dir():
-                        app.router.add_static("/audio", audio_dir, show_index=False)
-                        log.info("Serving audio from %s", audio_dir)
+                        app.router.add_static("/genre", audio_dir, show_index=False)
+                        log.info("Serving genre pack files from %s", audio_dir)
 
         app.on_startup.append(_add_audio_route)
 

@@ -152,6 +152,7 @@ class SidequestClientApp(QMainWindow):
                 engine=engine, adapter=adapter, router=router
             )
             self._local_audio._mixer = mixer
+            self._local_audio.set_server_url(self._server_base_url)
             self._mixer = mixer
             self._audio_coordinator = coordinator
 

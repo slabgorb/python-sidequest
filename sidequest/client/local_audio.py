@@ -75,7 +75,7 @@ class LocalAudioClient:
         if server_url:
             import tempfile
             import urllib.request
-            url = f"{server_url}/audio/{track}"
+            url = f"{server_url}/genre/{track}"
             try:
                 suffix = Path(track).suffix or ".mp3"
                 tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
