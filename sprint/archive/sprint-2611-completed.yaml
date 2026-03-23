@@ -43,6 +43,7 @@ completed_epics:
   - '43'
   - '50'
   - '45'
+  - '32'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1847,4 +1848,49 @@ completed_stories:
     epic: ''
     title: Whisper TTS — private narration audio to one client only
     points: 3
+    completed: '2026-03-23'
+  - id: 32-11
+    epic: ''
+    title: Consolidate cross-agent formatter duplication — extract shared format helpers
+    points: 2
+    completed: '2026-03-23'
+  - id: 32-12
+    epic: ''
+    title: Add typed GenrePack.achievements field — resolve getattr workaround
+    points: 1
+    completed: '2026-03-23'
+  - id: 32-1
+    epic: '32'
+    title: Wire compose_turn_message and compose_player_action real signatures
+    points: 3
+    completed: '2026-03-23'
+  - id: 32-3
+    epic: '32'
+    title: Wire PlaybackScheduler into orchestrator game loop
+    points: 3
+    completed: '2026-03-23'
+  - id: 32-8
+    epic: '32'
+    title: Fix pre-existing test_renderer_shutdown_error_is_logged failure
+    points: 1
+    completed: '2026-03-21'
+  - id: 32-9
+    epic: '32'
+    title: Guard tone command against NaN input — add math.isfinite check
+    points: 1
+    completed: '2026-03-21'
+  - id: 32-10
+    epic: '32'
+    title: Fix zombie creation flow — clean up _creation_flows on dm.start failure
+    points: 1
+    completed: '2026-03-21'
+  - id: 32-16
+    epic: '32'
+    title: NPC message spam — 15+ messages per turn when _voice_is_active true
+    points: 2
+    completed: '2026-03-22'
+  - id: 32-19
+    epic: '32'
+    title: Embed vs content inconsistency — consistent narration delivery format
+    points: 2
     completed: '2026-03-23'

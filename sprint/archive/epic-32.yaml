@@ -3,7 +3,7 @@ type: epic
 title: Sprint 2611 Retro Follow-ups
 description: Follow-up stories from the Sprint 2611 retrospective. Addresses unresolved gaps, interface mismatches, security hardening, tech debt, and integration wiring identified across 257 completed stories.
 priority: p1
-status: ready
+status: done
 repos: pennyfarthing
 stories:
   - id: 32-1
@@ -102,18 +102,26 @@ stories:
     title: Consolidate cross-agent formatter duplication — extract shared format helpers
     points: 2
     priority: p3
-    status: backlog
+    status: done
+    started: '2026-03-23'
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-23'
     type: refactor
+    branch: feat/32-11-consolidate-formatter-duplication
+    session_file: .session/32-11-session.md
   - id: 32-12
     title: Add typed GenrePack.achievements field — resolve getattr workaround
     points: 1
     priority: p3
-    status: backlog
+    status: done
+    started: '2026-03-23'
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-23'
     type: refactor
+    branch: feat/32-12-typed-achievements-field
+    session_file: .session/32-12-session.md
   - id: 32-13
     title: Fix elemental_harmony media pipeline — audio, dialogue filter, HP, logging
     points: 3
@@ -191,3 +199,4 @@ stories:
     repos: sidequest
     workflow: trivial
     type: bug
+completed: '2026-03-23'
