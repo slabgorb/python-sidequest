@@ -1,0 +1,36 @@
+id: '51'
+type: epic
+title: Visual Polish & Pre-Generated Assets
+description: Pre-generate high-quality visual and audio assets for genre packs. Landmark art for world locations, production-quality music renders, cinematic scene illustrations. Assets downloaded with genre pack, not generated at runtime.
+priority: p2
+status: backlog
+repos: sq-1
+stories:
+  - id: 51-1
+    title: Landmark art pipeline — pre-generate cinematic images for world POIs
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sq-1
+    workflow: tdd
+  - id: 51-2
+    title: Production music renders — high-quality 120s tracks at infer_step 100+
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sq-1
+    workflow: trivial
+  - id: 51-3
+    title: Public domain jazz sourcing — real 1920s recordings for Pulp Noir
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sq-1
+    workflow: trivial
+  - id: 51-4
+    title: SFX library per genre — Kenney CC0 + sourced effects for new packs
+    points: 2
+    priority: p3
+    status: backlog
+    repos: sq-1
+    workflow: trivial
