@@ -467,6 +467,14 @@ class AudioConfig(BaseModel):
     themes: list[ThemeFamily] = []
     variation_types: list[str] = []
 
+class TierUnlock(BaseModel):
+    """Abilities and flavor unlocked at a specific affinity tier."""
+
+    name: str
+    description: str = ""
+    abilities: list[str] = Field(default_factory=list)
+
+
 class AffinityDefinition(BaseModel):
     """A genre-pack-defined affinity category (e.g., Iron, Shadow, Lore)."""
 
@@ -476,6 +484,7 @@ class AffinityDefinition(BaseModel):
     description: str
     triggers: list[str] = []
     tier_thresholds: list[int] = []
+    unlocks: dict[str, TierUnlock] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _validate_tier_thresholds(self) -> AffinityDefinition:
