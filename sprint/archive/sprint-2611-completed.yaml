@@ -1916,3 +1916,8 @@ completed_stories:
     title: Character deduplication — detect and merge characters from same Discord user
     points: 2
     completed: '2026-03-23'
+  - id: 18-6
+    epic: ''
+    title: Scene weight detection — fast travel vs full narration gating
+    points: 3
+    completed: '2026-03-23'
