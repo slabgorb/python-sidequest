@@ -129,13 +129,13 @@ def _rich_game_state() -> GameState:
             current_turn="Kael",
             available_actions=["attack", "dodge", "cast_spell"],
             enemies=[
-                {"name": "Shadowfinger", "hp": 15, "ac": 14},
-                {"name": "Wolf", "hp": 8, "ac": 12},
+                {"name": "Shadowfinger", "hp": 15, "max_hp": 15, "ac": 14},
+                {"name": "Wolf", "hp": 8, "max_hp": 8, "ac": 12},
             ],
             round_number=3,
             active_effects=[
-                {"name": "Bless", "target": "Kael", "duration": 2, "bonus": "+1d4"},
-                {"name": "Poison", "target": "Mira", "duration": 1, "damage": 3},
+                {"name": "Bless", "target": "Kael", "duration": 2, "source": "Mira"},
+                {"name": "Poison", "target": "Mira", "duration": 1, "source": "Shadowfinger"},
             ],
         ),
         agent_sessions={
@@ -164,8 +164,8 @@ class TestSavePersistsAllFields:
 
     def test_save_persists_combat_active_effects(self, tmp_path: Path):
         effects = [
-            {"name": "Shield", "target": "Kael", "duration": 3},
-            {"name": "Haste", "target": "Mira", "duration": 1},
+            {"name": "Shield", "target": "Kael", "duration": 3, "source": "Mira"},
+            {"name": "Haste", "target": "Mira", "duration": 1, "source": "Kael"},
         ]
         state = GameState(combat=CombatState(active_effects=effects))
         save_path = tmp_path / "state.json"
@@ -240,9 +240,9 @@ class TestSavePersistsAllFields:
             turn_order=["A", "B", "C"],
             current_turn="B",
             available_actions=["attack", "flee"],
-            enemies=[{"name": "Goblin", "hp": 5}],
+            enemies=[{"name": "Goblin", "hp": 5, "max_hp": 5}],
             round_number=7,
-            active_effects=[{"name": "Rage", "target": "A", "duration": 3}],
+            active_effects=[{"name": "Rage", "target": "A", "duration": 3, "source": "A"}],
         )
         state = GameState(combat=combat)
         save_path = tmp_path / "state.json"
@@ -367,15 +367,11 @@ class TestRoundTripDeepFields:
         assert restored.agent_sessions == sessions
 
     def test_round_trip_combat_active_effects(self, tmp_path: Path):
+        from sidequest.game.combat_models import ActiveEffect
         effects = [
-            {"name": "Bless", "target": "Kael", "duration": 2, "bonus": "+1d4"},
-            {"name": "Poison", "target": "Mira", "duration": 1, "damage": 3},
-            {
-                "name": "Shield of Faith",
-                "target": "Kael",
-                "duration": 10,
-                "ac_bonus": 2,
-            },
+            ActiveEffect(name="Bless", target="Kael", duration=2, source="Mira"),
+            ActiveEffect(name="Poison", target="Mira", duration=1, source="Shadowfinger"),
+            ActiveEffect(name="Shield of Faith", target="Kael", duration=10, source="Kael"),
         ]
         state = GameState(combat=CombatState(active_effects=effects))
         save_path = tmp_path / "state.json"

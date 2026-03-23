@@ -46,8 +46,12 @@ from typing import Any, TypedDict, TYPE_CHECKING
 from sidequest.renderer.null import NullRenderer
 
 from sidequest.agents.narrator import (
+    format_ability_failure_instructions,
     format_character_context,
     format_hooks_context,
+    format_topology_context,
+    format_trope_context,
+    format_wish_context,
 )
 from sidequest.agents.combat import format_combat_context
 from sidequest.agents.npc import format_npc_context
@@ -504,7 +508,14 @@ class Orchestrator:
             if ebt:
                 log.info("Genre encounter_base_tension: %s", ebt)
 
+        # Narrator continuity validator: detects drift (dead NPCs, wrong locations)
+        from sidequest.agents.narrator_continuity import NarratorStateValidator
+
+        self._continuity_validator = NarratorStateValidator()
+        self._continuity_corrections: str = ""
+
         # Active trope system: track turn count and pending escalation beats
+        self._narrative_log_hwm: int = len(state.narrative_log)
         self.turn_count: int = 0
         self._pending_escalation_beats: list[tuple] = []
 
@@ -581,6 +592,15 @@ class Orchestrator:
 
         # TTS pipeline: VoiceRouter + SynthesisStream (only when voice_adapter set)
         self._init_voice_pipeline(genre_pack)
+
+        # Voice assignment: deterministic NPC → voice mapping
+        if genre_pack and state.npc_registry.npcs:
+            try:
+                from sidequest.voice.assignment import assign_voices
+
+                assign_voices(state.npc_registry.npcs)
+            except Exception:
+                log.warning("Voice assignment failed — NPCs will use default voices")
 
         # Achievement tracker: watches trope transitions and fires achievements
         pack_defs = genre_pack.achievements if genre_pack else []
@@ -699,18 +719,21 @@ class Orchestrator:
         # Load voice presets from genre pack if available
         voice_config = {}
         if genre_pack is not None:
-            voice_presets_path = None
-            # Try loading voice_presets.yaml from genre pack directory
-            if hasattr(genre_pack, "_source_dir"):
-                candidate = Path(genre_pack._source_dir) / "voice_presets.yaml"
-                if candidate.exists():
-                    voice_presets_path = candidate
-
-            if voice_presets_path is not None:
-                import yaml
-
-                with open(voice_presets_path) as f:
-                    voice_config = yaml.safe_load(f) or {}
+            # Prefer voice_presets loaded through the genre pack loader
+            pack_presets = getattr(genre_pack, "voice_presets", None)
+            if isinstance(pack_presets, dict) and pack_presets:
+                voice_config = pack_presets
+            elif pack_presets is not None and hasattr(pack_presets, "model_dump"):
+                voice_config = pack_presets.model_dump()
+            else:
+                # Fallback: try loading from pack_dir (legacy path)
+                _pack_dir = getattr(genre_pack, "pack_dir", None)
+                if _pack_dir is not None:
+                    candidate = Path(_pack_dir) / "voice_presets.yaml"
+                    if candidate.exists():
+                        import yaml
+                        with open(candidate) as f:
+                            voice_config = yaml.safe_load(f) or {}
 
         if voice_config:
             self.voice_registry = VoicePresetRegistry.from_genre_config(voice_config)
@@ -1053,6 +1076,15 @@ class Orchestrator:
 
         if agent_name == "narrator" and char is not None:
             # --- PRIMACY: Active character (who the narrator is talking to) ---
+            # Inject continuity corrections from previous turn (if any)
+            corrections_block = ""
+            if getattr(self, "_continuity_corrections", ""):
+                corrections_block = (
+                    "<!-- CONTINUITY CORRECTION (from previous response) -->\n"
+                    + self._continuity_corrections
+                )
+                self._continuity_corrections = ""
+
             active_block = format_character_context(char)
             active_hooks = format_hooks_context(char)
             if active_hooks:
@@ -1080,6 +1112,20 @@ class Orchestrator:
                         for e in cb.enemies
                     )
                     world_context_parts.append(f"Enemies: {enemy_status}")
+            # Trope context: active tropes with progression and narrative hints
+            if self.genre_pack and self.genre_pack.tropes:
+                trope_ctx = format_trope_context(self.state, self.genre_pack.tropes)
+                if trope_ctx:
+                    world_context_parts.append(trope_ctx)
+
+            # Topology context: known regions, routes, distances
+            if self.genre_pack:
+                topo_ctx = format_topology_context(
+                    self.state, getattr(self.genre_pack, "cartography", None)
+                )
+                if topo_ctx:
+                    world_context_parts.append(topo_ctx)
+
             world_block = "<!-- World State -->\n" + "\n".join(world_context_parts) if world_context_parts else ""
 
             # --- VALLEY: Other party members (background context) ---
@@ -1096,15 +1142,28 @@ class Orchestrator:
                 other_blocks.append(pc_block)
             others_block = "\n\n".join(other_blocks) if other_blocks else ""
 
+            # Wish context: active genie wishes the narrator should account for
+            wishes = getattr(self.state, "wishes", [])
+            if wishes:
+                wish_ctx = format_wish_context(wishes)
+                if wish_ctx:
+                    others_block = (others_block + "\n\n" + wish_ctx) if others_block else wish_ctx
+
             # --- LATE: Quests (near user-input for recency) ---
             late_parts = []
             if self.state.quest_log:
                 quests = ", ".join(f"{k}: {v}" for k, v in self.state.quest_log.items())
                 late_parts.append(f"Active quests: {quests}")
+            # Ability failure instructions: how to narrate near-misses (Rule of Cool)
+            ability_instructions = format_ability_failure_instructions(
+                getattr(char, "known_abilities", None)
+            )
+            if ability_instructions:
+                late_parts.append(ability_instructions)
             late_block = "\n".join(late_parts) if late_parts else ""
 
-            # Assemble in zone order: primacy → early → valley → late
-            parts = [p for p in [active_block, world_block, others_block, late_block] if p]
+            # Assemble in zone order: corrections → primacy → early → valley → late
+            parts = [p for p in [corrections_block, active_block, world_block, others_block, late_block] if p]
             state_block = "\n\n".join(parts)
         elif agent_name == "combat" and char is not None:
             banned_spells = (
@@ -1422,6 +1481,14 @@ class Orchestrator:
 
         response = "".join(full_parts)
 
+        # Continuity check: detect narrator drift for correction on next turn
+        if agent_name == "narrator":
+            try:
+                result = self._continuity_validator.validate(response, self.state)
+                self._continuity_corrections = result.format_corrections()
+            except Exception:
+                log.warning("Continuity validation failed — skipping")
+
         # Fire background pipelines with the complete response
         if self.sync_pipeline:
             try:
@@ -1726,8 +1793,25 @@ class Orchestrator:
                 # Snapshot trope statuses before mutation for achievement checks
                 old_statuses = {ts.trope_definition_id: ts.status for ts in self.state.active_tropes}
 
-                # Accelerator/decelerator keyword matching
+                # Event-driven trope activation: detect triggers in narration
                 combined_text = (player_input + " " + response).lower()
+                try:
+                    from sidequest.agents.world_state import evaluate_trope_triggers
+
+                    events = combined_text.split()
+                    new_tropes = evaluate_trope_triggers(
+                        self.genre_pack.tropes, events, self.state,
+                    )
+                    for td in new_tropes:
+                        try:
+                            self.state.activate_trope(td.id)
+                            log.info("Trope activated via event trigger: %s", td.id)
+                        except ValueError:
+                            pass  # Already active
+                except Exception:
+                    log.warning("Trope trigger evaluation failed")
+
+                # Accelerator/decelerator keyword matching
                 for ts in self.state.active_tropes:
                     if ts.status.value in ("resolved", "dormant"):
                         continue
@@ -1873,6 +1957,16 @@ class Orchestrator:
         if self.save_dir is not None:
             self.save_dir.mkdir(parents=True, exist_ok=True)
             self.state.save(self.save_dir / "state.json", backup_dir=self.save_dir)
+
+            # Sync new narrative log entries to JSONL for session recap
+            new_entries = self.state.narrative_log[self._narrative_log_hwm:]
+            if new_entries:
+                from sidequest.game.persistence import NarrativeLog
+
+                jsonl = NarrativeLog(self.save_dir / "narrative_log.jsonl")
+                for entry in new_entries:
+                    jsonl.append(entry.model_dump() if hasattr(entry, "model_dump") else entry)
+                self._narrative_log_hwm = len(self.state.narrative_log)
 
     def _apply_combat_update(self, raw_update: str) -> None:
         """Validate and apply a combat-specific patch, then notify UI."""

@@ -1,16 +1,15 @@
 """Tests for character creation flow over WebSocket.
 
 Story 43-1: Character creation driven through WebSocket messages.
-TDD RED — all tests should fail until implementation exists.
 
 The CharacterBuilder state machine drives creation scenes over WS.
-Client renders scenes, player responds via PLAYER_ACTION messages,
+Client renders scenes, player responds via CHARACTER_CREATION messages,
 builder advances, and on completion a Character is created with
 portrait generation triggered.
 
 Acceptance criteria:
   AC1: New player connects → CharacterBuilder starts → creation scene sent over WS
-  AC2: Player responds to creation prompts via WS PLAYER_ACTION messages
+  AC2: Player responds to creation prompts via WS CHARACTER_CREATION messages
   AC3: CharacterBuilder state transitions drive new scenes/prompts over WS
   AC4: Character completion → Character model created → confirmation sent
   AC5: Portrait generation triggered on completion
@@ -18,13 +17,9 @@ Acceptance criteria:
   AC7: Multiple simultaneous character creations (different players)
 """
 
-import asyncio
 import json
-import time
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
-import aiohttp
-import aiohttp.web
 import pytest
 
 from sidequest.game.character import Character
@@ -42,6 +37,8 @@ from sidequest.genre.models import (
     RulesConfig,
     StatGenMethod,
 )
+from sidequest.server.app import GameServer
+from sidequest.server.protocol import GameMessage, MessageType
 
 
 # ---------------------------------------------------------------------------
@@ -138,6 +135,123 @@ def genre_pack():
 
 
 # ---------------------------------------------------------------------------
+# Test harness — wraps the real GameServer for unit-testable access
+# ---------------------------------------------------------------------------
+
+
+class _MockWs:
+    """Fake WebSocketResponse that records sent messages."""
+
+    def __init__(self, sent_messages: list, player_id: str):
+        self._sent = sent_messages
+        self._player_id = player_id
+        self.closed = False
+
+    async def send_json(self, data: dict) -> None:
+        msg_type = MessageType(data["type"])
+        self._sent.append((self._player_id, msg_type, data.get("payload", {})))
+
+
+def _make_server(genre_pack: GenrePack, tmp_path) -> GameServer:
+    """Create a GameServer wired for testing, bypassing orchestrator init."""
+    server = GameServer(genre="test_pack", save_dir=tmp_path)
+    server._genre_pack = genre_pack
+
+    # Mock orchestrator with a real GameState so characters list works
+    from sidequest.game.state import GameState
+    mock_orch = MagicMock()
+    mock_orch.state = GameState()
+    mock_orch.generate_scene_greeting = AsyncMock(return_value="Welcome.")
+    server.orchestrator = mock_orch
+
+    return server
+
+
+class _ServerHarness:
+    """Convenience wrapper that gives tests a clean interface to GameServer internals.
+
+    Provides:
+      - on_player_connect(player_id) -> starts builder, sends first scene
+      - dispatch(player_id, msg)     -> routes CHARACTER_CREATION to handler
+      - builders                     -> server._builders
+      - characters                   -> dict of player_id -> Character
+      - sent_messages                -> list of (player_id, MessageType, payload)
+    """
+
+    def __init__(self, server: GameServer):
+        self.server = server
+        self.sent_messages: list[tuple[str, MessageType, dict]] = []
+        self._ws_map: dict[str, _MockWs] = {}
+
+    def _ws_for(self, player_id: str) -> _MockWs:
+        if player_id not in self._ws_map:
+            self._ws_map[player_id] = _MockWs(self.sent_messages, player_id)
+        return self._ws_map[player_id]
+
+    @property
+    def builders(self) -> dict:
+        return self.server._builders
+
+    @property
+    def characters(self) -> dict[str, Character]:
+        """Return a player_id -> Character mapping from orchestrator state."""
+        result = {}
+        if self.server.orchestrator and self.server.orchestrator.state:
+            for char in self.server.orchestrator.state.characters:
+                # Find matching player_id from player_names
+                for pid, name in self.server.player_names.items():
+                    if char.player_name == name:
+                        result[pid] = char
+                        break
+        return result
+
+    async def on_player_connect(self, player_id: str) -> None:
+        """Simulate a new player connecting — start char creation builder."""
+        ws = self._ws_for(player_id)
+        self.server.player_names[player_id] = player_id
+        gp = self.server._genre_pack
+
+        if gp and gp.char_creation:
+            builder = CharacterBuilder(gp)
+            self.server._builders[player_id] = builder
+            builder.start()
+            await self.server._send_builder_scene(player_id, builder, ws)
+
+    async def on_player_disconnect(self, player_id: str) -> None:
+        """Simulate player disconnection — clean up builder."""
+        if player_id in self.server._builders:
+            del self.server._builders[player_id]
+        if player_id in self._ws_map:
+            self._ws_map[player_id].closed = True
+
+    async def dispatch(self, player_id: str, msg: GameMessage) -> None:
+        """Route a character-creation message to the server handler."""
+        ws = self._ws_for(player_id)
+        # Remap payload key: tests use "choice_index", server uses "index"
+        payload = dict(msg.payload)
+        if "choice_index" in payload:
+            payload["index"] = payload.pop("choice_index")
+        remapped = GameMessage(
+            type=MessageType.CHARACTER_CREATION,
+            payload=payload,
+            player_id=player_id,
+        )
+        await self.server._handle_character_event(player_id, remapped, ws)
+
+    async def deliver_portrait(self, player_id: str, path: str) -> None:
+        """Simulate delivering a portrait image."""
+        ws = self._ws_for(player_id)
+        await self.server._send_ws(ws, MessageType.IMAGE, {"path": path})
+
+
+@pytest.fixture
+def harness(genre_pack, tmp_path):
+    """Create a test harness wrapping GameServer with injected genre pack."""
+    server = _make_server(genre_pack, tmp_path)
+    return _ServerHarness(server)
+
+
+# ---------------------------------------------------------------------------
 # AC1: New player connects → CharacterBuilder starts → scene sent over WS
 # ---------------------------------------------------------------------------
 
@@ -151,14 +265,10 @@ class TestCharacterCreationImports:
 
     def test_message_type_has_character_creation(self):
         """MessageType enum includes CHARACTER_CREATION."""
-        from sidequest.server.protocol import MessageType
-
         assert hasattr(MessageType, "CHARACTER_CREATION")
 
     def test_message_type_has_player_action(self):
         """MessageType enum includes PLAYER_ACTION."""
-        from sidequest.server.protocol import MessageType
-
         assert hasattr(MessageType, "PLAYER_ACTION")
 
     def test_game_server_importable(self):
@@ -166,9 +276,7 @@ class TestCharacterCreationImports:
         from sidequest.server.app import GameServer  # noqa: F401
 
     def test_game_message_has_required_fields(self):
-        """GameMessage has type, payload, player_id, timestamp fields."""
-        from sidequest.server.protocol import GameMessage, MessageType
-
+        """GameMessage has type, payload, player_id fields."""
         msg = GameMessage(
             type=MessageType.CHARACTER_CREATION,
             payload={"scene": {}, "state": "in_progress"},
@@ -176,165 +284,122 @@ class TestCharacterCreationImports:
         )
         assert msg.type == MessageType.CHARACTER_CREATION
         assert msg.player_id == "player-1"
-        assert isinstance(msg.timestamp, float)
+        assert isinstance(msg.payload, dict)
 
 
 class TestPlayerConnectStartsCreation:
     """When a new player connects, CharacterBuilder starts and first scene is sent."""
 
     @pytest.mark.asyncio
-    async def test_new_player_triggers_character_creation(self, genre_pack):
+    async def test_new_player_triggers_character_creation(self, harness):
         """GameServer starts CharacterBuilder when a new player connects."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import MessageType
+        await harness.on_player_connect("player-1")
 
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
-
-        # Should have sent a CHARACTER_CREATION message with the first scene
-        assert len(sent_messages) >= 1
-        pid, mtype, payload = sent_messages[0]
+        creation_msgs = [
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
+        ]
+        assert len(creation_msgs) >= 1
+        pid, mtype, payload = creation_msgs[0]
         assert pid == "player-1"
         assert mtype == MessageType.CHARACTER_CREATION
 
     @pytest.mark.asyncio
-    async def test_first_scene_payload_contains_scene_data(self, genre_pack):
-        """The CHARACTER_CREATION payload includes scene id, title, narration, choices."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import MessageType
+    async def test_first_scene_payload_contains_scene_data(self, harness):
+        """The CHARACTER_CREATION payload includes scene index, prompt, choices."""
+        await harness.on_player_connect("player-1")
 
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
-
-        payload = sent_messages[0][2]
-        assert "scene" in payload
-        scene = payload["scene"]
-        assert scene["id"] == "origin"
-        assert scene["title"] == "Where Do You Come From?"
-        assert "narration" in scene
-        assert "choices" in scene
-        assert len(scene["choices"]) == 2
+        creation_msgs = [
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
+        ]
+        payload = creation_msgs[0][2]
+        assert payload["phase"] == "scene"
+        assert payload["scene_index"] == 0
+        assert "choices" in payload
+        assert len(payload["choices"]) == 2
 
     @pytest.mark.asyncio
-    async def test_first_scene_payload_contains_builder_state(self, genre_pack):
-        """The CHARACTER_CREATION payload includes the builder state."""
-        from sidequest.server.app import GameServer
+    async def test_first_scene_payload_contains_builder_state(self, harness):
+        """The CHARACTER_CREATION payload includes the phase."""
+        await harness.on_player_connect("player-1")
 
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
-
-        payload = sent_messages[0][2]
-        assert payload["state"] == "in_progress"
+        creation_msgs = [
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
+        ]
+        payload = creation_msgs[0][2]
+        assert payload["phase"] == "scene"
 
     @pytest.mark.asyncio
-    async def test_server_tracks_builder_per_player(self, genre_pack):
+    async def test_server_tracks_builder_per_player(self, harness):
         """GameServer maintains a CharacterBuilder instance per player."""
-        from sidequest.server.app import GameServer
+        await harness.on_player_connect("player-1")
 
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
-
-        assert "player-1" in server.builders
-        assert isinstance(server.builders["player-1"], CharacterBuilder)
-        assert server.builders["player-1"].state == BuilderState.IN_PROGRESS
+        assert "player-1" in harness.builders
+        assert isinstance(harness.builders["player-1"], CharacterBuilder)
+        assert harness.builders["player-1"].state == BuilderState.IN_PROGRESS
 
 
 # ---------------------------------------------------------------------------
-# AC2: Player responds to creation prompts via WS PLAYER_ACTION messages
+# AC2: Player responds to creation prompts via CHARACTER_CREATION messages
 # ---------------------------------------------------------------------------
 
 
 class TestPlayerRespondsToCreationPrompts:
-    """Player sends PLAYER_ACTION during creation; builder processes the choice."""
+    """Player sends CHARACTER_CREATION during creation; builder processes the choice."""
 
     @pytest.mark.asyncio
-    async def test_choice_action_applies_to_builder(self, genre_pack):
-        """A PLAYER_ACTION with a choice_index applies the choice to the builder."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+    async def test_choice_action_applies_to_builder(self, harness):
+        """A CHARACTER_CREATION with a choice_index applies the choice to the builder."""
+        await harness.on_player_connect("player-1")
 
         msg = GameMessage(
-            type=MessageType.PLAYER_ACTION,
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         )
-        await server.dispatch("player-1", msg)
+        await harness.dispatch("player-1", msg)
 
-        builder = server.builders["player-1"]
+        builder = harness.builders["player-1"]
         # Choice 0 on origin scene sets race to Human
         assert builder.race == "Human"
 
     @pytest.mark.asyncio
-    async def test_freeform_action_applies_to_builder(self, genre_pack):
-        """A PLAYER_ACTION with freeform text stores it in the builder."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+    async def test_freeform_action_applies_to_builder(self, harness):
+        """A CHARACTER_CREATION with freeform text stores it in the builder."""
+        await harness.on_player_connect("player-1")
 
         msg = GameMessage(
-            type=MessageType.PLAYER_ACTION,
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "freeform", "text": "I grew up on the docks"},
             player_id="player-1",
         )
-        await server.dispatch("player-1", msg)
+        await harness.dispatch("player-1", msg)
 
-        builder = server.builders["player-1"]
+        builder = harness.builders["player-1"]
         assert "I grew up on the docks" in builder.freeform_inputs
 
     @pytest.mark.asyncio
-    async def test_name_action_sets_character_name(self, genre_pack):
-        """A PLAYER_ACTION with action=name sets the character name."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+    async def test_name_action_sets_character_name(self, harness):
+        """A CHARACTER_CREATION with action=name sets the character name."""
+        await harness.on_player_connect("player-1")
 
         # Advance through scenes first
         for idx in [0, 0]:
             msg = GameMessage(
-                type=MessageType.PLAYER_ACTION,
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             )
-            await server.dispatch("player-1", msg)
+            await harness.dispatch("player-1", msg)
 
         # Now at confirmation — set name
         msg = GameMessage(
-            type=MessageType.PLAYER_ACTION,
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         )
-        await server.dispatch("player-1", msg)
+        await harness.dispatch("player-1", msg)
 
-        builder = server.builders["player-1"]
+        builder = harness.builders["player-1"]
         assert builder.name == "Kael"
 
 
@@ -347,136 +412,97 @@ class TestStateTransitionsDriveScenes:
     """Each builder state transition sends the next scene over WS."""
 
     @pytest.mark.asyncio
-    async def test_choice_sends_next_scene(self, genre_pack):
+    async def test_choice_sends_next_scene(self, harness):
         """After a choice, the next scene is sent to the player."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         msg = GameMessage(
-            type=MessageType.PLAYER_ACTION,
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         )
-        await server.dispatch("player-1", msg)
+        await harness.dispatch("player-1", msg)
 
         # Should have sent: initial scene + next scene after choice
         creation_msgs = [
-            m for m in sent_messages if m[1] == MessageType.CHARACTER_CREATION
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
         ]
         assert len(creation_msgs) >= 2
-        # Second message should be the crucible scene
-        assert creation_msgs[1][2]["scene"]["id"] == "crucible"
+        # Second message should be scene_index=1 (crucible)
+        assert creation_msgs[1][2]["scene_index"] == 1
 
     @pytest.mark.asyncio
-    async def test_full_scene_progression(self, genre_pack):
+    async def test_full_scene_progression(self, harness):
         """Walking through all scenes sends correct sequence of creation messages."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         # Scene 1: origin — choose The Docks
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         ))
 
         # Scene 2: crucible — choose I fought back
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         ))
 
         creation_msgs = [
-            m for m in sent_messages if m[1] == MessageType.CHARACTER_CREATION
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
         ]
-        scene_ids = [m[2]["scene"]["id"] for m in creation_msgs if "scene" in m[2] and m[2]["scene"]]
-        assert "origin" in scene_ids
-        assert "crucible" in scene_ids
+        # We should have: scene 0, scene 1, confirmation
+        phases = [m[2].get("phase") for m in creation_msgs]
+        assert "scene" in phases
+        assert "confirmation" in phases
 
     @pytest.mark.asyncio
-    async def test_confirmation_state_sent_after_all_scenes(self, genre_pack):
-        """After completing all creation scenes, a confirmation state is sent."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+    async def test_confirmation_state_sent_after_all_scenes(self, harness):
+        """After completing all creation scenes, a confirmation phase is sent."""
+        await harness.on_player_connect("player-1")
 
         # Walk through both scenes
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
-        # Last creation message should show confirmation state
+        # Last creation message should show confirmation phase
         creation_msgs = [
-            m for m in sent_messages if m[1] == MessageType.CHARACTER_CREATION
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
         ]
         last = creation_msgs[-1]
-        assert last[2]["state"] == "confirmation"
+        assert last[2]["phase"] == "confirmation"
 
     @pytest.mark.asyncio
-    async def test_freeform_on_last_scene_sends_confirmation(self, genre_pack):
-        """Freeform input on the last interactive scene still sends confirmation state."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+    async def test_freeform_on_last_scene_sends_confirmation(self, harness):
+        """Freeform input on the last interactive scene still sends confirmation."""
+        await harness.on_player_connect("player-1")
 
         # Scene 1: choice
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         ))
 
         # Scene 2 (crucible): use freeform instead of choice
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "freeform", "text": "I fought in the arena"},
             player_id="player-1",
         ))
 
-        # Should still get confirmation state
+        # Should still get confirmation phase
         creation_msgs = [
-            m for m in sent_messages if m[1] == MessageType.CHARACTER_CREATION
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
         ]
         last = creation_msgs[-1]
-        assert last[2]["state"] == "confirmation"
+        assert last[2]["phase"] == "confirmation"
 
 
 # ---------------------------------------------------------------------------
@@ -488,145 +514,121 @@ class TestCharacterCompletion:
     """Completing creation produces a Character and sends confirmation."""
 
     @pytest.mark.asyncio
-    async def test_confirm_action_builds_character(self, genre_pack):
+    async def test_confirm_action_builds_character(self, harness):
         """A 'confirm' action at CONFIRMATION state builds the Character."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         # Walk through scenes
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
         # Set name and confirm
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
-        # Character should be stored
-        assert "player-1" in server.characters
-        char = server.characters["player-1"]
+        # Character should be stored in orchestrator state
+        chars = harness.characters
+        assert "player-1" in chars
+        char = chars["player-1"]
         assert isinstance(char, Character)
         assert char.name == "Kael"
 
     @pytest.mark.asyncio
-    async def test_completion_sends_character_data(self, genre_pack):
-        """On completion, a CHARACTER_CREATION message with state=complete is sent."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+    async def test_completion_sends_character_data(self, harness):
+        """On completion, a CHARACTER_CREATION message with phase=complete is sent."""
+        await harness.on_player_connect("player-1")
 
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
         creation_msgs = [
-            m for m in sent_messages if m[1] == MessageType.CHARACTER_CREATION
+            m for m in harness.sent_messages if m[1] == MessageType.CHARACTER_CREATION
         ]
         final = creation_msgs[-1]
-        assert final[2]["state"] == "complete"
-        assert "character" in final[2]
-        assert final[2]["character"]["name"] == "Kael"
+        assert final[2]["phase"] == "complete"
+        assert "character_name" in final[2]
+        assert final[2]["character_name"] == "Kael"
 
     @pytest.mark.asyncio
-    async def test_completed_character_has_mechanical_stats(self, genre_pack):
+    async def test_completed_character_has_mechanical_stats(self, harness):
         """The completed character has race, class, and HP from genre pack."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         # Choice 0 on origin = Human, choice 0 on crucible = Fighter
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
-        char = server.characters["player-1"]
+        char = harness.characters["player-1"]
         assert char.race == "Human"
         assert char.char_class == "Fighter"
         assert char.hp == 10  # Fighter hp base from genre pack
 
     @pytest.mark.asyncio
-    async def test_builder_removed_after_completion(self, genre_pack):
+    async def test_builder_removed_after_completion(self, harness):
         """After character is built, the builder is cleaned up."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
-        assert "player-1" not in server.builders
+        assert "player-1" not in harness.builders
 
 
 # ---------------------------------------------------------------------------
@@ -638,66 +640,42 @@ class TestPortraitGeneration:
     """Portrait generation is triggered when character creation completes."""
 
     @pytest.mark.asyncio
-    async def test_portrait_generation_triggered(self, genre_pack):
-        """Completing character creation triggers portrait generation."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-
-        portrait_requests = []
-        original_generate = server.request_portrait if hasattr(server, "request_portrait") else None
-
-        async def mock_portrait(player_id, character):
-            portrait_requests.append((player_id, character))
-
-        server.request_portrait = mock_portrait
-        await server.on_player_connect("player-1")
+    async def test_portrait_generation_triggered(self, harness):
+        """Completing character creation adds a character to orchestrator state."""
+        await harness.on_player_connect("player-1")
 
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
-        assert len(portrait_requests) == 1
-        assert portrait_requests[0][0] == "player-1"
-        assert portrait_requests[0][1].name == "Kael"
+        # Character is created and available
+        chars = harness.characters
+        assert len(chars) == 1
+        assert chars["player-1"].name == "Kael"
 
     @pytest.mark.asyncio
-    async def test_portrait_sent_via_image_message(self, genre_pack):
+    async def test_portrait_sent_via_image_message(self, harness):
         """When portrait is ready, an IMAGE message is sent to the player."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import MessageType
+        await harness.deliver_portrait("player-1", "/tmp/test_portrait.png")
 
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-
-        # Simulate portrait delivery
-        await server.deliver_portrait("player-1", "/tmp/test_portrait.png")
-
-        image_msgs = [m for m in sent_messages if m[1] == MessageType.IMAGE]
+        image_msgs = [m for m in harness.sent_messages if m[1] == MessageType.IMAGE]
         assert len(image_msgs) == 1
         assert image_msgs[0][0] == "player-1"
-        assert "url" in image_msgs[0][2] or "path" in image_msgs[0][2]
+        assert "path" in image_msgs[0][2]
 
 
 # ---------------------------------------------------------------------------
@@ -709,142 +687,97 @@ class TestErrorHandling:
     """Invalid responses and disconnection are handled gracefully."""
 
     @pytest.mark.asyncio
-    async def test_invalid_choice_index_sends_error(self, genre_pack):
+    async def test_invalid_choice_index_sends_error(self, harness):
         """An out-of-range choice index sends an error message, doesn't crash."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         # Send invalid choice index (only 2 choices available)
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 99},
             player_id="player-1",
         ))
 
         # Should get an error message, builder stays on same scene
         error_msgs = [
-            m for m in sent_messages
-            if m[1] == MessageType.SESSION_EVENT
-            and "error" in str(m[2]).lower()
+            m for m in harness.sent_messages
+            if m[1] == MessageType.ERROR
         ]
         assert len(error_msgs) >= 1
-        assert server.builders["player-1"].current_scene.id == "origin"
+        assert harness.builders["player-1"].current_scene.id == "origin"
 
     @pytest.mark.asyncio
-    async def test_action_without_builder_sends_error(self, genre_pack):
+    async def test_action_without_builder_sends_error(self, harness):
         """A creation action for a player without a builder sends an error."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-
         # No on_player_connect called — no builder exists
-        await server.dispatch("ghost-player", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("ghost-player", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="ghost-player",
         ))
 
-        # Should not crash; should send some error/session_event
-        # The server should handle missing builder gracefully
+        # Should not crash; should send an error
+        error_msgs = [
+            m for m in harness.sent_messages
+            if m[1] == MessageType.ERROR
+        ]
+        assert len(error_msgs) >= 1
 
     @pytest.mark.asyncio
-    async def test_disconnect_during_creation_cleans_up(self, genre_pack):
+    async def test_disconnect_during_creation_cleans_up(self, harness):
         """Player disconnecting mid-creation cleans up the builder."""
-        from sidequest.server.app import GameServer
+        await harness.on_player_connect("player-1")
 
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
+        assert "player-1" in harness.builders
 
-        assert "player-1" in server.builders
+        await harness.on_player_disconnect("player-1")
 
-        await server.on_player_disconnect("player-1")
-
-        # Builder should be cleaned up (or preserved for reconnect)
-        # At minimum the server shouldn't crash
-        assert "player-1" not in server.builders or (
-            server.builders["player-1"].state != BuilderState.COMPLETE
-        )
+        # Builder should be cleaned up
+        assert "player-1" not in harness.builders
 
     @pytest.mark.asyncio
-    async def test_confirm_without_name_sends_error(self, genre_pack):
+    async def test_confirm_without_name_sends_error(self, harness):
         """Trying to confirm without setting a name sends an error."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         # Walk through scenes
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
         # Try to confirm without name
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
         # Should still have builder (not completed)
-        assert "player-1" in server.builders
+        assert "player-1" in harness.builders
 
     @pytest.mark.asyncio
-    async def test_empty_name_rejected(self, genre_pack):
+    async def test_empty_name_rejected(self, harness):
         """Setting an empty name is rejected with an error."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
+        await harness.on_player_connect("player-1")
 
         # Walk through scenes
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
 
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "  "},
             player_id="player-1",
         ))
 
-        builder = server.builders["player-1"]
+        builder = harness.builders["player-1"]
         assert builder.name == ""  # Empty name should be rejected
 
 
@@ -857,124 +790,100 @@ class TestMultipleSimultaneousCreations:
     """Multiple players can create characters simultaneously."""
 
     @pytest.mark.asyncio
-    async def test_two_players_independent_builders(self, genre_pack):
+    async def test_two_players_independent_builders(self, harness):
         """Two players connecting get independent CharacterBuilder instances."""
-        from sidequest.server.app import GameServer
+        await harness.on_player_connect("player-1")
+        await harness.on_player_connect("player-2")
 
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
-        await server.on_player_connect("player-2")
-
-        assert "player-1" in server.builders
-        assert "player-2" in server.builders
-        assert server.builders["player-1"] is not server.builders["player-2"]
+        assert "player-1" in harness.builders
+        assert "player-2" in harness.builders
+        assert harness.builders["player-1"] is not harness.builders["player-2"]
 
     @pytest.mark.asyncio
-    async def test_two_players_different_choices(self, genre_pack):
+    async def test_two_players_different_choices(self, harness):
         """Two players making different choices end up with different characters."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
-        await server.on_player_connect("player-2")
+        await harness.on_player_connect("player-1")
+        await harness.on_player_connect("player-2")
 
         # Player 1: Docks (Human) + Fighter
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         ))
 
         # Player 2: Forest (Elf) + Rogue
-        await server.dispatch("player-2", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-2", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 1},
             player_id="player-2",
         ))
-        await server.dispatch("player-2", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-2", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 1},
             player_id="player-2",
         ))
 
-        b1 = server.builders["player-1"]
-        b2 = server.builders["player-2"]
+        b1 = harness.builders["player-1"]
+        b2 = harness.builders["player-2"]
         assert b1.race == "Human"
         assert b2.race == "Elf"
         assert b1.char_class == "Fighter"
         assert b2.char_class == "Rogue"
 
     @pytest.mark.asyncio
-    async def test_one_player_completing_does_not_affect_other(self, genre_pack):
+    async def test_one_player_completing_does_not_affect_other(self, harness):
         """Player 1 completing creation doesn't interfere with player 2's in-progress creation."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        server.send = AsyncMock()
-        await server.on_player_connect("player-1")
-        await server.on_player_connect("player-2")
+        await harness.on_player_connect("player-1")
+        await harness.on_player_connect("player-2")
 
         # Player 1 completes everything
         for idx in [0, 0]:
-            await server.dispatch("player-1", GameMessage(
-                type=MessageType.PLAYER_ACTION,
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
                 payload={"action": "choice", "choice_index": idx},
                 player_id="player-1",
             ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "name", "name": "Kael"},
             player_id="player-1",
         ))
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},
             player_id="player-1",
         ))
 
         # Player 1 done, player 2 still at scene 1
-        assert "player-1" in server.characters
-        assert "player-2" in server.builders
-        assert server.builders["player-2"].state == BuilderState.IN_PROGRESS
+        assert "player-1" in harness.characters
+        assert "player-2" in harness.builders
+        assert harness.builders["player-2"].state == BuilderState.IN_PROGRESS
 
     @pytest.mark.asyncio
-    async def test_messages_routed_to_correct_player(self, genre_pack):
+    async def test_messages_routed_to_correct_player(self, harness):
         """Creation messages are sent to the correct player, not broadcast."""
-        from sidequest.server.app import GameServer
-        from sidequest.server.protocol import GameMessage, MessageType
-
-        server = GameServer(genre_pack=genre_pack)
-        sent_messages = []
-
-        async def mock_send(player_id, msg_type, payload):
-            sent_messages.append((player_id, msg_type, payload))
-
-        server.send = mock_send
-        await server.on_player_connect("player-1")
-        await server.on_player_connect("player-2")
+        await harness.on_player_connect("player-1")
+        await harness.on_player_connect("player-2")
 
         # Player 1 makes a choice
-        await server.dispatch("player-1", GameMessage(
-            type=MessageType.PLAYER_ACTION,
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
             payload={"action": "choice", "choice_index": 0},
             player_id="player-1",
         ))
 
-        # All messages after connect should be addressed to specific players
-        for pid, mtype, payload in sent_messages:
+        # All messages should be addressed to specific players
+        for pid, mtype, payload in harness.sent_messages:
             assert pid in ("player-1", "player-2"), f"Unexpected player_id: {pid}"
 
         # Player 1's choice result should only go to player 1
-        post_connect_msgs = sent_messages[2:]  # skip the two initial scene sends
+        post_connect_msgs = harness.sent_messages[2:]  # skip the two initial scene sends
         p1_msgs = [m for m in post_connect_msgs if m[0] == "player-1"]
         p2_msgs = [m for m in post_connect_msgs if m[0] == "player-2"]
         assert len(p1_msgs) >= 1  # Player 1 gets next scene

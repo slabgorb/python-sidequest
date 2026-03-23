@@ -3,7 +3,8 @@
 import asyncio
 import logging
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QMainWindow, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
 from sidequest.client.audio_status import AudioStatusBar
@@ -29,6 +30,14 @@ class SidequestClientApp(QMainWindow):
         self._player_id = ""
         self._player_name = ""
         self._pending_render_positions: dict[str, str] = {}
+
+        # UI overlay views — created lazily when data arrives
+        self._map_view = None
+        self._char_sheet_view = None
+        self._inventory_view = None
+        self._map_data: dict | None = None
+        self._char_data: dict | None = None
+        self._inventory_data: dict | None = None
 
         # Stacked widget: connect screen vs game view
         self._stack = QStackedWidget()
@@ -88,6 +97,9 @@ class SidequestClientApp(QMainWindow):
             "IMAGE": self._on_image,
             "VOICE_TEXT": self._on_voice_text,
             "AUDIO_CUE": self._on_audio_cue,
+            "MAP_UPDATE": self._on_map_update,
+            "CHARACTER_SHEET": self._on_character_sheet,
+            "INVENTORY": self._on_inventory,
         }
 
         self._client = GameClient(url, dispatch)
@@ -201,11 +213,54 @@ class SidequestClientApp(QMainWindow):
             self.narrative_view.append_html(f"<p><i>{message}</i></p>")
 
     def _on_character_creation(self, payload: dict) -> None:
-        """Handle character creation prompts."""
-        state = payload.get("state", "")
-        self.narrative_view.append_html(
-            f"<p><i>Character creation: {state}</i></p>"
-        )
+        """Handle character creation prompts — display scenes and accept input."""
+        phase = payload.get("phase", "")
+
+        if phase == "scene":
+            prompt = payload.get("prompt", "")
+            choices = payload.get("choices", [])
+            allows_freeform = payload.get("allows_freeform", False)
+            scene_idx = payload.get("scene_index", 0)
+            total = payload.get("total_scenes", 0)
+
+            html = f'<p style="color: #d4c5a9;"><b>Character Creation ({scene_idx + 1}/{total})</b></p>'
+            html += f"<p>{prompt}</p>"
+            if choices:
+                html += "<ol>"
+                for i, c in enumerate(choices):
+                    label = c.get("label", f"Option {i + 1}")
+                    desc = c.get("description", "")
+                    html += f"<li><b>{label}</b>{(' — ' + desc) if desc else ''}</li>"
+                html += "</ol>"
+                html += '<p style="color: #6a9fb5;"><i>Type a number to choose'
+                if allows_freeform:
+                    html += ", or type freely to describe your own"
+                html += ".</i></p>"
+            elif allows_freeform:
+                html += '<p style="color: #6a9fb5;"><i>Type your answer freely.</i></p>'
+            self.narrative_view.append_html(html)
+            self.input_bar.on_narration_received()
+
+        elif phase == "confirmation":
+            summary = payload.get("summary", "")
+            msg = payload.get("message", "")
+            html = '<p style="color: #d4c5a9;"><b>Character Summary</b></p>'
+            html += f"<p>{summary}</p>"
+            html += f'<p style="color: #6a9fb5;"><i>{msg}</i></p>'
+            self.narrative_view.append_html(html)
+            self.input_bar.on_narration_received()
+
+        elif phase == "complete":
+            msg = payload.get("message", "Character ready.")
+            char_name = payload.get("character_name", "")
+            html = f'<p style="color: #a3be8c;"><b>{char_name}</b> — {msg}</p>'
+            self.narrative_view.append_html(html)
+
+        else:
+            # Fallback for unknown phases
+            message = payload.get("message", payload.get("state", ""))
+            if message:
+                self.narrative_view.append_html(f"<p><i>{message}</i></p>")
 
     def _on_party_status(self, payload: dict) -> None:
         """Handle party status updates."""
@@ -284,6 +339,98 @@ class SidequestClientApp(QMainWindow):
     def _on_turn_status(self, payload: dict) -> None:
         """Handle turn status updates."""
         log.debug("Turn status: %s", payload)
+
+    def _on_map_update(self, payload: dict) -> None:
+        """Handle MAP_UPDATE — store data for overlay."""
+        self._map_data = payload
+        if self._map_view is not None and self._map_view.isVisible():
+            self._show_map_overlay()
+
+    def _on_character_sheet(self, payload: dict) -> None:
+        """Handle CHARACTER_SHEET — store data for overlay."""
+        self._char_data = payload
+        if self._char_sheet_view is not None and self._char_sheet_view.isVisible():
+            self._show_char_sheet_overlay()
+
+    def _on_inventory(self, payload: dict) -> None:
+        """Handle INVENTORY — store data for overlay."""
+        self._inventory_data = payload
+        if self._inventory_view is not None and self._inventory_view.isVisible():
+            self._show_inventory_overlay()
+
+    def _show_map_overlay(self) -> None:
+        """Create/update and show the map overlay."""
+        from sidequest.client.views import MapView
+
+        if self._map_data is None:
+            self.narrative_view.append_html(
+                '<p style="color: #6a9fb5;"><i>No map data available yet.</i></p>'
+            )
+            return
+        # Recreate view with fresh data each time
+        if self._map_view is not None:
+            self._map_view.close()
+        self._map_view = MapView(self._map_data, parent=self)
+        self._map_view.show()
+
+    def _show_char_sheet_overlay(self) -> None:
+        """Create/update and show the character sheet overlay."""
+        from sidequest.client.views import CharacterSheetView
+
+        if self._char_data is None:
+            self.narrative_view.append_html(
+                '<p style="color: #6a9fb5;"><i>No character data available yet.</i></p>'
+            )
+            return
+        if self._char_sheet_view is not None:
+            self._char_sheet_view.close()
+        self._char_sheet_view = CharacterSheetView(self._char_data, parent=self)
+        self._char_sheet_view.show()
+
+    def _show_inventory_overlay(self) -> None:
+        """Create/update and show the inventory overlay."""
+        from sidequest.client.views import InventoryView
+
+        if self._inventory_data is None:
+            self.narrative_view.append_html(
+                '<p style="color: #6a9fb5;"><i>No inventory data available yet.</i></p>'
+            )
+            return
+        if self._inventory_view is not None:
+            self._inventory_view.close()
+        self._inventory_view = InventoryView(self._inventory_data, parent=self)
+        self._inventory_view.show()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """Handle keyboard shortcuts for UI overlays."""
+        # Only handle shortcuts when in game view (not connect screen)
+        if self._stack.currentIndex() != 1:
+            super().keyPressEvent(event)
+            return
+
+        # Don't intercept when input bar has focus
+        if self.input_bar.hasFocus() or self.input_bar._input.hasFocus():
+            super().keyPressEvent(event)
+            return
+
+        key = event.key()
+        if key == Qt.Key.Key_M:
+            if self._map_view and self._map_view.isVisible():
+                self._map_view.hide()
+            else:
+                self._show_map_overlay()
+        elif key == Qt.Key.Key_C:
+            if self._char_sheet_view and self._char_sheet_view.isVisible():
+                self._char_sheet_view.hide()
+            else:
+                self._show_char_sheet_overlay()
+        elif key == Qt.Key.Key_I:
+            if self._inventory_view and self._inventory_view.isVisible():
+                self._inventory_view.hide()
+            else:
+                self._show_inventory_overlay()
+        else:
+            super().keyPressEvent(event)
 
     def closeEvent(self, event):
         """Cancel all running asyncio tasks and release audio on window close."""

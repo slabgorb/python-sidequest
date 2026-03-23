@@ -33,6 +33,7 @@ class GameServer:
         self.orchestrator = None
         self._genre_pack = None
         self.audio_interpreter = None
+        self._builders: dict[str, Any] = {}  # player_id → CharacterBuilder
         self._render_id_by_subject: dict[str, str] = {}
 
     async def _init_orchestrator(self) -> None:
@@ -51,6 +52,13 @@ class GameServer:
         state_path = self.save_dir / "state.json"
         if state_path.exists():
             state = GameState.load(state_path)
+            # Validate genre slug matches — prevent silent mismatch on resume
+            if state.genre_slug and state.genre_slug != self.genre:
+                log.warning(
+                    "Save genre '%s' != requested '%s'; starting fresh state",
+                    state.genre_slug, self.genre,
+                )
+                state = GameState()
         else:
             state = GameState()
 
@@ -71,6 +79,9 @@ class GameServer:
         self.audio_interpreter = AudioInterpreter()
 
         log.info("Orchestrator initialized for genre=%s (renderer=%s)", self.genre, type(renderer).__name__)
+
+        # Restore any in-progress character builders
+        self._load_builders()
 
     async def _broadcast_audio_cue(self, narration: str) -> None:
         """Extract audio cues from narration and broadcast AUDIO_CUE to all clients."""
@@ -135,6 +146,63 @@ class GameServer:
             "description": description,
             "render_id": render_id,
         })
+
+    def broadcast_party_status(self) -> None:
+        """Build and broadcast PARTY_STATUS to all clients."""
+        characters = getattr(self, "_characters", None)
+        if characters is None and self.orchestrator is not None:
+            characters = self.orchestrator.state.characters
+        if characters is None:
+            characters = []
+
+        members = []
+        for char in characters:
+            members.append({
+                "name": char.name,
+                "current_hp": char.hp,
+                "max_hp": char.max_hp,
+                "statuses": [
+                    s.value if hasattr(s, "value") else str(s)
+                    for s in getattr(char, "statuses", [])
+                ],
+                "portrait_url": getattr(char, "portrait_url", ""),
+            })
+
+        msg = {"type": "PARTY_STATUS", "payload": {"members": members}}
+        _broadcast = getattr(self, "_broadcast", None)
+        if _broadcast is not None:
+            _broadcast(msg)
+
+    def _save_builders(self) -> None:
+        """Persist in-progress character builders to disk."""
+        if not self._builders:
+            builders_path = self.save_dir / "builders.json"
+            if builders_path.exists():
+                builders_path.unlink()
+            return
+        data = {}
+        for pid, builder in self._builders.items():
+            try:
+                data[pid] = builder.to_dict()
+            except Exception:
+                log.warning("Failed to serialize builder for %s", pid)
+        (self.save_dir / "builders.json").write_text(json.dumps(data))
+
+    def _load_builders(self) -> None:
+        """Restore in-progress character builders from disk."""
+        builders_path = self.save_dir / "builders.json"
+        if not builders_path.exists() or self._genre_pack is None:
+            return
+        try:
+            from sidequest.game.character_builder import CharacterBuilder
+
+            data = json.loads(builders_path.read_text())
+            for pid, bdict in data.items():
+                self._builders[pid] = CharacterBuilder.from_dict(bdict, self._genre_pack)
+            if self._builders:
+                log.info("Restored %d in-progress character builders", len(self._builders))
+        except Exception:
+            log.warning("Failed to restore character builders")
 
     def create_app(self) -> web.Application:
         """Create the aiohttp application with WebSocket and static routes."""
@@ -282,6 +350,68 @@ class GameServer:
         except Exception as exc:
             log.warning("Audio cue broadcast failed: %s", exc)
 
+        # Broadcast character sheet and inventory updates after state changes
+        try:
+            await self._broadcast_game_views(player_id)
+        except Exception as exc:
+            log.warning("Game view broadcast failed: %s", exc)
+
+    async def _broadcast_game_views(self, player_id: str) -> None:
+        """Broadcast CHARACTER_SHEET and INVENTORY to the requesting player."""
+        if self.orchestrator is None:
+            return
+        state = self.orchestrator.state
+        ws = self.clients.get(player_id)
+        if ws is None:
+            return
+
+        # Find this player's character
+        char = next(
+            (c for c in state.characters if c.player_name == self.player_names.get(player_id)),
+            None,
+        )
+        if char is None:
+            return
+
+        # Character sheet data
+        await self._send_ws(ws, MessageType.CHARACTER_SHEET, {
+            "name": char.name,
+            "char_class": char.char_class,
+            "race": getattr(char, "race", ""),
+            "hp": char.hp,
+            "max_hp": char.max_hp,
+            "ac": getattr(char, "ac", 10),
+            "abilities": getattr(char, "known_abilities", []),
+            "statuses": [s.value if hasattr(s, "value") else str(s) for s in getattr(char, "statuses", [])],
+            "affinities": [
+                {"name": a.name, "tier": a.tier, "progress": a.progress}
+                for a in getattr(char, "affinities", [])
+            ] if hasattr(char, "affinities") else [],
+        })
+
+        # Inventory data
+        inv = getattr(char, "inventory", None)
+        if inv is not None:
+            await self._send_ws(ws, MessageType.INVENTORY, {
+                "equipped": [
+                    {"name": it.name, "description": getattr(it, "description", "")}
+                    for it in getattr(inv, "equipped", [])
+                ],
+                "backpack": [
+                    {"name": it.name, "description": getattr(it, "description", ""),
+                     "weight": getattr(it, "weight", 0)}
+                    for it in getattr(inv, "items", [])
+                ],
+                "gold": getattr(inv, "gold", 0),
+            })
+
+        # Map update if location is known
+        if state.location:
+            await self._send_ws(ws, MessageType.MAP_UPDATE, {
+                "region_name": state.location,
+                "discovered_regions": list(getattr(state, "discovered_regions", [])),
+            })
+
     async def _handle_session_event(
         self, player_id: str, msg: GameMessage, ws: web.WebSocketResponse
     ) -> None:
@@ -307,36 +437,152 @@ class GameServer:
                 state.location = getattr(self._genre_pack.rules, "default_location", "") or "the town square"
 
             existing = [c for c in state.characters if c.player_name == name]
-            if not existing:
-                char = Character(
-                    name=name,
-                    player_name=name,
-                    char_class="adventurer",
-                    description=f"A brave soul known as {name}.",
-                )
-                state.characters.append(char)
-                log.info("Created default character for %s", name)
 
-            await self._send_ws(ws, MessageType.SESSION_EVENT, {
-                "event": "connected",
-                "message": f"Welcome, {name}. The story awaits.",
-            })
+            if existing:
+                # Returning player — skip creation, go straight to greeting
+                await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                    "event": "connected",
+                    "message": f"Welcome back, {name}. The story continues.",
+                })
+                greeting = await self.orchestrator.generate_scene_greeting(state)
+                await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                    "event": "ready",
+                    "message": greeting,
+                })
+            elif player_id in self._builders:
+                # Resume in-progress character creation
+                builder = self._builders[player_id]
+                await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                    "event": "connected",
+                    "message": f"Welcome back, {name}. Let's finish creating your character.",
+                })
+                await self._send_builder_scene(player_id, builder, ws)
+            else:
+                # New player — start character creation
+                await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                    "event": "connected",
+                    "message": f"Welcome, {name}. Let's create your character.",
+                })
+                if self._genre_pack and self._genre_pack.char_creation:
+                    from sidequest.game.character_builder import CharacterBuilder
 
-            greeting = await self.orchestrator.generate_scene_greeting(state)
-            await self._send_ws(ws, MessageType.SESSION_EVENT, {
-                "event": "ready",
-                "message": greeting,
+                    builder = CharacterBuilder(self._genre_pack)
+                    self._builders[player_id] = builder
+                    builder.start()
+                    await self._send_builder_scene(player_id, builder, ws)
+                else:
+                    # No char creation scenes — fallback to default character
+                    char = Character(
+                        name=name,
+                        player_name=name,
+                        char_class="adventurer",
+                        description=f"A brave soul known as {name}.",
+                    )
+                    state.characters.append(char)
+                    log.info("Created default character for %s (no char_creation scenes)", name)
+                    greeting = await self.orchestrator.generate_scene_greeting(state)
+                    await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                        "event": "ready",
+                        "message": greeting,
+                    })
+
+    async def _send_builder_scene(
+        self, player_id: str, builder: Any, ws: web.WebSocketResponse,
+    ) -> None:
+        """Send the current character creation scene to the client."""
+        from sidequest.game.character_builder import BuilderState
+
+        if builder.state == BuilderState.CONFIRMATION:
+            await self._send_ws(ws, MessageType.CHARACTER_CREATION, {
+                "phase": "confirmation",
+                "summary": builder.to_dict(),
+                "message": "Does this look right? Send action 'confirm' to finalize or 'back' to revise.",
             })
+            return
+
+        scene = builder.current_scene
+        if scene is None:
+            return
+
+        payload: dict[str, Any] = {
+            "phase": "scene",
+            "scene_index": builder.current_scene_index,
+            "total_scenes": len(builder.scenes),
+            "prompt": scene.narration,
+            "allows_freeform": scene.allows_freeform,
+        }
+        if scene.choices:
+            payload["choices"] = [
+                {"label": c.label, "description": getattr(c, "description", "")}
+                for c in scene.choices
+            ]
+        await self._send_ws(ws, MessageType.CHARACTER_CREATION, payload)
 
     async def _handle_character_event(
         self, player_id: str, msg: GameMessage, ws: web.WebSocketResponse
     ) -> None:
-        """Handle character creation/selection."""
-        # Stub — character creation flow will be wired in epic 43
-        await self._send_ws(ws, MessageType.SESSION_EVENT, {
-            "event": "ready",
-            "message": "Character ready. What do you do?",
-        })
+        """Handle character creation steps from the client."""
+        from sidequest.game.character_builder import BuilderState
+
+        builder = self._builders.get(player_id)
+        if builder is None:
+            await self._send_ws(ws, MessageType.ERROR, {
+                "message": "No character creation in progress.",
+            })
+            return
+
+        action = msg.payload.get("action", "")
+        try:
+            if action == "choice":
+                index = int(msg.payload.get("index", 0))
+                builder.apply_choice(index)
+            elif action == "freeform":
+                text = msg.payload.get("text", "")
+                builder.apply_freeform(text)
+            elif action == "followup":
+                text = msg.payload.get("text", "")
+                builder.apply_followup(text)
+            elif action == "name":
+                name = msg.payload.get("name", "")
+                builder.set_name(name)
+            elif action == "confirm":
+                character = builder.build()
+                character.player_name = self.player_names.get(player_id, "")
+                self.orchestrator.state.characters.append(character)
+                del self._builders[player_id]
+                log.info("Character '%s' created for %s", character.name, player_id)
+
+                await self._send_ws(ws, MessageType.CHARACTER_CREATION, {
+                    "phase": "complete",
+                    "message": f"{character.name} is ready. The story begins.",
+                    "character_name": character.name,
+                })
+                greeting = await self.orchestrator.generate_scene_greeting(
+                    self.orchestrator.state
+                )
+                await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                    "event": "ready",
+                    "message": greeting,
+                })
+                return
+            elif action == "back":
+                builder.revert_last_scene()
+            else:
+                await self._send_ws(ws, MessageType.ERROR, {
+                    "message": f"Unknown character action: {action}",
+                })
+                return
+        except Exception as exc:
+            await self._send_ws(ws, MessageType.ERROR, {
+                "message": f"Character creation error: {exc}",
+            })
+            return
+
+        # Persist builder state after each step
+        self._save_builders()
+
+        # Send the next scene (or confirmation if all scenes done)
+        await self._send_builder_scene(player_id, builder, ws)
 
     async def _send_ws(
         self, ws: web.WebSocketResponse, msg_type: MessageType, payload: dict

@@ -285,8 +285,8 @@ class TestResolveAbilitiesEdgeCases:
 
         # Only define tier_0 and tier_1 unlocks
         partial_unlocks = {
-            "tier_0": {"abilities": ["Basic hit"]},
-            "tier_1": {"abilities": ["Strong hit"]},
+            "tier_0": {"name": "Novice", "abilities": ["Basic hit"]},
+            "tier_1": {"name": "Adept", "abilities": ["Strong hit"]},
         }
         genre_pack = _make_genre_pack(
             affinities=[_make_affinity("Test", [3, 8, 15], partial_unlocks)]

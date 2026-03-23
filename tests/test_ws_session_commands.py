@@ -91,7 +91,7 @@ class TestSessionSave:
         """A GameServer instance with a tmp save directory."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(save_dir=save_dir)
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
         return server
 
     @pytest.mark.asyncio
@@ -193,7 +193,7 @@ class TestSessionLoad:
         """A GameServer pointed at the saved session directory."""
         from sidequest.server.app import GameServer
 
-        return GameServer(save_dir=saved_session)
+        return GameServer(genre="low_fantasy", save_dir=saved_session)
 
     @pytest.mark.asyncio
     async def test_load_restores_game_state(self, game_server):
@@ -259,7 +259,7 @@ class TestSessionStart:
         from sidequest.server.app import GameServer
 
         save_dir = tmp_path / "saves" / "low_fantasy" / "default"
-        return GameServer(save_dir=save_dir)
+        return GameServer(genre="low_fantasy", save_dir=save_dir)
 
     @pytest.mark.asyncio
     async def test_start_creates_fresh_state(self, game_server):
@@ -325,7 +325,7 @@ class TestSessionCommandErrors:
         from sidequest.server.app import GameServer
 
         save_dir = tmp_path / "saves" / "low_fantasy" / "default"
-        return GameServer(save_dir=save_dir)
+        return GameServer(genre="low_fantasy", save_dir=save_dir)
 
     @pytest.mark.asyncio
     async def test_load_nonexistent_save_returns_error(self, tmp_path):
@@ -333,7 +333,7 @@ class TestSessionCommandErrors:
         from sidequest.server.app import GameServer
 
         save_dir = tmp_path / "saves" / "nonexistent"
-        server = GameServer(save_dir=save_dir)
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
 
         msg = _make_game_message("session_load")
         result = await server.handle_session_command(msg)
@@ -373,7 +373,7 @@ class TestSessionCommandErrors:
         save_dir.mkdir(parents=True)
         (save_dir / "state.json").write_text("{{not valid json}}")
 
-        server = GameServer(save_dir=save_dir)
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
 
         msg = _make_game_message("session_load")
         result = await server.handle_session_command(msg)
@@ -397,7 +397,7 @@ class TestSessionRoundTrip:
         from sidequest.server.app import GameServer
 
         save_dir = tmp_path / "saves" / "low_fantasy" / "default"
-        return GameServer(save_dir=save_dir)
+        return GameServer(genre="low_fantasy", save_dir=save_dir)
 
     @pytest.mark.asyncio
     async def test_save_then_load_preserves_location(self, game_server):
@@ -480,7 +480,7 @@ class TestWebSocketDispatch:
         from sidequest.server.app import GameServer
 
         save_dir = tmp_path / "saves" / "low_fantasy" / "default"
-        return GameServer(save_dir=save_dir)
+        return GameServer(genre="low_fantasy", save_dir=save_dir)
 
     @pytest.mark.asyncio
     async def test_ws_message_routes_to_session_handler(self, game_server):

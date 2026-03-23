@@ -87,6 +87,55 @@ def _make_genre_pack(
 def _mock_game_state():
     state = MagicMock()
     state.to_json.return_value = "{}"
+
+    # Build a mock character with concrete values for format_character_context
+    char = MagicMock()
+    char.name = "Test Hero"
+    char.race = "Human"
+    char.char_class = "Fighter"
+    char.level = 1
+    char.description = ""
+    char.backstory = ""
+    char.personality = ""
+    char.player_name = ""
+    char.hp = 10
+    char.max_hp = 10
+    char.ac = 10
+    char.known_abilities = []
+    char.relationships = []
+    char.statuses = []
+    char.hooks = []
+
+    # narrative_state needs concrete falsy values for format_narrative_state
+    char.narrative_state.situation = ""
+    char.narrative_state.emotional_state = ""
+    char.narrative_state.goals = []
+
+    # inventory needs concrete values for format_item_context
+    char.inventory.gold = 0
+    char.inventory.items = []
+    char.inventory.equipped = []
+    char.inventory.unstructured = []
+
+    # progression needs concrete values
+    char.progression.affinities = []
+    char.progression.milestones = []
+    char.progression.milestone_count = 0
+
+    state.characters = [char]
+    state.npc_registry.npcs = []
+    state.narrative_log = []
+    state.combat.in_combat = False
+    state.quest_log = {}
+    state.wishes = []
+    state.active_tropes = []
+    state.axis_values = {}
+    state.location = ""
+    state.atmosphere = ""
+    state.time_of_day = ""
+    state.current_region = ""
+    state.discovered_regions = set()
+    state.agent_sessions = {}
     return state
 
 
