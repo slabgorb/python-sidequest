@@ -53,8 +53,12 @@ stories:
     title: Audio ducking design for three-stream mixing (voice chat + TTS + music)
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
+    branch: feat/45-5-audio-ducking-design
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md

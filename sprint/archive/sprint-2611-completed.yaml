@@ -1797,3 +1797,8 @@ completed_stories:
     title: Volume control UI (music, SFX, TTS sliders)
     points: 1
     completed: '2026-03-22'
+  - id: 45-5
+    epic: ''
+    title: Audio ducking design for three-stream mixing (voice chat + TTS + music)
+    points: 2
+    completed: '2026-03-22'
