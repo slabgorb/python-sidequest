@@ -100,10 +100,11 @@ stories:
     title: Fix streaming narration — add --verbose flag and update stream-json event parsing
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-23'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: bug
     branch: feat/38-10-fix-streaming-narration
