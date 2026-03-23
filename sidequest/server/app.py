@@ -222,6 +222,13 @@ class GameServer:
                 "player_id": player_id,
             })
 
+            # Voice text for TTS — non-blocking, failure must not affect narration
+            try:
+                voice_segments = NarrationSegment.from_text_to_list(response)
+                await self.dispatch_voice_segments(voice_segments)
+            except Exception as exc:
+                log.warning("Voice text dispatch failed: %s", exc)
+
             # Notify clients about pending renders so they can show placeholders.
             # Only send placeholders if the beat filter will actually allow the render.
             if self.orchestrator.render_queue is not None:

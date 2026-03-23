@@ -6,6 +6,7 @@ import logging
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QMainWindow, QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
+from sidequest.client.audio_status import AudioStatusBar
 from sidequest.client.connect_screen import ConnectScreen
 from sidequest.client.connection import GameClient
 from sidequest.client.input_bar import InputBar
@@ -53,6 +54,9 @@ class SidequestClientApp(QMainWindow):
         splitter.setStretchFactor(1, 1)
         game_layout.addWidget(splitter, stretch=1)
 
+        self.audio_status = AudioStatusBar()
+        game_layout.addWidget(self.audio_status, stretch=0)
+
         self.input_bar = InputBar()
         self.input_bar.action_submitted.connect(self._on_action_submitted)
         game_layout.addWidget(self.input_bar, stretch=0)
@@ -99,9 +103,44 @@ class SidequestClientApp(QMainWindow):
             self.narrative_view.append_html(
                 f"<i>Connected as {self._player_name}.</i>"
             )
+            # Initialize audio stack in background — failure must not block gameplay
+            asyncio.ensure_future(self._init_audio())
         except Exception as exc:
             log.error("Connection failed: %s", exc)
             self._connect_screen._error_label.setText(f"Connection failed: {exc}")
+
+    async def _init_audio(self) -> None:
+        """Initialize local TTS + audio mixer stack."""
+        try:
+            from sidequest.audio.mixer import AudioMixer
+            from sidequest.client.audio_coordinator import AudioCoordinator
+            from sidequest.client.local_audio import LocalAudioClient
+            from sidequest.voice.local_adapter import LocalVoiceAdapter
+            from sidequest.voice.piper import PiperEngine
+            from sidequest.voice.router import VoiceRouter
+
+            engine = PiperEngine()
+            adapter = LocalVoiceAdapter()
+            router = VoiceRouter()
+            mixer = AudioMixer()
+
+            await engine.warm_up()
+            await adapter.warm_up()
+
+            coordinator = AudioCoordinator(mixer=mixer, adapter=adapter)
+
+            self._local_audio = LocalAudioClient(
+                engine=engine, adapter=adapter, router=router
+            )
+            self._local_audio._mixer = mixer
+            self._mixer = mixer
+            self._audio_coordinator = coordinator
+
+            self.audio_status.connect_audio(mixer=mixer, audio_client=self._local_audio)
+
+            log.info("Audio stack initialized (engine=%s)", engine.name)
+        except Exception as exc:
+            log.warning("Audio init failed — continuing without sound: %s", exc)
 
     def _on_action_submitted(self, action: str, aside: object) -> None:
         """Send player action to server."""
@@ -242,7 +281,11 @@ class SidequestClientApp(QMainWindow):
         log.debug("Turn status: %s", payload)
 
     def closeEvent(self, event):
-        """Cancel all running asyncio tasks on window close."""
+        """Cancel all running asyncio tasks and release audio on window close."""
+        mixer = getattr(self, "_mixer", None)
+        if mixer is not None:
+            mixer.shutdown()
+
         if self._client:
             asyncio.ensure_future(self._client.close())
 
