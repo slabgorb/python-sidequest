@@ -395,7 +395,7 @@ class TestTierPromptPrefix:
         cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Goblins vs party")
         result = composer.compose(cue, VisualStyle())
         assert "top-down" in result.positive_prompt
-        assert "tactical map" in result.positive_prompt
+        assert "tactical battle map" in result.positive_prompt
 
     def test_landscape_has_establishing_shot_prefix(self, composer: PromptComposer):
         cue = StageCue(tier=RenderTier.LANDSCAPE, subject="Mountain pass at dawn")
@@ -428,11 +428,11 @@ class TestTierPromptPrefix:
 class TestTierNegativePrompts:
     """Clutter negatives for TACTICAL_SKETCH and SCENE_ILLUSTRATION."""
 
-    def test_tactical_sketch_has_clutter_negative(self, composer: PromptComposer):
+    def test_tactical_sketch_has_legibility_negative(self, composer: PromptComposer):
         cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Battle positions")
         result = composer.compose(cue, VisualStyle())
-        assert "cluttered" in result.negative_prompt
-        assert "messy composition" in result.negative_prompt
+        assert "illegible text" in result.negative_prompt
+        assert "blurry labels" in result.negative_prompt
 
     def test_scene_illustration_has_clutter_negative(self, composer: PromptComposer):
         cue = StageCue(tier=RenderTier.SCENE_ILLUSTRATION, subject="Tavern interior")
@@ -448,3 +448,75 @@ class TestTierNegativePrompts:
         cue = StageCue(tier=RenderTier.LANDSCAPE, subject="A valley")
         result = composer.compose(cue, VisualStyle())
         assert "cluttered" not in result.negative_prompt
+
+
+# ---------------------------------------------------------------------------
+# Dual encoder prompt split — CLIP style, T5 content (Story 38-11)
+# ---------------------------------------------------------------------------
+
+
+class TestDualEncoderPromptSplit:
+    """CLIP prompt contains style/aesthetic keywords; T5 prompt has full content."""
+
+    def test_clip_prompt_present_in_composed(
+        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+    ):
+        """ComposedPrompt includes a clip_prompt field."""
+        result = composer.compose(tavern_cue, low_fantasy_style)
+        assert isinstance(result.clip_prompt, str)
+        assert len(result.clip_prompt) > 0
+
+    def test_clip_prompt_contains_style_suffix(
+        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+    ):
+        """CLIP prompt includes genre style keywords."""
+        result = composer.compose(tavern_cue, low_fantasy_style)
+        assert "oil painting" in result.clip_prompt
+        assert "dramatic lighting" in result.clip_prompt
+
+    def test_clip_prompt_contains_mood(
+        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+    ):
+        """CLIP prompt includes mood for aesthetic guidance."""
+        result = composer.compose(tavern_cue, low_fantasy_style)
+        assert "warm and rowdy" in result.clip_prompt
+
+    def test_clip_prompt_excludes_narrative_content(
+        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+    ):
+        """CLIP prompt does NOT contain subject or character names (those go to T5)."""
+        result = composer.compose(tavern_cue, low_fantasy_style)
+        assert "A lively tavern scene" not in result.clip_prompt
+        assert "Brokk" not in result.clip_prompt
+        assert "Elda" not in result.clip_prompt
+
+    def test_t5_prompt_contains_narrative_content(
+        self, composer: PromptComposer, tavern_cue: StageCue, low_fantasy_style: VisualStyle
+    ):
+        """T5 prompt (positive_prompt) contains full narrative content."""
+        result = composer.compose(tavern_cue, low_fantasy_style)
+        assert "A lively tavern scene" in result.positive_prompt
+        assert "Brokk" in result.positive_prompt
+
+    def test_clip_prompt_contains_tier_prefix(self, composer: PromptComposer):
+        """CLIP prompt includes tier-specific prefix for visual framing."""
+        cue = StageCue(tier=RenderTier.TACTICAL_SKETCH, subject="Battle positions")
+        result = composer.compose(cue, VisualStyle())
+        assert "top-down" in result.clip_prompt
+        assert "tactical battle map" in result.clip_prompt
+
+    def test_clip_prompt_empty_when_no_style(self, composer: PromptComposer):
+        """CLIP prompt is empty when no style suffix, no tier prefix, no mood."""
+        cue = StageCue(tier=RenderTier.SCENE_ILLUSTRATION, subject="A tavern brawl")
+        style = VisualStyle()  # No positive_suffix
+        result = composer.compose(cue, style)
+        assert result.clip_prompt == ""
+
+    def test_portrait_clip_has_prefix_and_style(
+        self, composer: PromptComposer, low_fantasy_style: VisualStyle
+    ):
+        """Portrait CLIP prompt includes character portrait prefix + genre style."""
+        cue = StageCue(tier=RenderTier.PORTRAIT, subject="A scarred warrior")
+        result = composer.compose(cue, low_fantasy_style)
+        assert "character portrait" in result.clip_prompt
+        assert "oil painting" in result.clip_prompt
