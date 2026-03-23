@@ -35,6 +35,9 @@ class MoodCategory(str, Enum):
     SORROW = "sorrow"
     TAVERN = "tavern"
     RITUAL = "ritual"
+    SETTLEMENT = "settlement"
+    RUINS = "ruins"
+    REST = "rest"
 
 
 class AudioCue(BaseModel):

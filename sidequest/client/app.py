@@ -89,6 +89,8 @@ class SidequestClientApp(QMainWindow):
 
         dispatch = {
             "NARRATION": self._on_narration,
+            "NARRATION_CHUNK": self._on_narration_chunk,
+            "NARRATION_END": self._on_narration_end,
             "SESSION_EVENT": self._on_session_event,
             "CHARACTER_CREATION": self._on_character_creation,
             "PARTY_STATUS": self._on_party_status,
@@ -187,6 +189,17 @@ class SidequestClientApp(QMainWindow):
         else:
             if text:
                 self.narrative_view.append_markdown(text)
+        self.input_bar.on_narration_received()
+
+    def _on_narration_chunk(self, payload: dict) -> None:
+        """Handle streaming narration chunk from server."""
+        chunk = payload.get("text", "")
+        if chunk:
+            self.narrative_view.append_markdown_chunk(chunk)
+
+    def _on_narration_end(self, payload: dict) -> None:
+        """Handle end of streaming narration — finalize the block."""
+        self.narrative_view.finalize_narration_block()
         self.input_bar.on_narration_received()
 
     def _on_session_event(self, payload: dict) -> None:
@@ -409,7 +422,7 @@ class SidequestClientApp(QMainWindow):
             return
 
         # Don't intercept when input bar has focus
-        if self.input_bar.hasFocus() or self.input_bar._input.hasFocus():
+        if self.input_bar.hasFocus() or self.input_bar._action_input.hasFocus():
             super().keyPressEvent(event)
             return
 

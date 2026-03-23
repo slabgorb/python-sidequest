@@ -75,8 +75,17 @@ class TestMoodCategory:
     def test_has_ritual(self):
         assert MoodCategory.RITUAL == "ritual"
 
-    def test_exactly_eight_moods(self):
-        assert len(MoodCategory) == 8
+    def test_has_settlement(self):
+        assert MoodCategory.SETTLEMENT == "settlement"
+
+    def test_has_ruins(self):
+        assert MoodCategory.RUINS == "ruins"
+
+    def test_has_rest(self):
+        assert MoodCategory.REST == "rest"
+
+    def test_exactly_eleven_moods(self):
+        assert len(MoodCategory) == 11
 
     def test_mood_is_string_enum(self):
         assert isinstance(MoodCategory.COMBAT, str)

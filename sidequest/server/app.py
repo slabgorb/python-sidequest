@@ -304,11 +304,16 @@ class GameServer:
                 })
 
             response = "".join(full_parts)
+            log.info("Narration complete: %d chunks, %d chars, response=%s",
+                     seq, len(response), repr(response[:120]) if response else "EMPTY")
 
             # Voice text for TTS — non-blocking, failure must not affect narration
             try:
-                voice_segments = NarrationSegment.from_text_to_list(response)
-                await self.dispatch_voice_segments(voice_segments)
+                if response.strip():
+                    voice_segments = NarrationSegment.from_text_to_list(response)
+                    await self.dispatch_voice_segments(voice_segments)
+                else:
+                    log.warning("Voice text skipped — empty response from narrator")
             except Exception as exc:
                 log.warning("Voice text dispatch failed: %s", exc)
 

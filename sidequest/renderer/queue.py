@@ -85,6 +85,12 @@ class RenderQueue:
                     future.set_result(None)
                 self._queue.task_done()
                 continue
+            if not self._renderer.supports_tier(cue.tier):
+                log.warning("RenderQueue skipping unsupported tier: %s", cue.tier)
+                if not future.done():
+                    future.set_result(None)
+                self._queue.task_done()
+                continue
             log.info("RenderQueue processing cue: tier=%s subject=%s", cue.tier, cue.subject)
             try:
                 result = await self._renderer.render(cue)

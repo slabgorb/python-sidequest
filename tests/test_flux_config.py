@@ -18,16 +18,20 @@ from sidequest.renderer.models import RenderTier
 
 
 FLUX_TIERS = {
+    RenderTier.SCENE_ILLUSTRATION,
+    RenderTier.PORTRAIT,
+    RenderTier.LANDSCAPE,
+    RenderTier.TACTICAL_SKETCH,
     RenderTier.TEXT_OVERLAY,
     RenderTier.CARTOGRAPHY,
 }
 
 
 class TestTierCoverage:
-    """FLUX_TIER_CONFIGS covers exactly the 2 Flux-supported tiers."""
+    """FLUX_TIER_CONFIGS covers all 6 Flux-supported tiers (everything except FOG_OF_WAR)."""
 
     def test_all_flux_tiers_configured(self):
-        """Both Flux-supported tiers have a config entry."""
+        """All Flux-supported tiers have a config entry."""
         assert set(FLUX_TIER_CONFIGS.keys()) == FLUX_TIERS
 
     def test_text_overlay_configured(self):
@@ -38,12 +42,25 @@ class TestTierCoverage:
         """CARTOGRAPHY tier exists in config."""
         assert RenderTier.CARTOGRAPHY in FLUX_TIER_CONFIGS
 
-    def test_other_tiers_not_in_flux_configs(self):
-        """Non-Flux tiers are NOT in Flux tier configs."""
-        assert RenderTier.TACTICAL_SKETCH not in FLUX_TIER_CONFIGS
-        assert RenderTier.SCENE_ILLUSTRATION not in FLUX_TIER_CONFIGS
-        assert RenderTier.PORTRAIT not in FLUX_TIER_CONFIGS
-        assert RenderTier.LANDSCAPE not in FLUX_TIER_CONFIGS
+    def test_scene_illustration_configured(self):
+        """SCENE_ILLUSTRATION tier exists in config."""
+        assert RenderTier.SCENE_ILLUSTRATION in FLUX_TIER_CONFIGS
+
+    def test_portrait_configured(self):
+        """PORTRAIT tier exists in config."""
+        assert RenderTier.PORTRAIT in FLUX_TIER_CONFIGS
+
+    def test_landscape_configured(self):
+        """LANDSCAPE tier exists in config."""
+        assert RenderTier.LANDSCAPE in FLUX_TIER_CONFIGS
+
+    def test_tactical_sketch_configured(self):
+        """TACTICAL_SKETCH tier exists in config."""
+        assert RenderTier.TACTICAL_SKETCH in FLUX_TIER_CONFIGS
+
+    def test_fog_of_war_not_in_flux_configs(self):
+        """FOG_OF_WAR is programmatic-only, not a Flux tier."""
+        assert RenderTier.FOG_OF_WAR not in FLUX_TIER_CONFIGS
 
     def test_supported_tiers_frozenset(self):
         """FLUX_SUPPORTED_TIERS matches the config keys exactly."""
