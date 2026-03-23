@@ -120,8 +120,17 @@ class SidequestClientApp(QMainWindow):
     def _on_narration(self, payload: dict) -> None:
         """Handle narration from server."""
         text = payload.get("text", "")
-        if text:
-            self.narrative_view.append_markdown(text)
+        audience = payload.get("audience", "all")
+
+        if audience in ("player", "specific_player"):
+            target = payload.get("target_player", "")
+            if target != self._player_id:
+                return
+            if text:
+                self.narrative_view.append_whisper(text, target)
+        else:
+            if text:
+                self.narrative_view.append_markdown(text)
         self.input_bar.on_narration_received()
 
     def _on_session_event(self, payload: dict) -> None:

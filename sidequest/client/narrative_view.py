@@ -43,6 +43,14 @@ _BASE_HTML = """\
   }
   .illustration-placeholder { color: #888; font-style: italic; padding: 8px 0; }
   .illustration-error { color: #c44; font-style: italic; padding: 8px 0; }
+  .whisper-block {
+    font-style: italic;
+    border-left: 3px solid #7b68ae;
+    background: #2a2240;
+    padding: 8px 12px;
+    margin-bottom: 16px;
+    color: #c8bfe0;
+  }
 </style>
 <style id="genre-theme"></style>
 </head>
@@ -289,6 +297,18 @@ class NarrativeView(QWebEngineView):
             "  wrapper.appendChild(img);"
             "  document.getElementById('narrative').appendChild(wrapper);"
             "}"
+            "window.scrollTo(0, document.body.scrollHeight);"
+        )
+        self.page().runJavaScript(js)
+
+    def append_whisper(self, text, player_id):
+        """Append a whisper block with escaped text, styled for private narration."""
+        safe = json.dumps(text)
+        js = (
+            "var d = document.createElement('div');"
+            "d.className = 'whisper-block';"
+            f"d.textContent = {safe};"
+            "document.getElementById('narrative').appendChild(d);"
             "window.scrollTo(0, document.body.scrollHeight);"
         )
         self.page().runJavaScript(js)
