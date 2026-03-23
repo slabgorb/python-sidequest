@@ -134,7 +134,7 @@ def compose_landmark_prompt(
 
     # Build a StageCue that PromptComposer understands
     cue = StageCue(
-        tier=RenderTier.LANDSCAPE,
+        tier=RenderTier.SCENE_ILLUSTRATION,
         subject=f"{prefix}, {entry.name}, {entry.description}",
         location=entry.region_name,
         mood="",
