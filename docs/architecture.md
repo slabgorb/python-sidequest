@@ -2,13 +2,12 @@
 
 ## Overview
 
-SideQuest runs a council of Claude AI agents that collectively act as a Narrator. One human player types actions; the system classifies intent, routes to specialist agents, and returns narration with accompanying visuals, audio, and voice.
+SideQuest runs a council of Claude AI agents that collectively act as a Narrator. Players connect via WebSocket (server/client architecture); the system classifies intent, routes to specialist agents, and returns streaming narration with accompanying visuals, audio, and voice.
 
 ```mermaid
 graph TD
-    Player -->|typed action| CLI[main.py]
-    CLI --> TUI[Textual App]
-    CLI --> Orchestrator
+    Player -->|WebSocket| Server[GameServer]
+    Server --> Orchestrator
 
     subgraph "Agent Council"
         Orchestrator --> IntentRouter[Intent Router]
@@ -25,6 +24,7 @@ graph TD
         PromptComposer[Prompt Composer] -->|system prompts| Orchestrator
         GenrePack -->|rules, tone, lore| PromptComposer
         SOUL[SOUL.md] -->|guiding principles| PromptComposer
+        RAG[Lore Retriever] -->|relevant fragments| PromptComposer
     end
 
     subgraph "Output Pipeline"
@@ -32,7 +32,7 @@ graph TD
         Combat -->|narrative text| SceneInterpreter
         NPC -->|narrative text| SceneInterpreter
         SceneInterpreter -->|StageCues| RendererPipeline[Renderer]
-        RendererPipeline --> ImageGen[Image Generation]
+        RendererPipeline --> ImageGen[Flux Image Generation]
         MusicDir[Music Director] -->|mood selection| AudioPipeline[Audio Mixer]
         AudioInterp[Audio Interpreter] -->|SFX cues| AudioPipeline
     end
@@ -44,12 +44,13 @@ graph TD
         XTTS --> VoiceMixer
     end
 
-    TUI --> NarrativePanel[Narrative Panel]
-    TUI --> PartyStatus[Party Status]
-    TUI --> QuestLog[Quest Log]
-    TUI --> CombatUI[Combat Mode]
-    TUI --> ImagePanel[Image Panel]
-    TUI --> AudioStatus[Audio Status]
+    subgraph "Multiplayer (optional)"
+        CollectWindow[Collect Window] -->|batched actions| TurnManager[Turn Manager]
+        TurnManager --> Orchestrator
+        PerceptionRewriter[Perception Rewriter] -->|per-player variants| Server
+    end
+
+    Server -->|streaming chunks| Player
 ```
 
 ## Component Details
@@ -80,7 +81,7 @@ LLM-based classifier that examines player input and game context to select the r
 
 ### Agents (`agents/`)
 
-Six specialist agents, each with a focused system prompt:
+Ten specialist agents and utilities, each with a focused system prompt:
 
 | Agent | File | Responsibility |
 |-------|------|---------------|
@@ -90,6 +91,10 @@ Six specialist agents, each with a focused system prompt:
 | **World State** | `world_state.py` | State tracking via JSON patches, consistency enforcement |
 | **Intent Router** | `intent_router.py` | Classifies player input to select the right agent |
 | **Music Director** | `music_director.py` | Selects background music based on scene mood and context |
+| **Perception Rewriter** | `perception_rewriter.py` | Per-player narration variants for asymmetric knowledge (blinded, charmed, etc.) |
+| **Narrator Continuity** | `narrator_continuity.py` | Drift detection — flags dead NPCs referenced alive, wrong locations, inventory contradictions |
+| **Hook Refiner** | `hook_refiner.py` | Polishes player-authored narrative hooks via LLM |
+| **Format Helpers** | `format_helpers.py` | Shared context formatting utilities for agent prompts |
 
 ### Prompt Composer (`prompt_composer.py`)
 
@@ -153,6 +158,7 @@ Each `StageCue` carries a `RenderTier` that determines quality/latency tradeoffs
 | `landscape` | Environment panoramas |
 | `text_overlay` | Text on image |
 | `cartography` | Maps |
+| `fog_of_war` | Fog-of-war map overlays |
 
 ---
 
@@ -309,17 +315,15 @@ graph LR
     SubjectExtractor --> PromptComposer2[Media Prompt Composer]
     VisualStyle[visual_style.yaml] --> PromptComposer2
     PromptComposer2 --> RendererFactory[Renderer Factory]
-    RendererFactory --> SDXL[SDXL Worker]
-    RendererFactory --> Flux[Flux Worker]
-    SDXL --> Cache[Image Cache]
-    Flux --> Cache
+    RendererFactory --> Flux[Flux Dev Worker]
+    Flux --> Cache[Image Cache]
     Cache --> Display[Image Display]
 ```
 
 - **Subject Extractor** — pulls subjects from narrative text for image prompts
-- **Renderer Factory** — selects backend (SDXL or Flux) based on available hardware
-- **Image Cache** — avoids regenerating identical scenes
-- GPU detection auto-selects the best backend for the hardware
+- **Renderer Factory** — selects backend (Flux Dev + LoRAs for all image generation)
+- **Image Cache** — SHA256-keyed with LRU eviction, avoids regenerating identical scenes
+- **Beat Filter** — suppresses renders for mundane actions (dialogue-heavy, repetitive movement)
 
 ### Audio System (`audio/`)
 
@@ -367,41 +371,19 @@ graph LR
 
 ### Inter-Agent (`comms/`)
 
-- **Channel** — message bus for agent-to-agent communication
-- **Discord Voice** — bridges audio to Discord voice channels
+- **Channel** — file-based JSON message bus for agent-to-agent communication (built, not used in production turn loop)
 
-### Discord Integration (`discord/`)
+### Server/Client (`server/`, `client/`)
 
-Full Discord bot for multiplayer sessions:
+WebSocket-based architecture:
 
-- **Bot** — Nextcord-based Discord bot
-- **Channel Mirror** — maps Discord channels to game contexts
-- **Perception** — per-player information filtering (asymmetric knowledge)
-- **Session Recovery** — reconnects dropped sessions
-- **Voice Adapter** — routes TTS output to Discord voice channels
-- **Character Create/Select** — Discord UI for character management
+- **GameServer** (`server/app.py`) — WebSocket server, message dispatch, streaming response relay
+- **CollectWindow** (`server/collect_window.py`) — Multiplayer action batching with adaptive timer (0ms solo, 3s for 2-3 players, 5s for 4+)
+- **TurnManager** (`game/turn_manager.py`) — Multiplayer barrier sync (waits for all players before resolving turn)
+- **TurnMode** (`server/turn_mode.py`) — FREE_PLAY / STRUCTURED / CINEMATIC mode switching via narrator markers
+- **Client views** — MapView, CharSheetView, InventoryView (built, awaiting custom game client integration)
 
----
-
-## Terminal UI (`ui/`)
-
-Textual-based TUI with dedicated widgets:
-
-| Widget | File | Purpose |
-|--------|------|---------|
-| Narrative Panel | `narrative.py` | Scrolling story output with Rich markup |
-| Party Status | `party_status.py` | Live HP bars and character stats |
-| Quest Log | `quest_log.py` | Reactive quest tracking |
-| Combat Narrative | `combat_narrative.py` | Combat-specific display |
-| Turn Order | `turn_order.py` | Initiative tracker |
-| Action Bar | `action_bar.py` | Combat action selection |
-| Image Panel | `image_panel.py` | Inline scene art |
-| Character Sheet | `character_sheet.py` | Detailed character overlay |
-| Audio Status | `audio_status.py` | Now-playing music indicator |
-| Session Picker | `session_picker.py` | Save/load session selection |
-| Command Input | `command_input.py` | Player input with slash commands |
-
-The layout adapts to terminal size via `responsive.py`, collapsing panels gracefully on smaller screens. UI theming is driven by the genre pack's `theme.yaml`.
+> **Note:** TUI (Textual) and Discord transport layers have been removed. A custom PySide6 + QWebEngineView game client is planned — see [adr-custom-game-client.md](adr-custom-game-client.md).
 
 ---
 
@@ -421,24 +403,32 @@ Orchestrates image generation with quality/latency tradeoffs:
 ```mermaid
 sequenceDiagram
     participant Player
+    participant Server as GameServer
     participant Orchestrator
     participant IntentRouter
     participant Agent
     participant WorldState
     participant SceneInterpreter
     participant Renderer
-    participant TUI
 
-    Player->>Orchestrator: "I search the old chest"
+    Player->>Server: WebSocket: "I search the old chest"
+    Server->>Orchestrator: handle_player_input_streaming()
+    Orchestrator->>Orchestrator: sanitize input, cancel speculative pre-gen
     Orchestrator->>IntentRouter: classify(input, game_state)
     IntentRouter-->>Orchestrator: Intent.EXPLORATION → narrator
-    Orchestrator->>Agent: send to Narrator with system prompt
-    Agent-->>Orchestrator: narrative response
-    Orchestrator->>WorldState: generate JSON patch
-    WorldState-->>Orchestrator: updated GameState
-    Orchestrator->>SceneInterpreter: interpret(narrative, state)
-    SceneInterpreter-->>Orchestrator: [StageCue: scene_illustration]
-    Orchestrator->>Renderer: enqueue(stage_cue)
-    Orchestrator->>TUI: display narrative text
-    Renderer-->>TUI: display generated image (async)
+    Orchestrator->>Orchestrator: build agent context (5-zone prompt + RAG lore)
+    Orchestrator->>Agent: session.send_streaming(prompt)
+    loop Streaming
+        Agent-->>Server: NARRATION_CHUNK
+        Server-->>Player: chunk displayed in real-time
+    end
+    par Background pipelines
+        Orchestrator->>WorldState: generate JSON patch
+        WorldState-->>Orchestrator: apply_patch(delta) + trope tick + auto-save
+        Orchestrator->>SceneInterpreter: interpret(narrative, state)
+        SceneInterpreter-->>Renderer: StageCue[] → render queue (Flux)
+    end
+    Server-->>Player: game view updates (character sheet, inventory, map)
 ```
+
+For the full 42-step sequence with all five background pipelines, see [turn-sequence-diagram.md](turn-sequence-diagram.md).

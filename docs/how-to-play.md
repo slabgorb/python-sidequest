@@ -11,15 +11,20 @@ There are no wrong moves. If you can describe it, the world will respond.
 ### Install and Launch
 
 ```bash
-pip install .
-sidequest
+pip install -e .
 ```
 
-By default, SideQuest launches in the Low Fantasy genre — a gritty world where steel matters more than spells. To play a different genre:
+SideQuest runs as a WebSocket server with connected clients:
 
 ```bash
-sidequest --genre mutant_wasteland
-sidequest --genre elemental_harmony
+# Start the game server (default genre: low_fantasy)
+sidequest --server
+
+# Start with a different genre
+sidequest --server --genre mutant_wasteland
+
+# Connect a client to a running server
+sidequest --client ws://localhost:8765
 ```
 
 See [Genre Packs](#genre-packs) below for what's available.
@@ -175,12 +180,13 @@ SideQuest keeps mechanics in the background:
 
 | Command | What It Does |
 |---------|-------------|
-| `/party` | View your character sheet |
-| `/save` | Open the save/load screen |
-| `/load` | Open the save/load screen |
-| `/image` | View the current scene image in an overlay |
-
-You can also use the up/down arrow keys to scroll through your command history.
+| `/status` | View your character sheet and party status |
+| `/save` | Save your current game state |
+| `/map` | Display the world map |
+| `/inventory` | View your inventory |
+| `/stats` | View detailed character stats |
+| `/tone` | Adjust genre alignment axes |
+| `/help` | List available commands |
 
 ## Genre Packs
 
@@ -188,55 +194,46 @@ Genre packs completely change the game's setting, tone, rules, and feel. Switch 
 
 ### Low Fantasy (default)
 
-**Launch:** `sidequest` or `sidequest --genre low_fantasy`
+**Launch:** `sidequest --server` or `sidequest --server --genre low_fantasy`
 
 A gritty, mud-and-blood world where steel matters more than spells. Inspired by sword-and-sorcery fiction — magic is rare, feared, and never flashy. Set in the Shattered Reach, a fractured land of petty lordships, merchant conspiracies, and religious inquisitors hunting hedge witches. Wounds fester. Food runs out. Trust is the scarcest currency.
 
 ### Mutant Wasteland
 
-**Launch:** `sidequest --genre mutant_wasteland`
+**Launch:** `sidequest --server --genre mutant_wasteland`
 
 Post-apocalyptic mutant adventure. The world ended, and what came after is stranger than what came before. Scavenge ancient technology, survive the irradiated wastes, discover what the Ancients left behind. Mutations are as common as freckles. Technology is either treasure or trap. Whether gods exist is less interesting than whether the reactor under the mountain still works.
 
 ### Elemental Harmony
 
-**Launch:** `sidequest --genre elemental_harmony`
+**Launch:** `sidequest --server --genre elemental_harmony`
 
 Elemental martial arts in a world inspired by historical Asia — Tokugawa-era Japan, Imperial China, Joseon Korea, Khmer kingdoms, Vedic India, Polynesian seafarers. Channelers shape fire, earth, water, and air through disciplined forms. The spirit world is close, connected, and has opinions. Character growth comes through training, discipline, and spiritual breakthroughs.
+
+### Neon Dystopia
+
+**Launch:** `sidequest --server --genre neon_dystopia`
+
+Cyberpunk noir in a rain-soaked megacity where corporations are governments and the street finds its own uses for technology. Augmented bodies, fractured identities, and the constant hum of neon. Trust no one — especially the voice in your head that might be a rogue AI.
+
+### Pulp Noir
+
+**Launch:** `sidequest --server --genre pulp_noir`
+
+Hard-boiled detective fiction meets supernatural pulp. Shadowy streets, unreliable witnesses, femmes fatales, and the creeping feeling that what's happening in this city can't be explained by ordinary crime. The bourbon is cheap and the answers are expensive.
 
 ---
 
 Want to create your own genre pack? See [Genre Packs](genre-packs.md) for the full format and a step-by-step guide.
 
-## The TUI
+## Multiplayer
 
-The terminal UI has several panels:
+Multiple players can connect to the same game server. The system batches actions with an adaptive timer (scales with player count) and resolves them together. Each player can receive a different version of the narration based on their character's perception — a blinded character hears different details than one who can see.
 
-- **Narrative** — the main story window, where the action happens
-- **Party Status** — your HP, stats, and condition at a glance
-- **Quest Log** — tracks your active objectives
-- **Combat Mode** — appears during fights with initiative order and available actions
-- **Image Panel** — scene art generated to match the current moment
-- **Audio Status** — shows what music is playing (music plays automatically based on the scene mood)
-
-The layout adapts to your terminal size — if your window is small, some panels collapse to give the narrative more room.
-
-## Playing via Discord
-
-SideQuest can also run as a Discord bot for multiplayer sessions. Instead of one person typing at a terminal, every player gets their own input in a shared Discord channel.
-
-```bash
-sidequest-discord
-```
-
-In Discord mode:
-- Type your actions directly in the game channel — no slash commands needed
-- The AI narrates in rich embeds with formatted text
-- Scene illustrations and character portraits appear inline
-- Each player can have private knowledge the others don't see
-- Voice channel integration streams narration and music
-
-The Narrator manages turn order and keeps the story flowing for the whole group.
+Turn modes:
+- **Free Play** — immediate action processing, no waiting
+- **Structured** — blind simultaneous submissions (used for combat)
+- **Cinematic** — narrator-paced scene transitions
 
 ## Tips for New Players
 

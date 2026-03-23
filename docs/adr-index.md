@@ -17,7 +17,7 @@
 |-----|--------|---------|
 | [Three-Tier Rule Taxonomy](adr-three-tier-prompt-taxonomy.md) | Accepted | Critical/Firm/Coherence rules with genre pack overrides |
 | [Attention-Aware Prompt Zones](adr-attention-aware-prompt-zones.md) | Accepted | EARLY/VALLEY/LATE zones position content by attention priority |
-| [RAG Lore Retrieval](adr-rag-lore-retrieval.md) | Proposed | Keyword-based retrieval replaces static lore injection |
+| [RAG Lore Retrieval](adr-rag-lore-retrieval.md) | Accepted | Embedding-based retrieval with static fallback replaces full lore injection |
 
 ## Agent System
 
@@ -42,7 +42,7 @@
 | [Progression System](adr-progression-system.md) | Accepted | Four tracks: milestones, affinities, item evolution, wealth |
 | [WorldBuilder Maturity](adr-world-builder-maturity.md) | Accepted | Campaign maturity states for in medias res starts |
 | [Session Persistence](adr-session-persistence.md) | Accepted | JSONL narrative log + JSON state, "Previously On..." recap |
-| [Reactive State Messaging](adr-reactive-state-messaging.md) | Accepted | GameState emits typed events to TUI widgets |
+| [Reactive State Messaging](adr-reactive-state-messaging.md) | Accepted | GameState emits typed events via on_message callback |
 
 ## Media Pipeline
 
@@ -52,7 +52,7 @@
 | [Flux Worker](adr-3-5-flux-worker.md) | Proposed | Flux schnell for text, dev for cartography |
 | [Scene Interpreter](adr-scene-interpreter.md) | Accepted | Pattern-matching narrative text to structured stage cues |
 | [Pre-Generated Audio](adr-pre-generated-audio.md) | Accepted | ACE-Step at build time, library playback at runtime |
-| [Thematic Audio Variations](adr-thematic-audio-variations.md) | Proposed | Theme families with mood-intensity variation selection |
+| [Thematic Audio Variations](adr-thematic-audio-variations.md) | Accepted | Theme families with mood-intensity variation selection |
 | [Voice Pipeline Dual Engine](adr-voice-pipeline-dual-engine.md) | Accepted | Piper (fast) + XTTS (quality) with per-character routing |
 
 ## Frontend
@@ -60,7 +60,7 @@
 | ADR | Status | Summary |
 |-----|--------|---------|
 | [Illustrated Book TUI](adr-illustrated-book-tui.md) | Accepted | Inline images with narrative text, genre-themed responsive layout |
-| [Discord Multiplayer](adr-discord-multiplayer.md) | Proposed | Perception rewrites, barrier-sync turns, no Orchestrator changes |
+| [Discord Multiplayer](adr-discord-multiplayer.md) | Superseded | Core multiplayer logic (barrier-sync, perception rewriter) wired into WebSocket server. Discord transport removed; custom client planned. |
 | [Custom Game Client](adr-custom-game-client.md) | Proposed | PySide6 + QWebEngineView Primer-inspired client, WebSocket server, walkie-talkie voice, silent asymmetry |
 
 ## Engineering Process

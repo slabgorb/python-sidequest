@@ -58,33 +58,28 @@ No XP grind. Characters grow through what they actually do:
 - **Milestones** — narrative achievements (survival, discovery, sacrifice, triumph) accumulate toward level-ups
 - Items can evolve and gain names through use — a sword used in enough battles earns a title
 
-## Terminal UI
+## Server/Client Architecture
 
-A full Textual-based terminal interface with dedicated panels:
+SideQuest runs as a WebSocket server that streams narration, game state updates, and media to connected clients:
 
-| Panel | Description |
-|-------|-------------|
-| **Narrative** | Scrolling story output with Rich markup and formatting |
-| **Party Status** | Live HP bars, stats, and character condition |
-| **Quest Log** | Reactive quest tracking with objectives |
-| **Combat Mode** | Action bar with available moves and initiative/turn order |
-| **Image Panel** | AI-generated scene art displayed inline |
-| **Character Sheet** | Detailed character overlay (via `/party` command) |
-| **Audio Status** | Now-playing indicator for background music |
-| **Session Picker** | Save/load game sessions (via `/save` or `/load`) |
-| **Command Input** | Text input with command history (up/down arrows) |
+- **Streaming narration** — response chunks arrive in real-time as the AI generates them
+- **Game view updates** — character sheet, inventory, quest log, and map push to clients after each turn
+- **Multiplayer support** — multiple players connect simultaneously with barrier-sync turn coordination
+- **Perception rewriting** — each player can receive a different version of narration based on their character's senses (blinded, charmed, etc.)
+- **Turn modes** — FREE_PLAY (immediate), STRUCTURED (blind simultaneous for combat), CINEMATIC (narrator-paced)
 
-The layout adapts to terminal size, collapsing panels gracefully on smaller screens.
+> A custom PySide6 game client is planned to replace the removed TUI and Discord transports.
 
 ## Image Generation
 
 Scene art generated on the fly, styled to match the genre:
 
-- **SDXL** and **Flux** backends — auto-detected based on available hardware
-- Six render tiers with different quality/latency tradeoffs: tactical sketches, scene illustrations, portraits, landscapes, text overlays, and maps
+- **Flux Dev + LoRAs** — all image generation uses Flux with genre-specific LoRA adapters
+- Seven render tiers with different quality/latency tradeoffs: tactical sketches, scene illustrations, portraits, landscapes, text overlays, maps, and fog-of-war overlays
+- **Beat filter** — only generates art for narratively significant moments (location changes, combat, character introductions), skips mundane actions
 - Genre packs define art direction (watercolor for low fantasy, neon for cyberpunk, etc.)
 - Per-location visual overrides for consistent environmental art
-- Image cache prevents regenerating identical scenes
+- SHA256-keyed image cache with LRU eviction prevents regenerating identical scenes
 
 ## Audio System
 
@@ -108,23 +103,23 @@ Every character has a unique voice:
 - Creature voice presets (dragons get deep rumbles, goblins get chittering squeaks)
 - Narration voice distinct from dialogue voices
 
-## Discord Multiplayer
+## Multiplayer
 
-Run SideQuest as a Discord bot for group play:
+WebSocket-based multiplayer with barrier-sync turns:
 
-- Players interact through Discord text channels
-- Per-player perception filtering — characters can have private knowledge
-- Voice channel integration for TTS output
-- Character creation through Discord UI
-- Session recovery for dropped connections
+- Multiple players connect to the same game server
+- **Adaptive batching** — actions collected with a timer that scales by player count (3s for 2-3 players, 5s for 4+)
+- **Perception rewriting** — characters with status effects (blinded, charmed, dominated) receive altered narration reflecting what their character actually perceives
+- **Turn modes** — narrator can switch between free play, structured (blind simultaneous submissions for combat), and cinematic (narrator-paced scene transitions)
 
 ## Save/Load
 
 Full game persistence:
 
-- Save and resume sessions at any point via `/save` and `/load`
-- Character builder state saves mid-creation
-- Game state includes characters, location, quests, combat state, inventory, and more
+- Auto-save after every turn with versioned backups (`backups/v1/`, `v2/`, etc.)
+- Save and resume sessions via `/save` command
+- Game state includes characters, location, quests, combat state, inventory, tropes, cartography, and more
+- Append-only narrative log (`narrative_log.jsonl`) for session recaps
 
 ## Commands
 
@@ -132,7 +127,10 @@ In-game commands for quick access:
 
 | Command | Description |
 |---------|-------------|
-| `/party` | View your character sheet |
-| `/save` | Open the save/load screen |
-| `/load` | Open the save/load screen |
-| `/image` | View the current scene image |
+| `/status` | View your character sheet and party status |
+| `/save` | Save current game state |
+| `/map` | Display the world map |
+| `/inventory` | View your inventory |
+| `/stats` | View character stats |
+| `/tone` | Adjust genre alignment axes |
+| `/help` | List available commands |

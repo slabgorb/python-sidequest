@@ -83,10 +83,12 @@ An "I know what I want" escape hatch — type a freeform description and skip th
 | **Conflict** | Any dramatic tension — fights, chases, heists, standoffs. Narrative outcomes, not dice |
 | **NPC** | All non-player character voices, social encounters, dialogue |
 | **World State** | Bookkeeper — maintains canonical game state as structured data |
-| **Art Director** | Generates scene illustrations via local SD/Flux models |
-| **Music Master** | Ambient music/sound — open-source tracks or AI-generated |
+| **Music Director** | Ambient music/sound selection based on scene mood |
+| **Perception Rewriter** | Per-player narration variants for asymmetric knowledge |
 
-Agents coordinate via **Claude team mode** (multi-agent within a single Claude Code session). The orchestrator routes player input to the right agent(s) based on intent, not keywords.
+> **Note:** Image generation is handled by the Scene Interpreter + Renderer pipeline, not an agent. The "Art Director" was replaced by pattern-matching rules that produce structured `StageCue` objects.
+
+Agents coordinate via the Orchestrator, which manages persistent `claude -p` subprocess sessions per agent. The orchestrator routes player input to the right agent based on LLM-classified intent.
 
 ### Routing
 
@@ -102,21 +104,20 @@ Replace keyword matching with an **LLM-based intent router**. The orchestrator r
 - State persists to disk for save/load between sessions
 - State includes: characters, location, time, quest log, NPC relationships, inventory, session history
 
-### Terminal UI
+### Client Architecture
 
-Leverage existing Pennyfarthing tmux/Textual infrastructure for panels and inline image support. This is a solved problem — not in MVP scope for new development.
+WebSocket server (`server/app.py`) streams narration chunks and game state updates to connected clients. A custom PySide6 + QWebEngineView game client is planned — see [adr-custom-game-client.md](adr-custom-game-client.md).
 
 ### Voice I/O
 
-- **Input:** VibeWhisper (already available) for dictation — operator speaks, text appears in prompt
-- **Output (stretch):** Piper TTS to read narration aloud. Different voices per NPC would be the dream
+- **Input:** Push-to-talk walkie-talkie model planned for custom client
+- **Output:** Piper TTS for fast local narration, XTTS for high-quality voice cloning. Per-character voice presets defined in genre packs.
 
 ### Image Generation
 
 Local models, no cloud APIs:
 
-- **Stable Diffusion** (available at `~/.venvs/sd/`, diffusers 0.36.0, torch 2.9.1)
-- **Flux** (available at `~/.venvs/flux/`, flux from source at `~/Projects/flux`)
+- **Flux Dev + LoRAs** — all image generation uses Flux with genre-specific LoRA adapters
 
 Use cases:
 - Scene illustrations when entering new locations
