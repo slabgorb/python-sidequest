@@ -18,6 +18,7 @@ class NarrativeEntry(BaseModel):
     encounter_tags: list[EncounterTag] = Field(default_factory=list)
     speaker: str | None = None
     entry_type: str | None = None
+    timestamp: str | None = None
 
     @field_validator("description")
     @classmethod

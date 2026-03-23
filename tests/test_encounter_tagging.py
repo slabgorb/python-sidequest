@@ -242,9 +242,9 @@ class TestEncounterTagPersistence:
         restored = GameState.load(save_path)
 
         assert len(restored.narrative_log) == 1
-        assert restored.narrative_log[0]["encounter_tags"][0]["npc_id"] == "npc-1"
+        assert restored.narrative_log[0].encounter_tags[0].npc_id == "npc-1"
         assert (
-            restored.narrative_log[0]["encounter_tags"][0]["encounter_type"] == "quest"
+            restored.narrative_log[0].encounter_tags[0].encounter_type == "quest"
         )
 
     def test_apply_patch_preserves_tags_on_existing_entries(self, tmp_path):
@@ -264,8 +264,8 @@ class TestEncounterTagPersistence:
         state.apply_patch({"narrative_log_entry": new_entry})
 
         assert len(state.narrative_log) == 2
-        assert state.narrative_log[0]["encounter_tags"][0]["npc_id"] == "npc-old"
-        assert state.narrative_log[1]["encounter_tags"][0]["npc_id"] == "npc-new"
+        assert state.narrative_log[0].encounter_tags[0].npc_id == "npc-old"
+        assert state.narrative_log[1].encounter_tags[0].npc_id == "npc-new"
 
 
 # ---------------------------------------------------------------------------

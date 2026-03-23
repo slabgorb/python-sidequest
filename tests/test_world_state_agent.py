@@ -204,7 +204,7 @@ class TestWorldStateNarrativeLog:
             ]
         )
         assert len(state.narrative_log) == 1
-        assert "timestamp" in state.narrative_log[0]
+        assert state.narrative_log[0].timestamp is not None
 
     def test_narrative_log_entry_has_description(self):
         state = GameState(
@@ -215,8 +215,8 @@ class TestWorldStateNarrativeLog:
                 }
             ]
         )
-        assert "description" in state.narrative_log[0]
-        assert "tavern" in state.narrative_log[0]["description"]
+        assert state.narrative_log[0].description is not None
+        assert "tavern" in state.narrative_log[0].description
 
     def test_narrative_log_in_context(self):
         """AC4: Narrative log should appear in world state context."""
@@ -249,7 +249,7 @@ class TestWorldStateNarrativeLog:
             }
         )
         assert len(state.narrative_log) == 1
-        assert "dungeon" in state.narrative_log[0]["description"]
+        assert "dungeon" in state.narrative_log[0].description
 
 
 # ---------------------------------------------------------------------------
