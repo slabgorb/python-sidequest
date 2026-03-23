@@ -653,7 +653,7 @@ class Orchestrator:
             return f"Current location: {state.location}"
 
         def _cmd_help(state: GameState, args: str) -> str:
-            return "Available commands: /start, /save, /map, /help, /inventory, /stats, /tone"
+            return "Available commands: /start, /save, /map, /help, /inventory, /stats, /tone, /gm"
 
         def _cmd_inventory(state: GameState, args: str) -> str:
             if state.characters:
@@ -680,6 +680,10 @@ class Orchestrator:
         # /tone command: show/set/preset genre alignment axes
         if self.genre_pack and hasattr(self.genre_pack, "axes") and self.genre_pack.axes:
             register_tone_command(router, self.genre_pack.axes)
+
+        # /gm command: god-mode state manipulation
+        from sidequest.slash_commands.gm import register_gm_command
+        register_gm_command(router, self)
 
         return router
 
