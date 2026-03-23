@@ -52,9 +52,13 @@ stories:
     title: Auto-chunk genre pack lore fields into fragments at load time
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
+    branch: feat/53-5-auto-chunk-lore-fields
   - id: 53-6
     title: LoreIndexWorker — async background queue for embedding and indexing during play
     points: 3
