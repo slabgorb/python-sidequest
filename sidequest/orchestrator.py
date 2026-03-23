@@ -1062,6 +1062,44 @@ class Orchestrator:
 
         return context
 
+    async def generate_scene_greeting(
+        self, state: GameState, max_log_entries: int = 20,
+    ) -> str:
+        """Generate a narrator scene greeting from saved game state.
+
+        If the state has no location (fresh start), returns a generic opening
+        without invoking the narrator agent.
+        """
+        if not state.location:
+            return "Your adventure is about to begin. What do you do?"
+
+        # Build the narrator prompt with location, atmosphere, notes, and log
+        parts: list[str] = []
+        parts.append(f"The player is reconnecting to a session in progress.")
+        parts.append(f"Current location: {state.location}")
+        if state.atmosphere:
+            parts.append(f"Atmosphere: {state.atmosphere}")
+        if state.notes:
+            parts.append("Notes: " + "; ".join(state.notes))
+
+        # Include recent narrative log as "Previously..." context
+        if state.narrative_log:
+            recent = state.narrative_log[-max_log_entries:]
+            parts.append("\nPreviously:")
+            for entry in recent:
+                speaker = entry.get("speaker", "unknown")
+                text = entry.get("text", "")
+                parts.append(f"  [{speaker}] {text}")
+
+        parts.append(
+            "\nDescribe the current scene to welcome the player back. "
+            "Set the mood and remind them where they are."
+        )
+
+        prompt = "\n".join(parts)
+        response = await self.sessions["narrator"].send(prompt)
+        return response
+
     async def handle_player_input(
         self, player_input: str, player_id: str | None = None,
     ) -> str:
