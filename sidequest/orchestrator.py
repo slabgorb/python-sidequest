@@ -1089,8 +1089,8 @@ class Orchestrator:
             recent = state.narrative_log[-max_log_entries:]
             parts.append("\nPreviously:")
             for entry in recent:
-                speaker = entry.get("speaker", "unknown")
-                text = entry.get("text", "")
+                speaker = entry.speaker or "unknown"
+                text = entry.description
                 parts.append(f"  [{speaker}] {text}")
 
         parts.append(
