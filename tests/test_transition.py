@@ -1,17 +1,24 @@
 """Tests for narrator transition prompt injection — film grammar in system prompt.
 
-Story 18-9: Narrator transition prompt injection
+Story 18-9: Narrator transition prompt injection (base mechanism)
+Story 18-5: Narrator cinematography — full transition vocabulary expansion
+
 TDD RED — all tests MUST fail until implementation exists.
 
 The narrator should think like a film director: a smash cut says something
-different than a dissolve. This story creates the injection mechanism for
-transition types in the GamePromptComposer pipeline.
+different than a dissolve. 18-9 created the injection mechanism; 18-5 expands
+the selection matrix to the full vocabulary and enriches prompt instructions.
 
 Acceptance criteria covered:
-  AC1: compute_transition_type() selection logic from scene context
-  AC2: _assemble_sections() includes transition_hint in LATE zone with format
-  AC3: All 5 genre packs have transition_hints with entries per TransitionType
-  AC4: transition_hint section omitted when type is none
+  18-9 AC1: compute_transition_type() selection logic from scene context
+  18-9 AC2: _assemble_sections() includes transition_hint in LATE zone with format
+  18-9 AC3: All 5 genre packs have transition_hints with entries per TransitionType
+  18-9 AC4: transition_hint section omitted when type is none
+  18-5 AC1: >= 3 different transition types per session
+  18-5 AC2: Smash cuts land mid-action with no bridging narration
+  18-5 AC3: Montages compress multi-day stretches into 2-3 sentences
+  18-5 AC4: Cold opens start sessions in medias res
+  18-5 AC5: No neutral transitions — every transition communicates meaning
 """
 
 from __future__ import annotations
@@ -44,7 +51,7 @@ def session_start_context() -> SceneContext:
     return SceneContext(
         previous_tension=None,
         current_tension=None,
-        time_skip=False,
+        time_skip_hours=None,
         is_session_start=True,
     )
 
@@ -55,7 +62,7 @@ def high_to_low_context() -> SceneContext:
     return SceneContext(
         previous_tension=0.85,
         current_tension=0.15,
-        time_skip=False,
+        time_skip_hours=None,
         is_session_start=False,
     )
 
@@ -66,7 +73,7 @@ def low_to_high_context() -> SceneContext:
     return SceneContext(
         previous_tension=0.15,
         current_tension=0.85,
-        time_skip=False,
+        time_skip_hours=None,
         is_session_start=False,
     )
 
@@ -77,7 +84,7 @@ def time_skip_context() -> SceneContext:
     return SceneContext(
         previous_tension=0.3,
         current_tension=0.3,
-        time_skip=True,
+        time_skip_hours=12.0,
         is_session_start=False,
     )
 
@@ -88,7 +95,7 @@ def neutral_context() -> SceneContext:
     return SceneContext(
         previous_tension=0.4,
         current_tension=0.45,
-        time_skip=False,
+        time_skip_hours=None,
         is_session_start=False,
     )
 
@@ -123,11 +130,11 @@ class TestComputeTransitionSessionStart:
         assert result == TransitionType.COLD_OPEN
 
     def test_session_start_overrides_time_skip(self):
-        """Session start takes priority even with time_skip=True."""
+        """Session start takes priority even with time_skip_hours=12.0."""
         ctx = SceneContext(
             previous_tension=None,
             current_tension=0.5,
-            time_skip=True,
+            time_skip_hours=12.0,
             is_session_start=True,
         )
         result = compute_transition_type(ctx)
@@ -146,7 +153,7 @@ class TestComputeTransitionHighToLow:
         ctx = SceneContext(
             previous_tension=0.7,
             current_tension=0.25,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -165,7 +172,7 @@ class TestComputeTransitionLowToHigh:
         ctx = SceneContext(
             previous_tension=0.2,
             current_tension=0.7,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -192,7 +199,7 @@ class TestComputeTransitionDefault:
         ctx = SceneContext(
             previous_tension=None,
             current_tension=0.4,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -203,7 +210,7 @@ class TestComputeTransitionDefault:
         ctx = SceneContext(
             previous_tension=0.5,
             current_tension=0.55,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -217,7 +224,7 @@ class TestSceneContextDataclass:
         ctx = SceneContext(
             previous_tension=0.5,
             current_tension=0.8,
-            time_skip=True,
+            time_skip_hours=12.0,
             is_session_start=False,
         )
         assert ctx.previous_tension == 0.5
@@ -230,7 +237,7 @@ class TestSceneContextDataclass:
         ctx = SceneContext(
             previous_tension=None,
             current_tension=0.3,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=True,
         )
         assert ctx.previous_tension is None
@@ -244,7 +251,7 @@ class TestComputeTransitionPureFunction:
         ctx = SceneContext(
             previous_tension=0.85,
             current_tension=0.15,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result1 = compute_transition_type(ctx)
@@ -307,7 +314,7 @@ class TestTransitionSectionInPrompt:
         ctx = SceneContext(
             previous_tension=0.1,
             current_tension=0.9,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
@@ -361,7 +368,7 @@ class TestTransitionSectionInPrompt:
         ctx = SceneContext(
             previous_tension=None,
             current_tension=None,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=True,
         )
         prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
@@ -407,7 +414,7 @@ class TestTransitionSectionInPrompt:
         ctx = SceneContext(
             previous_tension=0.8,
             current_tension=0.2,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
@@ -460,7 +467,7 @@ class TestTransitionSectionInPrompt:
         ctx = SceneContext(
             previous_tension=None,
             current_tension=None,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=True,
         )
         composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
@@ -508,7 +515,7 @@ class TestTransitionSectionInPrompt:
         ctx = SceneContext(
             previous_tension=None,
             current_tension=None,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=True,
         )
         for agent in ("combat", "npc", "world_state"):
@@ -619,7 +626,7 @@ class TestTransitionOmittedWhenNone:
         ctx = SceneContext(
             previous_tension=0.4,
             current_tension=0.45,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
@@ -675,7 +682,7 @@ class TestTransitionOmittedWhenNone:
         ctx = SceneContext(
             previous_tension=0.4,
             current_tension=0.45,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         composer2.compose_system_prompt("narrator", game_state, scene_context=ctx)
@@ -739,7 +746,7 @@ class TestTransitionEdgeCases:
         ctx = SceneContext(
             previous_tension=0.0,
             current_tension=0.0,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -750,7 +757,7 @@ class TestTransitionEdgeCases:
         ctx = SceneContext(
             previous_tension=1.0,
             current_tension=1.0,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -761,7 +768,7 @@ class TestTransitionEdgeCases:
         ctx = SceneContext(
             previous_tension=0.8,
             current_tension=0.2,
-            time_skip=True,
+            time_skip_hours=12.0,
             is_session_start=False,
         )
         result = compute_transition_type(ctx)
@@ -772,7 +779,7 @@ class TestTransitionEdgeCases:
         ctx = SceneContext(
             previous_tension=0.9,
             current_tension=0.1,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=True,
         )
         result = compute_transition_type(ctx)
@@ -819,8 +826,690 @@ class TestTransitionEdgeCases:
         ctx = SceneContext(
             previous_tension=0.1,
             current_tension=0.9,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
         assert hint_text in prompt
+
+
+# ============================================================================
+# Story 18-5: Narrator cinematography — full transition vocabulary
+# ============================================================================
+
+
+# ---------------------------------------------------------------------------
+# SceneContext expanded fields
+# ---------------------------------------------------------------------------
+
+
+class TestSceneContextExpanded:
+    """SceneContext has the expanded fields from 18-5."""
+
+    def test_time_skip_hours_field_accepts_float(self):
+        """SceneContext accepts time_skip_hours as a float."""
+        ctx = SceneContext(
+            previous_tension=0.5,
+            current_tension=0.3,
+            time_skip_hours=8.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        assert ctx.time_skip_hours == 8.0
+
+    def test_time_skip_hours_none_means_no_skip(self):
+        """time_skip_hours=None indicates no time skip."""
+        ctx = SceneContext(
+            previous_tension=0.5,
+            current_tension=0.3,
+            time_skip_hours=None,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        assert ctx.time_skip_hours is None
+
+    def test_last_scene_summary_field_exists(self):
+        """SceneContext accepts last_scene_summary string."""
+        ctx = SceneContext(
+            previous_tension=0.5,
+            current_tension=0.3,
+            time_skip_hours=None,
+            is_session_start=False,
+            last_scene_summary="The party left the tavern under a blood-red moon.",
+        )
+        assert ctx.last_scene_summary == "The party left the tavern under a blood-red moon."
+
+    def test_last_scene_summary_none_allowed(self):
+        """last_scene_summary=None is valid (no previous scene)."""
+        ctx = SceneContext(
+            previous_tension=None,
+            current_tension=0.5,
+            time_skip_hours=None,
+            is_session_start=True,
+            last_scene_summary=None,
+        )
+        assert ctx.last_scene_summary is None
+
+
+# ---------------------------------------------------------------------------
+# fade_to_black selection (>= 24 hours) — currently unreachable
+# ---------------------------------------------------------------------------
+
+
+class TestFadeToBlackSelection:
+    """fade_to_black selected for large time skips (>= 24 hours)."""
+
+    def test_24_hour_skip_returns_fade_to_black(self):
+        """Exactly 24 hours → fade_to_black."""
+        ctx = SceneContext(
+            previous_tension=0.3,
+            current_tension=0.3,
+            time_skip_hours=24.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.FADE_TO_BLACK
+
+    def test_multi_day_skip_returns_fade_to_black(self):
+        """72 hours (3 days) → fade_to_black."""
+        ctx = SceneContext(
+            previous_tension=0.5,
+            current_tension=0.2,
+            time_skip_hours=72.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.FADE_TO_BLACK
+
+    def test_fade_to_black_overrides_tension_delta(self):
+        """Large time skip takes priority over tension signals."""
+        ctx = SceneContext(
+            previous_tension=0.1,
+            current_tension=0.9,
+            time_skip_hours=48.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.FADE_TO_BLACK
+
+    def test_session_start_still_overrides_fade(self):
+        """Session start takes priority even over large time skip."""
+        ctx = SceneContext(
+            previous_tension=None,
+            current_tension=0.5,
+            time_skip_hours=48.0,
+            is_session_start=True,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.COLD_OPEN
+
+
+# ---------------------------------------------------------------------------
+# Montage with time_skip_hours (sub-24-hour skips)
+# ---------------------------------------------------------------------------
+
+
+class TestMontageTimeSkipHours:
+    """Montage selected for sub-24-hour time skips."""
+
+    def test_short_skip_returns_montage(self):
+        """4 hours → montage."""
+        ctx = SceneContext(
+            previous_tension=0.3,
+            current_tension=0.3,
+            time_skip_hours=4.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.MONTAGE
+
+    def test_nearly_24h_returns_montage_not_fade(self):
+        """23.9 hours → still montage, not fade_to_black."""
+        ctx = SceneContext(
+            previous_tension=0.3,
+            current_tension=0.3,
+            time_skip_hours=23.9,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.MONTAGE
+
+    def test_one_hour_skip_returns_montage(self):
+        """1 hour skip → montage."""
+        ctx = SceneContext(
+            previous_tension=0.4,
+            current_tension=0.4,
+            time_skip_hours=1.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.MONTAGE
+
+    def test_zero_hours_is_not_a_time_skip(self):
+        """time_skip_hours=0.0 should not trigger montage."""
+        ctx = SceneContext(
+            previous_tension=0.4,
+            current_tension=0.45,
+            time_skip_hours=0.0,
+            is_session_start=False,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.NONE
+
+
+# ============================================================================
+# 18-5 AC 1: At least 3 different transition types per session
+# ============================================================================
+
+
+class TestSessionTransitionDiversity:
+    """A realistic session of 10+ narrator invocations should produce >= 3 unique types."""
+
+    def test_varied_session_produces_at_least_3_types(self):
+        """Simulate a full session with varied scene contexts."""
+        session_contexts = [
+            # Scene 1: Session start — cold open
+            SceneContext(
+                previous_tension=None,
+                current_tension=0.6,
+                time_skip_hours=None,
+                is_session_start=True,
+                last_scene_summary=None,
+            ),
+            # Scene 2: Tension rises slightly — no strong signal
+            SceneContext(
+                previous_tension=0.6,
+                current_tension=0.65,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="The party entered the cursed ruins.",
+            ),
+            # Scene 3: Sudden combat — tension spikes (smash cut)
+            SceneContext(
+                previous_tension=0.3,
+                current_tension=0.9,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="They were resting by the campfire.",
+            ),
+            # Scene 4: After combat, tension drops (dissolve)
+            SceneContext(
+                previous_tension=0.9,
+                current_tension=0.2,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="The last goblin fell with a wet thud.",
+            ),
+            # Scene 5: Short rest, time skip (montage)
+            SceneContext(
+                previous_tension=0.2,
+                current_tension=0.3,
+                time_skip_hours=4.0,
+                is_session_start=False,
+                last_scene_summary="They bandaged their wounds in silence.",
+            ),
+            # Scene 6: Exploring, neutral
+            SceneContext(
+                previous_tension=0.3,
+                current_tension=0.35,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="Morning light revealed the ruin's full extent.",
+            ),
+            # Scene 7: Discovery — moderate rise (not enough for smash)
+            SceneContext(
+                previous_tension=0.35,
+                current_tension=0.5,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="A hidden passage led deeper underground.",
+            ),
+            # Scene 8: Boss encounter — tension spikes (smash cut)
+            SceneContext(
+                previous_tension=0.3,
+                current_tension=0.95,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="The door swung open to reveal the throne room.",
+            ),
+            # Scene 9: Victory, tension drops (dissolve)
+            SceneContext(
+                previous_tension=0.95,
+                current_tension=0.1,
+                time_skip_hours=None,
+                is_session_start=False,
+                last_scene_summary="The necromancer crumbled to dust.",
+            ),
+            # Scene 10: Long rest / travel (multi-day fade)
+            SceneContext(
+                previous_tension=0.1,
+                current_tension=0.2,
+                time_skip_hours=48.0,
+                is_session_start=False,
+                last_scene_summary="They left the ruins behind, heading south.",
+            ),
+        ]
+        results = [compute_transition_type(ctx) for ctx in session_contexts]
+        unique_types = {r for r in results if r != TransitionType.NONE}
+        assert len(unique_types) >= 3, (
+            f"Session produced only {len(unique_types)} unique active transition types: "
+            f"{unique_types}. Expected >= 3."
+        )
+
+    def test_all_none_impossible_with_varied_input(self):
+        """A session with tension changes and time skips cannot be all NONE."""
+        contexts = [
+            SceneContext(
+                previous_tension=None, current_tension=0.5,
+                time_skip_hours=None, is_session_start=True,
+                last_scene_summary=None,
+            ),
+            SceneContext(
+                previous_tension=0.1, current_tension=0.8,
+                time_skip_hours=None, is_session_start=False,
+                last_scene_summary="Calm before the storm.",
+            ),
+            SceneContext(
+                previous_tension=0.8, current_tension=0.1,
+                time_skip_hours=None, is_session_start=False,
+                last_scene_summary="The storm passed.",
+            ),
+            SceneContext(
+                previous_tension=0.3, current_tension=0.3,
+                time_skip_hours=6.0, is_session_start=False,
+                last_scene_summary="They rested.",
+            ),
+        ]
+        results = [compute_transition_type(ctx) for ctx in contexts]
+        assert any(r != TransitionType.NONE for r in results)
+
+
+# ============================================================================
+# 18-5 AC 2: Smash cuts land mid-action with no bridging narration
+# ============================================================================
+
+
+class TestSmashCutPromptContent:
+    """Smash cut transition_hint must instruct: mid-action, no bridging narration."""
+
+    @pytest.mark.parametrize("slug", ALL_GENRE_SLUGS)
+    def test_smash_cut_hint_includes_mid_action(self, slug: str):
+        """Genre pack smash_cut hints must contain 'mid-action' directive."""
+        prompts_path = GENRE_PACK_DIR / slug / "prompts.yaml"
+        with open(prompts_path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        hint = data["transition_hints"]["smash_cut"].lower()
+        assert "mid-action" in hint, (
+            f"{slug} smash_cut hint missing 'mid-action' directive. Got: {hint}"
+        )
+
+    @pytest.mark.parametrize("slug", ALL_GENRE_SLUGS)
+    def test_smash_cut_hint_prohibits_bridging(self, slug: str):
+        """Genre pack smash_cut hints must prohibit bridging narration."""
+        prompts_path = GENRE_PACK_DIR / slug / "prompts.yaml"
+        with open(prompts_path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        hint = data["transition_hints"]["smash_cut"].lower()
+        has_no_bridge = any(
+            phrase in hint
+            for phrase in [
+                "no bridging", "no bridge", "no 'meanwhile'",
+                'no "meanwhile"', "no meanwhile",
+            ]
+        )
+        assert has_no_bridge, (
+            f"{slug} smash_cut hint must prohibit bridging narration. Got: {hint}"
+        )
+
+    def test_smash_cut_prompt_section_content(self):
+        """Assembled transition_hint for smash_cut contains mid-action directive."""
+        from sidequest.game.character import Character
+        from sidequest.game.state import GameState
+        from sidequest.genre.models import (
+            GenrePack, Lore, PackMeta, PromptExtensions, RulesConfig,
+        )
+        from sidequest.prompt_composer import GamePromptComposer
+
+        pack = GenrePack(
+            meta=PackMeta(name="test-pack", version="1.0.0", description="Test"),
+            lore=Lore(world_name="Testworld", history="Old.", geography="Flat."),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(
+                narrator="You are a test narrator.",
+                combat="Combat.", npc="NPC.", world_state="State.",
+                transition_hints={
+                    "smash_cut": "Begin mid-action. No bridging narration. "
+                                 "No 'meanwhile' or 'later that day.' "
+                                 "The reader is already there.",
+                },
+            ),
+        )
+        game_state = GameState(
+            characters=[
+                Character(name="Thorn", race="Human", char_class="Rogue",
+                          level=1, hp=10, max_hp=10, ac=12),
+            ],
+            location="Dark Alley", time_of_day="midnight",
+        )
+        composer = GamePromptComposer(genre_pack=pack)
+        ctx = SceneContext(
+            previous_tension=0.1,
+            current_tension=0.9,
+            time_skip_hours=None,
+            is_session_start=False,
+            last_scene_summary="The guard captain smiled and offered them rooms.",
+        )
+        prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
+        assert "mid-action" in prompt.lower()
+        assert "no bridging" in prompt.lower()
+
+
+# ============================================================================
+# 18-5 AC 3: Montages compress multi-day stretches into 2-3 sentences
+# ============================================================================
+
+
+class TestMontagePromptContent:
+    """Montage transition_hint must instruct: compress into 2-3 sentences."""
+
+    @pytest.mark.parametrize("slug", ALL_GENRE_SLUGS)
+    def test_montage_hint_includes_compression(self, slug: str):
+        """Genre pack montage hints must mention sentence compression."""
+        prompts_path = GENRE_PACK_DIR / slug / "prompts.yaml"
+        with open(prompts_path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        hint = data["transition_hints"]["montage"].lower()
+        has_compression = any(
+            phrase in hint
+            for phrase in [
+                "2-3 sentences", "two to three", "compress",
+                "summarize", "fragments",
+            ]
+        )
+        assert has_compression, (
+            f"{slug} montage hint must include compression directive. Got: {hint}"
+        )
+
+    def test_montage_prompt_section_content(self):
+        """Assembled transition_hint for montage includes compression directive."""
+        from sidequest.game.character import Character
+        from sidequest.game.state import GameState
+        from sidequest.genre.models import (
+            GenrePack, Lore, PackMeta, PromptExtensions, RulesConfig,
+        )
+        from sidequest.prompt_composer import GamePromptComposer
+
+        pack = GenrePack(
+            meta=PackMeta(name="test-pack", version="1.0.0", description="Test"),
+            lore=Lore(world_name="Testworld", history="Old.", geography="Flat."),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(
+                narrator="You are a test narrator.",
+                combat="Combat.", npc="NPC.", world_state="State.",
+                transition_hints={
+                    "montage": "Days blur. Compress into 2-3 evocative sentences. "
+                               "Sensory fragments, not full scenes.",
+                },
+            ),
+        )
+        game_state = GameState(
+            characters=[
+                Character(name="Thorn", race="Human", char_class="Rogue",
+                          level=1, hp=10, max_hp=10, ac=12),
+            ],
+            location="Dark Alley", time_of_day="midnight",
+        )
+        composer = GamePromptComposer(genre_pack=pack)
+        ctx = SceneContext(
+            previous_tension=0.3,
+            current_tension=0.3,
+            time_skip_hours=12.0,
+            is_session_start=False,
+            last_scene_summary="The party set out from Millhaven at dawn.",
+        )
+        prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
+        assert "2-3" in prompt or "compress" in prompt.lower()
+
+
+# ============================================================================
+# 18-5 AC 4: Cold opens start sessions in medias res
+# ============================================================================
+
+
+class TestColdOpenPromptContent:
+    """Cold open transition_hint must instruct: start in medias res."""
+
+    @pytest.mark.parametrize("slug", ALL_GENRE_SLUGS)
+    def test_cold_open_hint_references_medias_res(self, slug: str):
+        """Genre pack cold_open hints must reference starting mid-action."""
+        prompts_path = GENRE_PACK_DIR / slug / "prompts.yaml"
+        with open(prompts_path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        hint = data["transition_hints"]["cold_open"].lower()
+        has_medias_res = any(
+            phrase in hint
+            for phrase in [
+                "in medias res", "middle of something", "mid-action",
+                "already there", "context comes later",
+            ]
+        )
+        assert has_medias_res, (
+            f"{slug} cold_open hint must reference in medias res. Got: {hint}"
+        )
+
+    def test_cold_open_prompt_section_content(self):
+        """Assembled transition_hint for cold_open includes in medias res."""
+        from sidequest.game.character import Character
+        from sidequest.game.state import GameState
+        from sidequest.genre.models import (
+            GenrePack, Lore, PackMeta, PromptExtensions, RulesConfig,
+        )
+        from sidequest.prompt_composer import GamePromptComposer
+
+        pack = GenrePack(
+            meta=PackMeta(name="test-pack", version="1.0.0", description="Test"),
+            lore=Lore(world_name="Testworld", history="Old.", geography="Flat."),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(
+                narrator="You are a test narrator.",
+                combat="Combat.", npc="NPC.", world_state="State.",
+                transition_hints={
+                    "cold_open": "Start in the middle of something. "
+                                 "The player is already there. Context comes later.",
+                },
+            ),
+        )
+        game_state = GameState(
+            characters=[
+                Character(name="Thorn", race="Human", char_class="Rogue",
+                          level=1, hp=10, max_hp=10, ac=12),
+            ],
+            location="Dark Alley", time_of_day="midnight",
+        )
+        composer = GamePromptComposer(genre_pack=pack)
+        ctx = SceneContext(
+            previous_tension=None,
+            current_tension=0.7,
+            time_skip_hours=None,
+            is_session_start=True,
+            last_scene_summary=None,
+        )
+        prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
+        prompt_lower = prompt.lower()
+        assert "middle of something" in prompt_lower or "context comes later" in prompt_lower
+
+
+# ============================================================================
+# 18-5 AC 5: No neutral transitions — every transition communicates meaning
+# ============================================================================
+
+
+class TestNoNeutralTransitions:
+    """compute_transition_type never returns a 'bridge' or 'neutral' type.
+
+    Only cinematic types or NONE (which means no transition section injected).
+    """
+
+    def test_no_bridge_transition_type_in_enum(self):
+        """There is no 'bridge', 'neutral', or 'walk' transition type."""
+        forbidden = {"bridge", "neutral", "walk", "default", "generic"}
+        actual_values = {t.value for t in TransitionType}
+        overlap = forbidden & actual_values
+        assert not overlap, f"Forbidden transition types found: {overlap}"
+
+    def test_all_active_types_are_cinematic(self):
+        """Every non-NONE TransitionType has a distinct cinematic meaning."""
+        cinematic_types = {
+            "smash_cut", "dissolve", "match_cut", "fade_to_black",
+            "cold_open", "montage",
+        }
+        active = {t.value for t in TransitionType if t != TransitionType.NONE}
+        assert active == cinematic_types
+
+    @pytest.mark.parametrize(
+        "prev,curr,skip_h,sess",
+        [
+            (0.4, 0.45, None, False),   # small delta
+            (0.5, 0.5, None, False),     # no delta
+            (None, 0.3, None, False),    # no previous
+            (0.3, 0.5, None, False),     # moderate rise (< threshold)
+            (0.7, 0.5, None, False),     # moderate drop (< threshold)
+        ],
+    )
+    def test_weak_signals_produce_none_not_bridge(self, prev, curr, skip_h, sess):
+        """Weak signals produce NONE (no section), never a neutral bridge."""
+        ctx = SceneContext(
+            previous_tension=prev,
+            current_tension=curr,
+            time_skip_hours=skip_h,
+            is_session_start=sess,
+            last_scene_summary=None,
+        )
+        result = compute_transition_type(ctx)
+        assert result == TransitionType.NONE, (
+            f"Expected NONE for weak signal, got {result}"
+        )
+
+
+# ============================================================================
+# Last scene summary in transition_hint content
+# ============================================================================
+
+
+class TestLastSceneSummaryInPrompt:
+    """When last_scene_summary is provided, it appears in the transition_hint section."""
+
+    def test_summary_included_in_transition_section(self):
+        """The transition_hint content includes the last scene summary text."""
+        from sidequest.game.character import Character
+        from sidequest.game.state import GameState
+        from sidequest.genre.models import (
+            GenrePack, Lore, PackMeta, PromptExtensions, RulesConfig,
+        )
+        from sidequest.prompt_composer import GamePromptComposer
+
+        summary_text = "The merchant revealed the map was a forgery."
+        pack = GenrePack(
+            meta=PackMeta(name="test-pack", version="1.0.0", description="Test"),
+            lore=Lore(world_name="Testworld", history="Old.", geography="Flat."),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(
+                narrator="You are a test narrator.",
+                combat="Combat.", npc="NPC.", world_state="State.",
+                transition_hints={
+                    "smash_cut": "Hard cut. No warning.",
+                },
+            ),
+        )
+        game_state = GameState(
+            characters=[
+                Character(name="Thorn", race="Human", char_class="Rogue",
+                          level=1, hp=10, max_hp=10, ac=12),
+            ],
+            location="Dark Alley", time_of_day="midnight",
+        )
+        composer = GamePromptComposer(genre_pack=pack)
+        ctx = SceneContext(
+            previous_tension=0.1,
+            current_tension=0.9,
+            time_skip_hours=None,
+            is_session_start=False,
+            last_scene_summary=summary_text,
+        )
+        prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
+        assert summary_text in prompt
+        assert "previous scene" in prompt.lower()
+
+    def test_no_summary_line_when_none(self):
+        """When last_scene_summary is None, no 'previous scene' line appears."""
+        from sidequest.game.character import Character
+        from sidequest.game.state import GameState
+        from sidequest.genre.models import (
+            GenrePack, Lore, PackMeta, PromptExtensions, RulesConfig,
+        )
+        from sidequest.prompt_composer import GamePromptComposer
+
+        pack = GenrePack(
+            meta=PackMeta(name="test-pack", version="1.0.0", description="Test"),
+            lore=Lore(world_name="Testworld", history="Old.", geography="Flat."),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(
+                narrator="You are a test narrator.",
+                combat="Combat.", npc="NPC.", world_state="State.",
+                transition_hints={
+                    "cold_open": "Start mid-action.",
+                },
+            ),
+        )
+        game_state = GameState(
+            characters=[
+                Character(name="Thorn", race="Human", char_class="Rogue",
+                          level=1, hp=10, max_hp=10, ac=12),
+            ],
+            location="Dark Alley", time_of_day="midnight",
+        )
+        composer = GamePromptComposer(genre_pack=pack)
+        ctx = SceneContext(
+            previous_tension=None,
+            current_tension=0.5,
+            time_skip_hours=None,
+            is_session_start=True,
+            last_scene_summary=None,
+        )
+        prompt = composer.compose_system_prompt("narrator", game_state, scene_context=ctx)
+        assert "previous scene" not in prompt.lower()
+
+
+# ---------------------------------------------------------------------------
+# fade_to_black genre pack hints
+# ---------------------------------------------------------------------------
+
+
+class TestFadeToBlackPromptContent:
+    """fade_to_black transition_hint must convey finality or chapter break."""
+
+    @pytest.mark.parametrize("slug", ALL_GENRE_SLUGS)
+    def test_fade_to_black_hint_conveys_finality(self, slug: str):
+        """Genre pack fade_to_black hints must reference rest, finality, or time passage."""
+        prompts_path = GENRE_PACK_DIR / slug / "prompts.yaml"
+        with open(prompts_path, encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+        hint = data["transition_hints"]["fade_to_black"].lower()
+        has_finality = any(
+            phrase in hint
+            for phrase in [
+                "darkness", "time has passed", "chapter", "rest",
+                "finality", "silence", "burns low", "fades",
+            ]
+        )
+        assert has_finality, (
+            f"{slug} fade_to_black hint must convey finality. Got: {hint}"
+        )

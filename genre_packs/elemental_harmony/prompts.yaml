@@ -72,9 +72,9 @@ world_state: >-
   has encountered, helped, or offended. Spirits have long memories.
 
 transition_hints:
-  smash_cut: "The element snaps. Fire erupts without warning, stone cracks underfoot, wind shrieks to silence. One moment ends and the next crashes in like a wave."
+  smash_cut: "The element snaps. Begin mid-action — no bridging narration. Fire erupts, stone cracks underfoot, wind shrieks to silence. The next moment crashes in like a wave."
   dissolve: "The scene flows like water finding a new channel. Embers drift upward and become stars; mist rolls in and the world softens into somewhere new."
   match_cut: "The elements echo — a hearth flame becomes a distant volcano, a river's curve mirrors a spirit's coiling form. Same element, new meaning."
-  fade_to_black: "The fire dims to embers, then ash, then dark. When the light returns — dawn, torch, or spirit-glow — the world has turned."
-  cold_open: "Begin in motion. The channeler is mid-form, the ground is already shaking, the spirits are already watching. No preamble."
+  fade_to_black: "The fire burns low, fades to embers, then darkness. When the light returns — dawn, torch, or spirit-glow — the world has turned."
+  cold_open: "Start in the middle of something. The channeler is mid-form, the ground is already shaking, the spirits are already there. No preamble."
   montage: "Seasons turn in elemental rhythm. Training montage through rain, sun, storm, and stillness. Compress growth into the cycle of elements."

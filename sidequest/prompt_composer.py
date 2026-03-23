@@ -665,6 +665,8 @@ class GamePromptComposer:
                     hints = getattr(self._genre_pack.prompts, "transition_hints", None) or {}
                     genre_hint = hints.get(transition_type.value, "")
                 content = f"[TRANSITION: {transition_type.value}]"
+                if scene_context.last_scene_summary:
+                    content = f"{content}\nThe previous scene: {scene_context.last_scene_summary}"
                 if genre_hint:
                     content = f"{content}\n{genre_hint}"
                 s.append(PromptSection(
