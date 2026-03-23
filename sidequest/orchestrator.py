@@ -342,6 +342,7 @@ class ClaudeAgent:
                 self.session_id,
                 "--output-format",
                 "stream-json",
+                "--verbose",
                 "--permission-mode",
                 "bypassPermissions",
             ]
@@ -355,6 +356,7 @@ class ClaudeAgent:
                 self.session_id,
                 "--output-format",
                 "stream-json",
+                "--verbose",
                 "--permission-mode",
                 "bypassPermissions",
             ]
@@ -374,12 +376,13 @@ class ClaudeAgent:
                     event = json.loads(text)
                 except json.JSONDecodeError:
                     continue
-                # stream-json emits content_block_delta events with delta.text
-                if event.get("type") == "content_block_delta":
-                    delta = event.get("delta", {})
-                    chunk = delta.get("text", "")
-                    if chunk:
-                        yield chunk
+                # CLI stream-json emits assistant events with message.content
+                if event.get("type") == "assistant":
+                    msg = event.get("message", {})
+                    for block in msg.get("content", []):
+                        chunk = block.get("text", "")
+                        if chunk:
+                            yield chunk
                 # Also handle result event which has the final text
                 elif event.get("type") == "result":
                     result_text = event.get("result", "")
@@ -387,7 +390,35 @@ class ClaudeAgent:
                         yield result_text
         finally:
             await proc.wait()
-            self._send_count += 1
+            stale_reset = False
+
+            # Read stderr and log on failure (don't swallow errors)
+            err_bytes = await proc.stderr.read()
+            if err_bytes:
+                err_text = err_bytes.decode()
+                if proc.returncode != 0:
+                    # Stale session recovery — match _send_headless behavior
+                    if "No conversation found" in err_text and self._send_count > 0:
+                        log.warning(
+                            "Agent '%s' streaming session %s is stale — resetting",
+                            self.name,
+                            self.session_id,
+                        )
+                        self.session_id = str(uuid.uuid4())
+                        self._send_count = 0
+                        stale_reset = True
+                    else:
+                        log.warning(
+                            "Agent '%s' streaming failed (exit %d): %s",
+                            self.name,
+                            proc.returncode,
+                            err_text,
+                        )
+                else:
+                    log.debug("Agent '%s' streaming stderr: %s", self.name, err_text)
+
+            if not stale_reset:
+                self._send_count += 1
 
 
 # Alias for backward compatibility — tests import AgentSession
