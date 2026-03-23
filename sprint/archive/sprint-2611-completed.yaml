@@ -1941,13 +1941,3 @@ completed_stories:
     title: StaticLoreRetriever — wrap current behavior as drop-in default
     points: 2
     completed: '2026-03-23'
-  - id: 53-3
-    epic: ''
-    title: SQLite-vec lore store — schema, connection, insert, search operations
-    points: 3
-    completed: '2026-03-23'
-  - id: 53-4
-    epic: ''
-    title: EmbeddingLoreRetriever — sentence-transformers encoding + SQLite-vec search
-    points: 3
-    completed: '2026-03-23'
