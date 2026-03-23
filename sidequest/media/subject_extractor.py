@@ -27,7 +27,7 @@ _VALID_TIER_VALUES = {t.value for t in RenderTier}
 _REQUIRED_FIELDS = {"subject", "tags", "tier", "mood"}
 
 _PROMPT_TEMPLATE = (
-    "Extract the visual scene from this narrative for an image generation model (SDXL). "
+    "Extract the visual scene from this narrative for an image generation model. "
     "Return ONLY valid JSON with these fields:\n"
     "- subject (str, ≤100 chars): ONLY describe what a painter would SEE. "
     "Physical objects, people, lighting, weather, setting. "
@@ -117,7 +117,7 @@ class SubjectExtractor:
             if data["mood"] not in VALID_MOODS:
                 return None
 
-            # Truncate subject — CLIP has 77 tokens, keep subjects short
+            # Truncate subject — keep subjects concise
             if len(data["subject"]) > 100:
                 data["subject"] = data["subject"][:100]
 

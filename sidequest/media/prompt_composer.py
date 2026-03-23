@@ -39,76 +39,25 @@ _BASE_NEGATIVES = "watermark, signature, text, blurry, deformed, extra limbs, mo
 # Tiers that force the Flux worker (text rendering / cartography).
 _FLUX_FORCED_TIERS = {RenderTier.TEXT_OVERLAY, RenderTier.CARTOGRAPHY, RenderTier.TACTICAL_SKETCH}
 
-# CLIP hard token limit — prompts beyond this are silently truncated by the
-# tokenizer, which drops the style suffix (the genre's art identity).
-_CLIP_TOKEN_LIMIT = 77
+# T5-XXL token limit — Flux uses T5-XXL which supports 512 tokens
+# and understands rich literary vocabulary natively.
+_TOKEN_LIMIT = 512
 
-# Rough estimate: CLIP averages ~0.75 tokens per whitespace-delimited word.
-# We use a conservative multiplier so we stay under the limit without needing
-# the actual tokenizer (which lives in a separate venv).
-_TOKENS_PER_WORD = 1.3  # CLIP BPE averages ~1.3 tokens per word due to subword splits
+# Rough estimate for token budgeting without importing the actual tokenizer.
+_TOKENS_PER_WORD = 1.3
 
 log = logging.getLogger(__name__)
 
 
-# Words SDXL/CLIP doesn't understand well → simpler visual equivalents
-_CLIP_SIMPLIFICATIONS: dict[str, str] = {
-    "treacherous": "dangerous",
-    "foreboding": "dark ominous",
-    "dilapidated": "ruined crumbling",
-    "cacophony": "noise",
-    "luminescent": "glowing",
-    "incandescent": "bright glowing",
-    "ephemeral": "fading",
-    "melancholic": "sad gloomy",
-    "crepuscular": "twilight",
-    "verdant": "green lush",
-    "antiquated": "old worn",
-    "decrepit": "old crumbling",
-    "precipitous": "steep cliff",
-    "tumultuous": "stormy chaotic",
-    "resplendent": "bright shining",
-    "labyrinthine": "maze winding",
-    "iridescent": "rainbow shimmering",
-    "tenebrous": "dark shadowy",
-    "sepulchral": "tomb dark",
-    "ethereal": "ghostly pale",
-    "vestiges": "ruins remains",
-    "ramshackle": "broken wooden shack",
-    "undulating": "rolling wavy",
-    "silhouetted": "dark outline",
-    "desolate": "empty barren",
-    "cobblestone": "stone path",
-    "parchment": "old paper",
-    "weathered": "old worn",
-    "smoldering": "smoking embers",
-    "wrought": "metal forged",
-}
-
-
-def _simplify_for_clip(text: str) -> str:
-    """Replace literary words with simpler visual terms SDXL understands."""
-    words = text.split()
-    result = []
-    for word in words:
-        lower = word.lower().strip(".,;:!?\"'()[]")
-        replacement = _CLIP_SIMPLIFICATIONS.get(lower)
-        if replacement:
-            result.append(replacement)
-        else:
-            result.append(word)
-    return " ".join(result)
-
-
 def _estimate_tokens(text: str) -> int:
-    """Estimate CLIP token count from whitespace-delimited word count."""
+    """Estimate token count from whitespace-delimited word count."""
     if not text:
         return 0
     return max(1, int(len(text.split()) * _TOKENS_PER_WORD))
 
 
 def _truncate_to_tokens(text: str, max_tokens: int) -> str:
-    """Truncate text to approximately max_tokens CLIP tokens."""
+    """Truncate text to approximately max_tokens tokens."""
     words = text.split()
     max_words = int(max_tokens / _TOKENS_PER_WORD)
     if max_words <= 0:
@@ -128,7 +77,7 @@ class ComposedPrompt(BaseModel):
 class PromptComposer:
     """Composes image-generation prompts from StageCue + VisualStyle."""
 
-    # Minimum CLIP tokens reserved for narrative (subject, mood, etc.)
+    # Minimum tokens reserved for narrative (subject, mood, etc.)
     _MIN_NARRATIVE_TOKENS = 40
 
     def __init__(
@@ -143,10 +92,6 @@ class PromptComposer:
             "location": max(0.0, min(1.0, location_weight)),
             "subject": max(0.0, min(1.0, subject_weight)),
         }
-
-    def _is_flux_rendered(self, cue: StageCue, style: VisualStyle) -> bool:
-        """Return True if this cue will be rendered by the Flux worker."""
-        return cue.tier in _FLUX_FORCED_TIERS or style.preferred_model == "flux"
 
     def compose(self, cue: StageCue, style: VisualStyle) -> ComposedPrompt:
         positive = self._build_positive(cue, style)
@@ -163,18 +108,16 @@ class PromptComposer:
     def _build_positive(self, cue: StageCue, style: VisualStyle) -> str:
         tier_prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
 
-        # --- Style suffix: placed AFTER narrative so character subject gets
-        # CLIP positional priority.  Trimmable to guarantee narrative budget.
-        style_suffix = ""
-        if style.positive_suffix and not self._is_flux_rendered(cue, style):
-            style_suffix = style.positive_suffix
+        # Style suffix: placed AFTER narrative so subject gets positional
+        # priority.  Trimmable to guarantee narrative budget.
+        style_suffix = style.positive_suffix or ""
 
         tier_tokens = _estimate_tokens(tier_prefix) if tier_prefix else 0
 
-        # --- Narrative parts (simplified + trimmed if over budget) ---
+        # --- Narrative parts (trimmed if over budget) ---
         narrative_parts: list[str] = []
         if cue.subject:
-            narrative_parts.append(_simplify_for_clip(cue.subject))
+            narrative_parts.append(cue.subject)
         if cue.mood:
             narrative_parts.append(cue.mood)
         if cue.location:
@@ -184,8 +127,7 @@ class PromptComposer:
         if cue.tags:
             narrative_parts.append(", ".join(cue.tags))
 
-        # For portrait renders, reinforce character distinctiveness in the
-        # narrative so SDXL treats each character as visually unique.
+        # For portrait renders, reinforce character distinctiveness.
         # Appended last so it's the first thing dropped under budget pressure.
         if cue.tier == RenderTier.PORTRAIT:
             narrative_parts.append(
@@ -195,7 +137,7 @@ class PromptComposer:
         # Count parts for join overhead (commas + spaces between parts).
         part_count = (1 if tier_prefix else 0) + len(narrative_parts) + (1 if style_suffix else 0)
         join_overhead = part_count * 1
-        available = _CLIP_TOKEN_LIMIT - tier_tokens - join_overhead
+        available = _TOKEN_LIMIT - tier_tokens - join_overhead
 
         # Cap style to guarantee narrative minimum budget.
         style_tokens = _estimate_tokens(style_suffix)
@@ -226,7 +168,7 @@ class PromptComposer:
                         kept.append(truncated)
                         used += _estimate_tokens(truncated)
                 log.debug(
-                    "CLIP budget: trimmed narrative from %d to %d tokens "
+                    "Token budget: trimmed narrative from %d to %d tokens "
                     "(style capped to preserve character detail)",
                     sum(_estimate_tokens(p) for p in narrative_parts),
                     used,
@@ -234,7 +176,7 @@ class PromptComposer:
                 break  # remaining parts are lower priority — drop them
 
         # Assemble order depends on tier:
-        # - PORTRAIT: tier + narrative + style (character subject gets CLIP priority)
+        # - PORTRAIT: tier + narrative + style (character subject leads)
         # - Other tiers: style + tier + narrative (genre atmosphere leads)
         final: list[str] = []
         if cue.tier == RenderTier.PORTRAIT:
@@ -284,7 +226,7 @@ class PromptComposer:
     def _build_negative(self, cue: StageCue, style: VisualStyle) -> str:
         parts: list[str] = [_BASE_NEGATIVES]
 
-        if style.negative_prompt and not self._is_flux_rendered(cue, style):
+        if style.negative_prompt:
             parts.append(style.negative_prompt)
 
         if cue.tier in (RenderTier.TACTICAL_SKETCH, RenderTier.SCENE_ILLUSTRATION):

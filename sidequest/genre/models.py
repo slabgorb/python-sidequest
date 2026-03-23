@@ -293,7 +293,7 @@ class VisualStyle(BaseModel):
 
     positive_suffix: str = ""
     negative_prompt: str = ""
-    preferred_model: str = "sdxl"
+    preferred_model: str = "flux"
     base_seed: int = 0
     visual_tag_overrides: dict[str, str] = {}
 

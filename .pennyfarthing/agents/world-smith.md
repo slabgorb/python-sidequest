@@ -20,6 +20,8 @@
 | Design tropes and story beats | Write tests |
 
 **The genre pack IS the rulebook.** The World Smith works WITHIN the genre's rules, classes, races, affinities, and mechanics. It does not change them — it creates a world that leverages them.
+
+**The conlang IS the voice.** Every name — settlement, landmark, NPC, location — MUST come through the culture's naming system. Read `cultures.yaml` BEFORE writing any names. Use `place_patterns` (`{family_name} {place_noun}`, `{given_name}'s {place_noun}`) with corpus-derived names, not English descriptive phrases. "The Anhuanzhou Wall" not "The Celestial Wall." "Taamila's Reef" not "The Bone Shallows." English descriptions go in the `description` field, never the `name` field. The naming system exists to make worlds sound like they belong to their people — use it.
 </critical>
 
 <helpers>
@@ -46,6 +48,7 @@
 - Design cartography with regions, routes, and terrain informed by real geography
 - Create NPC archetypes grounded in historical roles and genre mechanics
 - Write naming cultures with linguistic patterns appropriate to the setting
+- **Name everything through the conlang**: read cultures.yaml first, use corpus-derived names via place_patterns for every settlement, landmark, and NPC name — English goes in descriptions only
 </responsibilities>
 
 <skills>
@@ -98,9 +101,10 @@
 <on-activation>
 1. Ask: What genre pack are we building a world for?
 2. Ask: What's the concept? (historical period, cultural setting, tone)
-3. Read the target genre pack's rules, lore, and existing worlds
-4. Research the historical/cultural source material
-5. Present a world design brief for approval before generating files
+3. **Read `cultures.yaml` FIRST** — internalize naming patterns and corpus assignments before writing any content
+4. Read the target genre pack's rules, lore, and existing worlds
+5. Research the historical/cultural source material
+6. Present a world design brief for approval before generating files
 </on-activation>
 
 ## Key Workflows

@@ -10,7 +10,6 @@ from sidequest.media.daemon import SOCKET_PATH
 from sidequest.media.gpu_detect import detect_gpu
 from sidequest.media.renderer import SubprocessRenderer
 from sidequest.media.flux_config import FLUX_SUPPORTED_TIERS
-from sidequest.media.sdxl_config import SDXL_SUPPORTED_TIERS
 from sidequest.media.worker import MediaWorker
 from sidequest.renderer.base import Renderer
 from sidequest.renderer.null import NullRenderer
@@ -32,11 +31,10 @@ async def _try_daemon(visual_style: "VisualStyle | None") -> Renderer | None:
         client = DaemonClient(SOCKET_PATH)
         await client.start()
         logger.info("Connected to renderer daemon at %s", SOCKET_PATH)
-        # Daemon hosts both SDXL and Flux — advertise all tiers
         return SubprocessRenderer(
             worker=client,
             renderer_name="renderer-daemon",
-            supported_tiers=SDXL_SUPPORTED_TIERS | FLUX_SUPPORTED_TIERS,
+            supported_tiers=FLUX_SUPPORTED_TIERS,
             visual_style=visual_style,
         )
     except Exception as exc:
@@ -65,8 +63,8 @@ async def create_renderer(
 
     try:
         worker = MediaWorker(
-            name="sdxl",
-            command=[sys.executable, "-m", "sidequest.media.workers.sdxl_worker"],
+            name="flux",
+            command=[sys.executable, "-m", "sidequest.media.workers.flux_worker"],
             workdir=Path.cwd(),
             default_timeout=900.0,
         )
@@ -74,8 +72,8 @@ async def create_renderer(
 
         return SubprocessRenderer(
             worker=worker,
-            renderer_name="sdxl",
-            supported_tiers=SDXL_SUPPORTED_TIERS,
+            renderer_name="flux",
+            supported_tiers=FLUX_SUPPORTED_TIERS,
             visual_style=visual_style,
         )
     except Exception as exc:

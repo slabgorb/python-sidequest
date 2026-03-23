@@ -38,8 +38,8 @@ class TestTierCoverage:
         """CARTOGRAPHY tier exists in config."""
         assert RenderTier.CARTOGRAPHY in FLUX_TIER_CONFIGS
 
-    def test_sdxl_tiers_not_in_flux(self):
-        """SDXL-owned tiers are NOT in Flux configs."""
+    def test_other_tiers_not_in_flux_configs(self):
+        """Non-Flux tiers are NOT in Flux tier configs."""
         assert RenderTier.TACTICAL_SKETCH not in FLUX_TIER_CONFIGS
         assert RenderTier.SCENE_ILLUSTRATION not in FLUX_TIER_CONFIGS
         assert RenderTier.PORTRAIT not in FLUX_TIER_CONFIGS
@@ -142,7 +142,7 @@ class TestImmutability:
         assert hasattr(cfg, "width")
         assert hasattr(cfg, "height")
 
-    def test_flux_config_differs_from_sdxl(self):
+    def test_flux_config_has_model_variant(self):
         """FluxTierConfig has model_variant, not use_lcm_lora."""
         cfg = FLUX_TIER_CONFIGS[RenderTier.TEXT_OVERLAY]
         assert hasattr(cfg, "model_variant")
@@ -173,8 +173,6 @@ class TestEdgeCases:
         all_tiers = set(RenderTier)
         assert FLUX_SUPPORTED_TIERS.issubset(all_tiers)
 
-    def test_no_overlap_with_sdxl(self):
-        """Flux and SDXL tier sets are disjoint."""
-        from sidequest.media.sdxl_config import SDXL_SUPPORTED_TIERS
-
-        assert FLUX_SUPPORTED_TIERS.isdisjoint(SDXL_SUPPORTED_TIERS)
+    def test_flux_tiers_are_render_tier_subset(self):
+        """Flux supported tiers are a valid subset of RenderTier."""
+        assert FLUX_SUPPORTED_TIERS.issubset(set(RenderTier))

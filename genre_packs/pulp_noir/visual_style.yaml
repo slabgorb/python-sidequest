@@ -8,7 +8,7 @@ negative_prompt: >-
   3d render, fantasy, medieval, neon, pixel art,
   smooth airbrushed, cheerful, sunny
 
-preferred_model: sdxl
+preferred_model: flux
 
 base_seed: 42
 

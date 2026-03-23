@@ -1,7 +1,7 @@
 """TTS (text-to-speech) worker for the unified daemon.
 
 Story 23-13: Wraps a TTS model (kokoro or similar) as a daemon worker with
-the same interface as SDXLWorker/FluxWorker (load_model, warm_up, render, cleanup).
+the same interface as FluxWorker (load_model, warm_up, render, cleanup).
 """
 
 from __future__ import annotations

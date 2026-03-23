@@ -52,7 +52,7 @@ class TestDaemonClientInterface:
 
     def test_name_property(self):
         client = DaemonClient(SOCKET_PATH)
-        assert client.name == "sdxl-daemon"
+        assert client.name == "renderer-daemon"
 
     @pytest.mark.asyncio
     async def test_send_when_not_ready_raises(self):
@@ -238,21 +238,18 @@ class TestWorkerPool:
     """WorkerPool routes tiers to the correct worker."""
 
     def test_tier_routing_constants(self):
-        from sidequest.media.daemon import FLUX_TIERS, SDXL_TIERS
+        from sidequest.media.daemon import FLUX_TIERS
         assert "cartography" in FLUX_TIERS
         assert "text_overlay" in FLUX_TIERS
-        assert "landscape" in SDXL_TIERS
-        assert "portrait" in SDXL_TIERS
-        assert "scene_illustration" in SDXL_TIERS
-        assert "tactical_sketch" in SDXL_TIERS
-        # No overlap
-        assert FLUX_TIERS.isdisjoint(SDXL_TIERS)
+        assert "landscape" in FLUX_TIERS
+        assert "portrait" in FLUX_TIERS
+        assert "scene_illustration" in FLUX_TIERS
+        assert "tactical_sketch" in FLUX_TIERS
 
     def test_pool_status_cold(self, tmp_path):
         from sidequest.media.daemon import WorkerPool
         pool = WorkerPool(tmp_path)
         status = pool.status()
-        assert status["sdxl"] == "cold"
         assert status["flux"] == "cold"
 
     def test_pool_cleanup_when_cold(self, tmp_path):

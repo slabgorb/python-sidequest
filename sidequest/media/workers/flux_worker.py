@@ -116,6 +116,7 @@ class FluxWorker:
             width=tier_cfg["w"],
             height=tier_cfg["h"],
             generator=generator,
+            max_sequence_length=512,
         )
         elapsed_ms = int((time.monotonic() - start) * 1000)
 

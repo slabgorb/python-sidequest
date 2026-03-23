@@ -1,7 +1,7 @@
 """ACE-Step music generation worker for the unified daemon.
 
 Story 23-13: Wraps ACE-Step pipeline as a daemon worker with the same
-interface as SDXLWorker/FluxWorker (load_model, warm_up, render, cleanup).
+interface as FluxWorker (load_model, warm_up, render, cleanup).
 """
 
 from __future__ import annotations

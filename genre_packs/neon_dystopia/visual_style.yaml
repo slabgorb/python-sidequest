@@ -8,7 +8,7 @@ negative_prompt: >-
   cheerful, cartoon, pixel art, watercolor, soft lighting,
   natural landscape, sunny
 
-preferred_model: sdxl
+preferred_model: flux
 
 base_seed: 42
 

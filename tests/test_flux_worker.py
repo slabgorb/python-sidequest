@@ -215,8 +215,8 @@ class TestVariantSelection:
         assert "FLUX" in ids["schnell"] or "flux" in ids["schnell"].lower()
         assert "FLUX" in ids["dev"] or "flux" in ids["dev"].lower()
 
-    def test_sdxl_tiers_not_in_worker(self, worker_module):
-        """SDXL-owned tiers are NOT in Flux worker configs."""
+    def test_non_flux_tiers_not_in_worker(self, worker_module):
+        """Non-Flux tiers are NOT in Flux worker configs."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
         assert "scene_illustration" not in configs
         assert "portrait" not in configs
@@ -703,8 +703,8 @@ class TestWorkerTierConfig:
             assert worker_cfg["h"] == canonical.height
             assert worker_cfg["model"] == canonical.model_variant
 
-    def test_sdxl_tiers_not_in_worker_config(self, worker_module):
-        """Worker config does not include SDXL-owned tiers."""
+    def test_non_flux_tiers_not_in_worker_config(self, worker_module):
+        """Worker config does not include non-Flux tiers."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
         assert "portrait" not in configs
 

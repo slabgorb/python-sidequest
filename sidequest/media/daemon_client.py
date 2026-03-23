@@ -30,7 +30,7 @@ class DaemonClient:
 
     @property
     def name(self) -> str:
-        return "sdxl-daemon"
+        return "renderer-daemon"
 
     @property
     def status(self) -> WorkerStatus:

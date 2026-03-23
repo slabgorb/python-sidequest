@@ -1,7 +1,7 @@
 """RED phase tests — unified daemon with ACE-Step music and TTS workers.
 
 Story 23-13: Unify renderer daemon — add ACE-Step music and TTS workers
-alongside SDXL/Flux.
+alongside Flux.
 
 All tests target code that does not yet exist (warm_up_acestep, warm_up_tts,
 music/tts tier routing, daemon_client music/tts methods, --warmup expansion,
@@ -35,7 +35,7 @@ def _short_sock() -> Path:
 
 
 class TestACEStepWorker:
-    """WorkerPool must support an ACE-Step music worker alongside SDXL/Flux."""
+    """WorkerPool must support an ACE-Step music worker alongside Flux."""
 
     def test_pool_has_warm_up_acestep_method(self, tmp_path):
         pool = WorkerPool(tmp_path)
@@ -127,9 +127,8 @@ class TestMusicTierRouting:
         assert "audio_path" in result
 
     def test_music_tier_does_not_overlap_image_tiers(self):
-        from sidequest.media.daemon import FLUX_TIERS, MUSIC_TIERS, SDXL_TIERS
+        from sidequest.media.daemon import FLUX_TIERS, MUSIC_TIERS
 
-        assert MUSIC_TIERS.isdisjoint(SDXL_TIERS)
         assert MUSIC_TIERS.isdisjoint(FLUX_TIERS)
 
     @pytest.mark.asyncio
@@ -370,9 +369,6 @@ class TestWarmupExpansion:
                         target = req.get("params", {}).get("worker", "all")
                         # Simulate the daemon warming all workers including new ones
                         workers = {}
-                        if target in ("all", "sdxl"):
-                            workers["sdxl"] = {"worker": "sdxl", "status": "warm"}
-                            warmed_workers.append("sdxl")
                         if target in ("all", "flux"):
                             workers["flux"] = {"worker": "flux", "status": "warm"}
                             warmed_workers.append("flux")
@@ -417,7 +413,6 @@ class TestWarmupExpansion:
         from sidequest.media.daemon import _run_daemon
 
         with (
-            patch.object(WorkerPool, "warm_up_sdxl", return_value={"warmup_ms": 0}),
             patch.object(WorkerPool, "warm_up_flux", return_value={"warmup_ms": 0}),
             patch.object(WorkerPool, "warm_up_acestep", return_value={"warmup_ms": 0}) as mock_ace,
             patch.object(WorkerPool, "warm_up_tts", return_value={"warmup_ms": 0}) as mock_tts,
@@ -507,9 +502,8 @@ class TestTTSTierRouting:
         assert "audio_path" in result
 
     def test_tts_tier_does_not_overlap_other_tiers(self):
-        from sidequest.media.daemon import FLUX_TIERS, SDXL_TIERS, TTS_TIERS
+        from sidequest.media.daemon import FLUX_TIERS, TTS_TIERS
 
-        assert TTS_TIERS.isdisjoint(SDXL_TIERS)
         assert TTS_TIERS.isdisjoint(FLUX_TIERS)
 
 
@@ -519,7 +513,7 @@ class TestWorkerPoolFullStatus:
     def test_status_has_all_workers(self, tmp_path):
         pool = WorkerPool(tmp_path)
         status = pool.status()
-        for key in ("sdxl", "flux", "acestep", "tts"):
+        for key in ("flux", "acestep", "tts"):
             assert key in status, f"status() missing '{key}'"
 
     def test_supported_tiers_includes_music_and_tts(self, tmp_path):
@@ -536,8 +530,6 @@ class TestWorkerPoolCleanupAll:
     def test_cleanup_all_workers(self, tmp_path):
         pool = WorkerPool(tmp_path)
         # Simulate all workers loaded
-        pool._sdxl = MagicMock()
-        pool._sdxl_loaded = True
         pool._flux = MagicMock()
         pool._flux_loaded = True
         pool._acestep = MagicMock()
@@ -547,11 +539,9 @@ class TestWorkerPoolCleanupAll:
 
         pool.cleanup()
 
-        assert pool._sdxl is None
         assert pool._flux is None
         assert pool._acestep is None
         assert pool._tts is None
-        assert not pool._sdxl_loaded
         assert not pool._flux_loaded
         assert not pool._acestep_loaded
         assert not pool._tts_loaded

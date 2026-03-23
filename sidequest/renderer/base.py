@@ -28,7 +28,7 @@ class Renderer(ABC):
     @property
     @abstractmethod
     def name(self) -> str:
-        """Backend identifier (e.g. 'sdxl', 'flux', 'null')."""
+        """Backend identifier (e.g. 'flux', 'null')."""
         ...
 
     @abstractmethod

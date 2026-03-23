@@ -1,13 +1,12 @@
 """sidequest-renderer daemon — persistent multi-model process on Unix domain socket.
 
-Hosts SDXL (scene art) and Flux (maps, text overlays) workers in a single
-process with all models pre-loaded. Serves render requests over a Unix domain
-socket, routing to the appropriate worker by tier. Stays warm between sessions.
+Hosts Flux, ACE-Step, and TTS workers in a single process with all models
+pre-loaded. Serves render requests over a Unix domain socket, routing to
+the appropriate worker by tier. Stays warm between sessions.
 
 Usage:
     sidequest-renderer                # start daemon (foreground)
     sidequest-renderer --warmup       # start + pre-load all models
-    sidequest-renderer --warmup=sdxl  # start + pre-load SDXL only
     sidequest-renderer --warmup=flux  # start + pre-load Flux only
     sidequest-renderer --shutdown     # send shutdown to running daemon
     sidequest-renderer --status       # check daemon status
@@ -29,38 +28,23 @@ PID_PATH = Path("/tmp/sidequest-renderer.pid")
 
 log = logging.getLogger(__name__)
 
-# Tier → worker routing. Flux-first for prompt accuracy; SDXL for stylized art only.
+# Tier → worker routing.
 FLUX_TIERS = frozenset({"scene_illustration", "portrait", "landscape", "cartography", "text_overlay", "tactical_sketch"})
-SDXL_TIERS = frozenset()  # SDXL available but no tiers routed by default
 MUSIC_TIERS = frozenset({"music"})
 TTS_TIERS = frozenset({"tts"})
 
 
 class WorkerPool:
-    """Manages SDXL, Flux, ACE-Step, and TTS workers with lazy or eager loading."""
+    """Manages Flux, ACE-Step, and TTS workers with lazy or eager loading."""
 
     def __init__(self, output_dir: Path) -> None:
         self.output_dir = output_dir
-        self._sdxl = None
         self._flux = None
         self._acestep = None
         self._tts = None
-        self._sdxl_loaded = False
         self._flux_loaded = False
         self._acestep_loaded = False
         self._tts_loaded = False
-
-    def warm_up_sdxl(self) -> dict:
-        """Load and warm up SDXL worker."""
-        if self._sdxl_loaded:
-            return {"worker": "sdxl", "status": "already_warm", "warmup_ms": 0}
-        from sidequest.media.workers.sdxl_worker import SDXLWorker
-        self._sdxl = SDXLWorker(self.output_dir / "sdxl")
-        self._sdxl.load_model()
-        result = self._sdxl.warm_up()
-        self._sdxl_loaded = True
-        log.info("SDXL warm (%.1fs)", result.get("warmup_ms", 0) / 1000)
-        return {"worker": "sdxl", "status": "warm", **result}
 
     def warm_up_flux(self) -> dict:
         """Load and warm up Flux worker (both schnell and dev variants)."""
@@ -76,10 +60,6 @@ class WorkerPool:
         self._flux_loaded = True
         log.info("Flux warm — both variants (%.1fs)", result.get("warmup_ms", 0) / 1000)
         return {"worker": "flux", "status": "warm", "variants": ["schnell", "dev"], **result}
-
-    def _ensure_sdxl(self) -> None:
-        if not self._sdxl_loaded:
-            self.warm_up_sdxl()
 
     def _ensure_flux(self) -> None:
         if not self._flux_loaded:
@@ -129,21 +109,16 @@ class WorkerPool:
         elif tier in FLUX_TIERS:
             self._ensure_flux()
             return self._flux.render(params)
-        elif tier in SDXL_TIERS:
-            self._ensure_sdxl()
-            return self._sdxl.render(params)
         else:
             raise ValueError(f"Unknown tier: {tier!r}")
 
     def status(self) -> dict:
         """Return current worker status."""
         return {
-            "sdxl": "warm" if self._sdxl_loaded else "cold",
             "flux": "warm" if self._flux_loaded else "cold",
             "acestep": "warm" if self._acestep_loaded else "cold",
             "tts": "warm" if self._tts_loaded else "cold",
             "supported_tiers": {
-                "sdxl": sorted(SDXL_TIERS),
                 "flux": sorted(FLUX_TIERS),
                 "acestep": sorted(MUSIC_TIERS),
                 "tts": sorted(TTS_TIERS),
@@ -152,10 +127,6 @@ class WorkerPool:
 
     def cleanup(self) -> None:
         """Release all models and clear GPU cache."""
-        if self._sdxl is not None:
-            self._sdxl.cleanup()
-            self._sdxl = None
-            self._sdxl_loaded = False
         if self._flux is not None:
             self._flux.cleanup()
             self._flux = None
@@ -216,8 +187,6 @@ async def _handle_client(
                 try:
                     target = params.get("worker", "all")
                     results = {}
-                    if target in ("all", "sdxl"):
-                        results["sdxl"] = await asyncio.to_thread(pool.warm_up_sdxl)
                     if target in ("all", "flux"):
                         results["flux"] = await asyncio.to_thread(pool.warm_up_flux)
                     if target in ("all", "acestep"):
@@ -266,7 +235,7 @@ def _write(
 async def _run_daemon(*, warmup: str | bool = False) -> None:
     """Start the daemon server.
 
-    warmup can be: False, True/"all", "sdxl", "flux", "tts"
+    warmup can be: False, True/"all", "flux", "tts"
     """
     output_dir = Path(tempfile.mkdtemp(prefix="sq-daemon-"))
     pool = WorkerPool(output_dir)
@@ -274,9 +243,6 @@ async def _run_daemon(*, warmup: str | bool = False) -> None:
 
     if warmup:
         target = warmup if isinstance(warmup, str) else "all"
-        if target in ("all", "sdxl"):
-            log.info("Pre-loading SDXL model...")
-            await asyncio.to_thread(pool.warm_up_sdxl)
         if target in ("all", "flux"):
             log.info("Pre-loading Flux model...")
             await asyncio.to_thread(pool.warm_up_flux)
@@ -366,12 +332,10 @@ async def send_status() -> None:
         resp = json.loads(line.decode())
         if "result" in resp:
             status = resp["result"]
-            print(f"SDXL: {status.get('sdxl', 'unknown')}")
             print(f"Flux: {status.get('flux', 'unknown')}")
             print(f"ACE-Step: {status.get('acestep', 'unknown')}")
             print(f"TTS: {status.get('tts', 'unknown')}")
             tiers = status.get("supported_tiers", {})
-            print(f"SDXL tiers: {', '.join(tiers.get('sdxl', []))}")
             print(f"Flux tiers: {', '.join(tiers.get('flux', []))}")
             print(f"ACE-Step tiers: {', '.join(tiers.get('acestep', []))}")
             print(f"TTS tiers: {', '.join(tiers.get('tts', []))}")
@@ -394,7 +358,7 @@ def main() -> None:
     elif "--status" in sys.argv:
         asyncio.run(send_status())
     else:
-        # Parse warmup target: --warmup, --warmup=sdxl, --warmup=flux
+        # Parse warmup target: --warmup, --warmup=flux
         warmup: str | bool = False
         for arg in sys.argv[1:]:
             if arg == "--warmup":

@@ -97,7 +97,7 @@ class TestFactoryWithGpu:
 
                 renderer = await create_renderer()
 
-        assert "sdxl" in renderer.name or "flux" in renderer.name
+        assert "flux" in renderer.name
 
 
 # ---------------------------------------------------------------------------
