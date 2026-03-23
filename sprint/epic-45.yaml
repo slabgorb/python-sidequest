@@ -42,10 +42,11 @@ stories:
     title: Volume control UI (music, SFX, TTS sliders)
     points: 1
     priority: p1
-    status: in-progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-22'
     repos: sidequest
+    completed: '2026-03-22'
     type: feature
     branch: feat/45-4-volume-control-ui
   - id: 45-5
