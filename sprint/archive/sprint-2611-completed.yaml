@@ -1808,3 +1808,8 @@ completed_stories:
     title: World state agent — include current state context on every call, not just first
     points: 3
     completed: '2026-03-23'
+  - id: 41-3
+    epic: ''
+    title: Game state backup system — versioned snapshots with restore
+    points: 3
+    completed: '2026-03-23'
