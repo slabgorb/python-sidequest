@@ -108,3 +108,10 @@ stories:
     completed: '2026-03-23'
     type: bug
     branch: feat/38-10-fix-streaming-narration
+  - id: 38-11
+    title: Flux dual encoder prompt split — CLIP style, T5 content
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial

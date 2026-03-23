@@ -2126,3 +2126,8 @@ completed_stories:
     title: Fix streaming narration — add --verbose flag and update stream-json event parsing
     points: 2
     completed: '2026-03-23'
+  - id: 56-1
+    epic: ''
+    title: ScenarioPack schema — assignment matrix, clue graph, atmosphere matrix, pacing clock models
+    points: 3
+    completed: '2026-03-23'
