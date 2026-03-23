@@ -12,7 +12,7 @@ Acceptance criteria:
   AC6: Integrates with VoiceRouter
 """
 
-from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock
 
 import pytest
 
