@@ -5,6 +5,10 @@ import json
 from PySide6.QtWebEngineCore import QWebEnginePage
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from sidequest.drop_caps import DropCapResolver, render_drop_cap_html
+from sidequest.dinkus import DinkusResolver, render_dinkus_html
+from sidequest.game.narration_segment import NarrationSegment
+
 
 _BASE_HTML = """\
 <!DOCTYPE html>
@@ -51,6 +55,11 @@ _BASE_HTML = """\
     margin-bottom: 16px;
     color: #c8bfe0;
   }
+  .drop-cap-block { margin-bottom: 16px; }
+  .drop-cap-block img { float: left; width: 80px; height: 80px; margin: 0 12px 8px 0; }
+  .drop-cap-block::after { content: ''; display: table; clear: both; }
+  .dinkus { text-align: center; margin: 24px 0; opacity: 0.5; }
+  .dinkus img { max-width: 60%; height: auto; }
 </style>
 <style id="genre-theme"></style>
 </head>
@@ -187,6 +196,30 @@ class NarrativeView(QWebEngineView):
         self.setPage(_NarrativePage(self))
         from PySide6.QtCore import QUrl
         self.setHtml(_BASE_HTML, QUrl("http://localhost:8765/"))
+
+    def append_segment(self, segment, *, drop_cap_resolver=None, dinkus_resolver=None):
+        """Append a NarrationSegment, rendering drop_cap and dinkus tags."""
+        for tag in segment.tags:
+            if tag.startswith("drop_cap:"):
+                letter = tag.split(":", 1)[1]
+                if drop_cap_resolver:
+                    asset = drop_cap_resolver.resolve_asset(letter)
+                    if asset:
+                        html = render_drop_cap_html(
+                            letter=letter, asset_path=asset, text=segment.text
+                        )
+                        self.append_html(html)
+                        return
+            elif tag.startswith("dinkus:"):
+                weight = tag.split(":", 1)[1]
+                if dinkus_resolver:
+                    info = dinkus_resolver.resolve_for_render(weight)
+                    html = render_dinkus_html(
+                        asset_path=info.get("path"),
+                        glyph=info.get("glyph"),
+                    )
+                    self.append_html(html)
+        self.append_markdown(segment.text)
 
     def append_narration(self, text):
         """Append a narration block with escaped text."""

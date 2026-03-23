@@ -83,6 +83,7 @@ from sidequest.game.progression import (
     update_abilities_on_tier_up,
 )
 from sidequest.game.session_stats import SessionStats
+from sidequest.session_opener import SessionOpener
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
 from sidequest.slash_commands.tone import register_tone_command
@@ -465,6 +466,16 @@ class Orchestrator:
         self._pending_escalation_beats: list[tuple] = []
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
+
+        # Session opener: cinematic entry via drop cap + dinkus + pull quote
+        _pack_dir = getattr(genre_pack, "pack_dir", None) if genre_pack else None
+        if genre_pack is not None and _pack_dir is not None:
+            self.session_opener: SessionOpener | None = SessionOpener(
+                pack_dir=_pack_dir,
+                theme=genre_pack.theme,
+            )
+        else:
+            self.session_opener = None
         self.intent_router = IntentRouter(llm_enabled=genre_pack is not None)
         self._routing_config: IntentRoutingConfig | None = (
             genre_pack.intent_routing if genre_pack else None
@@ -832,6 +843,20 @@ class Orchestrator:
             except Exception as exc:
                 log.warning("TTS engine warm-up failed: %s", exc)
                 self._synthesis_stream = None
+
+        # Compose session opener from narrative history
+        if self.session_opener is not None:
+            history = [
+                {"description": e.description}
+                for e in self.state.narrative_log
+            ]
+            location = getattr(self.state, "current_location", "")
+            self._opener_result = self.session_opener.compose(
+                narrative_history=history or None,
+                location=location or "",
+            )
+        else:
+            self._opener_result = None
 
     async def stop(self) -> None:
         """Stop audio queue, shut down mixer, and release renderer resources."""
