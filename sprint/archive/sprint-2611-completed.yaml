@@ -1931,3 +1931,8 @@ completed_stories:
     title: Narrator cinematography — scene transitions as film grammar (smash cut, dissolve, montage)
     points: 5
     completed: '2026-03-23'
+  - id: 53-1
+    epic: ''
+    title: LoreFragment model and LoreRetriever ABC — retriever interface contract
+    points: 2
+    completed: '2026-03-23'

@@ -10,9 +10,12 @@ stories:
     title: LoreFragment model and LoreRetriever ABC — retriever interface contract
     points: 2
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
+    branch: feat/53-1-lore-fragment-retriever-abc
+    review_verdict: approved
   - id: 53-2
     title: StaticLoreRetriever — wrap current behavior as drop-in default
     points: 2
