@@ -31,6 +31,69 @@ class ScenarioPack(BaseModel):
     atmosphere: AtmosphereMatrix
     pacing: PacingClock
     npcs: list[ScenarioNpc]  # NPC role overlays referencing genre pack archetypes
+    player_roles: list[PlayerRole] = []  # suggested player archetypes for compressed creation
+```
+
+### PlayerRole Model
+
+The scenario suggests a role archetype for the player — not a fixed identity. "You're the detective" or "You're the veteran of the crew." The player fills in the details: name, personality, style. The rails are the *situation*, not the *identity*. Sherlock Holmes, Benoit Blanc, a nosy bartender, Miss Marple — they all work.
+
+Character creation still runs, but compressed: pick your flavor, answer a hook question or two, and you're in. Skips the full genre-pack scene walkthrough in favor of getting to the action fast (2-hour session budget).
+
+```python
+class PlayerRoleHook(BaseModel):
+    type: str  # MOTIVATION, RELATIONSHIP, SPECIALTY, etc.
+    prompt: str  # "Why do you care about solving this?"
+
+class PlayerRole(BaseModel):
+    """A suggested player archetype for this scenario. Player chooses flavor, not identity."""
+    id: str
+    archetype_hint: str  # "A detective, private eye, journalist, or anyone with a reason to ask questions"
+    narrative_position: str  # "You were called in / you're part of the crew / you stumbled into this"
+    required_hooks: list[PlayerRoleHook] = []  # minimum hooks to establish stakes
+    constraints: list[str] = []  # "Must have reason to interrogate NPCs", "Cannot be the killer in solo"
+    suggested_flavors: list[str] = []  # "Hardboiled PI", "Retired cop", "Investigative journalist", "Nosy socialite"
+```
+
+**Midnight Express example:**
+```yaml
+player_roles:
+  - id: lead_investigator
+    archetype_hint: "A detective, private eye, journalist, retired cop, or anyone with a reason to ask uncomfortable questions"
+    narrative_position: "You happen to be on the train when the murder occurs. The conductor asks for your help."
+    required_hooks:
+      - type: MOTIVATION
+        prompt: "Why do you care about solving this? Professional duty, personal curiosity, or something else?"
+    constraints:
+      - "Must have a plausible reason to investigate"
+      - "Cannot be the killer (in solo mode)"
+    suggested_flavors:
+      - "Hardboiled private eye"
+      - "Retired police inspector"
+      - "Investigative journalist"
+      - "Eccentric amateur sleuth"
+      - "Off-duty federal agent"
+```
+
+**Warehouse example:**
+```yaml
+player_roles:
+  - id: crew_veteran
+    archetype_hint: "A member of the heist crew — the one everyone trusts, the one who holds things together when they fall apart"
+    narrative_position: "You planned this job. These are your people. And someone sold you out."
+    required_hooks:
+      - type: SPECIALTY
+        prompt: "What's your role in the crew? Wheelman, safecracker, muscle, planner, or something else?"
+      - type: RELATIONSHIP
+        prompt: "Who in the crew did you personally bring in?"
+    constraints:
+      - "Must have pre-existing relationships with crew NPCs"
+      - "In solo mode: cannot be the rat"
+    suggested_flavors:
+      - "The old-school professional"
+      - "The hot-headed enforcer"
+      - "The smooth-talking planner"
+      - "The tech specialist"
 ```
 
 ### AssignmentMatrix Model
@@ -239,3 +302,11 @@ def load_scenario(self, pack_name: str, scenario_name: str) -> ScenarioPack:
 **Why:** Scenarios need the same discovery and validation pattern as worlds.
 
 **Verify:** Loader finds test scenario directory. `list_scenarios()` returns scenario names. Missing scenario raises appropriate error. Archetype refs validated against parent genre pack.
+
+### AC-6: PlayerRole model defines scenario player archetypes
+
+**What:** `ScenarioPack.player_roles` contains a list of `PlayerRole` objects. Each has `archetype_hint` (what kind of character fits), `narrative_position` (why they're here), `required_hooks` (minimum creation questions), `constraints` (scenario-imposed limits), and `suggested_flavors` (quick-pick options for inspiration).
+
+**Why:** 2-hour sessions can't spend 30 minutes on full character creation. The scenario suggests a role archetype but the player fills in identity — Sherlock Holmes, a nosy bartender, a father looking for his lost daughter. The rails are the *situation* (you're investigating / you're part of the crew), not the *identity*. Compressed creation: pick your flavor, answer a hook or two, play.
+
+**Verify:** PlayerRole loads from YAML. Required hooks are present. Suggested flavors list is non-empty. Constraints are strings. ScenarioPack with no player_roles still loads (empty list default for backward compatibility).
