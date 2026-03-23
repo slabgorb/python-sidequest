@@ -1823,3 +1823,8 @@ completed_stories:
     title: Wire backup_dir into _auto_save for automatic game state backups
     points: 1
     completed: '2026-03-23'
+  - id: 32-6
+    epic: ''
+    title: Type combat and narrative collections — replace list[dict] with Pydantic models
+    points: 3
+    completed: '2026-03-23'

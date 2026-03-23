@@ -54,10 +54,14 @@ stories:
     title: Type combat and narrative collections — replace list[dict] with Pydantic models
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-23'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: refactor
+    branch: feat/32-6-type-combat-narrative-collections
+    session_file: .session/32-6-session.md
   - id: 32-7
     title: Add Character.is_active property for filtering dead combatants
     points: 1
@@ -174,7 +178,7 @@ stories:
     title: Embed vs content inconsistency — consistent narration delivery format
     points: 2
     priority: p3
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: trivial
     type: bug
