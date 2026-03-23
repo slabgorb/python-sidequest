@@ -38,8 +38,8 @@ routes:
     to_id: iron_hills
     name: "Old King's Road"
     distance: medium
-    danger: moderate
-    description: A well-worn trade road through rolling hills. Bandit activity has increased since the garrison pulled back.
+    danger: safe
+    description: A well-worn trade road through rolling hills. Regular patrols and merchant traffic keep the route secure.
 
   - from_id: heartland
     to_id: eastern_coast
@@ -66,12 +66,12 @@ routes:
     to_id: northern_mountains
     name: "Miners' Trail"
     distance: medium
-    danger: moderate
-    description: A working trail used by ore caravans. Steep but maintained, with waystation shelters every half day's march.
+    danger: safe
+    description: A working trail used by ore caravans. Steep but well-maintained, with waystation shelters every half day's march.
 
   - from_id: eastern_coast
     to_id: drowned_marches
     name: Marsh Road
     distance: medium
-    danger: dangerous
-    description: A raised causeway of rotting timber that skirts the marsh edge. When the fog rolls in, travelers lose their way.
+    danger: safe
+    description: A raised stone causeway that follows the marsh edge. Well-marked with guide posts and frequented by coastal traders.
