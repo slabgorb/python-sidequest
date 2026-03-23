@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 log = logging.getLogger(__name__)
 
 
 class LocalAudioClient:
-    """Handles VOICE_TEXT messages by synthesizing and playing TTS audio."""
+    """Handles VOICE_TEXT and AUDIO_CUE messages for local audio playback."""
 
     def __init__(self, *, engine: Any, adapter: Any, router: Any) -> None:
         self._engine = engine
         self._adapter = adapter
         self._router = router
+        self._mixer: Any = None
+        self._audio_dir: Path | None = None
+        self._current_mood: str | None = None
 
     async def handle_voice_text(self, payload: dict) -> None:
         """Synthesize and play voice segments from a VOICE_TEXT payload."""
@@ -48,3 +52,31 @@ class LocalAudioClient:
                 await self._adapter.stream_voice(_gen())
         except Exception as exc:
             log.warning("Voice playback failed: %s", exc)
+
+    def handle_audio_cue(self, payload: dict) -> None:
+        """Handle AUDIO_CUE payload — crossfade music, play SFX via AudioMixer."""
+        mood = payload.get("mood")
+        music_track = payload.get("music_track")
+        sfx_triggers = payload.get("sfx_triggers", [])
+
+        # Music crossfade on mood change
+        if mood is not None and mood != self._current_mood:
+            if music_track and self._audio_dir:
+                path = self._audio_dir / music_track
+                if path.exists():
+                    self._mixer.crossfade(channel="music", path=path, duration_ms=3000)
+                    self._current_mood = mood
+                else:
+                    log.warning("Audio file not found: %s", path)
+            elif self._audio_dir:
+                log.warning("Mood change but no music_track provided")
+
+        # SFX triggers
+        for sfx_id in sfx_triggers:
+            if not self._audio_dir:
+                continue
+            path = self._audio_dir / f"{sfx_id}.wav"
+            if path.exists():
+                self._mixer.play(channel="sfx", path=path, loop=False)
+            else:
+                log.warning("Audio file not found: %s", path)
