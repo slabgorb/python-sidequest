@@ -410,7 +410,7 @@ class TestScenePacingPromptSection:
         scene_ctx = SceneContext(
             previous_tension=0.5,
             current_tension=0.1,
-            time_skip=False,
+            time_skip_hours=None,
             is_session_start=False,
         )
         prompt = composer.compose_system_prompt(

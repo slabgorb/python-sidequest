@@ -32,12 +32,21 @@ class SceneContext:
 
     previous_tension: float | None
     current_tension: float | None
-    time_skip: bool
+    time_skip_hours: float | None
     is_session_start: bool
+    last_scene_summary: str | None = None
+
+    @property
+    def time_skip(self) -> bool:
+        """Backward-compat: True when a positive time skip exists."""
+        return self.time_skip_hours is not None and self.time_skip_hours > 0
 
 
 # Threshold for tension delta to be considered a "strong signal"
 _TENSION_THRESHOLD = 0.4
+
+# Time skip boundary between montage and fade_to_black (hours)
+_FADE_THRESHOLD_HOURS = 24.0
 
 
 def compute_transition_type(ctx: SceneContext) -> TransitionType:
@@ -45,15 +54,19 @@ def compute_transition_type(ctx: SceneContext) -> TransitionType:
 
     Priority order:
     1. Session start → cold_open
-    2. Time skip → montage
-    3. High→low tension delta → dissolve
-    4. Low→high tension delta → smash_cut
-    5. Default → none
+    2. time_skip_hours >= 24 → fade_to_black
+    3. time_skip_hours > 0 and < 24 → montage
+    4. High→low tension delta (>= 0.4) → dissolve
+    5. Low→high tension delta (>= 0.4) → smash_cut
+    6. Default → none
     """
     if ctx.is_session_start:
         return TransitionType.COLD_OPEN
 
-    if ctx.time_skip:
+    if ctx.time_skip_hours is not None and ctx.time_skip_hours >= _FADE_THRESHOLD_HOURS:
+        return TransitionType.FADE_TO_BLACK
+
+    if ctx.time_skip_hours is not None and ctx.time_skip_hours > 0:
         return TransitionType.MONTAGE
 
     if ctx.previous_tension is None:

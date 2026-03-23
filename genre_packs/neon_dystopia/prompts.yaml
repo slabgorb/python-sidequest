@@ -120,9 +120,9 @@ world_state: >-
   </rules>
 
 transition_hints:
-  smash_cut: "Glitch cut. The feed tears — one frame you're in the noodle bar, next frame you're staring down a barrel. No buffer, no loading screen."
+  smash_cut: "Glitch cut. Begin mid-action — no bridging narration, no buffer. The feed tears and you're already staring down a barrel."
   dissolve: "Data-stream dissolve. The scene pixelates at the edges, fragments of the old feed bleeding into the new signal like a corrupted file."
   match_cut: "The image syncs — a neon sign becomes a distant drone light, a closing iris becomes a camera lens. Same geometry, different context."
-  fade_to_black: "Signal loss. The display dims to black, static hisses at the edges. When the feed returns, the timestamp has jumped."
-  cold_open: "Drop in mid-stream. No establishing shot, no context dump. The player's already jacked in and something is happening."
+  fade_to_black: "Signal loss. The display fades to darkness, static hisses at the edges. When the feed returns, the timestamp has jumped."
+  cold_open: "Drop in mid-stream. Start in the middle of something — no establishing shot, no context dump. The player is already there, jacked in, and something is happening."
   montage: "Time-lapse compression. Neon cycles through day and night, crowds blur, transactions flash. Compress the grind into data fragments."
