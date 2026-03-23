@@ -22,6 +22,12 @@ renderer-stop:
     @sleep 2
     @if [ -f /tmp/sidequest-renderer.pid ]; then kill $(cat /tmp/sidequest-renderer.pid) 2>/dev/null || true; rm -f /tmp/sidequest-renderer.pid /tmp/sidequest-renderer.sock; echo "Force killed"; else echo "Stopped"; fi
 
+# Launch game server (kills any existing instance first)
+server genre="low_fantasy" port="8765":
+    pkill -f "sidequest.server.cli" || true
+    sleep 1
+    python -m sidequest.server.cli --genre {{genre}} --port {{port}}
+
 # Launch Discord bot (kills any existing instance first)
 discord:
     pkill -f "sidequest.*--discord" || true
