@@ -4,15 +4,17 @@
 
 ## Overview
 
-A turn has three phases:
+A turn has three phases, each shown in its own diagram:
 
-1. **Intake** — receive, sanitize, route
-2. **Execute** — build context, call agent, stream response
-3. **Background** — five parallel pipelines update state, render art, play music, synthesize voice, detect documents
+1. **[Intake & Routing](#1-intake--routing)** — receive, sanitize, batch (multiplayer), classify intent
+2. **[Execute & Stream](#2-execute--stream)** — build context with RAG, call agent, stream response, validate continuity
+3. **[Background Pipelines](#3-background-pipelines)** — state update, render, audio, voice, document detection (all parallel)
 
-The diagram below shows every dispatch and update. Multiplayer batching (CollectWindow / TurnManager) wraps the intake phase when multiple players are connected.
+---
 
-## Sequence Diagram
+## 1. Intake & Routing
+
+Player action arrives via WebSocket. In multiplayer, actions are batched by CollectWindow and gated by TurnManager before reaching the Orchestrator. Solo play skips straight through.
 
 ```mermaid
 sequenceDiagram
@@ -24,164 +26,188 @@ sequenceDiagram
     participant TM as TurnManager<br/>(multiplayer only)
     participant Orch as Orchestrator
     participant IR as IntentRouter
+
+    Player->>WS: WebSocket JSON<br/>{type: PLAYER_ACTION, action: "..."}
+    WS->>WS: _dispatch() routes by message type
+
+    alt Multiplayer (2+ players)
+        WS->>CW: enqueue action (player_id)
+        Note right of CW: Adaptive timer:<br/>solo = 0ms<br/>2–3 players = 3s<br/>4+ players = 5s
+        CW-->>WS: broadcast PENDING_ACTIONS<br/>(UI: waiting for others)
+
+        alt All players submitted OR timer expires
+            CW->>TM: flush batched actions
+            TM->>TM: barrier check<br/>(all players accounted)
+            TM->>Orch: batched actions[]
+        end
+    else Solo play
+        WS->>Orch: handle_player_input_streaming<br/>(action, player_id)
+    end
+
+    Orch->>Orch: _sanitize_player_input()<br/>(strip prompt injection)
+    Orch->>Orch: playback_scheduler.on_player_input()<br/>(cancel speculative pre-gen)
+
+    alt Slash command (/save, /map, etc.)
+        Orch-->>WS: command result (short-circuit)
+    else Speculative cache hit
+        Orch-->>WS: cached response (short-circuit)
+    else Normal action
+        Orch->>IR: _route(player_input)
+        Note right of IR: 1. Keyword match (combat terms)<br/>2. Active combat state check<br/>3. LLM classification fallback<br/>4. Confidence gate (≥ 0.4)
+        IR-->>Orch: Intent + agent name<br/>(narrator / combat / npc / world_state)
+    end
+
+    Note over Player, IR: → continues in Execute & Stream
+```
+
+**Turn modes** affect how actions are collected. The narrator can inject `[TURN_MODE: X]` to switch:
+
+| Mode | Behavior |
+|------|----------|
+| `FREE_PLAY` | Immediate processing, no batching |
+| `STRUCTURED` | Blind simultaneous submissions (combat) |
+| `CINEMATIC` | Narrator-paced scene transitions |
+
+---
+
+## 2. Execute & Stream
+
+The Orchestrator builds a role-specific prompt using the 5-zone attention hierarchy, retrieves lore via RAG, and streams the agent's response chunk-by-chunk to the player. After the narrator responds, continuity validation catches drift.
+
+```mermaid
+sequenceDiagram
+    autonumber
+
+    participant Orch as Orchestrator
     participant PC as PromptComposer<br/>(5-zone builder)
     participant RAG as LoreRetriever<br/>(static or embedding)
     participant Agent as ClaudeAgent<br/>(narrator / combat / npc)
     participant CV as NarratorState<br/>Validator
-    participant WS_Agent as WorldState<br/>Agent
+    participant WS as GameServer
+    actor Player
+
+    Orch->>PC: _build_agent_context(role, state, player)
+
+    Note right of PC: PRIMACY zone<br/>  active character sheet<br/>  narrative hooks<br/>  continuity corrections (prev turn)
+    Note right of PC: EARLY zone<br/>  location, atmosphere<br/>  combat status, tropes<br/>  topology (regions/routes)
+    Note right of PC: VALLEY zone<br/>  other PCs, wishes<br/>  lore fragments (from RAG ↓)
+    Note right of PC: LATE zone<br/>  quest log<br/>  ability failure rules (Rule of Cool)
+    Note right of PC: RECENCY zone<br/>  self-check reminder
+
+    PC->>RAG: retrieve(player_input, location)
+    Note right of RAG: Static impl: all fragments<br/>Embedding impl: sentence-transformer<br/>→ SQLite-vec similarity search<br/>Budget: ~200 tokens
+    RAG-->>PC: lore fragments[]
+
+    PC-->>Orch: assembled prompt (zone-ordered)
+
+    alt quiet_turn_count ≥ threshold
+        Orch->>Orch: inject pacing hints<br/>(trope-aware escalation)
+    end
+
+    Orch->>Agent: session.send_streaming(prompt)
+    Note right of Agent: claude -p --output-format stream-json<br/>--resume {session_id}<br/>Model: sonnet | Timeout: 120s
+
+    loop Streaming chunks
+        Agent-->>Orch: text chunk
+        Orch-->>WS: NARRATION_CHUNK
+        WS-->>Player: chunk displayed in real-time
+    end
+
+    Agent-->>Orch: full response (accumulated)
+
+    alt Agent was narrator
+        Orch->>CV: validate(response, game_state)
+        Note right of CV: Drift checks:<br/>• dead NPCs referenced alive<br/>• wrong location<br/>• inventory contradictions<br/>• wrong time of day
+        CV-->>Orch: corrections[]<br/>→ stored for next turn's PRIMACY zone
+    end
+
+    Orch-->>WS: NARRATION_END
+
+    Note over Orch, Player: → continues in Background Pipelines
+```
+
+**Per-agent context differences:**
+
+| Agent | Context additions |
+|-------|-------------------|
+| Narrator | Full character + world + tropes + pacing hints |
+| Combat | Character + banned spells enforcement + drama weight |
+| NPC | Target NPC + merchant inventory (if applicable) + dialogue history |
+| World State | Full game state + cartography for patch generation |
+
+---
+
+## 3. Background Pipelines
+
+Five pipelines fire in parallel after the narrated response streams. None block the player — they update state, generate art, queue music, synthesize voice, and detect in-game documents. In multiplayer, a perception rewriter produces per-player narration variants afterward.
+
+```mermaid
+sequenceDiagram
+    autonumber
+
+    participant Orch as Orchestrator
+    participant WSA as WorldState<br/>Agent
     participant GS as GameState
     participant SI as SceneInterpreter
     participant MD as MusicDirector
     participant VR as VoiceRouter<br/>(TTS)
     participant DD as Document<br/>Detector
-    participant PR as Perception<br/>Rewriter<br/>(multiplayer only)
+    participant PR as Perception<br/>Rewriter
+    participant WS as GameServer
+    actor Player
 
-    %% ─── PHASE 1: INTAKE ───
-    rect rgb(40, 40, 60)
-        Note over Player, Orch: PHASE 1 — INTAKE
+    par 1 · State Update
+        Orch->>WSA: _bg_state_update()<br/>(action + response → patch request)
+        Note right of WSA: Returns WorldStatePatch:<br/>location, hp_changes,<br/>inventory_add/remove,<br/>npc_attitudes, quest_updates,<br/>atmosphere, combat, cartography
+        WSA-->>Orch: WorldStatePatch (validated)
 
-        Player->>WS: WebSocket JSON<br/>{type: PLAYER_ACTION, action: "..."}
-        WS->>WS: _dispatch() routes by message type
+        Orch->>GS: apply_patch(delta)
+        Note right of GS: Merge semantics:<br/>• HP: additive + clamped<br/>• Inventory: add/remove ops<br/>• NPCs: upsert by name<br/>• Quests: dict merge<br/>• Cartography: append regions/routes
 
-        alt Multiplayer (2+ players)
-            WS->>CW: enqueue action (player_id)
-            Note right of CW: Adaptive timer:<br/>solo=0ms, 2-3=3s, 4+=5s
-            CW-->>WS: broadcast PENDING_ACTIONS<br/>(UI: waiting for others)
+        Orch->>GS: passive trope tick
+        Note right of GS: Each ACTIVE trope:<br/>  progression += rate_per_turn<br/>  keyword accelerators/decelerators<br/>  escalation beat thresholds<br/>  fire achievements on status change
 
-            alt All players submitted OR timer expires
-                CW->>TM: flush batched actions
-                TM->>TM: barrier check<br/>(all players accounted)
-                TM->>Orch: batched actions[]
-            end
-        else Solo play
-            WS->>Orch: handle_player_input_streaming(action, player_id)
-        end
+        Orch->>GS: event-driven trope activation
+        Note right of GS: Scan (input + response)<br/>for trigger keywords →<br/>activate dormant tropes
+
+        Orch->>GS: affinity tier-up check
+        Orch->>GS: save(path, backup_dir)
+        Note right of GS: state.json + backups/vN/<br/>+ narrative_log.jsonl (append)
+        GS->>GS: _emit events<br/>(combat, stats, quests)
+
+    and 2 · Render
+        Orch->>SI: _bg_render()
+        SI->>SI: should_generate()<br/>(beat filter — skip mundane)
+        Note right of SI: Priority pattern match:<br/>1. Document → TEXT_OVERLAY<br/>2. Location change → LANDSCAPE<br/>3. Combat start → TACTICAL_SKETCH<br/>4. Character intro → PORTRAIT<br/>5. Magic/FX → SCENE_ILLUSTRATION<br/>6. Atmosphere → SCENE_ILLUSTRATION<br/>7. Fallback: visual noun extraction
+        SI->>SI: distill()<br/>(strip mechanics, dialogue)
+        SI-->>Orch: StageCue[] → render queue (Flux)
+
+    and 3 · Audio
+        Orch->>MD: _bg_audio()
+        Note right of MD: MusicDirector (Claude subprocess):<br/>mood classification → track cue<br/><br/>Fallback: AudioInterpreter<br/>for SFX extraction
+        MD-->>Orch: audio cues → AudioQueue<br/>(crossfade on mood change)
+
+    and 4 · Voice
+        Orch->>VR: _bg_voice()
+        VR->>VR: speaker detection
+        VR->>VR: digest processor<br/>(condense long narration)
+        Note right of VR: TTS: Kokoro or Piper<br/>→ audio segments
+        VR-->>Orch: voice audio →<br/>voice adapter
+        Orch->>Orch: trigger speculative<br/>pre-gen for next turn
+
+    and 5 · Document
+        Orch->>DD: _bg_document()
+        Note right of DD: Detect: "hands you a scroll",<br/>"terminal reads", quoted text<br/>→ extract title + body<br/>→ DocumentRenderer (template)
+        DD-->>Orch: rendered document image
     end
 
-    %% ─── PHASE 2: EXECUTE ───
-    rect rgb(40, 60, 40)
-        Note over Orch, Agent: PHASE 2 — EXECUTE
-
-        %% Pre-processing
-        Orch->>Orch: _sanitize_player_input()<br/>(strip prompt injection)
-        Orch->>Orch: playback_scheduler.on_player_input()<br/>(cancel speculative pre-gen)
-
-        %% Short circuits
-        alt Slash command (/save, /map, etc.)
-            Orch-->>WS: command result (short-circuit)
-        else Speculative cache hit
-            Orch-->>WS: cached response (short-circuit)
-        end
-
-        %% Intent routing
-        Orch->>IR: _route(player_input)
-        Note right of IR: 1. Keyword match (combat terms)<br/>2. Active combat check<br/>3. LLM classification fallback<br/>4. Confidence threshold (≥0.4)
-        IR-->>Orch: Intent + agent name<br/>(narrator / combat / npc / world_state)
-
-        %% Context building
-        Orch->>PC: _build_agent_context(role, state, player)
-
-        Note right of PC: PRIMACY zone:<br/>  active character, hooks,<br/>  continuity corrections<br/><br/>EARLY zone:<br/>  location, atmosphere,<br/>  combat status, tropes,<br/>  topology<br/><br/>VALLEY zone:<br/>  other PCs, wishes,<br/>  lore (from RAG)<br/><br/>LATE zone:<br/>  quest log,<br/>  ability failure rules<br/><br/>RECENCY zone:<br/>  self-check reminder
-
-        PC->>RAG: retrieve(player_input, location)
-        Note right of RAG: Static: returns all fragments<br/>Embedding: sentence-transformer<br/>→ SQLite-vec similarity search<br/>Budget: ~200 tokens
-        RAG-->>PC: lore fragments[]
-        PC-->>Orch: assembled prompt (zone-ordered)
-
-        %% Pacing injection
-        alt quiet_turn_count ≥ threshold
-            Orch->>Orch: inject pacing hints<br/>(trope-aware escalation)
-        end
-
-        %% Agent call (streaming)
-        Orch->>Agent: session.send_streaming(prompt)
-        Note right of Agent: claude -p --output-format stream-json<br/>--resume {session_id}<br/>Model: sonnet | Timeout: 120s
-
-        loop Streaming chunks
-            Agent-->>Orch: text chunk
-            Orch-->>WS: NARRATION_CHUNK
-            WS-->>Player: chunk displayed in real-time
-        end
-        Agent-->>Orch: full response (accumulated)
-
-        %% Continuity check (narrator only)
-        alt Agent was narrator
-            Orch->>CV: validate(response, game_state)
-            Note right of CV: Checks for drift:<br/>• dead NPCs referenced alive<br/>• wrong location<br/>• inventory contradictions<br/>• wrong time of day
-            CV-->>Orch: corrections[] → stored for next turn
-        end
-
-        Orch-->>WS: NARRATION_END
-    end
-
-    %% ─── PHASE 3: BACKGROUND PIPELINES ───
-    rect rgb(60, 40, 40)
-        Note over Orch, DD: PHASE 3 — BACKGROUND PIPELINES (parallel, fire-and-forget)
-
-        %% Pipeline 1: State Update
-        par State Update
-            Orch->>WS_Agent: _bg_state_update()<br/>(action + response → patch)
-            Note right of WS_Agent: Returns WorldStatePatch JSON:<br/>location, hp_changes,<br/>inventory_add/remove,<br/>npc_attitudes, quest_updates,<br/>atmosphere, combat, cartography
-            WS_Agent-->>Orch: WorldStatePatch (validated)
-            Orch->>GS: apply_patch(delta)
-            Note right of GS: Merge semantics:<br/>• HP: additive + clamped<br/>• Inventory: add/remove ops<br/>• NPCs: upsert by name<br/>• Quests: dict merge<br/>• Cartography: append regions/routes
-
-            Orch->>GS: passive trope tick
-            Note right of GS: For each ACTIVE trope:<br/>  progression += rate_per_turn<br/>  check keyword accelerators<br/>  check escalation beat thresholds<br/>  fire achievements on status change
-
-            Orch->>GS: event-driven trope activation
-            Note right of GS: Scan (input + response)<br/>for trigger keywords →<br/>activate dormant tropes
-
-            Orch->>GS: affinity tier-up check
-            Note right of GS: Threshold crossings →<br/>buffer ability announcements
-
-            Orch->>GS: save(path, backup_dir)
-            Note right of GS: state.json + backups/vN/<br/>+ narrative_log.jsonl (append)
-            GS->>GS: _emit("combat_state_changed")<br/>_emit("character_stats_changed")<br/>_emit("quest_log_changed")
-
-        %% Pipeline 2: Render
-        and Render
-            Orch->>SI: _bg_render()
-            SI->>SI: should_generate()<br/>(beat filter — skip mundane)
-            Note right of SI: Priority pattern matching:<br/>1. Document → TEXT_OVERLAY<br/>2. Location change → LANDSCAPE<br/>3. Combat start → TACTICAL_SKETCH<br/>4. Character intro → PORTRAIT<br/>5. Magic/FX → SCENE_ILLUSTRATION<br/>6. Atmosphere → SCENE_ILLUSTRATION<br/>7. Fallback: visual noun extraction
-            SI->>SI: distill() — strip mechanics,<br/>dialogue, abstractions
-            SI-->>Orch: StageCue[] → render queue (Flux)
-
-        %% Pipeline 3: Audio
-        and Audio
-            Orch->>MD: _bg_audio()
-            Note right of MD: MusicDirector (Claude subprocess):<br/>mood classification → track cue<br/><br/>Fallback: AudioInterpreter<br/>for SFX extraction
-            MD-->>Orch: audio cues → AudioQueue<br/>(crossfade on mood change)
-
-        %% Pipeline 4: Voice
-        and Voice
-            Orch->>VR: _bg_voice()
-            VR->>VR: character/speaker detection
-            VR->>VR: digest processor<br/>(condense long narration)
-            Note right of VR: TTS engine: Kokoro or Piper<br/>→ audio segments
-            VR-->>Orch: voice audio → voice adapter<br/>(Discord / client)
-            Orch->>Orch: trigger speculative<br/>pre-gen for next turn
-
-        %% Pipeline 5: Document
-        and Document
-            Orch->>DD: _bg_document()
-            Note right of DD: Detect: "hands you a scroll",<br/>"terminal reads", quoted text<br/>→ extract title + body<br/>→ DocumentRenderer (template)
-            DD-->>Orch: rendered document image
-        end
-    end
-
-    %% ─── POST: MULTIPLAYER PERCEPTION ───
     alt Multiplayer active
-        rect rgb(50, 40, 60)
-            Note over Orch, PR: POST — PERCEPTION REWRITING (multiplayer)
-            Orch->>PR: rewrite(response, player_perceptions)
-            Note right of PR: Per-character modifiers:<br/>blinded, deafened, charmed,<br/>dominated, invisible, frightened<br/><br/>Returns dict[player_name → text]
-            PR-->>Orch: personalized narration per player
-            Orch-->>WS: per-player NARRATION (asymmetric)
-        end
+        Orch->>PR: rewrite(response, player_perceptions)
+        Note right of PR: Per-character modifiers:<br/>blinded, deafened, charmed,<br/>dominated, invisible, frightened
+        PR-->>Orch: dict[player_name → text]
+        Orch-->>WS: per-player NARRATION (asymmetric)
     end
 
-    %% ─── FINAL: GAME VIEW BROADCAST ───
     WS-->>Player: CHARACTER_SHEET update
     WS-->>Player: INVENTORY update
     WS-->>Player: QUEST_LOG update
@@ -190,8 +216,10 @@ sequenceDiagram
     WS-->>Player: audio playback (when ready)
     WS-->>Player: voice playback (when ready)
 
-    Note over Player, DD: Turn complete. State saved. Awaiting next input.
+    Note over Orch, Player: Turn complete. State saved. Awaiting next input.
 ```
+
+---
 
 ## What's Wired vs. Not
 
