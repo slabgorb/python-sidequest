@@ -145,55 +145,78 @@ red_herrings:
 
 **Rationale:** A DAG naturally models evidence chains (clue A + clue B → deduction C → eliminates suspect D). Red herrings are structurally identical to real clues but lead to dead-end subgraphs. The shuffle mechanism ensures meta-knowledge of *what* to find is rewarded, but *where* stays fresh.
 
-### 4. NPC Depth Layers — Cumulative Enrichment
+### 4. NPC Depth Layers — A Universal System
+
+**NPC depth layers are not scenario-specific.** They belong on the NPC model itself, available to every genre pack and every game mode. The tavern bartender in a low fantasy campaign should get deeper across six sessions of repeated visits, just as the suspect on the train gets deeper across five replays.
+
+The mechanism is identical everywhere — tiered facts, tracked by a depth counter, surfaced into NPC agent context. What differs is the **unlock cadence**:
+
+| Game Mode | Unlock Trigger | Pace |
+|-----------|---------------|------|
+| **Campaign** | Repeated interaction — visit the tavern 3 times, ask personal questions, show interest | Slow, organic, driven by player attention (Diamond and Coal) |
+| **Scenario (single run)** | Interrogation intensity — press hard in one conversation | Fast, driven by investigative pressure |
+| **Scenario (across replays)** | Cumulative — prior-run depth persists, new run starts where last left off | Persistent, the world remembers you |
+
+#### Layer Schema (on NPC archetype, not scenario)
 
 ```yaml
-# npcs.yaml (per-NPC structure)
-- id: marco_the_bartender
-  name: Marco Delacroix
-  archetype: bartender
-  base_personality: "Gruff, protective of regulars, observant"
+# In archetypes.yaml (any genre pack)
+- id: tavern_keeper
+  name_pattern: "{culture_given} {culture_family}"
+  personality: "Gruff, protective of regulars, observant"
 
   layers:
-    - depth: 0  # always available
+    - depth: 0  # always available on first meeting
       facts:
-        - "Worked this route for 12 years"
-        - "Knows everyone's drink order by heart"
+        - "Has worked here for years"
+        - "Knows the regulars by name"
       dialogue_style: "Terse, deflects personal questions"
 
-    - depth: 1  # unlocked after first deep interrogation (any run)
+    - depth: 1  # unlocked by repeated visits or genuine interest
       facts:
-        - "His daughter Lucia is sick back in Milan"
-        - "He owes money to the conductor — a gambling debt"
-      dialogue_style: "Opens up about money troubles if shown sympathy"
+        - "Has a family member who is ill"
+        - "Owes money to someone powerful"
+      dialogue_style: "Opens up about troubles if shown sympathy"
 
-    - depth: 2  # unlocked after sustained investigation across runs
+    - depth: 2  # unlocked by sustained engagement across sessions
       facts:
-        - "He was once a police informant in Naples"
-        - "He recognized the victim from a prior case"
-      dialogue_style: "Careful, weighs words, occasionally slips into cop jargon"
+        - "Has a hidden past in a different profession"
+        - "Recognized someone they shouldn't have"
+      dialogue_style: "Careful, weighs words, occasionally lets something slip"
 
-    - depth: 3  # only under extreme pressure + cumulative trust
+    - depth: 3  # only under extreme trust or pressure
       facts:
-        - "He saw something that night but is being blackmailed into silence"
-        - "The blackmailer is on this train"
+        - "Witnessed something they've been hiding"
+        - "Is being coerced into silence"
       dialogue_style: "Desperate, torn between self-preservation and doing right"
+```
 
-  # Role-specific overlays (injected based on assignment)
+Scenario packs add **role-specific overlays** on top of the universal layer system:
+
+```yaml
+# In scenario npcs.yaml (extends the archetype)
+- id: marco_the_bartender
+  archetype: tavern_keeper
+  name: Marco Delacroix
+
+  # Scenario-specific role overlays (injected based on assignment)
   when_guilty:
     truth: "Marco poisoned the victim's nightcap using belladonna from the medical kit"
     cover_story: "I was cleaning glasses in the bar car all evening. Ask anyone."
     breaking_evidence: [medical_kit_missing_belladonna, marco_fingerprints_on_victim_glass]
 
   when_innocent:
-    actual_activity: "Sneaking to the luggage car to search for the conductor's ledger (gambling debt evidence)"
+    actual_activity: "Sneaking to the luggage car to search for the conductor's ledger"
     suspicion: "The Duchess was acting strange — she ordered a drink she's never had before"
     secret: "He's skimming tips and hiding the money in a false-bottom suitcase"
 ```
 
-**Depth unlock mechanism:** After each session, the cumulative memory layer records which NPCs were interrogated and how deeply. The `depth_unlocks.yaml` file tracks:
+#### Depth Tracking
+
+Depth unlocks are tracked per NPC per save file (campaigns) or per scenario's `cumulative/` directory (scenario replays):
 
 ```yaml
+# depth_unlocks.yaml
 marco_the_bartender:
   current_depth: 2
   unlock_history:
@@ -205,9 +228,19 @@ marco_the_bartender:
       trigger: "Player confronted him about Naples police connection"
 ```
 
-On the next run, the NPC agent receives depth 0-2 facts in its context. Marco *volunteers* depth 1 information he previously hid — because the world remembers the player earned it. Depth 3 requires a new breakthrough in this run.
+On the next session (or next scenario run), the NPC agent receives depth 0-2 facts in its context. Marco *volunteers* depth 1 information he previously hid — because the world remembers the player earned it. Depth 3 requires a new breakthrough.
 
-**Rationale:** This is the Diamond and Coal principle applied across sessions. The player's investigative attention promotes NPC details from coal to diamond *permanently*. The game gets richer without content updates — the same YAML, surfaced incrementally through play.
+#### Unlock Evaluation
+
+The world state agent evaluates depth unlock conditions as part of `_bg_state_update()`. After each NPC interaction, it checks:
+
+1. **Interaction count** — how many times has the player engaged this NPC? (tracked in GameState)
+2. **Interaction quality** — did the player ask personal questions, show sympathy, confront with evidence? (classified by world state agent from narration)
+3. **Cumulative depth** — what tier is already unlocked from prior sessions?
+
+If conditions are met, the depth counter increments. The trigger description is logged for cumulative memory. The NPC's next response draws from the newly available facts.
+
+**Rationale:** This is the Diamond and Coal principle made systematic. Player attention promotes NPC details from coal to diamond — in campaigns through repeated visits, in scenarios through investigative pressure, and across replays through persistent memory. The mechanism is the same; only the pace differs. Building this on the NPC model (not the scenario model) means every NPC in every genre pack benefits immediately.
 
 ### 5. Guilt-Aware NPC Prompt Templates
 
@@ -460,10 +493,11 @@ graph TD
 | `ScenarioContextBuilder` | `sidequest/scenario/context.py` | ~200 lines |
 | `AccusationHandler` | `sidequest/scenario/accusation.py` | ~150 lines |
 | `SessionArchiver` | `sidequest/scenario/archiver.py` | ~150 lines |
-| `NPC depth layer` fields | `sidequest/game/npc.py` | ~30 lines (field additions) |
+| `NPC depth layers` (universal) | `sidequest/game/npc.py` + `sidequest/agents/npc.py` | ~120 lines (model + context formatting + unlock evaluation) |
+| `DepthTracker` | `sidequest/game/depth_tracker.py` | ~100 lines (unlock tracking, persistence) |
 | Orchestrator integration | `sidequest/orchestrator.py` | ~100 lines (hooks into existing flow) |
 
-**Total new code: ~1,230 lines** across 6 new files and 2 modified files. The rest is content (YAML scenario definitions).
+**Total new code: ~1,420 lines** across 7 new files and 3 modified files. NPC depth layers benefit all game modes, not just scenarios. The rest is content (YAML scenario and archetype definitions).
 
 ## Alternatives Considered
 
