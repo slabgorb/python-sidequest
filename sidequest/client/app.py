@@ -206,6 +206,12 @@ class SidequestClientApp(QMainWindow):
         """Handle session lifecycle events."""
         event = payload.get("event", "")
 
+        if event == "theme_css":
+            css = payload.get("css", "")
+            if css:
+                self.narrative_view.set_genre_theme(css)
+            return
+
         if event == "render_start":
             render_id = payload.get("render_id", "")
             tier = payload.get("tier", "")

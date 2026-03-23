@@ -443,6 +443,9 @@ class GameServer:
 
             existing = [c for c in state.characters if c.player_name == name]
 
+            # Send genre theme CSS so the client styles the narrative view
+            await self._send_theme_css(ws)
+
             if existing:
                 # Returning player — skip creation, go straight to greeting
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
@@ -490,6 +493,25 @@ class GameServer:
                         "event": "ready",
                         "message": greeting,
                     })
+
+    async def _send_theme_css(self, ws: web.WebSocketResponse) -> None:
+        """Generate genre theme CSS and send it to the client."""
+        if self._genre_pack is None:
+            return
+        theme = getattr(self._genre_pack, "theme", None)
+        if theme is None:
+            return
+        try:
+            from sidequest.ui.theme import generate_web_theme_css
+
+            pack_dir = getattr(self._genre_pack, "pack_dir", None)
+            css = generate_web_theme_css(theme, pack_dir=pack_dir)
+            await self._send_ws(ws, MessageType.SESSION_EVENT, {
+                "event": "theme_css",
+                "css": css,
+            })
+        except Exception as exc:
+            log.warning("Failed to generate theme CSS: %s", exc)
 
     async def _send_builder_scene(
         self, player_id: str, builder: Any, ws: web.WebSocketResponse,
