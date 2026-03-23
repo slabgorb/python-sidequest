@@ -1,0 +1,30 @@
+id: '54'
+type: epic
+title: Client Playtest Pipeline
+description: CDP + WebSocket playtest harness for PySide6 client. Agents observe via Chrome DevTools Protocol and act via game server WebSocket.
+priority: p1
+status: backlog
+repos: pennyfarthing
+stories:
+  - id: 54-1
+    title: CDP observer — connect to QWebEngineView, read DOM, take screenshots
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 54-2
+    title: WebSocket actor — connect to game server, send player actions, collect responses
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 54-3
+    title: Playtest skill rewrite — wire CDP observer + WS actor into ReAct playbook loop
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    depends_on: 54-1
