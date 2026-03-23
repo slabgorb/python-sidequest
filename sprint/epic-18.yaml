@@ -9,25 +9,13 @@ stories:
   - id: '18-1'
     title: Visual identity feedback loop
     description: >-
-      When SDXL renders an image involving a player character, automatically extract
-      visual details (clothing, build, hair, distinguishing features, posture) from
-      the render prompt and result, and append them to the character's visual description.
-      Over successive renders, the character's visual identity stabilizes — each new
-      image reinforces and refines the description, producing increasingly consistent
-      depictions. If the player corrects or rejects a visual detail ("she doesn't have
-      red hair"), that correction overrides the auto-captured description. The visual
-      description feeds back into future PromptComposer prompts for that character,
-      creating a convergent loop: render → capture → describe → render.
+      When SDXL renders an image involving a player character, automatically extract visual details (clothing, build, hair, distinguishing features, posture) from the render prompt and result, and append them to the character's visual description. Over successive renders, the character's visual identity stabilizes — each new image reinforces and refines the description, producing increasingly consistent depictions. If the player corrects or rejects a visual detail ("she doesn't have red hair"), that correction overrides the auto-captured description. The visual description feeds back into future PromptComposer prompts for that character, creating a convergent loop: render → capture → describe → render.
     points: 5
     status: backlog
   - id: '18-2'
     title: Personality extraction from creation conversation
     description: >-
-      During character creation, extract personality traits, backstory elements, tone
-      preferences, and character quirks from the conversational flow. Persist these
-      alongside the mechanical character data (name, race, class, stats). Include
-      personality context in narrator prompts so the AI writes narration that matches
-      the character the player actually created.
+      During character creation, extract personality traits, backstory elements, tone preferences, and character quirks from the conversational flow. Persist these alongside the mechanical character data (name, race, class, stats). Include personality context in narrator prompts so the AI writes narration that matches the character the player actually created.
     points: 5
     status: backlog
   - id: 18-3
@@ -48,7 +36,7 @@ stories:
     title: Narrator cinematography — scene transitions as film grammar (smash cut, dissolve, montage)
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: sq-1
     workflow: tdd
     review_verdict: approved
@@ -56,7 +44,7 @@ stories:
     title: Scene weight detection — fast travel vs full narration gating
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sq-1
     workflow: tdd
     review_verdict: approved
@@ -64,7 +52,7 @@ stories:
     title: Genie wish consequence engine — Rule of Cool power-grab responses
     points: 3
     priority: p2
-    status: backlog
+    status: done
     repos: sq-1
     workflow: tdd
   - id: 18-8
@@ -78,7 +66,7 @@ stories:
     title: Narrator transition prompt injection — film grammar in system prompt
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sq-1
     workflow: tdd
     review_verdict: approved

@@ -3,49 +3,49 @@ type: epic
 title: Multiplayer Pacing & Turn Flow
 description: 'Turn batching, streaming narration, action framing, and turn modes for natural multiplayer pacing. Addresses playtest feedback: every input triggers a full narrator cycle, freezing the game for all players. Goal: make the custom client feel like a table, not a terminal.'
 priority: p1
-status: backlog
+status: done
 repos: pennyfarthing
 stories:
   - id: 52-1
     title: Streaming narrator response — token-level text delivery to client
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
   - id: 52-2
     title: Collect window — adaptive timer batches player actions before narrator call
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
   - id: 52-3
     title: Action framing classifier — SPEECH/ACTION/EMOTE/META tags on player input
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
   - id: 52-4
     title: Action queue broadcast — players see each others pending actions during collect window
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
   - id: 52-5
     title: Turn mode state machine — free play vs structured combat vs cinematic, narrator-driven transitions
     points: 5
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
   - id: 52-6
     title: Wire MultiplayerSession into server action handler — replace single-player dispatch with batched turns
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
     type: refactor
@@ -53,13 +53,13 @@ stories:
     title: Transcript flash-confirm UX — 2s preview with cancel before auto-send
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
   - id: 52-8
     title: Narrator idle prompt — soft nudge when no player input for N seconds
     points: 2
     priority: p2
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: trivial
