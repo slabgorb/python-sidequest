@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import random
 import uuid
 from datetime import datetime
@@ -97,10 +98,19 @@ class Lore(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     world_name: str
+    setting_anchor: str = ""
     history: str = ""
     factions: list[Faction] = []
     cosmology: str = ""
     geography: str = ""
+
+    @model_validator(mode="after")
+    def _auto_setting_anchor(self) -> Lore:
+        """Auto-generate setting_anchor from world_name when not provided."""
+        if not self.setting_anchor and self.world_name:
+            slug = re.sub(r"[^a-z0-9]+", "-", self.world_name.lower()).strip("-")
+            self.setting_anchor = slug
+        return self
 
 
 class StatGenMethod(str, Enum):

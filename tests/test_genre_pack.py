@@ -114,6 +114,31 @@ class TestLoreModel:
         assert lore.factions[0].name == "Guild"
 
 
+class TestSettingAnchor:
+    """53-9: setting_anchor field with auto-generation fallback."""
+
+    def test_explicit_anchor_preserved(self):
+        lore = Lore(world_name="Testlandia", setting_anchor="custom-anchor")
+        assert lore.setting_anchor == "custom-anchor"
+
+    def test_auto_generates_from_world_name(self):
+        lore = Lore(world_name="The Lost Realm")
+        assert lore.setting_anchor == "the-lost-realm"
+
+    def test_auto_generates_strips_special_chars(self):
+        lore = Lore(world_name="Realm of Én'dor (3rd Age)")
+        assert lore.setting_anchor == "realm-of-n-dor-3rd-age"
+
+    def test_empty_world_name_leaves_anchor_empty(self):
+        lore = Lore(world_name="")
+        assert lore.setting_anchor == ""
+
+    def test_default_anchor_is_empty_before_validation(self):
+        """Ensure field default is empty string, validator fills it."""
+        lore = Lore(world_name="Testlandia")
+        assert lore.setting_anchor == "testlandia"
+
+
 class TestFactionModel:
     """AC1: Faction nested model."""
 
