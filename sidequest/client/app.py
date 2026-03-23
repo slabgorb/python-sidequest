@@ -51,11 +51,11 @@ class SidequestClientApp(QMainWindow):
         splitter.addWidget(self.party_panel)
         splitter.setStretchFactor(0, 9)
         splitter.setStretchFactor(1, 1)
-        game_layout.addWidget(splitter)
+        game_layout.addWidget(splitter, stretch=1)
 
         self.input_bar = InputBar()
         self.input_bar.action_submitted.connect(self._on_action_submitted)
-        game_layout.addWidget(self.input_bar)
+        game_layout.addWidget(self.input_bar, stretch=0)
 
         self._stack.addWidget(game_widget)
 

@@ -222,15 +222,16 @@ class GameServer:
             })
 
             # Notify clients about pending renders so they can show placeholders.
-            # Note: _bg_render already interpreted and submitted cues. We re-interpret
-            # here just for placeholder metadata. To link placeholders to render results,
-            # we store render_ids keyed by (tier, subject_prefix) so _on_render_complete
-            # can match them.
+            # Only send placeholders if the beat filter will actually allow the render.
             if self.orchestrator.render_queue is not None:
-                cues = self.orchestrator.scene_interpreter.interpret(
-                    response, self.orchestrator.state
-                )
-                for cue in cues:
+                from sidequest.renderer.beat_filter import should_generate
+                if not should_generate(response, self.orchestrator.state, self.orchestrator._previous_location):
+                    pass  # Beat filter will suppress — don't create orphan placeholders
+                else:
+                    cues = self.orchestrator.scene_interpreter.interpret(
+                        response, self.orchestrator.state
+                    )
+                    for cue in cues:
                     render_id = uuid.uuid4().hex[:8]
                     tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
                     subject_key = (cue.subject or "")[:40]

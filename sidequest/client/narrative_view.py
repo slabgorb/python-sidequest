@@ -87,6 +87,10 @@ function insertPlaceholder(id, cssClass, label) {
     document.getElementById('narrative').appendChild(ph);
   }
   window.scrollTo(0, document.body.scrollHeight);
+  setTimeout(function() {
+    var el = document.getElementById('ph-' + id);
+    if (el) { el.style.opacity = '0'; el.style.transition = 'opacity 0.5s'; setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 600); }
+  }, 30000);
 }
 function swapPlaceholder(id, src, cssClass) {
   var ph = document.getElementById('ph-' + id);
