@@ -23,10 +23,10 @@ renderer-stop:
     @if [ -f /tmp/sidequest-renderer.pid ]; then kill $(cat /tmp/sidequest-renderer.pid) 2>/dev/null || true; rm -f /tmp/sidequest-renderer.pid /tmp/sidequest-renderer.sock; echo "Force killed"; else echo "Stopped"; fi
 
 # Launch game server (kills any existing instance first)
-server genre="low_fantasy" port="8765":
+server genre="low_fantasy" port="8765" world="":
     pkill -f "sidequest.server.cli" || true
     sleep 1
-    python -m sidequest.server.cli --genre {{genre}} --port {{port}}
+    python -m sidequest.server.cli --genre {{genre}} --port {{port}} {{ if world != "" { "--world " + world } else { "" } }}
 
 # Launch game client (connects to server)
 client url="ws://localhost:8765/ws":
