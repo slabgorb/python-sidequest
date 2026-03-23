@@ -10,15 +10,17 @@ _BASE_HTML = """\
 <!DOCTYPE html>
 <html>
 <head>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style id="base-styles">
   body { margin: 0; padding: 16px; font-family: Georgia, 'Times New Roman', serif;
          color: #e0d8c8; background: #1a1a2e; line-height: 1.6; }
   .narration-block { margin-bottom: 16px; }
   .narration-block p { margin: 0 0 8px 0; }
   .image-block { margin-bottom: 12px; }
-  .scene-image { max-width: 100%; }
-  .inline-illustration { max-width: 90%; height: auto; display: block; }
+  .scene-image { max-width: 45%; border-radius: 4px; }
+  .scene-image.float-left { float: left; margin: 0 16px 12px 0; }
+  .scene-image.float-right { float: right; margin: 0 0 12px 16px; }
+  .scene-image.float-center { display: block; margin: 12px auto; max-width: 80%; float: none; }
+  .narration-block::after, .image-block::after { content: ''; display: table; clear: both; }
   .illustration-placeholder { color: #888; font-style: italic; padding: 8px 0; }
   .illustration-error { color: #c44; font-style: italic; padding: 8px 0; }
 </style>
@@ -27,24 +29,28 @@ _BASE_HTML = """\
 <body>
 <div id="narrative"></div>
 <script>
-function cleanClaudeMarkdown(md) {
-  // Strip XML-style tags Claude sometimes emits
-  md = md.replace(/<\/?(?:thinking|artifact|result|response|output|answer)[^>]*>/gi, '');
-  // Strip YAML frontmatter
-  md = md.replace(/^---[\s\S]*?---\n*/m, '');
-  // Strip bare --- horizontal rules at the very start
-  md = md.replace(/^\s*---\s*\n/, '');
-  return md.trim();
+function simpleMarkdown(md) {
+  md = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  md = md.replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>');
+  md = md.replace(/\\*(.+?)\\*/g, '<i>$1</i>');
+  md = md.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  md = md.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  md = md.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  var parts = md.split('\\n\\n');
+  var html = '';
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i].trim();
+    if (p) {
+      if (p.match(/^<h[1-3]/)) { html += p; }
+      else { html += '<p>' + p.replace(/\\n/g, '<br>') + '</p>'; }
+    }
+  }
+  return html;
 }
 function appendMarkdown(md) {
   var d = document.createElement('div');
   d.className = 'narration-block';
-  md = cleanClaudeMarkdown(md);
-  if (typeof marked !== 'undefined' && marked.parse) {
-    d.innerHTML = marked.parse(md);
-  } else {
-    d.textContent = md;
-  }
+  d.innerHTML = simpleMarkdown(md);
   document.getElementById('narrative').appendChild(d);
   window.scrollTo(0, document.body.scrollHeight);
 }
@@ -199,21 +205,28 @@ class NarrativeView(QWebEngineView):
             )
         self.page().runJavaScript(js)
 
-    def append_image(self, src, alt):
-        """Append an image block with src and alt attributes."""
+    def append_image(self, src, alt, css_class="float-left"):
+        """Append an image into the last narration block so text wraps around it."""
         if not self._is_safe_url(src):
             return
         safe_src = json.dumps(src)
         safe_alt = json.dumps(alt)
+        safe_cls = json.dumps(f"scene-image {css_class}")
         js = (
-            "var wrapper = document.createElement('div');"
-            "wrapper.className = 'image-block';"
             "var img = document.createElement('img');"
-            "img.className = 'scene-image';"
+            f"img.className = {safe_cls};"
             f"img.setAttribute('src', {safe_src});"
             f"img.setAttribute('alt', {safe_alt});"
-            "wrapper.appendChild(img);"
-            "document.getElementById('narrative').appendChild(wrapper);"
+            "var blocks = document.querySelectorAll('.narration-block');"
+            "var target = blocks.length > 0 ? blocks[blocks.length - 1] : null;"
+            "if (target) {"
+            "  target.insertBefore(img, target.firstChild);"
+            "} else {"
+            "  var wrapper = document.createElement('div');"
+            "  wrapper.className = 'image-block';"
+            "  wrapper.appendChild(img);"
+            "  document.getElementById('narrative').appendChild(wrapper);"
+            "}"
             "window.scrollTo(0, document.body.scrollHeight);"
         )
         self.page().runJavaScript(js)

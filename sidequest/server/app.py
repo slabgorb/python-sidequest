@@ -62,6 +62,8 @@ class GameServer:
             renderer=renderer,
             on_render_complete=self._on_render_complete,
         )
+        await self.orchestrator.start()
+
         # AudioInterpreter for extracting mood/SFX cues from narration
         from sidequest.audio.interpreter import AudioInterpreter
         self.audio_interpreter = AudioInterpreter()
@@ -227,12 +229,36 @@ class GameServer:
             self.player_names[player_id] = name
             log.info("Player %s connected as %s", player_id, name)
 
+            # Init orchestrator and bootstrap game state
+            await self._init_orchestrator()
+
+            from sidequest.game.character import Character
+
+            state = self.orchestrator.state
+
+            if not state.genre_slug and self._genre_pack:
+                state.genre_slug = self.genre
+                state.world_slug = self.world or ""
+
+            if not state.location and self._genre_pack:
+                state.location = getattr(self._genre_pack.rules, "default_location", "") or "the town square"
+
+            existing = [c for c in state.characters if c.player_name == name]
+            if not existing:
+                char = Character(
+                    name=name,
+                    player_name=name,
+                    char_class="adventurer",
+                    description=f"A brave soul known as {name}.",
+                )
+                state.characters.append(char)
+                log.info("Created default character for %s", name)
+
             await self._send_ws(ws, MessageType.SESSION_EVENT, {
                 "event": "connected",
                 "message": f"Welcome, {name}. The story awaits.",
             })
 
-            # For now, skip character creation and go straight to play
             await self._send_ws(ws, MessageType.SESSION_EVENT, {
                 "event": "ready",
                 "message": "You may begin your adventure. What do you do?",

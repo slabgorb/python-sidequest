@@ -3,7 +3,10 @@
 
 def run_client(url=None):
     """Launch the PySide6 game client."""
+    import os
     import sys
+
+    os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--remote-debugging-port=9222")
 
     from PySide6.QtWidgets import QApplication
 

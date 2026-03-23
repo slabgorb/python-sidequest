@@ -42,13 +42,14 @@ class SidequestClientApp(QMainWindow):
         game_layout = QVBoxLayout(game_widget)
         game_layout.setContentsMargins(0, 0, 0, 0)
 
-        splitter = QSplitter()
         self.narrative_view = NarrativeView()
         self.party_panel = PartyPanel()
+        self.party_panel.hide()
+        splitter = QSplitter()
         splitter.addWidget(self.narrative_view)
         splitter.addWidget(self.party_panel)
-        splitter.setStretchFactor(0, 7)
-        splitter.setStretchFactor(1, 3)
+        splitter.setStretchFactor(0, 9)
+        splitter.setStretchFactor(1, 1)
         game_layout.addWidget(splitter)
 
         self.input_bar = InputBar()
@@ -138,6 +139,8 @@ class SidequestClientApp(QMainWindow):
     def _on_party_status(self, payload: dict) -> None:
         """Handle party status updates."""
         members = payload.get("members", [])
+        if members and not self.party_panel.isVisible():
+            self.party_panel.show()
         log.debug("Party status: %d members", len(members))
 
     def _on_error(self, payload: dict) -> None:
@@ -148,21 +151,32 @@ class SidequestClientApp(QMainWindow):
         )
         self.input_bar.on_narration_received()
 
+    _image_position_cycle = ["float-left", "float-right", "float-center"]
+    _image_position_index = 0
+
     def _on_image(self, payload: dict) -> None:
         """Handle image messages — display rendered illustration inline."""
         url = payload.get("url", "")
+        tier = payload.get("tier", "")
         description = payload.get("description", "")
         if not url:
             return
-        # Resolve relative URLs against the server base
         if url.startswith("/"):
             base = getattr(self, "_server_base_url", "")
             if base:
-                # Convert ws:// to http:// for image serving
                 http_base = base.replace("ws://", "http://").replace("wss://", "https://")
                 url = f"{http_base}{url}"
-        log.info("IMAGE received: %s", url)
-        self.narrative_view.append_image(url, description)
+
+        if tier in ("landscape", "cartography"):
+            pos = "float-center"
+        elif tier == "portrait":
+            pos = "float-right"
+        else:
+            pos = self._image_position_cycle[self._image_position_index % 3]
+            self._image_position_index += 1
+
+        log.info("IMAGE received: %s (%s)", url, pos)
+        self.narrative_view.append_image(url, description, css_class=pos)
 
     def _on_voice_text(self, payload: dict) -> None:
         """Handle VOICE_TEXT messages — synthesize and play TTS audio."""
