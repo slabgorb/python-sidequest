@@ -83,6 +83,7 @@ class GameState(BaseModel):
     active_stakes: str = ""
     lore_established: list[str] = []
     current_region: str = ""
+    previous_region: str = ""
     discovered_regions: list[str] = Field(default_factory=list)
     discovered_routes: list[str] = Field(default_factory=list)
     active_tropes: list[TropeState] = Field(default_factory=list)

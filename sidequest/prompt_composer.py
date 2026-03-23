@@ -437,6 +437,7 @@ class GamePromptComposer:
         game_state: GameState,
         active_character_index: int = 0,
         scene_context: SceneContext | None = None,
+        scene_weight: float | None = None,
     ) -> str:
         """Assemble a full system prompt from named sections in attention-optimal zone order.
 
@@ -447,7 +448,10 @@ class GamePromptComposer:
 
         self.clear_registry(agent_name)
 
-        sections = self._assemble_sections(agent_name, game_state, active_character_index, scene_context=scene_context)
+        sections = self._assemble_sections(
+            agent_name, game_state, active_character_index,
+            scene_context=scene_context, scene_weight=scene_weight,
+        )
         parts: list[str] = []
         for section in sections:
             self.register_section(agent_name, section)
@@ -497,6 +501,7 @@ class GamePromptComposer:
         active_character_index: int = 0,
         *,
         scene_context: SceneContext | None = None,
+        scene_weight: float | None = None,
     ) -> list[PromptSection]:
         """Build the full ordered list of PromptSections for *agent_name*."""
         s: list[PromptSection] = []
@@ -622,8 +627,37 @@ class GamePromptComposer:
             source="game_state",
         ))
 
+        # Scene pacing — narrator only, based on scene weight (18-6)
+        is_fast_travel = scene_weight is not None and scene_weight < 0.2
+        if agent_name == "narrator" and scene_weight is not None:
+            if scene_weight < 0.2:
+                s.append(PromptSection(
+                    name="scene_pacing", category=SectionCategory.STATE,
+                    zone=SectionZone.LATE,
+                    content=(
+                        "[SCENE PACING: fast_travel]\n"
+                        "This is routine travel. Deliver a single-sentence arrival "
+                        "establishing location and atmosphere. No dialogue, no description, "
+                        "no events. Move on."
+                    ),
+                    source="scene_weight",
+                ))
+            elif scene_weight <= 0.5:
+                s.append(PromptSection(
+                    name="scene_pacing", category=SectionCategory.STATE,
+                    zone=SectionZone.LATE,
+                    content=(
+                        "[SCENE PACING: brief]\n"
+                        "Brief scene. One complication, one decision, then move on. "
+                        "Keep it tight."
+                    ),
+                    source="scene_weight",
+                ))
+            # weight > 0.5 → no pacing section (full narration is the default)
+
         # Transition hint — narrator only, omitted when type is none
-        if agent_name == "narrator" and scene_context is not None:
+        # Suppressed during fast travel (scene weight < 0.2)
+        if agent_name == "narrator" and scene_context is not None and not is_fast_travel:
             transition_type = compute_transition_type(scene_context)
             if transition_type != TransitionType.NONE:
                 genre_hint = ""
