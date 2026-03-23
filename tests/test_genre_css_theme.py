@@ -290,3 +290,107 @@ class TestGenrePackVariation:
         assert css_lf != css_wl, "Different themes should produce different CSS"
         assert "#8B7355" in css_lf
         assert "#4a7c59" in css_wl
+
+
+# ---------------------------------------------------------------------------
+# Story 55-3: Genre typography — @font-face and local font loading
+# ---------------------------------------------------------------------------
+
+
+class TestFontFaceGeneration:
+    """@font-face CSS generated from genre pack font files."""
+
+    def test_font_face_with_woff2_file(self, tmp_path):
+        """AC1: When web_font_family set and font file exists, CSS has @font-face."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        fonts_dir = tmp_path / "assets" / "fonts"
+        fonts_dir.mkdir(parents=True)
+        font_file = fonts_dir / "CrimsonText-Regular.woff2"
+        font_file.write_bytes(b"\x00")  # dummy woff2
+
+        theme = GenreTheme(web_font_family="Crimson Text")
+        css = generate_web_theme_css(theme, pack_dir=tmp_path)
+
+        assert "@font-face" in css
+        assert "'Crimson Text'" in css
+        assert "format('woff2')" in css
+
+    def test_font_face_uses_file_url(self, tmp_path):
+        """AC3: @font-face src uses file:// URL pointing to genre pack assets."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        fonts_dir = tmp_path / "assets" / "fonts"
+        fonts_dir.mkdir(parents=True)
+        font_file = fonts_dir / "TestFont-Regular.woff2"
+        font_file.write_bytes(b"\x00")
+
+        theme = GenreTheme(web_font_family="Test Font")
+        css = generate_web_theme_css(theme, pack_dir=tmp_path)
+
+        assert "file://" in css
+        assert str(font_file.name) in css
+
+    def test_no_font_face_without_web_font_family(self, tmp_path):
+        """AC2: No @font-face when web_font_family absent."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        fonts_dir = tmp_path / "assets" / "fonts"
+        fonts_dir.mkdir(parents=True)
+        (fonts_dir / "SomeFont.woff2").write_bytes(b"\x00")
+
+        theme = GenreTheme()  # no web_font_family
+        css = generate_web_theme_css(theme, pack_dir=tmp_path)
+
+        assert "@font-face" not in css
+        assert "Georgia" in css
+
+    def test_no_font_face_without_font_files(self, tmp_path):
+        """No @font-face when web_font_family set but no font files exist."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        theme = GenreTheme(web_font_family="Missing Font")
+        css = generate_web_theme_css(theme, pack_dir=tmp_path)
+
+        assert "@font-face" not in css
+        # Font family still in body rule as fallback
+        assert "Missing Font" in css
+
+    def test_multiple_font_files(self, tmp_path):
+        """Multiple woff2 files each get their own @font-face block."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        fonts_dir = tmp_path / "assets" / "fonts"
+        fonts_dir.mkdir(parents=True)
+        (fonts_dir / "MyFont-Regular.woff2").write_bytes(b"\x00")
+        (fonts_dir / "MyFont-Bold.woff2").write_bytes(b"\x00")
+
+        theme = GenreTheme(web_font_family="My Font")
+        css = generate_web_theme_css(theme, pack_dir=tmp_path)
+
+        assert css.count("@font-face") == 2
+
+    def test_font_face_before_root(self, tmp_path):
+        """@font-face declarations appear before :root block."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        fonts_dir = tmp_path / "assets" / "fonts"
+        fonts_dir.mkdir(parents=True)
+        (fonts_dir / "TestFont.woff2").write_bytes(b"\x00")
+
+        theme = GenreTheme(web_font_family="Test Font")
+        css = generate_web_theme_css(theme, pack_dir=tmp_path)
+
+        font_face_pos = css.index("@font-face")
+        root_pos = css.index(":root")
+        assert font_face_pos < root_pos
+
+    def test_no_pack_dir_no_font_face(self):
+        """No @font-face when pack_dir is None even with web_font_family."""
+        from sidequest.ui.theme import generate_web_theme_css
+
+        theme = GenreTheme(web_font_family="Some Font")
+        css = generate_web_theme_css(theme)
+
+        assert "@font-face" not in css
+        assert "Some Font" in css
