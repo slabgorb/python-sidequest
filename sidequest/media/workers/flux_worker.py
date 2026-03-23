@@ -126,20 +126,30 @@ class FluxWorker:
         self._ensure_variant(variant)
 
         prompt = self._compose_prompt(params)
+        clip_prompt = params.get("clip_prompt", "")
 
         seed = params.get("seed", 0)
         generator = torch.Generator("mps").manual_seed(seed)
 
+        # Flux dual encoder: prompt → CLIP (style), prompt_2 → T5 (content).
+        # When clip_prompt is provided, route style keywords to CLIP and full
+        # content to T5. Otherwise, single prompt goes to both encoders.
+        pipe_kwargs: dict = {
+            "num_inference_steps": tier_cfg["steps"],
+            "guidance_scale": tier_cfg["guidance"],
+            "width": tier_cfg["w"],
+            "height": tier_cfg["h"],
+            "generator": generator,
+            "max_sequence_length": 512,
+        }
+        if clip_prompt:
+            pipe_kwargs["prompt"] = clip_prompt
+            pipe_kwargs["prompt_2"] = prompt
+        else:
+            pipe_kwargs["prompt"] = prompt
+
         start = time.monotonic()
-        result = self.pipes[variant](
-            prompt=prompt,
-            num_inference_steps=tier_cfg["steps"],
-            guidance_scale=tier_cfg["guidance"],
-            width=tier_cfg["w"],
-            height=tier_cfg["h"],
-            generator=generator,
-            max_sequence_length=512,
-        )
+        result = self.pipes[variant](**pipe_kwargs)
         elapsed_ms = int((time.monotonic() - start) * 1000)
 
         image = result.images[0]

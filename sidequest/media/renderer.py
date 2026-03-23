@@ -71,6 +71,7 @@ class SubprocessRenderer(Renderer):
         if self._composer is not None and self._visual_style is not None:
             composed = self._composer.compose(cue, self._visual_style)
             params["positive_prompt"] = composed.positive_prompt
+            params["clip_prompt"] = composed.clip_prompt
             params["negative_prompt"] = composed.negative_prompt
             params["seed"] = composed.seed
             log.warning(

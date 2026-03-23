@@ -70,6 +70,7 @@ class ComposedPrompt(BaseModel):
 
     positive_prompt: str
     negative_prompt: str
+    clip_prompt: str
     worker_type: str
     seed: int
 
@@ -95,12 +96,14 @@ class PromptComposer:
 
     def compose(self, cue: StageCue, style: VisualStyle) -> ComposedPrompt:
         positive = self._build_positive(cue, style)
+        clip = self._build_clip(cue, style)
         negative = self._build_negative(cue, style)
         worker = self._select_worker(cue, style)
         seed = self._derive_seed(cue, style)
         return ComposedPrompt(
             positive_prompt=positive,
             negative_prompt=negative,
+            clip_prompt=clip,
             worker_type=worker,
             seed=seed,
         )
@@ -193,6 +196,22 @@ class PromptComposer:
             final.extend(kept)
 
         return ", ".join(final)
+
+    def _build_clip(self, cue: StageCue, style: VisualStyle) -> str:
+        """Build CLIP encoder prompt — short style/aesthetic keywords.
+
+        CLIP (clip_l) understands artistic style, medium, lighting, and mood
+        keywords. Keep this short and tag-like; detailed content goes to T5.
+        """
+        parts: list[str] = []
+        tier_prefix = _TIER_PROMPT_PREFIX.get(cue.tier, "")
+        if tier_prefix:
+            parts.append(tier_prefix)
+        if style.positive_suffix:
+            parts.append(style.positive_suffix)
+        if cue.mood:
+            parts.append(cue.mood)
+        return ", ".join(parts)
 
     def _resolve_location_tags(self, location: str) -> str:
         loc_lower = location.lower()

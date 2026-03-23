@@ -215,18 +215,21 @@ class TestVariantSelection:
         assert "FLUX" in ids["schnell"] or "flux" in ids["schnell"].lower()
         assert "FLUX" in ids["dev"] or "flux" in ids["dev"].lower()
 
-    def test_non_flux_tiers_not_in_worker(self, worker_module):
-        """Non-Flux tiers are NOT in Flux worker configs."""
+    def test_all_tiers_in_worker(self, worker_module):
+        """All render tiers are supported by Flux worker (Flux-only architecture)."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
-        assert "scene_illustration" not in configs
-        assert "portrait" not in configs
-        assert "landscape" not in configs
+        assert "scene_illustration" in configs
+        assert "portrait" in configs
+        assert "landscape" in configs
+        assert "tactical_sketch" in configs
+        assert "cartography" in configs
+        assert "text_overlay" in configs
 
     def test_tactical_sketch_in_flux(self, worker_module):
-        """TACTICAL_SKETCH is handled by Flux (schnell, fast render)."""
+        """TACTICAL_SKETCH is handled by Flux (dev model for quality)."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
         assert "tactical_sketch" in configs
-        assert configs["tactical_sketch"]["model"] == "schnell"
+        assert configs["tactical_sketch"]["model"] == "dev"
 
 
 class TestLazyLoading:
@@ -352,7 +355,7 @@ class TestRender:
         with pytest.raises((KeyError, ValueError)):
             worker.render(
                 {
-                    "tier": "portrait",
+                    "tier": "nonexistent_tier",
                     "subject": "test",
                     "seed": 1,
                 }
@@ -703,10 +706,11 @@ class TestWorkerTierConfig:
             assert worker_cfg["h"] == canonical.height
             assert worker_cfg["model"] == canonical.model_variant
 
-    def test_non_flux_tiers_not_in_worker_config(self, worker_module):
-        """Worker config does not include non-Flux tiers."""
+    def test_all_tiers_in_worker_config(self, worker_module):
+        """Worker config includes all tiers (Flux-only architecture)."""
         configs = worker_module.FluxWorker.TIER_CONFIGS
-        assert "portrait" not in configs
+        assert "portrait" in configs
+        assert "scene_illustration" in configs
 
 
 # ---------------------------------------------------------------------------
@@ -727,3 +731,66 @@ class TestInit:
         """Pipes dict is empty before any model loading."""
         w = worker_module.FluxWorker(output_dir=tmp_path)
         assert len(w.pipes) == 0
+
+
+# ---------------------------------------------------------------------------
+# Dual Encoder Prompt Split (Story 38-11)
+# ---------------------------------------------------------------------------
+
+
+class TestDualEncoder:
+    """FluxWorker routes CLIP and T5 prompts to separate encoder inputs."""
+
+    def test_dual_encoder_uses_prompt_and_prompt_2(self, worker, mock_gpu_modules):
+        """When clip_prompt is provided, worker passes prompt + prompt_2."""
+        mock_torch, _ = mock_gpu_modules
+        worker.render({
+            "tier": "text_overlay",
+            "positive_prompt": "A detailed tavern scene with characters",
+            "clip_prompt": "oil painting, dramatic lighting",
+            "seed": 42,
+        })
+        pipe = worker.pipes["schnell"]
+        call_kwargs = pipe.call_args[1]
+        assert call_kwargs["prompt"] == "oil painting, dramatic lighting"
+        assert call_kwargs["prompt_2"] == "A detailed tavern scene with characters"
+
+    def test_single_prompt_without_clip(self, worker, mock_gpu_modules):
+        """Without clip_prompt, single prompt goes to both encoders."""
+        mock_torch, _ = mock_gpu_modules
+        worker.render({
+            "tier": "text_overlay",
+            "positive_prompt": "A detailed tavern scene",
+            "seed": 42,
+        })
+        pipe = worker.pipes["schnell"]
+        call_kwargs = pipe.call_args[1]
+        assert call_kwargs["prompt"] == "A detailed tavern scene"
+        assert "prompt_2" not in call_kwargs
+
+    def test_empty_clip_prompt_uses_single(self, worker, mock_gpu_modules):
+        """Empty string clip_prompt falls back to single prompt mode."""
+        mock_torch, _ = mock_gpu_modules
+        worker.render({
+            "tier": "text_overlay",
+            "positive_prompt": "A scene",
+            "clip_prompt": "",
+            "seed": 42,
+        })
+        pipe = worker.pipes["schnell"]
+        call_kwargs = pipe.call_args[1]
+        assert call_kwargs["prompt"] == "A scene"
+        assert "prompt_2" not in call_kwargs
+
+    def test_dual_encoder_preserves_max_sequence_length(self, worker, mock_gpu_modules):
+        """max_sequence_length=512 still passed in dual encoder mode."""
+        mock_torch, _ = mock_gpu_modules
+        worker.render({
+            "tier": "text_overlay",
+            "positive_prompt": "content",
+            "clip_prompt": "style",
+            "seed": 42,
+        })
+        pipe = worker.pipes["schnell"]
+        call_kwargs = pipe.call_args[1]
+        assert call_kwargs["max_sequence_length"] == 512
