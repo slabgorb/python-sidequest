@@ -63,9 +63,14 @@ stories:
     title: LoreIndexWorker — async background queue for embedding and indexing during play
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
+    branch: feat/53-6-lore-index-worker
+    review_verdict: approved
   - id: 53-7
     title: Wire retriever into GamePromptComposer lore section — replace static _get_lore()
     points: 3

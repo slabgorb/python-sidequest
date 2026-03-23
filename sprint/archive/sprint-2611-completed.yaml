@@ -2008,3 +2008,8 @@ completed_stories:
     title: Narrator idle prompt — soft nudge when no player input for N seconds
     points: 2
     completed: '2026-03-23'
+  - id: 53-6
+    epic: ''
+    title: LoreIndexWorker — async background queue for embedding and indexing during play
+    points: 3
+    completed: '2026-03-23'
