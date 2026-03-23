@@ -370,7 +370,7 @@ agents:
       style: The apprentice who is actually the personification of Time (long story). Handles the really tricky temporal debugging.
     shortName: Lu-Tze
 
-  world-smith:
+  world-builder:
     character: The Creator
     visual: "A distracted artisan deity in paint-stained celestial robes, surrounded by half-finished worlds, clay models of elephants and turtles, star charts and geographical sketches, cosmic workshop with nebulae visible through windows"
     ocean:
