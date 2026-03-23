@@ -449,7 +449,7 @@ class TestSessionRoundTrip:
         await game_server.handle_session_command(load_msg)
 
         assert len(game_server.game_state.narrative_log) == 1
-        assert "mysterious stranger" in game_server.game_state.narrative_log[0]["description"]
+        assert "mysterious stranger" in game_server.game_state.narrative_log[0].description
 
     @pytest.mark.asyncio
     async def test_multiple_saves_overwrites(self, game_server, tmp_path):

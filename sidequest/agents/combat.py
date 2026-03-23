@@ -8,6 +8,8 @@ from typing import Any, TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
+from sidequest.game.combat_models import ActiveEffect, Enemy
+
 if TYPE_CHECKING:
     from sidequest.game.character import Character
 
@@ -21,9 +23,9 @@ class CombatPatch(BaseModel):
     turn_order: list[str] | None = None
     current_turn: str | None = None
     available_actions: list[str] | None = None
-    enemies: list[dict] | None = None
+    enemies: list[Enemy] | None = None
     round_number: int | None = None
-    active_effects: list[dict] | None = None
+    active_effects: list[ActiveEffect] | None = None
     hp_changes: dict[str, int] | None = None
     drama_weight: float | None = None
 

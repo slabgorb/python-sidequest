@@ -441,7 +441,7 @@ def format_world_state_context(state: GameState) -> str:
         lines.append("\n### Narrative Log")
         for entry in state.narrative_log:
             lines.append(
-                f"- [{entry.get('timestamp', '')}] {entry.get('description', '')}"
+                f"- [{entry.timestamp or ''}] {entry.description}"
             )
 
     active_tropes = state.get_active_tropes()

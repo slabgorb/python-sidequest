@@ -461,7 +461,7 @@ class TestStructuredOutputRoundTrip:
         )
         state.apply_patch(validated.model_dump(exclude_none=True))
         assert len(state.narrative_log) == 1
-        assert "dawn" in state.narrative_log[0]["description"]
+        assert "dawn" in state.narrative_log[0].description
 
 
 # ---------------------------------------------------------------------------

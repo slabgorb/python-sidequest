@@ -25,3 +25,14 @@ class NarrativeLog:
         if not text:
             return []
         return [json.loads(line) for line in text.split("\n")]
+
+
+class TypedNarrativeLog(NarrativeLog):
+    """NarrativeLog that returns typed NarrativeEntry objects on load."""
+
+    def load(self) -> list:
+        """Load all entries as NarrativeEntry objects."""
+        from sidequest.game.narrative_models import NarrativeEntry
+
+        raw_entries = super().load()
+        return [NarrativeEntry.model_validate(e) for e in raw_entries]

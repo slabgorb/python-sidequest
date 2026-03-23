@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 from sidequest.game.character import Character
+from sidequest.game.combat_models import Enemy
 from sidequest.game.state import CombatState, GameState
 
 
@@ -32,12 +33,12 @@ def make_game_state(
 def make_combat_state(
     *,
     characters: list[Character] | None = None,
-    enemies: list[dict] | None = None,
+    enemies: list[Enemy] | None = None,
 ) -> GameState:
     """Create a GameState in active combat."""
     state = make_game_state(characters=characters)
     if enemies is None:
-        enemies = [{"name": "Goblin", "hp": 8, "max_hp": 8}]
+        enemies = [Enemy(name="Goblin", hp=8, max_hp=8)]
     state.combat = CombatState(
         in_combat=True,
         turn_order=["Thrain", "Goblin", "Elara"],

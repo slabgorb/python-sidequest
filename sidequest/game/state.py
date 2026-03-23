@@ -12,7 +12,9 @@ from typing import Any, Callable
 from pydantic import BaseModel, ConfigDict, Field
 
 from sidequest.game.character import Character
+from sidequest.game.combat_models import ActiveEffect, Enemy
 from sidequest.game.narrative_character import Relationship
+from sidequest.game.narrative_models import NarrativeEntry
 from sidequest.game.npc import NPCRegistry
 from sidequest.genre.models import AxisValue, InventoryPhilosophy
 
@@ -48,9 +50,9 @@ class CombatState(BaseModel):
     turn_order: list[str] = []
     current_turn: str = ""
     available_actions: list[str] = []
-    enemies: list[dict] = []
+    enemies: list[Enemy] = []
     round_number: int = 0
-    active_effects: list[dict] = []
+    active_effects: list[ActiveEffect] = []
     drama_weight: float | None = None
 
 
@@ -72,7 +74,7 @@ class GameState(BaseModel):
     time_of_day: str = ""
     quest_log: dict[str, str] = {}
     notes: list[str] = []
-    narrative_log: list[dict] = []
+    narrative_log: list[NarrativeEntry] = []
     combat: CombatState = CombatState()
     agent_sessions: dict[str, str] = {}
     atmosphere: str = ""
@@ -418,7 +420,7 @@ class GameState(BaseModel):
         if "narrative_log_entry" in patch and isinstance(
             patch["narrative_log_entry"], dict
         ):
-            self.narrative_log.append(patch["narrative_log_entry"])
+            self.narrative_log.append(NarrativeEntry.model_validate(patch["narrative_log_entry"]))
 
         # Combat state updates (partial merge)
         if "combat" in patch:
