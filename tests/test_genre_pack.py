@@ -118,25 +118,52 @@ class TestSettingAnchor:
     """53-9: setting_anchor field with auto-generation fallback."""
 
     def test_explicit_anchor_preserved(self):
-        lore = Lore(world_name="Testlandia", setting_anchor="custom-anchor")
-        assert lore.setting_anchor == "custom-anchor"
+        """AC2: Explicit setting_anchor is never overwritten."""
+        lore = Lore(world_name="Testlandia", setting_anchor="My custom anchor")
+        assert lore.setting_anchor == "My custom anchor"
 
-    def test_auto_generates_from_world_name(self):
-        lore = Lore(world_name="The Lost Realm")
-        assert lore.setting_anchor == "the-lost-realm"
+    def test_auto_generates_prose_from_world_name(self):
+        """AC1: Auto-gen uses world_name as natural prose."""
+        lore = Lore(world_name="The Shattered Reach")
+        assert lore.setting_anchor == "The Shattered Reach"
 
-    def test_auto_generates_strips_special_chars(self):
-        lore = Lore(world_name="Realm of Én'dor (3rd Age)")
-        assert lore.setting_anchor == "realm-of-n-dor-3rd-age"
+    def test_auto_generates_with_history(self):
+        """AC1: Auto-gen appends first sentence of history."""
+        lore = Lore(
+            world_name="The Shattered Reach",
+            history="Three generations ago, the kingdom shattered in civil war. Many fled.",
+        )
+        assert lore.setting_anchor == (
+            "The Shattered Reach. Three generations ago, the kingdom shattered in civil war."
+        )
 
     def test_empty_world_name_leaves_anchor_empty(self):
         lore = Lore(world_name="")
         assert lore.setting_anchor == ""
 
-    def test_default_anchor_is_empty_before_validation(self):
-        """Ensure field default is empty string, validator fills it."""
-        lore = Lore(world_name="Testlandia")
-        assert lore.setting_anchor == "testlandia"
+    def test_empty_history_uses_world_name_only(self):
+        lore = Lore(world_name="The Lost Realm", history="")
+        assert lore.setting_anchor == "The Lost Realm"
+
+    def test_genre_pack_loading_preserves_anchor(self):
+        """AC3: setting_anchor survives genre pack round-trip."""
+        lore = Lore(
+            world_name="Testlandia",
+            setting_anchor="Testlandia. A land of perpetual testing.",
+        )
+        data = lore.model_dump()
+        restored = Lore(**data)
+        assert restored.setting_anchor == "Testlandia. A land of perpetual testing."
+
+    def test_serialization_round_trip(self):
+        """AC4: Auto-generated anchor serializes and deserializes correctly."""
+        lore = Lore(
+            world_name="Eldoria",
+            history="The old gods vanished. No one knows why.",
+        )
+        data = lore.model_dump()
+        restored = Lore(**data)
+        assert restored.setting_anchor == lore.setting_anchor
 
 
 class TestFactionModel:

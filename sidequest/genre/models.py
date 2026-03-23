@@ -106,10 +106,14 @@ class Lore(BaseModel):
 
     @model_validator(mode="after")
     def _auto_setting_anchor(self) -> Lore:
-        """Auto-generate setting_anchor from world_name when not provided."""
+        """Auto-generate setting_anchor from world_name + first sentence of history."""
         if not self.setting_anchor and self.world_name:
-            slug = re.sub(r"[^a-z0-9]+", "-", self.world_name.lower()).strip("-")
-            self.setting_anchor = slug
+            anchor = self.world_name
+            if self.history:
+                first_sentence = re.split(r"(?<=[.!?])\s+", self.history.strip())[0]
+                if first_sentence:
+                    anchor = f"{anchor}. {first_sentence}"
+            self.setting_anchor = anchor
         return self
 
 
