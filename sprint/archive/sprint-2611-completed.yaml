@@ -2013,3 +2013,8 @@ completed_stories:
     title: LoreIndexWorker — async background queue for embedding and indexing during play
     points: 3
     completed: '2026-03-23'
+  - id: 53-7
+    epic: ''
+    title: Wire retriever into GamePromptComposer lore section — replace static _get_lore()
+    points: 3
+    completed: '2026-03-23'
