@@ -67,13 +67,14 @@ class SubjectExtractor:
             prompt = _PROMPT_TEMPLATE.format(tiers=tier_names, narrative=narrative)
 
             # Use claude CLI subprocess (Claude Max subscription)
+            # Sonnet is sufficient for visual extraction — faster, cheaper
             cmd = [
                 "claude",
                 "--setting-sources", "user",
                 "-p",
                 prompt,
                 "--output-format", "json",
-                "--max-tokens", "256",
+                "--model", "sonnet",
             ]
 
             proc = await asyncio.create_subprocess_exec(
