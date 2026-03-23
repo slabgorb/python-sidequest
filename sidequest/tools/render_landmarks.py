@@ -144,7 +144,7 @@ def compose_landmark_prompt(
 
     style = visual_style or VisualStyle()
     composer = PromptComposer(
-        visual_tag_overrides=style.visual_tag_overrides if hasattr(style, "visual_tag_overrides") else {},
+        visual_tag_overrides=style.visual_tag_overrides,
     )
     return composer.compose(cue, style)
 
