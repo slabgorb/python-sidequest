@@ -6,10 +6,13 @@ Story 46-1: Local mic capture via sounddevice with push-to-talk key binding.
 from __future__ import annotations
 
 import logging
+import threading
 
 import sounddevice as sd
 
 logger = logging.getLogger(__name__)
+
+_DTYPE_BYTES = {"int16": 2, "int32": 4, "float32": 4, "int8": 1, "uint8": 1}
 
 
 class MicRouter:
@@ -34,6 +37,7 @@ class MicRouter:
         self._stream = None
         self._capturing = False
         self._available = True
+        self._lock = threading.Lock()
 
     @property
     def is_capturing(self) -> bool:
@@ -44,13 +48,20 @@ class MicRouter:
         return self._available
 
     def get_audio_buffer(self) -> bytes:
-        return bytes(self._buffer)
+        with self._lock:
+            return bytes(self._buffer)
 
     def on_ptt_pressed(self) -> None:
         if not self._available:
             return
         if self._capturing:
             return
+
+        # Clean up stream left open by a prior buffer-cap auto-stop
+        if self._stream:
+            self._stream.stop()
+            self._stream.close()
+            self._stream = None
 
         self._buffer = bytearray()
 
@@ -75,9 +86,6 @@ class MicRouter:
     def on_ptt_released(self) -> None:
         if not self._capturing:
             return
-        self._stop_capture()
-
-    def _stop_capture(self) -> None:
         self._capturing = False
         if self._stream:
             self._stream.stop()
@@ -89,14 +97,30 @@ class MicRouter:
     def _audio_callback(self, indata, frames, time, status) -> None:
         if not self._capturing:
             return
-        
-        self._buffer.extend(indata.tobytes())
 
-        max_bytes = self.sample_rate * 2 * self.channels * self.max_capture_seconds
-        if len(self._buffer) >= max_bytes:
-            self._buffer = self._buffer[:max_bytes]
+        cap_reached = False
+        with self._lock:
+            self._buffer.extend(indata.tobytes())
+
+            bytes_per_sample = _DTYPE_BYTES.get(self.dtype, 2)
+            max_bytes = (
+                self.sample_rate
+                * bytes_per_sample
+                * self.channels
+                * self.max_capture_seconds
+            )
+            if len(self._buffer) >= max_bytes:
+                self._buffer = self._buffer[:max_bytes]
+                self._capturing = False
+                cap_reached = True
+
+        if cap_reached:
             logger.warning(
                 "Mic capture reached %d-second buffer cap, auto-stopping",
                 self.max_capture_seconds,
             )
-            self._stop_capture()
+            # Fire hook outside lock. Stream cleanup is deferred to
+            # on_ptt_released() or the next on_ptt_pressed() — calling
+            # stream.stop()/close() from within a PortAudio callback deadlocks.
+            if self.on_ptt_end:
+                self.on_ptt_end()
