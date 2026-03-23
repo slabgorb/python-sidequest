@@ -1,12 +1,47 @@
 {
-  "genre_slug": "",
+  "genre_slug": "low_fantasy",
   "world_slug": "",
-  "characters": [],
+  "characters": [
+    {
+      "name": "Slabgorb",
+      "description": "A brave soul known as Slabgorb.",
+      "backstory": "",
+      "personality": "",
+      "relationships": [],
+      "narrative_state": {
+        "situation": "",
+        "emotional_state": "",
+        "goals": []
+      },
+      "statuses": [],
+      "hooks": [],
+      "player_name": "Slabgorb",
+      "portrait_url": null,
+      "voice_id": null,
+      "char_class": "adventurer",
+      "race": "",
+      "level": 1,
+      "hp": 10,
+      "max_hp": 10,
+      "ac": 0,
+      "inventory": {
+        "items": [],
+        "unstructured": [],
+        "gold": 0
+      },
+      "progression": {
+        "affinities": [],
+        "milestones": [],
+        "milestone_count": 0
+      },
+      "known_abilities": []
+    }
+  ],
   "npc_registry": {
     "npcs": [],
     "archetypes": []
   },
-  "location": "",
+  "location": "The crossroads outside a small village",
   "time_of_day": "",
   "quest_log": {},
   "notes": [],
@@ -35,7 +70,7 @@
   "discovered_regions": [],
   "discovered_routes": [],
   "active_tropes": [],
-  "last_saved_at": "2026-03-22T23:04:13.915058Z",
+  "last_saved_at": "2026-03-23T03:55:43.866956Z",
   "axis_values": [],
   "inventory_philosophy": {
     "carry_limit": 30,
