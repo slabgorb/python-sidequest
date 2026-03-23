@@ -270,6 +270,16 @@ class GameState(BaseModel):
         """Load game state from a JSON file."""
         return cls.model_validate_json(path.read_text())
 
+    @staticmethod
+    def _get_version_dirs(backups_root: Path) -> list[Path]:
+        """Get all versioned backup directories sorted by version number."""
+        if not backups_root.exists():
+            return []
+        return sorted(
+            (d for d in backups_root.iterdir() if d.is_dir() and d.name.startswith("v")),
+            key=lambda d: int(d.name[1:]),
+        )
+
     def create_backup(self, backup_dir: Path) -> dict:
         """Create a versioned backup snapshot with metadata."""
         import json as _json
@@ -277,11 +287,7 @@ class GameState(BaseModel):
         backups_root = backup_dir / "backups"
         backups_root.mkdir(parents=True, exist_ok=True)
 
-        # Determine next version number
-        existing = sorted(
-            (d for d in backups_root.iterdir() if d.is_dir() and d.name.startswith("v")),
-            key=lambda d: int(d.name[1:]),
-        )
+        existing = self._get_version_dirs(backups_root)
         version = (int(existing[-1].name[1:]) + 1) if existing else 1
 
         version_dir = backups_root / f"v{version}"
@@ -316,11 +322,7 @@ class GameState(BaseModel):
         backups_root = backup_dir / "backups"
 
         if version is None:
-            # Find the latest version
-            existing = sorted(
-                (d for d in backups_root.iterdir() if d.is_dir() and d.name.startswith("v")),
-                key=lambda d: int(d.name[1:]),
-            )
+            existing = cls._get_version_dirs(backups_root)
             if not existing:
                 raise FileNotFoundError("No backups found")
             version_dir = existing[-1]
@@ -329,7 +331,8 @@ class GameState(BaseModel):
 
         state_file = version_dir / "state.json"
         if not state_file.exists():
-            raise FileNotFoundError(f"Backup version {version} not found at {state_file}")
+            resolved_version = version if version is not None else version_dir.name
+            raise FileNotFoundError(f"Backup version {resolved_version} not found at {state_file}")
 
         return cls.model_validate_json(state_file.read_text())
 
@@ -339,14 +342,8 @@ class GameState(BaseModel):
         import json as _json
 
         backups_root = backup_dir / "backups"
-        if not backups_root.exists():
-            return []
-
         result = []
-        for d in sorted(
-            (d for d in backups_root.iterdir() if d.is_dir() and d.name.startswith("v")),
-            key=lambda d: int(d.name[1:]),
-        ):
+        for d in cls._get_version_dirs(backups_root):
             meta_file = d / "metadata.json"
             if meta_file.exists():
                 result.append(_json.loads(meta_file.read_text()))
