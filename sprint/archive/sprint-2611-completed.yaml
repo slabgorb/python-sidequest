@@ -1843,3 +1843,8 @@ completed_stories:
     title: Whisper text blocks in narrative panel (inline accent-border styling)
     points: 2
     completed: '2026-03-23'
+  - id: 44-4
+    epic: ''
+    title: Whisper TTS — private narration audio to one client only
+    points: 3
+    completed: '2026-03-23'
