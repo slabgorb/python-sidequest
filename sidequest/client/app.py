@@ -76,6 +76,7 @@ class SidequestClientApp(QMainWindow):
             "TURN_STATUS": self._on_turn_status,
             "IMAGE": self._on_image,
             "VOICE_TEXT": self._on_voice_text,
+            "AUDIO_CUE": self._on_audio_cue,
         }
 
         self._client = GameClient(url, dispatch)
@@ -170,6 +171,14 @@ class SidequestClientApp(QMainWindow):
             asyncio.ensure_future(local_audio.handle_voice_text(payload))
         else:
             log.debug("VOICE_TEXT received but no local_audio client configured")
+
+    def _on_audio_cue(self, payload: dict) -> None:
+        """Handle AUDIO_CUE messages — route mood/SFX to AudioMixer."""
+        local_audio = getattr(self, "_local_audio", None)
+        if local_audio is not None:
+            local_audio.handle_audio_cue(payload)
+        else:
+            log.debug("AUDIO_CUE received but no local_audio client configured")
 
     def _on_turn_status(self, payload: dict) -> None:
         """Handle turn status updates."""
