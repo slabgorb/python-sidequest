@@ -20,9 +20,13 @@ stories:
     title: Genre-themed dinkus ornaments — scene-break images with weight tiers
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: sq-2
     workflow: tdd
+    completed: '2026-03-23'
+    branch: feat/55-2-genre-dinkus-ornaments
   - id: 55-3
     title: Genre typography — web fonts per genre pack via GenreTheme
     points: 2
