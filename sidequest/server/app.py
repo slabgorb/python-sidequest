@@ -283,6 +283,14 @@ class GameServer:
         player_name = self.player_names.get(player_id, "Adventurer")
         log.info("Action from %s: %s", player_name, action[:80])
 
+        # Gate: if player is in character creation, route to builder instead of narrator
+        builder = self._builders.get(player_id)
+        if builder is not None:
+            log.info("Routing input to character builder for %s (scene %d/%d)",
+                     player_name, builder.current_scene_index + 1, len(builder.scenes))
+            await self._route_action_to_builder(player_id, builder, action, ws)
+            return
+
         try:
             # Stream narrator response chunk-by-chunk
             seq = 0
@@ -544,6 +552,52 @@ class GameServer:
                 for c in scene.choices
             ]
         await self._send_ws(ws, MessageType.CHARACTER_CREATION, payload)
+
+    async def _route_action_to_builder(
+        self, player_id: str, builder: Any, action: str, ws: web.WebSocketResponse
+    ) -> None:
+        """Route a raw PLAYER_ACTION to the character builder.
+
+        Interprets the action text: numeric input becomes a choice selection
+        (1-based), 'confirm'/'back' are handled directly, anything else is
+        treated as freeform input.
+        """
+        from sidequest.game.character_builder import BuilderState
+
+        action_lower = action.strip().lower()
+
+        # Build a synthetic CHARACTER_CREATION message and delegate
+        if action_lower == "confirm":
+            payload = {"action": "confirm"}
+        elif action_lower == "back":
+            payload = {"action": "back"}
+        elif action.strip().isdigit():
+            # Player typed a number — convert from 1-based display to 0-based index
+            index = int(action.strip()) - 1
+            payload = {"action": "choice", "index": index}
+        elif builder.state == BuilderState.AWAITING_FOLLOWUP:
+            payload = {"action": "followup", "text": action}
+        else:
+            # Freeform text input
+            scene = builder.current_scene
+            if scene and scene.allows_freeform:
+                payload = {"action": "freeform", "text": action}
+            else:
+                # Not a valid number and freeform not allowed — tell the player
+                scene = builder.current_scene
+                num_choices = len(scene.choices) if scene and scene.choices else 0
+                await self._send_ws(ws, MessageType.ERROR, {
+                    "message": f"Please enter a number (1-{num_choices}) to choose."
+                    if num_choices else "Please enter your response."
+                })
+                return
+
+        synthetic_msg = GameMessage(
+            type=MessageType.CHARACTER_CREATION,
+            payload=payload,
+            player_id=player_id,
+        )
+        await self._handle_character_event(player_id, synthetic_msg, ws)
 
     async def _handle_character_event(
         self, player_id: str, msg: GameMessage, ws: web.WebSocketResponse

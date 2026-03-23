@@ -888,3 +888,105 @@ class TestMultipleSimultaneousCreations:
         p2_msgs = [m for m in post_connect_msgs if m[0] == "player-2"]
         assert len(p1_msgs) >= 1  # Player 1 gets next scene
         assert len(p2_msgs) == 0  # Player 2 gets nothing from player 1's action
+
+
+# ---------------------------------------------------------------------------
+# PLAYER_ACTION routing to builder during character creation
+# ---------------------------------------------------------------------------
+
+
+class TestPlayerActionRoutesToBuilder:
+    """When a player sends PLAYER_ACTION during character creation,
+    it should be routed to the character builder, not the narrator."""
+
+    @pytest.mark.asyncio
+    async def test_numeric_action_routes_to_builder(self, harness):
+        """Typing '1' during creation selects choice index 0 via builder."""
+        await harness.on_player_connect("player-1")
+        harness.sent_messages.clear()
+
+        ws = harness._ws_for("player-1")
+        action_msg = GameMessage(
+            type=MessageType.PLAYER_ACTION,
+            payload={"action": "1"},
+            player_id="player-1",
+        )
+        await harness.server._handle_action("player-1", action_msg, ws)
+
+        # Should advance to next scene (scene 2), not return empty narration
+        creation_msgs = [
+            (pid, mt, p) for pid, mt, p in harness.sent_messages
+            if mt == MessageType.CHARACTER_CREATION
+        ]
+        assert len(creation_msgs) >= 1, "Builder should send next creation scene"
+        assert creation_msgs[0][2].get("scene_index") == 1  # advanced to scene 2
+
+        # Narrator should NOT have been called
+        harness.server.orchestrator.handle_player_input_streaming.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_numeric_action_choice_two(self, harness):
+        """Typing '2' selects the second choice (index 1)."""
+        await harness.on_player_connect("player-1")
+        harness.sent_messages.clear()
+
+        ws = harness._ws_for("player-1")
+        action_msg = GameMessage(
+            type=MessageType.PLAYER_ACTION,
+            payload={"action": "2"},
+            player_id="player-1",
+        )
+        await harness.server._handle_action("player-1", action_msg, ws)
+
+        # Builder should have applied choice index 1
+        builder = harness.builders.get("player-1")
+        assert builder is not None
+        assert builder.current_scene_index == 1  # advanced past first scene
+
+    @pytest.mark.asyncio
+    async def test_freeform_action_routes_to_builder(self, harness):
+        """Non-numeric text routes to builder as freeform when scene allows it."""
+        await harness.on_player_connect("player-1")
+        harness.sent_messages.clear()
+
+        ws = harness._ws_for("player-1")
+        action_msg = GameMessage(
+            type=MessageType.PLAYER_ACTION,
+            payload={"action": "I grew up on a fishing boat"},
+            player_id="player-1",
+        )
+        await harness.server._handle_action("player-1", action_msg, ws)
+
+        # Should advance via freeform
+        builder = harness.builders.get("player-1")
+        assert builder is not None
+        assert builder.current_scene_index == 1
+        assert "fishing boat" in builder.freeform_inputs[0]
+
+    @pytest.mark.asyncio
+    async def test_no_builder_routes_to_narrator(self, harness):
+        """Without an active builder, action goes to narrator as normal."""
+        # Don't start character creation — just set up a connected player
+        harness.server.player_names["player-1"] = "Tester"
+        harness.server.clients["player-1"] = harness._ws_for("player-1")
+
+        # Mock the streaming response
+        async def fake_stream(action, player_id):
+            yield "The wind howls."
+
+        harness.server.orchestrator.handle_player_input_streaming = fake_stream
+
+        ws = harness._ws_for("player-1")
+        action_msg = GameMessage(
+            type=MessageType.PLAYER_ACTION,
+            payload={"action": "look around"},
+            player_id="player-1",
+        )
+        await harness.server._handle_action("player-1", action_msg, ws)
+
+        # Should have gotten narration chunks, not creation scenes
+        narration_msgs = [
+            (pid, mt, p) for pid, mt, p in harness.sent_messages
+            if mt == MessageType.NARRATION_CHUNK
+        ]
+        assert len(narration_msgs) >= 1
