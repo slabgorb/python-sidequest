@@ -15,10 +15,7 @@ Acceptance criteria covered:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch, PropertyMock
-import struct
-
-import pytest
+from unittest.mock import MagicMock, patch
 
 
 # ---------------------------------------------------------------------------
@@ -334,7 +331,6 @@ class TestBufferCap:
             callback = call_kwargs.kwargs.get("callback") or call_kwargs[1].get("callback")
 
             # 48000 samples/sec * 2 bytes/sample * 1 channel * 30 sec = 2,880,000 bytes
-            max_bytes = 48000 * 2 * 1 * 30
             # Send chunks that exceed the cap
             chunk_size = 48000 * 2  # 1 second of audio
             fake_audio = MagicMock()
