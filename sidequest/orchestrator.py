@@ -896,24 +896,36 @@ class Orchestrator:
             return None
         return drama_weight_to_pacing_hint(self.state.combat.drama_weight)
 
-    def _build_agent_context(self, agent_name: str, player_input: str) -> str:
-        """Build role-specific context for the given agent."""
-        char = self.state.characters[0] if self.state.characters else None
+    def _resolve_active_character_index(self, player_id: str | None) -> int:
+        """Resolve the active character index from player_id."""
+        if player_id is not None and self.state.characters:
+            for i, c in enumerate(self.state.characters):
+                if getattr(c, "player_name", None) == player_id:
+                    return i
+        return 0
+
+    def _build_agent_context(
+        self, agent_name: str, player_input: str, player_id: str | None = None,
+    ) -> str:
+        """Build role-specific context for the given agent.
+
+        For narrator, context is ordered by attention zone:
+        PRIMACY: active character → EARLY: world situation → VALLEY: other characters → LATE: quests/hints
+        """
+        active_idx = self._resolve_active_character_index(player_id)
+        char = self.state.characters[active_idx] if self.state.characters else None
 
         if agent_name == "narrator" and char is not None:
-            # Include ALL player characters so narrator knows everyone in the party
-            char_blocks = []
-            for pc in self.state.characters:
-                pc_block = format_character_context(pc)
-                pc_hooks = format_hooks_context(pc)
-                if pc_hooks:
-                    pc_block = pc_block + "\n" + pc_hooks
-                # Tag with player name so narrator maps Discord users to characters
-                if pc.player_name:
-                    pc_block = f"<!-- Player: {pc.player_name} -->\n" + pc_block
-                char_blocks.append(pc_block)
-            state_block = "\n\n".join(char_blocks)
-            # Include world state so narrator knows location, combat results, etc.
+            # --- PRIMACY: Active character (who the narrator is talking to) ---
+            active_block = format_character_context(char)
+            active_hooks = format_hooks_context(char)
+            if active_hooks:
+                active_block = active_block + "\n" + active_hooks
+            if char.player_name:
+                active_block = f"<!-- Player: {char.player_name} -->\n" + active_block
+            active_block = "<!-- ACTIVE CHARACTER -->\n" + active_block
+
+            # --- EARLY: World situation (where, when, what's happening) ---
             world_context_parts = []
             if self.state.location:
                 world_context_parts.append(f"Current location: {self.state.location}")
@@ -932,8 +944,32 @@ class Orchestrator:
                         for e in cb.enemies
                     )
                     world_context_parts.append(f"Enemies: {enemy_status}")
-            if world_context_parts:
-                state_block = state_block + "\n\n<!-- World State -->\n" + "\n".join(world_context_parts)
+            world_block = "<!-- World State -->\n" + "\n".join(world_context_parts) if world_context_parts else ""
+
+            # --- VALLEY: Other party members (background context) ---
+            other_blocks = []
+            for i, pc in enumerate(self.state.characters):
+                if i == active_idx:
+                    continue
+                pc_block = format_character_context(pc)
+                pc_hooks = format_hooks_context(pc)
+                if pc_hooks:
+                    pc_block = pc_block + "\n" + pc_hooks
+                if pc.player_name:
+                    pc_block = f"<!-- Player: {pc.player_name} -->\n" + pc_block
+                other_blocks.append(pc_block)
+            others_block = "\n\n".join(other_blocks) if other_blocks else ""
+
+            # --- LATE: Quests (near user-input for recency) ---
+            late_parts = []
+            if self.state.quest_log:
+                quests = ", ".join(f"{k}: {v}" for k, v in self.state.quest_log.items())
+                late_parts.append(f"Active quests: {quests}")
+            late_block = "\n".join(late_parts) if late_parts else ""
+
+            # Assemble in zone order: primacy → early → valley → late
+            parts = [p for p in [active_block, world_block, others_block, late_block] if p]
+            state_block = "\n\n".join(parts)
         elif agent_name == "combat" and char is not None:
             banned_spells = (
                 self.genre_pack.rules.banned_spells
@@ -1026,7 +1062,9 @@ class Orchestrator:
 
         return context
 
-    async def handle_player_input(self, player_input: str) -> str:
+    async def handle_player_input(
+        self, player_input: str, player_id: str | None = None,
+    ) -> str:
         """Route player input to the right agent and return the Narrator response."""
         try:
             # Sanitize player input at entry — all downstream uses get clean text
@@ -1055,7 +1093,7 @@ class Orchestrator:
             agent_name = route.primary_agent
             session = self.sessions[agent_name]
 
-            context = self._build_agent_context(agent_name, player_input)
+            context = self._build_agent_context(agent_name, player_input, player_id)
             if agent_name == "narrator":
                 context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
             response = await session.send(context)

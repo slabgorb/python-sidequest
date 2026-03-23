@@ -198,8 +198,9 @@ class TestSectionAssembly:
             "lore",
             "geography",
             "active_tropes",
+            "other_characters",
             "game_state",
-            "character_context",
+            "active_character",
             "output_format",
             "before_you_respond",
         ]
@@ -281,8 +282,7 @@ class TestZoneMapping:
         assert "lore" in valley_names
         assert "geography" in valley_names
         assert "active_tropes" in valley_names
-        assert "game_state" in valley_names
-        assert "character_context" in valley_names
+        assert "other_characters" in valley_names
 
     def test_late_sections(self, composer: GamePromptComposer, game_state: GameState) -> None:
         composer.compose_system_prompt("narrator", game_state)
@@ -290,6 +290,8 @@ class TestZoneMapping:
         late = [s for s in sections if s.zone == SectionZone.LATE]
         late_names = {s.name for s in late}
         assert "output_format" in late_names
+        assert "game_state" in late_names
+        assert "active_character" in late_names
 
     def test_recency_sections(self, composer: GamePromptComposer, game_state: GameState) -> None:
         composer.compose_system_prompt("narrator", game_state)
@@ -391,8 +393,8 @@ class TestManifest:
         """Sections with actual content must have non-zero token counts."""
         composer.compose_system_prompt("narrator", game_state)
         sections = composer.manifest("narrator")
-        # soul_principles is a placeholder (empty), skip it
-        content_sections = [s for s in sections if s.name != "soul_principles"]
+        # soul_principles is a placeholder (empty); other_characters is empty with 1 char
+        content_sections = [s for s in sections if s.name not in ("soul_principles", "other_characters")]
         for section in content_sections:
             assert section.tokens > 0, f"Section '{section.name}' has zero tokens"
 
@@ -451,9 +453,10 @@ class TestXMLEnvelope:
     ) -> None:
         prompt = composer.compose_system_prompt("narrator", game_state)
         sections = extract_sections(prompt)
-        # soul_principles is a placeholder — allowed to be empty
+        # soul_principles is a placeholder; other_characters empty with 1 char
+        skip_empty = {"soul_principles", "other_characters"}
         for name, _, content in sections:
-            if name != "soul_principles":
+            if name not in skip_empty:
                 assert content.strip(), f"Section '{name}' has empty content"
 
 
@@ -614,9 +617,9 @@ class TestEmptyGameState:
     def test_character_context_empty(self, composer: GamePromptComposer, empty_game_state: GameState) -> None:
         prompt = composer.compose_system_prompt("narrator", empty_game_state)
         sections = extract_sections(prompt)
-        char_ctx = [c for n, _, c in sections if n == "character_context"]
-        assert len(char_ctx) == 1
-        assert char_ctx[0].strip() == ""
+        active_ctx = [c for n, _, c in sections if n == "active_character"]
+        assert len(active_ctx) == 1
+        assert active_ctx[0].strip() == ""
 
     def test_active_tropes_empty(self, composer: GamePromptComposer, empty_game_state: GameState) -> None:
         prompt = composer.compose_system_prompt("narrator", empty_game_state)

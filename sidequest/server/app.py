@@ -206,7 +206,7 @@ class GameServer:
         log.info("Action from %s: %s", player_name, action[:80])
 
         try:
-            response = await self.orchestrator.handle_player_input(action)
+            response = await self.orchestrator.handle_player_input(action, player_id=player_id)
             await self._send_ws(ws, MessageType.NARRATION, {
                 "text": response,
                 "player_id": player_id,

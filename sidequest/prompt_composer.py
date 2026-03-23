@@ -434,6 +434,7 @@ class GamePromptComposer:
         self,
         agent_name: str,
         game_state: GameState,
+        active_character_index: int = 0,
     ) -> str:
         """Assemble a full system prompt from named sections in attention-optimal zone order.
 
@@ -444,7 +445,7 @@ class GamePromptComposer:
 
         self.clear_registry(agent_name)
 
-        sections = self._assemble_sections(agent_name, game_state)
+        sections = self._assemble_sections(agent_name, game_state, active_character_index)
         parts: list[str] = []
         for section in sections:
             self.register_section(agent_name, section)
@@ -491,6 +492,7 @@ class GamePromptComposer:
         self,
         agent_name: str,
         game_state: GameState,
+        active_character_index: int = 0,
     ) -> list[PromptSection]:
         """Build the full ordered list of PromptSections for *agent_name*."""
         s: list[PromptSection] = []
@@ -563,7 +565,7 @@ class GamePromptComposer:
                 source="agent_module",
             ))
 
-        # ---- VALLEY ----
+        # ---- VALLEY (background reference — low attention) ----
         lore_enabled = self._lore_enabled(agent_name)
         s.append(PromptSection(
             name="lore", category=SectionCategory.GENRE,
@@ -588,11 +590,6 @@ class GamePromptComposer:
             zone=SectionZone.VALLEY, content=self._fmt_tropes(game_state),
             source="game_state",
         ))
-        s.append(PromptSection(
-            name="game_state", category=SectionCategory.STATE,
-            zone=SectionZone.VALLEY, content=self._fmt_game_state(game_state),
-            source="game_state",
-        ))
         topology_content = self._get_topology(agent_name, game_state)
         if topology_content:
             s.append(PromptSection(
@@ -600,13 +597,26 @@ class GamePromptComposer:
                 zone=SectionZone.VALLEY, content=topology_content,
                 source="narrator_topology",
             ))
+        # Other characters stay in valley — background party context
         s.append(PromptSection(
-            name="character_context", category=SectionCategory.STATE,
-            zone=SectionZone.VALLEY, content=self._fmt_characters(game_state),
+            name="other_characters", category=SectionCategory.STATE,
+            zone=SectionZone.VALLEY,
+            content=self._fmt_other_characters(game_state, active_character_index),
             source="game_state",
         ))
 
-        # ---- LATE ----
+        # ---- LATE (critical per-turn state — high attention) ----
+        s.append(PromptSection(
+            name="game_state", category=SectionCategory.STATE,
+            zone=SectionZone.LATE, content=self._fmt_game_state(game_state),
+            source="game_state",
+        ))
+        s.append(PromptSection(
+            name="active_character", category=SectionCategory.STATE,
+            zone=SectionZone.LATE,
+            content=self._fmt_active_character(game_state, active_character_index),
+            source="game_state",
+        ))
         s.append(PromptSection(
             name="output_format", category=SectionCategory.FORMAT,
             zone=SectionZone.LATE, content=_OUTPUT_FORMATS.get(agent_name, ""),
@@ -775,3 +785,24 @@ class GamePromptComposer:
         return "\n\n".join(
             format_character_context(c) for c in game_state.characters
         )
+
+    @staticmethod
+    def _fmt_active_character(game_state: GameState, index: int = 0) -> str:
+        """Format the active character for the LATE attention zone."""
+        if not game_state.characters:
+            return ""
+        from sidequest.agents.narrator import format_character_context
+
+        idx = min(index, len(game_state.characters) - 1)
+        return format_character_context(game_state.characters[idx])
+
+    @staticmethod
+    def _fmt_other_characters(game_state: GameState, active_index: int = 0) -> str:
+        """Format non-active characters for the VALLEY attention zone."""
+        if len(game_state.characters) <= 1:
+            return ""
+        from sidequest.agents.narrator import format_character_context
+
+        idx = min(active_index, len(game_state.characters) - 1)
+        others = [c for i, c in enumerate(game_state.characters) if i != idx]
+        return "\n\n".join(format_character_context(c) for c in others)

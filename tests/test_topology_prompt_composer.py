@@ -200,7 +200,8 @@ class TestTopologyZoneAndCategory:
         assert "topology" in names
         topo_idx = names.index("topology")
         gs_idx = names.index("game_state")
-        assert topo_idx > gs_idx, "topology should come after game_state"
+        # game_state moved to LATE zone; topology stays in VALLEY (before game_state)
+        assert topo_idx < gs_idx, "topology (valley) should come before game_state (late)"
 
 
 # ---------------------------------------------------------------------------
@@ -332,8 +333,9 @@ class TestNoRegressions:
             "genre_tone",
             "lore",
             "geography",
+            "other_characters",
             "game_state",
-            "character_context",
+            "active_character",
             "output_format",
             "before_you_respond",
         ]
