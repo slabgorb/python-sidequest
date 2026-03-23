@@ -1168,6 +1168,40 @@ class Orchestrator:
         response = await self.sessions["narrator"].send(prompt)
         return response
 
+    async def generate_idle_nudge(self) -> str:
+        """Generate a brief, scene-aware nudge for idle players.
+
+        Called by the idle timer when no player input has been received
+        for the configured threshold. Returns 1-2 sentences of ambient
+        narration that reminds players the world is waiting.
+        """
+        fallback = "The story awaits your next move."
+        try:
+            parts: list[str] = []
+            parts.append(f"Location: {self.state.location or 'unknown'}")
+            if self.state.atmosphere:
+                parts.append(f"Atmosphere: {self.state.atmosphere}")
+
+            # Recent narrative for context
+            if self.state.narrative_log:
+                last = self.state.narrative_log[-1]
+                parts.append(f"Last narration: {last.description[:200]}")
+
+            parts.append(
+                "\nThe players have been quiet for a while. "
+                "Write a 1-2 sentence ambient nudge that reminds them the world is "
+                "alive and waiting. Do NOT advance the plot. Do NOT introduce new threats. "
+                "Just describe something small in the environment — a sound, a shift in "
+                "light, an NPC glancing over — and end with an implicit invitation to act."
+            )
+
+            prompt = "\n".join(parts)
+            response = await self.sessions["narrator"].send(prompt)
+            return response.strip() if response and response.strip() else fallback
+        except Exception:
+            log.exception("generate_idle_nudge failed")
+            return fallback
+
     async def handle_player_input(
         self, player_input: str, player_id: str | None = None,
     ) -> str:
