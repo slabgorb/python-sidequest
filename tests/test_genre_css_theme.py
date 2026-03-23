@@ -13,10 +13,7 @@ Acceptance criteria:
 """
 
 import sys
-import tempfile
-from pathlib import Path
 
-import pytest
 from PySide6.QtWidgets import QApplication
 
 from sidequest.genre.models import GenreTheme
