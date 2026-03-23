@@ -576,15 +576,23 @@ def _make_mock_orchestrator():
     orch.intent_router = MagicMock()
 
     # Mock _route to return narrator
-    from sidequest.agents.intent_router import IntentRoute
+    from sidequest.agents.intent_router import Intent, IntentRoute
 
     orch._route = MagicMock(return_value=IntentRoute(
-        primary_agent="narrator",
-        requires_context=[],
+        intent=Intent.EXPLORATION,
+        agents=["narrator"],
+        confidence=0.9,
+        reasoning="Test mock",
     ))
     orch._build_agent_context = MagicMock(return_value="Mock context")
     orch.composer = MagicMock()
     orch.genre_pack = MagicMock()
+
+    # Mock send_streaming on the narrator session for streaming tests
+    async def _fake_send_streaming(msg):
+        yield "Mock narrator response."
+
+    orch.sessions["narrator"].send_streaming = _fake_send_streaming
 
     return orch
 

@@ -22,6 +22,8 @@ class MessageType(str, enum.Enum):
     IMAGE = "IMAGE"
     AUDIO_CUE = "AUDIO_CUE"
     VOICE_TEXT = "VOICE_TEXT"
+    NARRATION_CHUNK = "NARRATION_CHUNK"
+    NARRATION_END = "NARRATION_END"
 
 
 @dataclass

@@ -200,6 +200,42 @@ class NarrativeView(QWebEngineView):
         safe = json.dumps(md)
         self.page().runJavaScript(f"appendMarkdown({safe})")
 
+    def append_markdown_chunk(self, chunk):
+        """Append a streaming chunk to the in-progress narration block.
+
+        Creates a new narration-block with class 'narration-streaming' if one
+        doesn't exist yet, or appends to the existing streaming block.
+        """
+        safe = json.dumps(chunk)
+        js = (
+            "var s = document.querySelector('.narration-streaming');"
+            "if (!s) {"
+            "  s = document.createElement('div');"
+            "  s.className = 'narration-block narration-streaming';"
+            "  document.getElementById('narrative').appendChild(s);"
+            "}"
+            f"s.textContent += {safe};"
+            "window.scrollTo(0, document.body.scrollHeight);"
+        )
+        self.page().runJavaScript(js)
+
+    def finalize_narration_block(self):
+        """Finalize the in-progress streaming narration block.
+
+        Removes the 'narration-streaming' class and re-renders the content
+        as markdown via marked.js.
+        """
+        js = (
+            "var s = document.querySelector('.narration-streaming');"
+            "if (s) {"
+            "  s.className = 'narration-block';"
+            "  if (typeof marked !== 'undefined') {"
+            "    s.innerHTML = marked.parse(s.textContent);"
+            "  }"
+            "}"
+        )
+        self.page().runJavaScript(js)
+
     def _is_safe_url(self, url):
         """Check that a URL is safe for use as an image src (allowlist approach)."""
         if not url:

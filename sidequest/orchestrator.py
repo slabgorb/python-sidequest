@@ -40,6 +40,7 @@ import tempfile
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
+from collections.abc import AsyncIterator
 from typing import Any, TypedDict, TYPE_CHECKING
 
 from sidequest.renderer.null import NullRenderer
@@ -325,6 +326,71 @@ class ClaudeAgent:
         if self.mode == ExecutionMode.HEADLESS:
             return await self._send_headless(message)
         return self._send_tmux(message)
+
+    async def send_streaming(self, message: str) -> AsyncIterator[str]:
+        """Send a message and yield response chunks as they arrive via stream-json."""
+        if self._send_count == 0:
+            cmd = [
+                "claude",
+                "--setting-sources", "user",
+                "-p",
+                message,
+                "--system-prompt",
+                self.system_prompt,
+                "--session-id",
+                self.session_id,
+                "--output-format",
+                "stream-json",
+                "--permission-mode",
+                "bypassPermissions",
+            ]
+        else:
+            cmd = [
+                "claude",
+                "--setting-sources", "user",
+                "-p",
+                message,
+                "--resume",
+                self.session_id,
+                "--output-format",
+                "stream-json",
+                "--permission-mode",
+                "bypassPermissions",
+            ]
+        if self.model:
+            cmd.extend(["--model", self.model])
+
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        )
+
+        try:
+            async for line in proc.stdout:
+                text = line.decode().strip()
+                if not text:
+                    continue
+                try:
+                    event = json.loads(text)
+                except json.JSONDecodeError:
+                    continue
+                # stream-json emits content_block_delta events with delta.text
+                if event.get("type") == "content_block_delta":
+                    delta = event.get("delta", {})
+                    chunk = delta.get("text", "")
+                    if chunk:
+                        yield chunk
+                # Also handle result event which has the final text
+                elif event.get("type") == "result":
+                    result_text = event.get("result", "")
+                    if result_text:
+                        yield result_text
+        finally:
+            await proc.wait()
+            self._send_count += 1
+
+
+# Alias for backward compatibility — tests import AgentSession
+AgentSession = ClaudeAgent
 
 
 class Orchestrator:
@@ -1182,6 +1248,86 @@ class Orchestrator:
         except Exception as exc:
             log.error("handle_player_input failed: %s", exc, exc_info=True)
             return sanitize_error_for_player(exc)
+
+    async def handle_player_input_streaming(
+        self, player_input: str, player_id: str | None = None,
+    ) -> AsyncIterator[str]:
+        """Streaming variant of handle_player_input — yields chunks as they arrive.
+
+        After iteration completes, background pipelines are fired with the
+        full concatenated response (same as the bulk path).
+        """
+        player_input = _sanitize_player_input(player_input)
+        self.pacing_telemetry.mark_input_received()
+        await self.playback_scheduler.on_player_input()
+
+        # Slash commands — not streamable, yield the whole result
+        if self.slash_command_router is not None:
+            matched = self.slash_command_router.match(player_input)
+            if matched is not None:
+                cmd_name, args = matched
+                yield self.slash_command_router.dispatch(cmd_name, args, self.state)
+                return
+
+        # Speculative cache hit — yield whole cached response
+        cache_key = f"player_action:{player_input}"
+        cached = self.playback_scheduler.get_cached_response(cache_key)
+        if cached is not None:
+            yield cached
+            return
+
+        route = self._route(player_input)
+        agent_name = route.primary_agent
+        session = self.sessions[agent_name]
+
+        context = self._build_agent_context(agent_name, player_input, player_id)
+        if agent_name == "narrator":
+            context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
+
+        # Stream chunks from the agent, buffering the full response
+        full_parts: list[str] = []
+        async for chunk in session.send_streaming(context):
+            full_parts.append(chunk)
+            yield chunk
+
+        response = "".join(full_parts)
+
+        # Fire background pipelines with the complete response
+        if self.sync_pipeline:
+            try:
+                await self._bg_state_update(player_input, response)
+            except Exception:
+                log.exception("Background state update failed")
+            try:
+                await self._bg_render(response)
+            except Exception:
+                log.exception("Background render failed")
+            try:
+                await self._bg_audio(response)
+            except Exception:
+                log.exception("Background audio failed")
+            try:
+                await self._bg_voice(response)
+            except Exception:
+                log.exception("Background voice failed")
+            try:
+                await self._bg_document(response)
+            except Exception:
+                log.exception("Background document render failed")
+        else:
+            for coro in [
+                self._bg_state_update(player_input, response),
+                self._bg_render(response),
+                self._bg_audio(response),
+                self._bg_voice(response),
+                self._bg_document(response),
+            ]:
+                task = asyncio.create_task(coro)
+                self._bg_tasks.add(task)
+                task.add_done_callback(self._bg_tasks.discard)
+                task.add_done_callback(self._bg_task_done)
+
+        self.pacing_telemetry.mark_response_sent()
 
     @staticmethod
     def _bg_task_done(t: asyncio.Task) -> None:  # type: ignore[type-arg]

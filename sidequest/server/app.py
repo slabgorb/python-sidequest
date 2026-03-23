@@ -216,11 +216,26 @@ class GameServer:
         log.info("Action from %s: %s", player_name, action[:80])
 
         try:
-            response = await self.orchestrator.handle_player_input(action, player_id=player_id)
-            await self._send_ws(ws, MessageType.NARRATION, {
-                "text": response,
-                "player_id": player_id,
-            })
+            # Stream narrator response chunk-by-chunk
+            seq = 0
+            full_parts: list[str] = []
+            try:
+                async for chunk in self.orchestrator.handle_player_input_streaming(
+                    action, player_id=player_id
+                ):
+                    full_parts.append(chunk)
+                    await self._send_ws(ws, MessageType.NARRATION_CHUNK, {
+                        "text": chunk,
+                        "seq": seq,
+                    })
+                    seq += 1
+            finally:
+                # NARRATION_END always fires, even on exception
+                await self._send_ws(ws, MessageType.NARRATION_END, {
+                    "player_id": player_id,
+                })
+
+            response = "".join(full_parts)
 
             # Voice text for TTS — non-blocking, failure must not affect narration
             try:
@@ -231,25 +246,28 @@ class GameServer:
 
             # Notify clients about pending renders so they can show placeholders.
             # Only send placeholders if the beat filter will actually allow the render.
-            if self.orchestrator.render_queue is not None:
-                from sidequest.renderer.beat_filter import should_generate
-                if not should_generate(response, self.orchestrator.state, self.orchestrator._previous_location):
-                    pass  # Beat filter will suppress — don't create orphan placeholders
-                else:
-                    cues = self.orchestrator.scene_interpreter.interpret(
-                        response, self.orchestrator.state
-                    )
-                    for cue in cues:
-                        render_id = uuid.uuid4().hex[:8]
-                        tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
-                        subject_key = (cue.subject or "")[:40]
-                        self._render_id_by_subject[subject_key] = render_id
-                        await self.broadcast(MessageType.SESSION_EVENT, {
-                            "event": "render_start",
-                            "render_id": render_id,
-                            "tier": tier_val,
-                            "description": cue.subject[:80] if cue.subject else "",
-                        })
+            try:
+                if self.orchestrator.render_queue is not None:
+                    from sidequest.renderer.beat_filter import should_generate
+                    if not should_generate(response, self.orchestrator.state, self.orchestrator._previous_location):
+                        pass  # Beat filter will suppress — don't create orphan placeholders
+                    else:
+                        cues = self.orchestrator.scene_interpreter.interpret(
+                            response, self.orchestrator.state
+                        )
+                        for cue in cues:
+                            render_id = uuid.uuid4().hex[:8]
+                            tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
+                            subject_key = (cue.subject or "")[:40]
+                            self._render_id_by_subject[subject_key] = render_id
+                            await self.broadcast(MessageType.SESSION_EVENT, {
+                                "event": "render_start",
+                                "render_id": render_id,
+                                "tier": tier_val,
+                                "description": cue.subject[:80] if cue.subject else "",
+                            })
+            except Exception as exc:
+                log.warning("Render placeholder broadcast failed: %s", exc)
 
         except Exception as exc:
             log.error("Orchestrator error: %s", exc)
