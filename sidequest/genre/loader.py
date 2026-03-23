@@ -7,6 +7,7 @@ import yaml
 from pydantic import ValidationError
 
 from sidequest.genre.models import (
+    AchievementDef,
     AudioConfig,
     AxisConfig,
     CartographyConfig,
@@ -14,6 +15,7 @@ from sidequest.genre.models import (
     CultureConfig,
     GenrePack,
     GenreTheme,
+    IntentRoutingConfig,
     InventoryConfig,
     Legend,
     Lore,
@@ -49,6 +51,9 @@ _FILE_MAP: dict[str, tuple] = {
     "history.yaml": (WorldHistory, "history", False, False, None),
     "axes.yaml": (AxisConfig, "axes", False, False, None),
     "cultures.yaml": (None, "cultures", False, True, CultureConfig),
+    "achievements.yaml": (None, "achievements", False, True, AchievementDef),
+    "intent_routing.yaml": (IntentRoutingConfig, "intent_routing", False, False, None),
+    "voice_presets.yaml": (None, "voice_presets", False, False, None),
 }
 
 # World subdirectory file map
@@ -115,7 +120,7 @@ def _load_files(
                 else:
                     data[field_name] = raw
             else:
-                if isinstance(raw, dict):
+                if isinstance(raw, dict) and model_cls is not None:
                     data[field_name] = model_cls.model_validate(raw)
                 else:
                     data[field_name] = raw
@@ -259,6 +264,7 @@ class GenrePackLoader:
             pack_data["world_map_path"] = world_map_file
 
         genre_pack = GenrePack.model_validate(pack_data)
+        genre_pack.pack_dir = pack_dir  # type: ignore[attr-defined]
 
         # Cross-validate inventory references after full pack is assembled
         if genre_pack.inventory is not None:
