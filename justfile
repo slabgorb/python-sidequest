@@ -28,6 +28,10 @@ server genre="low_fantasy" port="8765":
     sleep 1
     python -m sidequest.server.cli --genre {{genre}} --port {{port}}
 
+# Launch game client (connects to server)
+client url="ws://localhost:8765/ws":
+    sidequest --client {{url}}
+
 # Launch Discord bot (kills any existing instance first)
 discord:
     pkill -f "sidequest.*--discord" || true
