@@ -100,9 +100,12 @@ stories:
     title: Add setting_anchor field to Lore model with auto-generation fallback
     points: 1
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: pennyfarthing
     workflow: trivial
+    completed: '2026-03-23'
   - id: 53-10
     title: Seed lore.db from elemental_harmony playtest save — validate with 197 entries
     points: 2
