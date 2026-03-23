@@ -42,8 +42,9 @@ stories:
     title: Player agency boundaries — narrator must not describe PC actions for other players
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: bug
     branch: feat/41-5-player-agency-boundaries

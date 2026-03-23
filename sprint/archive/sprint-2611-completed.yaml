@@ -1813,3 +1813,8 @@ completed_stories:
     title: Game state backup system — versioned snapshots with restore
     points: 3
     completed: '2026-03-23'
+  - id: 41-5
+    epic: ''
+    title: Player agency boundaries — narrator must not describe PC actions for other players
+    points: 2
+    completed: '2026-03-23'
