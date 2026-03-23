@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import random
 import uuid
 from datetime import datetime
@@ -97,10 +98,23 @@ class Lore(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     world_name: str
+    setting_anchor: str = ""
     history: str = ""
     factions: list[Faction] = []
     cosmology: str = ""
     geography: str = ""
+
+    @model_validator(mode="after")
+    def _auto_setting_anchor(self) -> Lore:
+        """Auto-generate setting_anchor from world_name + first sentence of history."""
+        if not self.setting_anchor and self.world_name:
+            anchor = self.world_name
+            if self.history:
+                first_sentence = re.split(r"(?<=[.!?])\s+", self.history.strip())[0]
+                if first_sentence:
+                    anchor = f"{anchor}. {first_sentence}"
+            self.setting_anchor = anchor
+        return self
 
 
 class StatGenMethod(str, Enum):
