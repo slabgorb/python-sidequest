@@ -1,171 +1,167 @@
 # ADR: RAG-Based Lore Retrieval for Game Agent Prompts
 
 **Author:** Architect Agent
-**Date:** 2026-03-19
-**Status:** Proposed
+**Date:** 2026-03-19 (revised 2026-03-23)
+**Status:** Proposed (revised after playtest data)
 **Deciders:** Keith, Architect
 **Related:** `docs/game-prompt-composer-design.md` (Prompt Composer Design)
 
 ## Context
 
-All lore content is statically injected into every agent's system prompt at init time. The low_fantasy genre pack alone contributes:
+All lore content is statically injected into every agent's system prompt at init time. The low_fantasy genre pack alone contributes ~810 tokens across agents.
 
-| Lore Section | Est. Tokens | Injected Into |
-|-------------|-------------|---------------|
-| History (~300 words) | ~100 | All 4 agents |
-| Cosmology (~120 words) | ~40 | All 4 agents |
-| Geography (~140 words) | ~45 | All 4 agents |
-| Factions (4 entries) | ~80 | NPC agent only |
-| **Total per agent** | **~185-265** | |
-| **Total across agents** | **~810** | |
+**Playtest data (2026-03-22) invalidated the original scale assumptions:**
 
-This content is mostly irrelevant on any given turn. When the player is haggling in a tavern, the full history of the Sundering and the cosmology of spirit worship are wasting tokens in the attention valley. Worse: as genre packs grow (more factions, deeper lore, regional detail), this static dump grows linearly and pushes useful content deeper into the valley.
+A single elemental_harmony session generated **197 `lore_established` entries** — player-canonized world facts, NPC details, elemental theory, plot developments, faction intelligence. This was with half the systems broken (tropes, combat agent never triggered). A fully operational session would generate 300-500+ entries.
+
+| Corpus Source | Count | Growth Rate |
+|--------------|-------|-------------|
+| Static genre pack lore | 15-60 fragments | Fixed per genre |
+| `lore_established` (per session) | 200-500 entries | 1-10 per turn |
+| `lore_established` (per campaign) | 3,000-5,000 entries | Cumulative |
+| Player world-building (Yes, And) | Unbounded | Players canonize locations, NPCs, backstory |
+
+At this scale, static injection is impossible — 5,000 entries would consume the entire context window. The original ADR's keyword/tag approach is also unviable because these entries are generated dynamically during play with no opportunity for manual tagging.
 
 ## Decision
 
-Replace static lore injection with **retrieval-augmented generation** — pull in only the lore fragments relevant to the current scene, turn, and agent.
+Replace static lore injection with **embedding-based retrieval** using local vector search. Skip the keyword/tag V1 — the corpus already exceeds its effective range.
+
+### Key Changes from Original ADR
+
+| Original (2026-03-19) | Revised (2026-03-23) | Why |
+|----------------------|---------------------|-----|
+| V1: keyword/tag matching | V1: embedding-based retrieval | 200+ dynamic entries can't be manually tagged |
+| ~60 fragments estimated | 200-5000+ observed | Playtest data |
+| In-memory only | SQLite-vec persistent store | Per-world persistence, survives restarts |
+| Batch load at startup | Incremental async indexing | 1-10 writes per turn during play |
+| External embedding API (voyage-3) | Local model (sentence-transformers) | No API calls, runs on M3 Max |
 
 ## What Stays Static vs. What Moves to RAG
 
 ### Stays in System Prompt (always present)
 
-These are small, identity-defining fragments that orient the model to the world:
-
 | Content | Why it stays | Est. tokens |
 |---------|-------------|-------------|
-| `world_name` ("The Shattered Reach") | Every response needs this | 5 |
-| 1-2 sentence setting summary | Anchors tone and genre truth | 20 |
+| `world_name` | Every response needs this | 5 |
+| 1-2 sentence `setting_anchor` | Anchors tone and genre truth | 20 |
 | Genre tone from `prompts.yaml` | Identity — who this agent is | ~50 |
 
-**Total static lore: ~75 tokens** (down from ~185-265 per agent)
+**Total static lore: ~75 tokens** (down from potentially thousands)
 
 ### Moves to RAG (retrieved per-turn)
 
-| Content | Retrieval Trigger |
-|---------|-------------------|
-| History paragraphs | Player mentions historical events, landmarks, ruins |
-| Cosmology | Player encounters magic, temples, spirits, priests |
-| Geography (regions) | Player travels, asks about distances, or enters new area |
-| Faction details | Player interacts with faction members or hears faction names |
-| NPC backstories | Player talks to or asks about specific NPCs |
-| Established lore (from `lore_established` in game state) | Player revisits locations or references past events |
+| Content | Source |
+|---------|--------|
+| History, cosmology, geography | Genre pack `lore.yaml` (static, embedded at load) |
+| Faction details | Genre pack `lore.yaml` (static, embedded at load) |
+| Player-established world facts | `lore_established` in game state (dynamic, embedded per-turn) |
+| NPC backstories and relationships | `npc_registry` entries (dynamic) |
+| Quest context | `quest_log` entries (dynamic) |
+| Location details | `points_of_interest` (dynamic) |
 
-## Retrieval Strategy Options
+## Architecture
 
-### Option A: Keyword/Tag-Based Retrieval (Recommended for V1)
+### Storage: SQLite-vec
 
-Lore fragments are tagged with keywords at authoring time. The retriever does exact/fuzzy keyword matching against the current turn context.
+One `lore.db` file per world save, alongside `state.json`:
 
-**Lore fragment format:**
-```yaml
-fragments:
-  - id: "history-sundering"
-    tags: ["sundering", "civil war", "iron accord", "kingdom", "collapse"]
-    locations: ["heartland", "capital"]  # optional location affinity
-    content: >-
-      Three generations ago, the kingdom shattered in civil war...
-    tokens: 45
-
-  - id: "faction-ashen-veil"
-    tags: ["ashen veil", "magic", "sorcery", "arcane", "mages"]
-    content: >-
-      The Order of the Ashen Veil are hunted practitioners...
-    tokens: 30
+```
+~/.sidequest/saves/{genre}/{world}/
+├── state.json
+├── lore.db          ← vector index
+└── backups/
 ```
 
-**Retrieval logic:**
-```python
-def retrieve_lore(
-    player_input: str,
-    game_state: GameState,
-    fragments: list[LoreFragment],
-    budget_tokens: int = 200,
-) -> list[LoreFragment]:
-    """Retrieve lore fragments relevant to this turn.
+**Why SQLite-vec over LanceDB:**
 
-    Scoring:
-    1. Keyword matches in player_input (+3 per match)
-    2. Location affinity — fragment.locations ∩ game_state.location (+2)
-    3. NPC name match — fragment tags ∩ NPCs in scene (+2)
-    4. Recency — fragment was retrieved in last 3 turns (-1, avoid repetition)
+| Factor | SQLite-vec | LanceDB |
+|--------|-----------|---------|
+| Small frequent writes | Built for OLTP — single-row inserts are native | Columnar/append-only format, designed for batch |
+| Dependency weight | ~2MB extension | ~50MB (pyarrow) |
+| Persistence model | Single `.db` file | Directory of files |
+| Backup/sharing | Copy one file with the save | Copy a directory |
+| Already in ecosystem | Python ships with sqlite3 | New dependency |
+| Metadata queries | Full SQL (join lore with metadata) | Custom query API |
 
-    Returns fragments sorted by score, truncated to budget_tokens.
-    """
+### Embedding: sentence-transformers (local)
+
+**Model:** `all-MiniLM-L6-v2` (22MB, 384-dim embeddings)
+
+- Runs locally on M3 Max — no API calls, no network dependency
+- Single sentence embed: ~10-30ms on CPU
+- Batch embed (500 sentences): ~2-5s
+- Cached after first download
+
+### Data Flow
+
+```
+┌──────────────────────────────────────────────────────────┐
+│                      Game Startup                         │
+│                                                          │
+│  genre_pack/lore.yaml ──→ chunk into fragments           │
+│                            ──→ embed (batch, ~2s)        │
+│                            ──→ INSERT into lore.db       │
+│                                                          │
+│  state.json lore_established ──→ diff against lore.db    │
+│                                  ──→ embed new entries   │
+│                                  ──→ INSERT into lore.db │
+└──────────────────────────────────────────────────────────┘
+
+┌──────────────────────────────────────────────────────────┐
+│                     During Play                           │
+│                                                          │
+│  apply_patch(lore_established: [...])                    │
+│       │                                                  │
+│       ├──→ game state updated (sync, immediate)          │
+│       │                                                  │
+│       └──→ embed queue (async background)                │
+│                 │                                        │
+│                 └──→ embed text (~20ms)                   │
+│                       └──→ INSERT INTO lore_vec           │
+│                                                          │
+│  Narrator needs context:                                 │
+│       │                                                  │
+│       ├──→ embed(player_input + location) (~20ms)        │
+│       └──→ SELECT top-k from lore_vec (~1ms)             │
+│             └──→ return fragments for prompt              │
+└──────────────────────────────────────────────────────────┘
 ```
 
-**Pros:** Fast, deterministic, no external dependencies, easy to debug. Authors control what matches.
-**Cons:** Requires manual tagging. Misses semantic connections ("the old war" won't match tag "sundering").
+### Schema
 
-### Option B: Embedding-Based Retrieval (V2)
+```sql
+CREATE TABLE lore_fragments (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,        -- 'genre_pack' | 'lore_established' | 'npc' | 'quest'
+    content TEXT NOT NULL,
+    metadata_json TEXT,          -- optional: location, npc_name, quest_id, etc.
+    created_at TEXT DEFAULT (datetime('now')),
+    token_estimate INTEGER
+);
 
-Lore fragments are embedded at load time. Each turn, the player input + scene context is embedded and nearest-neighbor searched.
-
-```python
-class EmbeddingLoreRetriever:
-    def __init__(self, fragments: list[LoreFragment], model: str = "voyage-3"):
-        self._index = self._build_index(fragments)
-
-    def retrieve(self, query: str, top_k: int = 5) -> list[LoreFragment]:
-        query_embedding = embed(query)
-        return self._index.search(query_embedding, top_k)
-```
-
-**Pros:** Catches semantic connections. No manual tagging needed.
-**Cons:** Requires embedding API or local model. Adds latency (~50-200ms). Non-deterministic — harder to debug. Overkill for the current lore corpus (~2400 words).
-
-### Option C: Scene-Graph Proximity (V2+)
-
-Build a graph: `Location → [nearby lore]`, `NPC → [associated lore]`, `Quest → [related lore]`. Retrieval walks the graph from the current game state.
-
-**Pros:** Leverages existing game state topology. Stable and predictable.
-**Cons:** Requires maintaining the graph. More authoring overhead than tags.
-
-### Recommendation
-
-**V1: Keyword/tag-based.** The lore corpus is small enough (~60 fragments for a rich genre pack) that keyword matching is sufficient and avoids external dependencies. The tagging doubles as documentation for genre pack authors.
-
-**V2: Add embedding retrieval** when lore corpora grow beyond ~200 fragments or when user-generated lore makes manual tagging impractical. The retriever interface is the same — swap implementation, not integration.
-
-## Composer Integration
-
-The prompt composer design (see `game-prompt-composer-design.md`) defines a `lore` section in the VALLEY zone. With RAG, this section becomes a **dynamic slot**:
-
-```python
-# In GamePromptComposer.compose_turn_message()
-
-class GamePromptComposer:
-    def __init__(self, genre_pack, lore_retriever=None):
-        self._lore_retriever = lore_retriever or StaticLoreRetriever(genre_pack)
-
-    def compose_turn_message(self, agent_name, player_input, game_state):
-        sections = []
-
-        # ... identity, guardrails, soul, genre sections (static) ...
-
-        # Lore section — dynamic via retriever
-        lore_fragments = self._lore_retriever.retrieve(
-            player_input=player_input,
-            game_state=game_state,
-            agent_name=agent_name,
-            budget_tokens=200,
-        )
-        if lore_fragments:
-            lore_text = self._format_lore_fragments(lore_fragments)
-            sections.append(PromptSection(
-                name="lore",
-                category="genre",
-                zone="valley",
-                content=lore_text,
-                source="rag",
-            ))
-
-        # ... game_state, character_context, self-check, user_input ...
+CREATE VIRTUAL TABLE lore_vec USING vec0(
+    id TEXT PRIMARY KEY,
+    embedding FLOAT[384]        -- all-MiniLM-L6-v2 dimension
+);
 ```
 
 ### Retriever Interface
 
 ```python
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
+
+@dataclass
+class LoreFragment:
+    id: str
+    source: str                 # 'genre_pack' | 'lore_established' | 'npc' | 'quest'
+    content: str
+    score: float = 0.0          # similarity score from retrieval
+    token_estimate: int = 0
+    metadata: dict | None = None
+
 
 class LoreRetriever(ABC):
     """Interface for lore retrieval — static or RAG."""
@@ -180,60 +176,137 @@ class LoreRetriever(ABC):
     ) -> list[LoreFragment]:
         ...
 
+    @abstractmethod
+    async def index(self, fragment: LoreFragment) -> None:
+        """Add a fragment to the index. Called during play."""
+        ...
+
+
 class StaticLoreRetriever(LoreRetriever):
     """Current behavior — returns all lore always. Drop-in default."""
 
     def retrieve(self, player_input, game_state, agent_name, budget_tokens=200):
-        return self._all_fragments  # same as today
+        return self._all_fragments
 
-class KeywordLoreRetriever(LoreRetriever):
-    """V1 RAG — keyword/tag matching."""
+    async def index(self, fragment):
+        self._all_fragments.append(fragment)
+
+
+class EmbeddingLoreRetriever(LoreRetriever):
+    """Embedding-based retrieval via SQLite-vec."""
+
+    def __init__(self, db_path: Path, model_name: str = "all-MiniLM-L6-v2"):
+        self._db = sqlite3.connect(str(db_path))
+        self._model = SentenceTransformer(model_name)
+        self._ensure_schema()
 
     def retrieve(self, player_input, game_state, agent_name, budget_tokens=200):
-        scored = self._score_fragments(player_input, game_state)
-        return self._select_within_budget(scored, budget_tokens)
+        query = self._build_query_text(player_input, game_state)
+        embedding = self._model.encode(query)
+        rows = self._search(embedding, top_k=10)
+        return self._select_within_budget(rows, budget_tokens)
+
+    async def index(self, fragment):
+        embedding = self._model.encode(fragment.content)
+        self._insert(fragment, embedding)
 ```
 
-The composer doesn't know or care which retriever it's using. The interface is the same.
+The composer doesn't know or care which retriever it's using. `StaticLoreRetriever` is the default when no `lore.db` exists.
+
+### Async Embedding Queue
+
+Writes during play must not block the game loop:
+
+```python
+class LoreIndexWorker:
+    """Background worker that embeds and indexes new lore entries."""
+
+    def __init__(self, retriever: EmbeddingLoreRetriever):
+        self._retriever = retriever
+        self._queue: asyncio.Queue[LoreFragment] = asyncio.Queue()
+
+    async def enqueue(self, fragment: LoreFragment) -> None:
+        await self._queue.put(fragment)
+
+    async def run(self) -> None:
+        """Process queue forever. Started as asyncio.create_task at game init."""
+        while True:
+            fragment = await self._queue.get()
+            try:
+                await self._retriever.index(fragment)
+            except Exception:
+                logger.warning("Failed to index lore fragment: %s", fragment.id)
+            self._queue.task_done()
+```
+
+Integration with `apply_patch`: when `lore_established` grows, the orchestrator pushes new entries to the worker queue. The embedding (~20ms) and insert (~1ms) happen in the background. The fragment is available for retrieval on the next turn.
+
+## Composer Integration
+
+The `GamePromptComposer` lore section becomes a dynamic slot:
+
+```python
+# In GamePromptComposer._get_lore()
+
+def _get_lore(self, player_input: str, game_state: GameState, agent_name: str) -> str:
+    if self._lore_retriever is None:
+        # Fallback: static injection (current behavior)
+        from sidequest.genre.lore import format_lore_context
+        return format_lore_context(self._genre_pack.lore)
+
+    fragments = self._lore_retriever.retrieve(
+        player_input=player_input,
+        game_state=game_state,
+        agent_name=agent_name,
+        budget_tokens=200,
+    )
+    if not fragments:
+        return ""
+
+    lines = ["[LORE — retrieved for this scene]"]
+    for f in fragments:
+        lines.append(f"- {f.content}")
+    return "\n".join(lines)
+```
+
+**Note:** `_get_lore()` signature changes to accept `player_input` and `game_state`. This is a breaking change to the internal API but not to the public interface — the composer already has both values in `compose_system_prompt()`.
 
 ## Token Budget Analysis
 
-### Current Cost (Static)
+### Current Cost (Static — all lore injected)
 
 ```
 Per agent (narrator):
-  History:    ~100 tokens
-  Cosmology:  ~40 tokens
-  Geography:  ~45 tokens
-  Total:      ~185 tokens in attention valley
+  Genre pack lore:      ~185 tokens
+  lore_established:     NOT INJECTED (too large)
 
-Across 4 agents (per session init):
-  ~810 tokens of static lore
+  Problem: lore_established is ignored because it would add
+  ~3,000-8,000 tokens of accumulated world facts.
+  The narrator has no memory of what players established.
 ```
 
-### With RAG (Dynamic)
+### With RAG (Dynamic — relevant fragments only)
 
 ```
 Per agent per turn:
-  Static setting anchor:  ~75 tokens (always present)
-  Retrieved fragments:    0-200 tokens (only when relevant)
-  Typical turn:           ~75 + ~60 = ~135 tokens
+  Static setting anchor:     ~75 tokens (always present)
+  Retrieved fragments (5-8): ~100-200 tokens (relevant only)
+  Total:                     ~175-275 tokens
 
-Savings per agent:
-  Best case (no lore relevant): 185 → 75 = 110 tokens saved (59%)
-  Typical case:                 185 → 135 = 50 tokens saved (27%)
-  Worst case (all lore relevant): same as today, no regression
+What changed:
+  - Narrator now has access to ALL 5,000+ lore entries
+  - But only sees the 5-8 most relevant per turn
+  - lore_established is finally searchable — the narrator
+    remembers what players said 50 turns ago
 ```
 
-The savings compound as genre packs grow. A pack with 5000 words of lore would save ~400 tokens per agent per turn in the typical case.
+### Attention Quality
 
-### Attention Quality Improvement
-
-More important than token savings: **the lore that IS retrieved lands in a higher-quality attention position** because there's less valley content competing. With 50 tokens of relevant lore instead of 185 of everything, the relevant fragment gets a better attention score simply by occupying less of the valley.
+More important than savings: retrieved lore is **relevant** lore. When the player mentions Won Pyru, the narrator gets Won Pyru's backstory and teaching style — not the full history of the Sundering. The attention valley carries signal instead of noise.
 
 ## Genre Pack Migration
 
-### Current format (`lore.yaml`):
+### Current format (`lore.yaml`) — unchanged, still works:
 ```yaml
 world_name: "The Shattered Reach"
 history: >-
@@ -248,88 +321,70 @@ factions:
     disposition: wary
 ```
 
-### RAG format (`lore.yaml` — backwards compatible):
+### Enhanced format (`lore.yaml`) — optional `setting_anchor`:
 ```yaml
 world_name: "The Shattered Reach"
 setting_anchor: >-
   A post-civil-war frontier where petty lords, merchant
   cartels, and dying magic vie for control of a fractured land.
 
-# Old fields kept for backwards compatibility (StaticLoreRetriever uses them)
+# Existing fields auto-chunked into fragments at load time
 history: >-
   Three generations ago...
-
-# New: tagged fragments for KeywordLoreRetriever
-fragments:
-  - id: "history-sundering"
-    tags: ["sundering", "civil war", "iron accord"]
-    locations: ["heartland"]
-    content: >-
-      Three generations ago, the kingdom shattered in civil war.
-      The Iron Accord that ended it is fragile — a truce, not a peace.
-
-  - id: "cosmology-dying-magic"
-    tags: ["magic", "gods", "spirits", "arcane"]
-    content: >-
-      The gods, if they ever existed, are silent now. Magic is a fading
-      ember. Those who practice it draw from something that feels like
-      it's running out.
-
-  - id: "geo-heartland"
-    tags: ["heartland", "farmland", "capital", "central"]
-    locations: ["heartland"]
-    content: >-
-      The heartland is fertile river-valley farmland, scarred by old
-      battlefields. The ruined capital sits at its center.
-
-  - id: "faction-ashen-veil"
-    tags: ["ashen veil", "magic", "mages", "sorcery", "hunted"]
-    content: >-
-      The Order of the Ashen Veil are hunted practitioners of the old
-      arts, operating from hidden sanctuaries. Most people fear and
-      hate them.
-    disposition: hostile
-
-factions:
-  - name: "Merchant Consortium"
-    description: "A loose alliance..."
-    disposition: wary
+cosmology: >-
+  The gods, if they ever existed...
 ```
 
-**Backwards compatibility:** If `fragments` is absent, `StaticLoreRetriever` falls back to the old behavior (inject everything). Existing genre packs work unchanged.
+**Backwards compatibility:** If `setting_anchor` is absent, the retriever generates one from `world_name` + first sentence of `history`. Existing genre packs work unchanged.
+
+**Auto-chunking:** The existing `history`, `cosmology`, `geography`, and `factions` fields are automatically split into fragments (by paragraph or entry) and embedded at load time. No manual `fragments` field needed — the old format is the input, the vector index is the output.
 
 ## Migration Path
 
-### Phase 1: Retriever Interface (with Composer Phase 1)
+### Phase 1: Retriever Interface + SQLite-vec Store
 
-1. Define `LoreRetriever` ABC and `LoreFragment` dataclass
-2. Implement `StaticLoreRetriever` (wraps current behavior exactly)
-3. Wire into `GamePromptComposer` — lore section uses retriever
-4. **No behavior change** — `StaticLoreRetriever` returns everything, same as today
+1. Add `sqlite-vec` dependency
+2. Define `LoreRetriever` ABC, `LoreFragment` dataclass
+3. Implement `StaticLoreRetriever` (wraps current behavior exactly)
+4. Implement `EmbeddingLoreRetriever` with SQLite-vec backend
+5. Wire into `GamePromptComposer` — lore section uses retriever
+6. **Default: `StaticLoreRetriever`** — no behavior change until opted in
 
-### Phase 2: Keyword Retriever
+### Phase 2: Index Population + Background Worker
 
-1. Add `fragments` field to `Lore` model (optional, backwards compatible)
-2. Implement `KeywordLoreRetriever` with tag scoring
-3. Tag existing low_fantasy lore content (~15 fragments)
-4. A/B test via heatmap: show token savings and attention improvement
-5. Activate behind feature flag
+1. Auto-chunk genre pack lore fields into fragments at load time
+2. Embed and insert static fragments into `lore.db` on game start
+3. Implement `LoreIndexWorker` async queue
+4. Wire `apply_patch` to push `lore_established` additions to worker
+5. Add `setting_anchor` field to `Lore` model (optional)
 
-### Phase 3: Embedding Retriever (if needed)
+### Phase 3: Activation + Tuning
 
-1. Only if lore corpora grow beyond keyword retrieval's effectiveness
-2. Implement `EmbeddingLoreRetriever` with same interface
-3. Requires embedding model decision (local vs API)
+1. Switch default retriever to `EmbeddingLoreRetriever`
+2. Tune top-k and token budget per agent
+3. Add retrieval metadata to heatmap for observability
+4. Test with elemental_harmony campaign save (197 entries)
 
 ## Risks and Mitigations
 
 | Risk | Mitigation |
 |------|-----------|
-| RAG misses relevant lore → narrative inconsistency | `setting_anchor` always present. `StaticLoreRetriever` as fallback. World_state agent tracks `lore_established` for continuity. |
-| Keyword tagging is tedious for genre pack authors | Keep tags optional — untagged content falls back to static. Provide a linting tool that warns about untagged fragments. |
-| Latency increase from retrieval step | Keyword retrieval is <1ms (in-memory string matching). No latency concern for V1. |
-| Over-retrieval wastes budget on marginally relevant lore | Token budget cap (200 tokens default). Diminishing score threshold — don't include low-scoring fragments. |
+| RAG misses relevant lore → narrative inconsistency | `setting_anchor` always present. Current-turn `lore_established` entries are still in game state context (world_state agent sees them). RAG supplements, doesn't replace. |
+| Embedding model adds startup latency (~5s first load) | Model cached after first download. Startup embed of genre pack is ~2s for 60 fragments — acceptable. Show loading indicator. |
+| sqlite-vec not available on all platforms | Pure Python fallback: numpy cosine similarity on in-memory arrays. Same interface, no native extension needed. |
+| Embedding drift on long campaigns (early lore less relevant) | Token budget naturally prioritizes by similarity. Add optional recency boost: recent entries get +0.1 to similarity score. |
+| `lore_established` entries are noisy (some are trivial) | World state agent already curates what goes into `lore_established`. Trust the upstream filter. Add minimum similarity threshold (0.3) to avoid injecting irrelevant fragments. |
+| Multiple concurrent writes during fast play | SQLite handles concurrent writes with WAL mode. Async queue serializes embeds. No contention. |
+
+## Dependencies
+
+| Package | Size | Purpose |
+|---------|------|---------|
+| `sentence-transformers` | ~200MB (with model) | Local embedding |
+| `sqlite-vec` | ~2MB | Vector similarity in SQLite |
+
+**Total new dependency footprint: ~202MB** (mostly the embedding model, downloaded once and cached).
 
 ## Decision Outcome
 
-Implement keyword/tag-based RAG as the V1 approach, integrated via the `LoreRetriever` interface in the prompt composer's lore section slot. Static injection remains the default for genre packs that don't define fragments.
+Implement embedding-based RAG as the V1 approach, backed by SQLite-vec for persistent per-world storage and sentence-transformers for local embedding. The `LoreRetriever` interface supports future backend swaps without changing the composer integration. Static injection remains the default fallback for environments where the embedding model isn't available.
