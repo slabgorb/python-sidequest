@@ -4,10 +4,15 @@ AudioStatusBar widget with three sliders wired to AudioMixer and LocalAudioClien
 """
 
 import json
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtWidgets import QApplication
+
+# Ensure a QApplication exists for widget tests
+_app = QApplication.instance() or QApplication(sys.argv)
 
 
 # ---------------------------------------------------------------------------

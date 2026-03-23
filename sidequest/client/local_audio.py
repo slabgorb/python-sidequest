@@ -19,6 +19,7 @@ class LocalAudioClient:
         self._mixer: Any = None
         self._audio_dir: Path | None = None
         self._current_mood: str | None = None
+        self._tts_volume: float = 1.0
 
     async def handle_voice_text(self, payload: dict) -> None:
         """Synthesize and play voice segments from a VOICE_TEXT payload."""
@@ -83,3 +84,7 @@ class LocalAudioClient:
                     log.warning("Audio file not found: %s", path)
         except Exception as exc:
             log.warning("Audio cue handling failed: %s", exc)
+
+    def set_tts_volume(self, volume: float) -> None:
+        """Set the TTS narration volume (0.0 to 1.0)."""
+        self._tts_volume = max(0.0, min(1.0, volume))
