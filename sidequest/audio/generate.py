@@ -62,6 +62,13 @@ def compute_seed(theme_name: str, variation_type: str) -> int:
     return int(digest[:8], 16)
 
 
+# Production quality settings
+PRODUCTION_INFER_STEP = 100
+PRODUCTION_DURATION = 120
+DEFAULT_INFER_STEP = 60
+DEFAULT_DURATION = 60
+
+
 def generate_track(
     pipeline,
     mood_name: str,
@@ -69,17 +76,19 @@ def generate_track(
     duration: float,
     seed: int,
     output_path: Path,
+    *,
+    infer_step: int = DEFAULT_INFER_STEP,
 ):
     """Generate a single track via direct pipeline and save as WAV."""
     click.echo(f"\n  Generating: {output_path.name}")
     click.echo(f"  Prompt: {prompt}")
-    click.echo(f"  Duration: {duration}s, Seed: {seed}")
+    click.echo(f"  Duration: {duration}s, Seed: {seed}, Steps: {infer_step}")
 
     result = pipeline(
         audio_duration=duration,
         prompt=prompt,
         lyrics="[inst]",
-        infer_step=60,
+        infer_step=infer_step,
         guidance_scale=15,
         scheduler_type="euler",
         cfg_type="apg",
@@ -155,7 +164,9 @@ def wav_to_ogg(wav_path: Path, ogg_path: Path):
               help="Use CPU offloading for low VRAM")
 @click.option("--local", is_flag=True, default=False,
               help="Load ACE-Step pipeline directly instead of using daemon")
-def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cpu_offload, local):
+@click.option("--production", is_flag=True, default=False,
+              help="Production quality: infer_step=100, duration=120s (slower, higher quality)")
+def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cpu_offload, local, production):
     """Generate fantasy RPG mood tracks for SideQuest using ACE-Step."""
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
@@ -168,17 +179,25 @@ def cli(ace_step_path, output_dir, mood, variations, apply_loudnorm, dry_run, cp
             available = [m[0] for m in MOODS]
             raise click.ClickException(f"Unknown mood: {mood}. Available: {available}")
 
+    # Apply production quality overrides
+    if production:
+        click.echo("[bold magenta]Production mode: infer_step=100, duration=120s[/bold magenta]")
+        moods_to_generate = [
+            (name, prompt, PRODUCTION_DURATION, count)
+            for name, prompt, _dur, count in moods_to_generate
+        ]
+
     if dry_run:
-        _dry_run(moods_to_generate, variations, apply_loudnorm, output)
+        _dry_run(moods_to_generate, variations, apply_loudnorm, output, production=production)
         return
 
     if local:
-        _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu_offload, output)
+        _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu_offload, output, production=production)
     else:
-        asyncio.run(_run_daemon(moods_to_generate, variations, apply_loudnorm, output))
+        asyncio.run(_run_daemon(moods_to_generate, variations, apply_loudnorm, output, production=production))
 
 
-def _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu_offload, output):
+def _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu_offload, output, *, production=False):
     """Generate tracks using direct ACE-Step pipeline (--local mode)."""
     if ace_step_path:
         sys.path.insert(0, ace_step_path)
@@ -210,7 +229,7 @@ def _run_local(ace_step_path, moods_to_generate, variations, apply_loudnorm, cpu
     click.echo(f"Done! Generated tracks in {output}")
 
 
-async def _run_daemon(moods_to_generate, variations, apply_loudnorm, output):
+async def _run_daemon(moods_to_generate, variations, apply_loudnorm, output, *, production=False):
     """Generate tracks using the unified renderer daemon (default mode)."""
     click.echo("Connecting to daemon for music generation...")
     client = DaemonClient(DAEMON_SOCKET)
@@ -280,9 +299,10 @@ async def _generate_standard_daemon(client, mood_name, prompt, duration, count, 
             norm_path.replace(ogg_path)
 
 
-def _dry_run(moods, variations_flag, apply_loudnorm, output):
+def _dry_run(moods, variations_flag, apply_loudnorm, output, *, production=False):
     """Print generation plan without running ACE-Step."""
-    click.echo("DRY RUN — no tracks will be generated\n")
+    mode = "PRODUCTION" if production else "STANDARD"
+    click.echo(f"DRY RUN ({mode}) — no tracks will be generated\n")
     for mood_name, prompt, duration, count in moods:
         click.echo(f"MOOD: {mood_name}")
         if variations_flag:
