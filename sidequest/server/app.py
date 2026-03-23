@@ -495,12 +495,12 @@ class GameServer:
         if builder.state == BuilderState.CONFIRMATION:
             await self._send_ws(ws, MessageType.CHARACTER_CREATION, {
                 "phase": "confirmation",
-                "summary": builder.summary(),
+                "summary": builder.to_dict(),
                 "message": "Does this look right? Send action 'confirm' to finalize or 'back' to revise.",
             })
             return
 
-        scene = builder.current_scene()
+        scene = builder.current_scene
         if scene is None:
             return
 
@@ -508,7 +508,7 @@ class GameServer:
             "phase": "scene",
             "scene_index": builder.current_scene_index,
             "total_scenes": len(builder.scenes),
-            "prompt": scene.prompt,
+            "prompt": scene.narration,
             "allows_freeform": scene.allows_freeform,
         }
         if scene.choices:
