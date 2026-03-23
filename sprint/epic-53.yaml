@@ -39,9 +39,10 @@ stories:
     title: EmbeddingLoreRetriever — sentence-transformers encoding + SQLite-vec search
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: in_progress
+    repos: sidequest
     workflow: tdd
+    branch: feat/53-4-embedding-lore-retriever
   - id: 53-5
     title: Auto-chunk genre pack lore fields into fragments at load time
     points: 3
