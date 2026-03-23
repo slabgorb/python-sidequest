@@ -58,6 +58,7 @@ stories:
     status: backlog
     repos: sq-1
     workflow: tdd
+    review_verdict: approved
   - id: 18-7
     title: Genie wish consequence engine — Rule of Cool power-grab responses
     points: 3
