@@ -16,6 +16,7 @@ import pytest
 from sidequest.game.character_builder import (
     BuilderState,
     CharacterBuilder,
+    InvalidChoiceError,
 )
 from sidequest.genre.models import (
     CharCreationChoice,
@@ -43,6 +44,8 @@ def _make_genre_pack(
         scenes = [
             CharCreationScene(
                 id="race",
+                title="Choose Your Heritage",
+                narration="The world awaits your origin.",
                 prompt="Choose your race",
                 choices=[
                     CharCreationChoice(
@@ -59,6 +62,8 @@ def _make_genre_pack(
             ),
             CharCreationScene(
                 id="class",
+                title="Choose Your Path",
+                narration="Your calling beckons.",
                 prompt="Choose your class",
                 choices=[
                     CharCreationChoice(
