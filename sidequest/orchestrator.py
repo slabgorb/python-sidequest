@@ -1187,7 +1187,7 @@ class Orchestrator:
         if not t.cancelled():
             exc = t.exception()
             if exc:
-                log.warning("Background task %s failed: %s", t.get_name(), exc)
+                log.error("BG_TASK_FAILED: %s — %s", t.get_name(), exc, exc_info=exc)
 
     async def _bg_render(self, response: str) -> None:
         """Background: emit StageCues to render queue."""
