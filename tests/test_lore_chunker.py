@@ -19,7 +19,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import pytest
 
 from sidequest.genre.models import Faction, Lore
 from sidequest.lore.models import LoreFragment
