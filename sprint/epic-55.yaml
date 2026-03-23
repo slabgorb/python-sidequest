@@ -10,9 +10,12 @@ stories:
     title: Illuminated drop caps — pre-generated decorated initials per genre pack
     points: 5
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: sq-2
     workflow: tdd
+    completed: '2026-03-23'
   - id: 55-2
     title: Genre-themed dinkus ornaments — scene-break images with weight tiers
     points: 3

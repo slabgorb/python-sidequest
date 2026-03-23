@@ -49,6 +49,7 @@ completed_epics:
   - '51'
   - '52'
   - '53'
+  - '54'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -2068,4 +2069,9 @@ completed_stories:
     epic: '55'
     title: Genre typography — web fonts per genre pack via GenreTheme
     points: 2
+    completed: '2026-03-23'
+  - id: 55-1
+    epic: ''
+    title: Illuminated drop caps — pre-generated decorated initials per genre pack
+    points: 5
     completed: '2026-03-23'

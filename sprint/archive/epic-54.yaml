@@ -3,7 +3,7 @@ type: epic
 title: Client Playtest Pipeline
 description: CDP + WebSocket playtest harness for PySide6 client. Agents observe via Chrome DevTools Protocol and act via game server WebSocket.
 priority: p1
-status: backlog
+status: done
 repos: pennyfarthing
 stories:
   - id: 54-1
@@ -41,3 +41,4 @@ stories:
     depends_on: 54-1
     completed: '2026-03-23'
     review_verdict: approved
+completed: '2026-03-23'
