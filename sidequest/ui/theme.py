@@ -7,13 +7,48 @@ from sidequest.genre.models import GenreTheme
 _DEFAULT_FONT = "Georgia, 'Times New Roman', serif"
 
 
+def _find_font_files(fonts_dir: Path) -> list[Path]:
+    """Return .woff2 font files from a directory, sorted by name."""
+    if not fonts_dir.is_dir():
+        return []
+    return sorted(fonts_dir.glob("*.woff2"))
+
+
+def _generate_font_face_css(font_family: str, font_files: list[Path]) -> str:
+    """Generate @font-face declarations for local font files."""
+    if not font_files:
+        return ""
+    blocks = []
+    for font_file in font_files:
+        url = font_file.as_uri()
+        blocks.append(
+            f"@font-face {{\n"
+            f"  font-family: '{font_family}';\n"
+            f"  src: url('{url}') format('woff2');\n"
+            f"  font-display: swap;\n"
+            f"}}"
+        )
+    return "\n\n".join(blocks)
+
+
 def generate_web_theme_css(theme: GenreTheme, *, pack_dir: Path | None = None) -> str:
     """Generate CSS for the NarrativeView from a GenreTheme."""
-    font = getattr(theme, "web_font_family", None) or _DEFAULT_FONT
+    font_family = getattr(theme, "web_font_family", None)
+    font = font_family or _DEFAULT_FONT
     if font != _DEFAULT_FONT and "," not in font:
         font = f"'{font}', {_DEFAULT_FONT}"
 
-    css = f""":root {{
+    # Generate @font-face if genre pack ships font files
+    font_face_css = ""
+    if font_family and pack_dir is not None:
+        font_files = _find_font_files(pack_dir / "assets" / "fonts")
+        font_face_css = _generate_font_face_css(font_family, font_files)
+
+    css = ""
+    if font_face_css:
+        css += font_face_css + "\n\n"
+
+    css += f""":root {{
   --primary: {theme.primary};
   --secondary: {theme.secondary};
   --accent: {theme.accent};
