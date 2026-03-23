@@ -1926,3 +1926,8 @@ completed_stories:
     title: Genie wish consequence engine — Rule of Cool power-grab responses
     points: 3
     completed: '2026-03-23'
+  - id: 18-5
+    epic: ''
+    title: Narrator cinematography — scene transitions as film grammar (smash cut, dissolve, montage)
+    points: 5
+    completed: '2026-03-23'

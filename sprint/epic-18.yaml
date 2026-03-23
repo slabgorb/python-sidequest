@@ -51,6 +51,7 @@ stories:
     status: backlog
     repos: sq-1
     workflow: tdd
+    review_verdict: approved
   - id: 18-6
     title: Scene weight detection — fast travel vs full narration gating
     points: 3
