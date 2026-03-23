@@ -86,12 +86,20 @@ def resolved_session():
     return session
 
 
-@pytest.fixture
-async def game_server(mock_orchestrator, mock_session):
-    """Start a GameServer on a random port and return (url, server) tuple."""
+def _make_server(tmp_path, mock_orchestrator):
+    """Create a GameServer with proper constructor args and mock orchestrator."""
     from sidequest.server.app import GameServer
 
-    server = GameServer(orchestrator=mock_orchestrator)
+    server = GameServer(genre="low_fantasy", save_dir=tmp_path / "saves")
+    # Inject mock orchestrator to skip lazy init
+    server.orchestrator = mock_orchestrator
+    return server
+
+
+@pytest.fixture
+async def game_server(tmp_path, mock_orchestrator, mock_session):
+    """Start a GameServer on a random port and return (url, server) tuple."""
+    server = _make_server(tmp_path, mock_orchestrator)
     server.session = mock_session
 
     app = server.create_app()
@@ -108,11 +116,9 @@ async def game_server(mock_orchestrator, mock_session):
 
 
 @pytest.fixture
-async def resolved_game_server(mock_orchestrator, resolved_session):
+async def resolved_game_server(tmp_path, mock_orchestrator, resolved_session):
     """Start a GameServer with a session that resolves turns immediately."""
-    from sidequest.server.app import GameServer
-
-    server = GameServer(orchestrator=mock_orchestrator)
+    server = _make_server(tmp_path, mock_orchestrator)
     server.session = resolved_session
 
     app = server.create_app()
@@ -146,33 +152,27 @@ class TestGameServerImport:
 
         assert GameServer is not None
 
-    def test_game_server_takes_orchestrator(self, mock_orchestrator):
-        """GameServer can be instantiated with an orchestrator."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+    def test_game_server_takes_genre_and_save_dir(self, tmp_path, mock_orchestrator):
+        """GameServer can be instantiated with genre and save_dir."""
+        server = _make_server(tmp_path, mock_orchestrator)
         assert server is not None
 
-    def test_game_server_has_clients_dict(self, mock_orchestrator):
+    def test_game_server_has_clients_dict(self, tmp_path, mock_orchestrator):
         """GameServer initializes with an empty clients dict."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+        server = _make_server(tmp_path, mock_orchestrator)
         assert isinstance(server.clients, dict)
         assert len(server.clients) == 0
 
-    def test_game_server_has_session_none(self, mock_orchestrator):
-        """GameServer initializes with session = None."""
+    def test_game_server_has_orchestrator_none_initially(self, tmp_path):
+        """GameServer initializes with orchestrator = None (lazy init)."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(orchestrator=mock_orchestrator)
-        assert server.session is None
+        server = GameServer(genre="low_fantasy", save_dir=tmp_path / "saves")
+        assert server.orchestrator is None
 
-    def test_game_server_has_create_app(self, mock_orchestrator):
+    def test_game_server_has_create_app(self, tmp_path, mock_orchestrator):
         """GameServer has a create_app() method that returns an aiohttp Application."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+        server = _make_server(tmp_path, mock_orchestrator)
         app = server.create_app()
         assert isinstance(app, aiohttp.web.Application)
 
@@ -270,19 +270,15 @@ class TestPlayerActionDispatch:
         assert call_args is not None
 
     @pytest.mark.asyncio
-    async def test_dispatch_method_exists(self, mock_orchestrator):
-        """GameServer has an async dispatch(player_id, msg) method."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
-        assert hasattr(server, "dispatch")
+    async def test_dispatch_method_exists(self, tmp_path, mock_orchestrator):
+        """GameServer has an async _dispatch(player_id, msg, ws) method."""
+        server = _make_server(tmp_path, mock_orchestrator)
+        assert hasattr(server, "_dispatch")
 
     @pytest.mark.asyncio
-    async def test_send_helper_exists(self, mock_orchestrator):
+    async def test_send_helper_exists(self, tmp_path, mock_orchestrator):
         """GameServer has an async send(player_id, msg_type, payload) method."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+        server = _make_server(tmp_path, mock_orchestrator)
         assert hasattr(server, "send")
 
 
@@ -588,11 +584,9 @@ class TestUnknownPlayerId:
                 assert "player_id" in data["payload"]["error"].lower()
 
     @pytest.mark.asyncio
-    async def test_no_session_sends_error(self, mock_orchestrator):
+    async def test_no_session_sends_error(self, tmp_path, mock_orchestrator):
         """PLAYER_ACTION when session is None sends an error back."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+        server = _make_server(tmp_path, mock_orchestrator)
         # session is None by default
 
         app = server.create_app()
@@ -625,22 +619,18 @@ class TestServerLifecycle:
     """GameServer startup and shutdown behavior."""
 
     @pytest.mark.asyncio
-    async def test_create_app_has_ws_route(self, mock_orchestrator):
+    async def test_create_app_has_ws_route(self, tmp_path, mock_orchestrator):
         """create_app() registers a /ws route."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+        server = _make_server(tmp_path, mock_orchestrator)
         app = server.create_app()
         routes = [r.resource.canonical for r in app.router.routes()
                   if hasattr(r, "resource") and r.resource]
         assert "/ws" in routes
 
     @pytest.mark.asyncio
-    async def test_handle_ws_method_exists(self, mock_orchestrator):
+    async def test_handle_ws_method_exists(self, tmp_path, mock_orchestrator):
         """GameServer has a handle_ws method."""
-        from sidequest.server.app import GameServer
-
-        server = GameServer(orchestrator=mock_orchestrator)
+        server = _make_server(tmp_path, mock_orchestrator)
         assert hasattr(server, "handle_ws")
 
     @pytest.mark.asyncio

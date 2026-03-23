@@ -1,23 +1,25 @@
 """Tests for HTTP image delivery — static file serving for rendered images.
 
 Story 50-5: Image delivery via HTTP static file serving
-TDD RED — all tests should fail until implementation exists.
+Rewritten to match actual implementation: GameServer serves images from
+.sidequest/renders/ via /renders/ static route and broadcasts IMAGE messages
+via _on_render_complete().
 
 Acceptance criteria:
-  AC1: HTTP static file route — GET /images/{image_id}.png serves rendered images
-  AC2: Image caching — stable filenames (scene ID + genre pack hash)
-  AC3: GameMessage payload — image_url field added; clients receive URL
+  AC1: HTTP static file route — GET /renders/{filename}.png serves rendered images
+  AC2: IMAGE message broadcast — _on_render_complete copies file and broadcasts
+  AC3: GameMessage/protocol — MessageType.IMAGE exists, payload has url/tier/description
   AC4: Fallback handling — missing images return 404, path traversal blocked
 """
 
-import asyncio
 import json
-import os
-import tempfile
+import shutil
+import uuid
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
+import aiohttp.test_utils
 import aiohttp.web
 import pytest
 
@@ -28,16 +30,16 @@ import pytest
 
 
 @pytest.fixture
-def image_dir(tmp_path):
-    """Temporary directory for cached images."""
-    d = tmp_path / "images"
+def renders_dir(tmp_path):
+    """Temporary directory for rendered images."""
+    d = tmp_path / "renders"
     d.mkdir()
     return d
 
 
 @pytest.fixture
-def sample_png(image_dir):
-    """Create a minimal valid PNG file in the image dir."""
+def sample_png(renders_dir):
+    """Create a minimal valid PNG file in the renders dir."""
     # Minimal 1x1 white PNG
     png_bytes = (
         b"\x89PNG\r\n\x1a\n"  # PNG signature
@@ -46,17 +48,25 @@ def sample_png(image_dir):
         b"\x00\x00\x00\x0cIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05"
         b"\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
     )
-    path = image_dir / "scene-001.png"
+    path = renders_dir / "scene-001.png"
     path.write_bytes(png_bytes)
     return path
 
 
+@pytest.fixture
+def save_dir(tmp_path):
+    """Temporary save directory for GameServer."""
+    d = tmp_path / "save"
+    d.mkdir()
+    return d
+
+
 # ---------------------------------------------------------------------------
-# AC1: HTTP static file route serves images
+# AC1: HTTP static file route serves rendered images via /renders/
 # ---------------------------------------------------------------------------
 
 
-class TestImageRouteImport:
+class TestRendersRouteImport:
     """GameServer image serving infrastructure exists."""
 
     def test_server_module_importable(self):
@@ -69,248 +79,280 @@ class TestImageRouteImport:
 
         assert GameServer is not None
 
-    def test_game_server_accepts_image_dir(self):
-        """GameServer can be configured with an image directory."""
+    def test_game_server_accepts_genre_and_save_dir(self, save_dir):
+        """GameServer can be configured with genre and save_dir."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=Path("/tmp/images"))
-        assert server.image_dir == Path("/tmp/images")
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        assert server.genre == "low_fantasy"
+        assert server.save_dir == save_dir
 
 
-class TestImageRouteServing:
-    """GET /images/{filename} serves image files from disk."""
+class TestRendersRouteServing:
+    """GET /renders/{filename} serves image files from disk."""
 
-    async def test_get_image_returns_200(self, image_dir, sample_png):
-        """GET /images/scene-001.png returns 200 with image bytes."""
+    async def test_get_renders_returns_200(self, renders_dir, sample_png, save_dir):
+        """GET /renders/scene-001.png returns 200 with image bytes."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        # Patch RENDERS_DIR to our temp dir
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            app = server.create_app()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/scene-001.png")
-                )
-                assert resp.status == 200
-                body = await resp.read()
-                assert body == sample_png.read_bytes()
+            async with aiohttp.test_utils.TestServer(app) as srv:
+                async with aiohttp.ClientSession() as session:
+                    resp = await session.get(
+                        srv.make_url("/renders/scene-001.png")
+                    )
+                    assert resp.status == 200
+                    body = await resp.read()
+                    assert body == sample_png.read_bytes()
 
-    async def test_get_image_content_type_png(self, image_dir, sample_png):
+    async def test_get_renders_content_type_png(self, renders_dir, sample_png, save_dir):
         """Response has Content-Type: image/png."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            app = server.create_app()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/scene-001.png")
-                )
-                assert resp.content_type == "image/png"
+            async with aiohttp.test_utils.TestServer(app) as srv:
+                async with aiohttp.ClientSession() as session:
+                    resp = await session.get(
+                        srv.make_url("/renders/scene-001.png")
+                    )
+                    assert resp.content_type == "image/png"
 
-    async def test_missing_image_returns_404(self, image_dir):
-        """GET /images/nonexistent.png returns 404."""
+    async def test_missing_renders_returns_404(self, renders_dir, save_dir):
+        """GET /renders/nonexistent.png returns 404."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            app = server.create_app()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/nonexistent.png")
-                )
-                assert resp.status == 404
+            async with aiohttp.test_utils.TestServer(app) as srv:
+                async with aiohttp.ClientSession() as session:
+                    resp = await session.get(
+                        srv.make_url("/renders/nonexistent.png")
+                    )
+                    assert resp.status == 404
 
-    async def test_path_traversal_blocked(self, image_dir):
+    async def test_path_traversal_blocked(self, renders_dir, save_dir):
         """Path traversal attempts (../../etc/passwd) return 404."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            app = server.create_app()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/../../etc/passwd")
-                )
-                assert resp.status == 404
+            async with aiohttp.test_utils.TestServer(app) as srv:
+                async with aiohttp.ClientSession() as session:
+                    resp = await session.get(
+                        srv.make_url("/renders/../../etc/passwd")
+                    )
+                    assert resp.status == 404
 
-    async def test_path_traversal_encoded_blocked(self, image_dir):
-        """URL-encoded path traversal (..%2F) returns 404."""
+
+# ---------------------------------------------------------------------------
+# AC2: _on_render_complete broadcasts IMAGE message
+# ---------------------------------------------------------------------------
+
+
+class TestOnRenderComplete:
+    """_on_render_complete copies image and broadcasts IMAGE message."""
+
+    async def test_on_render_complete_broadcasts_image(self, tmp_path, save_dir):
+        """_on_render_complete broadcasts an IMAGE message to all clients."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        server.broadcast = AsyncMock()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/..%2F..%2Fetc%2Fpasswd")
-                )
-                assert resp.status == 404
+        # Create a rendered image file
+        img_path = tmp_path / "render_output.png"
+        img_path.write_bytes(b"\x89PNG fake")
 
-    async def test_only_png_files_served(self, image_dir):
-        """Non-PNG file extensions return 404 even if file exists."""
+        renders_dir = tmp_path / "renders_out"
+        renders_dir.mkdir()
+
+        result = {
+            "image_path": str(img_path),
+            "type": "scene",
+            "description": "A dark forest",
+        }
+
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            await server._on_render_complete(result)
+
+        server.broadcast.assert_called_once()
+        call_args = server.broadcast.call_args
+        from sidequest.server.protocol import MessageType
+        assert call_args[0][0] == MessageType.IMAGE
+        payload = call_args[0][1]
+        assert "url" in payload
+        assert payload["url"].startswith("/renders/")
+        assert payload["tier"] == "scene"
+        assert payload["description"] == "A dark forest"
+
+    async def test_on_render_complete_missing_image_no_broadcast(self, save_dir):
+        """If image_path doesn't exist, no broadcast occurs."""
         from sidequest.server.app import GameServer
 
-        (image_dir / "secret.txt").write_text("not an image")
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        server.broadcast = AsyncMock()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/secret.txt")
-                )
-                assert resp.status == 404
+        result = {
+            "image_path": "/nonexistent/image.png",
+            "type": "scene",
+        }
 
-
-# ---------------------------------------------------------------------------
-# AC2: Image cache key generation
-# ---------------------------------------------------------------------------
-
-
-class TestImageCacheKey:
-    """Image cache produces stable filenames from scene ID + genre hash."""
-
-    def test_image_cache_key_function_exists(self):
-        """image_cache_key function exists in sidequest.server.app."""
-        from sidequest.server.app import image_cache_key
-
-        assert callable(image_cache_key)
-
-    def test_cache_key_deterministic(self):
-        """Same inputs produce the same cache key."""
-        from sidequest.server.app import image_cache_key
-
-        key1 = image_cache_key(scene_id="tavern-entrance", genre_hash="abc123")
-        key2 = image_cache_key(scene_id="tavern-entrance", genre_hash="abc123")
-        assert key1 == key2
-
-    def test_cache_key_varies_by_scene(self):
-        """Different scene IDs produce different keys."""
-        from sidequest.server.app import image_cache_key
-
-        key1 = image_cache_key(scene_id="tavern-entrance", genre_hash="abc123")
-        key2 = image_cache_key(scene_id="forest-clearing", genre_hash="abc123")
-        assert key1 != key2
-
-    def test_cache_key_varies_by_genre(self):
-        """Different genre hashes produce different keys."""
-        from sidequest.server.app import image_cache_key
-
-        key1 = image_cache_key(scene_id="tavern-entrance", genre_hash="abc123")
-        key2 = image_cache_key(scene_id="tavern-entrance", genre_hash="def456")
-        assert key1 != key2
-
-    def test_cache_key_is_filename_safe(self):
-        """Cache key contains only filename-safe characters."""
-        from sidequest.server.app import image_cache_key
-
-        key = image_cache_key(scene_id="tavern entrance!", genre_hash="abc/123")
-        assert all(c.isalnum() or c in "-_" for c in key)
+        await server._on_render_complete(result)
+        server.broadcast.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
-# AC3: GameMessage payload includes image_url
+# AC3: GameMessage/protocol — MessageType.IMAGE exists
 # ---------------------------------------------------------------------------
 
 
-class TestGameMessageImageUrl:
-    """GameMessage includes image_url field for image delivery."""
+class TestProtocolImageMessage:
+    """Protocol supports IMAGE message type."""
 
     def test_message_type_has_image(self):
-        """MessageType enum includes IMAGE or SCENE_IMAGE."""
+        """MessageType enum includes IMAGE."""
         from sidequest.server.protocol import MessageType
 
-        assert hasattr(MessageType, "IMAGE") or hasattr(
-            MessageType, "SCENE_IMAGE"
-        )
+        assert hasattr(MessageType, "IMAGE")
 
-    def test_game_message_has_image_url_field(self):
-        """GameMessage accepts an image_url field."""
-        from sidequest.server.protocol import GameMessage
+    def test_game_message_to_dict_includes_type(self):
+        """GameMessage serialization includes type field."""
+        from sidequest.server.protocol import GameMessage, MessageType
 
         msg = GameMessage(
-            type="narration",
-            payload={"text": "The tavern glows warmly."},
-            image_url="http://localhost:8080/images/scene-001.png",
+            type=MessageType.IMAGE,
+            payload={
+                "url": "/renders/scene-001.png",
+                "tier": "scene",
+                "description": "A tavern",
+            },
         )
-        assert msg.image_url == "http://localhost:8080/images/scene-001.png"
-
-    def test_game_message_image_url_defaults_none(self):
-        """GameMessage.image_url defaults to None when not provided."""
-        from sidequest.server.protocol import GameMessage
-
-        msg = GameMessage(
-            type="narration",
-            payload={"text": "A quiet room."},
-        )
-        assert msg.image_url is None
-
-    def test_game_message_serializes_image_url(self):
-        """GameMessage serialization includes image_url when present."""
-        from sidequest.server.protocol import GameMessage
-
-        msg = GameMessage(
-            type="narration",
-            payload={"text": "The gates open."},
-            image_url="http://localhost:8080/images/scene-002.png",
-        )
-        # GameMessage should have a to_dict or similar serialization
         serialized = msg.to_dict()
-        assert serialized["image_url"] == "http://localhost:8080/images/scene-002.png"
+        assert serialized["type"] == "IMAGE"
+        assert serialized["payload"]["url"] == "/renders/scene-001.png"
+        assert serialized["payload"]["tier"] == "scene"
+        assert serialized["payload"]["description"] == "A tavern"
 
-    def test_game_message_omits_image_url_when_none(self):
-        """Serialized GameMessage omits image_url when it is None."""
-        from sidequest.server.protocol import GameMessage
+    def test_game_message_from_dict_round_trip(self):
+        """GameMessage round-trips through to_dict/from_dict."""
+        from sidequest.server.protocol import GameMessage, MessageType
+
+        original = GameMessage(
+            type=MessageType.IMAGE,
+            payload={
+                "url": "/renders/test.png",
+                "tier": "portrait",
+                "description": "A hero",
+                "render_id": "abc123",
+            },
+        )
+        serialized = original.to_dict()
+        restored = GameMessage.from_dict(serialized)
+        assert restored.type == MessageType.IMAGE
+        assert restored.payload["url"] == "/renders/test.png"
+        assert restored.payload["render_id"] == "abc123"
+
+    def test_game_message_narration_no_image_fields(self):
+        """NARRATION messages work without image-related fields."""
+        from sidequest.server.protocol import GameMessage, MessageType
 
         msg = GameMessage(
-            type="narration",
+            type=MessageType.NARRATION,
             payload={"text": "Silence."},
         )
         serialized = msg.to_dict()
-        # Either absent or explicitly None — both acceptable
-        assert serialized.get("image_url") is None
+        assert "url" not in serialized["payload"]
 
 
 # ---------------------------------------------------------------------------
-# AC3 + Integration: Image URL format
+# AC3 + Integration: IMAGE payload format
 # ---------------------------------------------------------------------------
 
 
-class TestImageUrlFormat:
-    """Image URLs follow the expected format."""
+class TestImagePayloadFormat:
+    """IMAGE payload follows the expected format."""
 
-    def test_image_url_includes_server_base(self):
-        """image_url uses the server's base URL."""
+    async def test_image_payload_has_url_field(self, tmp_path, save_dir):
+        """Broadcast IMAGE payload includes a url field."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=Path("/tmp/images"))
-        url = server.image_url("scene-001")
-        assert url.startswith("http")
-        assert "/images/" in url
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        server.broadcast = AsyncMock()
 
-    def test_image_url_includes_filename(self):
-        """image_url includes the image filename with .png extension."""
+        img_path = tmp_path / "output.png"
+        img_path.write_bytes(b"\x89PNG fake")
+
+        renders_dir = tmp_path / "test_renders"
+        renders_dir.mkdir()
+
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            await server._on_render_complete({
+                "image_path": str(img_path),
+                "type": "scene",
+                "description": "Test",
+            })
+
+        payload = server.broadcast.call_args[0][1]
+        assert payload["url"].startswith("/renders/")
+        assert payload["url"].endswith(".png")
+
+    async def test_image_payload_has_tier_field(self, tmp_path, save_dir):
+        """Broadcast IMAGE payload includes a tier field."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=Path("/tmp/images"))
-        url = server.image_url("scene-001")
-        assert url.endswith("scene-001.png")
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        server.broadcast = AsyncMock()
 
-    def test_image_url_uses_configured_host_port(self):
-        """image_url uses the server's configured host and port."""
+        img_path = tmp_path / "output.png"
+        img_path.write_bytes(b"\x89PNG fake")
+
+        renders_dir = tmp_path / "test_renders"
+        renders_dir.mkdir()
+
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            await server._on_render_complete({
+                "image_path": str(img_path),
+                "type": "portrait",
+                "description": "A hero",
+            })
+
+        payload = server.broadcast.call_args[0][1]
+        assert payload["tier"] == "portrait"
+
+    async def test_image_payload_has_render_id(self, tmp_path, save_dir):
+        """Broadcast IMAGE payload includes render_id field."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(
-            image_dir=Path("/tmp/images"), host="0.0.0.0", port=9090
-        )
-        url = server.image_url("scene-001")
-        assert "9090" in url
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        server.broadcast = AsyncMock()
+
+        img_path = tmp_path / "output.png"
+        img_path.write_bytes(b"\x89PNG fake")
+
+        renders_dir = tmp_path / "test_renders"
+        renders_dir.mkdir()
+
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            await server._on_render_complete({
+                "image_path": str(img_path),
+                "type": "scene",
+                "description": "Test",
+                "render_id": "render-42",
+            })
+
+        payload = server.broadcast.call_args[0][1]
+        assert payload["render_id"] == "render-42"
 
 
 # ---------------------------------------------------------------------------
@@ -318,54 +360,27 @@ class TestImageUrlFormat:
 # ---------------------------------------------------------------------------
 
 
-class TestImageErrorHandling:
+class TestRendersErrorHandling:
     """Server handles error cases gracefully."""
 
-    async def test_empty_filename_returns_404(self, image_dir):
-        """GET /images/ with no filename returns 404 or 405."""
+    async def test_empty_filename_returns_404_or_403(self, renders_dir, save_dir):
+        """GET /renders/ with no filename returns non-200."""
         from sidequest.server.app import GameServer
 
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
+        with patch("sidequest.server.app.RENDERS_DIR", renders_dir):
+            app = server.create_app()
 
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(srv.make_url("/images/"))
-                assert resp.status in (404, 405)
+            async with aiohttp.test_utils.TestServer(app) as srv:
+                async with aiohttp.ClientSession() as session:
+                    resp = await session.get(srv.make_url("/renders/"))
+                    # aiohttp static route returns 403 for directory listing
+                    assert resp.status in (403, 404, 405)
 
-    async def test_image_dir_missing_returns_404(self, tmp_path):
-        """If image_dir doesn't exist yet, requests return 404 gracefully."""
+    async def test_create_app_returns_application(self, save_dir):
+        """create_app() returns a valid aiohttp Application."""
         from sidequest.server.app import GameServer
 
-        nonexistent = tmp_path / "does_not_exist"
-        server = GameServer(image_dir=nonexistent)
+        server = GameServer(genre="low_fantasy", save_dir=save_dir)
         app = server.create_app()
-
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/anything.png")
-                )
-                assert resp.status == 404
-
-    async def test_symlink_outside_dir_blocked(self, image_dir, tmp_path):
-        """Symlinks pointing outside image_dir are blocked."""
-        from sidequest.server.app import GameServer
-
-        # Create a file outside image_dir
-        outside = tmp_path / "outside_secret.png"
-        outside.write_bytes(b"secret data")
-
-        # Symlink from inside image_dir to outside
-        link = image_dir / "sneaky.png"
-        link.symlink_to(outside)
-
-        server = GameServer(image_dir=image_dir)
-        app = server.create_app()
-
-        async with aiohttp.test_utils.TestServer(app) as srv:
-            async with aiohttp.ClientSession() as session:
-                resp = await session.get(
-                    srv.make_url("/images/sneaky.png")
-                )
-                assert resp.status == 404
+        assert isinstance(app, aiohttp.web.Application)

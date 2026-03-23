@@ -80,6 +80,9 @@ def _make_orchestrator():
         from sidequest.game.achievements import AchievementTracker
         orc.achievement_tracker = AchievementTracker(achievements=[])
 
+        # Background task retention set
+        orc._bg_tasks: set = set()
+
         return orc
 
 
