@@ -3,7 +3,7 @@ type: epic
 title: Illustrated Book Polish
 description: Pre-generated decorative assets that make the narrative feel like an illustrated storybook. Illuminated drop capitals for dramatic moments, genre-themed scene-break ornaments (dinkuses) with weight tiers. Assets ship with genre packs, not generated at runtime. Follows diamonds-and-coal principle — reserved for moments of narrative weight.
 priority: p2
-status: backlog
+status: done
 repos: sq-2
 stories:
   - id: 55-1
@@ -46,9 +46,14 @@ stories:
     workflow: tdd
     completed: '2026-03-23'
   - id: 55-5
-    title: Session opener — cinematic entry via recap, cold open, or wisdom quote
+    title: Session opener — cinematic entry via drop cap + dinkus + pull quote composition
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: sq-2
     workflow: tdd
+    completed: '2026-03-23'
+    branch: feat/55-5-session-opener
+completed: '2026-03-23'
