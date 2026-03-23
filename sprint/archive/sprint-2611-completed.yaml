@@ -2111,3 +2111,8 @@ completed_stories:
     title: Tactical map quality — clearer position labels, readable layouts, legend
     points: 3
     completed: '2026-03-23'
+  - id: 47-1
+    epic: ''
+    title: Aside parameter on TurnManager.submit() and MessageComposer PRIVATE NOTES section
+    points: 2
+    completed: '2026-03-23'
