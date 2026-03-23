@@ -47,6 +47,9 @@ class WorldStatePatch(BaseModel):
     discover_regions: list[str] | None = None
     discover_routes: list[str] | None = None
 
+    # Genie wish consequence tracking
+    genie_wish: dict[str, Any] | None = None
+
     # Persistent scene context fields
     atmosphere: str | None = None
     npcs_present: list[dict[str, Any]] | None = None

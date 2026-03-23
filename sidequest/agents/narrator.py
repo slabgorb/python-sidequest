@@ -17,6 +17,8 @@ from sidequest.agents.format_helpers import (
 )
 from sidequest.comms.sanitize import sanitize_player_text
 
+from sidequest.game.consequence import GenieWish, WishStatus
+
 if TYPE_CHECKING:
     from sidequest.game.character import Character
     from sidequest.game.item import Inventory
@@ -386,3 +388,24 @@ def compose_narrator_prompt(
         prompt = f"{prompt}\n\n{trope_section}"
 
     return prompt
+
+
+def format_wish_context(wishes: list[GenieWish]) -> str:
+    """Format active genie wishes into narrator context.
+
+    Only includes non-resolved wishes so the narrator can reference
+    ongoing consequences in narration.
+    """
+    active = [w for w in wishes if w.status != WishStatus.RESOLVED]
+    if not active:
+        return ""
+
+    lines = ["[ACTIVE GENIE WISHES]"]
+    for w in active:
+        lines.append(
+            f"- {w.wisher_name} wished for: {w.wish_text} "
+            f"(consequence: {w.consequence_category.value if w.consequence_category else 'pending'})"
+        )
+        if w.consequence_description:
+            lines.append(f"  Effect: {w.consequence_description}")
+    return "\n".join(lines)
