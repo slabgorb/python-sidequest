@@ -21,9 +21,12 @@ stories:
     title: NarrationSegment structured output model with audience tags
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: sidequest
     type: feature
+    workflow: tdd
+    branch: feat/44-2-narration-segment-model
+    assignee: Keith Avery
   - id: 44-3
     title: Whisper text blocks in narrative panel (inline accent-border styling)
     points: 2
