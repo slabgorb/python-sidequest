@@ -1838,3 +1838,8 @@ completed_stories:
     title: Narrator continuity drift — state validation feedback to narrator context
     points: 2
     completed: '2026-03-23'
+  - id: 44-3
+    epic: ''
+    title: Whisper text blocks in narrative panel (inline accent-border styling)
+    points: 2
+    completed: '2026-03-23'

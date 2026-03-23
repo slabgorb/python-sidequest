@@ -32,9 +32,13 @@ stories:
     title: Whisper text blocks in narrative panel (inline accent-border styling)
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
+    workflow: tdd
+    completed: '2026-03-23'
     type: feature
+    branch: feat/44-3-whisper-text-blocks
+    assignee: Keith Avery
   - id: 44-4
     title: Whisper TTS — private narration audio to one client only
     points: 3
