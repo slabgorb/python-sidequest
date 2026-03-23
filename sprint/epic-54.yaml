@@ -33,7 +33,11 @@ stories:
     title: "Playtest skill rewrite — wire CDP observer + WS actor into ReAct playbook loop"
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: pennyfarthing
     workflow: tdd
     depends_on: 54-1
+    completed: '2026-03-23'
+    review_verdict: approved

@@ -2059,8 +2059,13 @@ completed_stories:
     title: "WebSocket actor — connect to game server, send player actions, collect responses"
     points: 3
     completed: '2026-03-23'
+  - id: 54-3
+    epic: '54'
+    title: "Playtest skill rewrite — wire CDP observer + WS actor into ReAct playbook loop"
+    points: 3
+    completed: '2026-03-23'
   - id: 55-3
-    epic: ''
+    epic: '55'
     title: Genre typography — web fonts per genre pack via GenreTheme
     points: 2
     completed: '2026-03-23'
