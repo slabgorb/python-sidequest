@@ -736,8 +736,8 @@ class TestErrorHandling:
         assert "player-1" not in harness.builders
 
     @pytest.mark.asyncio
-    async def test_confirm_without_name_sends_error(self, harness):
-        """Trying to confirm without setting a name sends an error."""
+    async def test_confirm_without_name_uses_player_name(self, harness):
+        """Confirming without explicit name auto-sets from player_names."""
         await harness.on_player_connect("player-1")
 
         # Walk through scenes
@@ -748,7 +748,33 @@ class TestErrorHandling:
                 player_id="player-1",
             ))
 
-        # Try to confirm without name
+        # Confirm — name should be auto-set from player_names
+        await harness.dispatch("player-1", GameMessage(
+            type=MessageType.CHARACTER_CREATION,
+            payload={"action": "confirm"},
+            player_id="player-1",
+        ))
+
+        # Builder should be removed (character created successfully)
+        assert "player-1" not in harness.builders
+
+    @pytest.mark.asyncio
+    async def test_confirm_without_any_name_sends_error(self, harness):
+        """Confirming without name AND without player_names entry sends error."""
+        await harness.on_player_connect("player-1")
+
+        # Walk through scenes
+        for idx in [0, 0]:
+            await harness.dispatch("player-1", GameMessage(
+                type=MessageType.CHARACTER_CREATION,
+                payload={"action": "choice", "choice_index": idx},
+                player_id="player-1",
+            ))
+
+        # Remove player from player_names to simulate missing name
+        del harness.server.player_names["player-1"]
+
+        # Try to confirm — no name available anywhere
         await harness.dispatch("player-1", GameMessage(
             type=MessageType.CHARACTER_CREATION,
             payload={"action": "confirm"},

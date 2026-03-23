@@ -528,10 +528,11 @@ class GameServer:
         from sidequest.game.character_builder import BuilderState
 
         if builder.state == BuilderState.CONFIRMATION:
+            summary = self._format_builder_summary(player_id, builder)
             await self._send_ws(ws, MessageType.CHARACTER_CREATION, {
                 "phase": "confirmation",
-                "summary": builder.to_dict(),
-                "message": "Does this look right? Send action 'confirm' to finalize or 'back' to revise.",
+                "summary": summary,
+                "message": "Does this look right? Type 'yes' to finalize or 'back' to revise.",
             })
             return
 
@@ -553,6 +554,24 @@ class GameServer:
             ]
         await self._send_ws(ws, MessageType.CHARACTER_CREATION, payload)
 
+    def _format_builder_summary(self, player_id: str, builder: Any) -> str:
+        """Format builder state into a readable character summary string."""
+        name = builder.name or self.player_names.get(player_id, "Adventurer")
+        lines = [f"Name: {name}"]
+        if builder.race:
+            lines.append(f"Race: {builder.race}")
+        if builder.char_class:
+            lines.append(f"Class: {builder.char_class}")
+        if builder.personality_fragments:
+            lines.append(f"Personality: {', '.join(builder.personality_fragments)}")
+        if builder.backstory_fragments:
+            lines.append(f"Backstory: {' '.join(builder.backstory_fragments)}")
+        if builder.hooks:
+            hook_texts = [h.text for h in builder.hooks if h.text]
+            if hook_texts:
+                lines.append(f"Traits: {'; '.join(hook_texts)}")
+        return "\n".join(lines)
+
     async def _route_action_to_builder(
         self, player_id: str, builder: Any, action: str, ws: web.WebSocketResponse
     ) -> None:
@@ -565,9 +584,12 @@ class GameServer:
         from sidequest.game.character_builder import BuilderState
 
         action_lower = action.strip().lower()
+        log.info("Builder routing: player=%s action=%r state=%s scene=%d/%d",
+                 player_id, action_lower, builder.state.value,
+                 builder.current_scene_index + 1, len(builder.scenes))
 
         # Build a synthetic CHARACTER_CREATION message and delegate
-        if action_lower == "confirm":
+        if action_lower in ("confirm", "yes", "y", "ok", "sure", "looks good"):
             payload = {"action": "confirm"}
         elif action_lower == "back":
             payload = {"action": "back"}
@@ -627,6 +649,16 @@ class GameServer:
                 name = msg.payload.get("name", "")
                 builder.set_name(name)
             elif action == "confirm":
+                # Ensure builder has a name before building
+                if not builder.name:
+                    player_name = self.player_names.get(player_id, "")
+                    if player_name:
+                        builder.set_name(player_name)
+                    else:
+                        await self._send_ws(ws, MessageType.ERROR, {
+                            "message": "Character name is required. Please set a name first.",
+                        })
+                        return
                 character = builder.build()
                 character.player_name = self.player_names.get(player_id, "")
                 self.orchestrator.state.characters.append(character)
