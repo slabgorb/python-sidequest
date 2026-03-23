@@ -24,6 +24,7 @@ class MessageType(str, enum.Enum):
     VOICE_TEXT = "VOICE_TEXT"
     NARRATION_CHUNK = "NARRATION_CHUNK"
     NARRATION_END = "NARRATION_END"
+    ACTION_QUEUE = "ACTION_QUEUE"
 
 
 @dataclass
