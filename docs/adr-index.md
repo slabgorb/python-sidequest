@@ -63,6 +63,12 @@
 | [Discord Multiplayer](adr-discord-multiplayer.md) | Superseded | Core multiplayer logic (barrier-sync, perception rewriter) wired into WebSocket server. Discord transport removed; custom client planned. |
 | [Custom Game Client](adr-custom-game-client.md) | Proposed | PySide6 + QWebEngineView Primer-inspired client, WebSocket server, walkie-talkie voice, silent asymmetry |
 
+## Scenario System
+
+| ADR | Status | Summary |
+|-----|--------|---------|
+| [Scenario Packs](adr-scenario-packs.md) | Proposed | Hidden-role scenario engine — assignment matrices, clue DAGs, NPC depth layers, cumulative memory, pacing via trope engine |
+
 ## Engineering Process
 
 | ADR | Status | Summary |
