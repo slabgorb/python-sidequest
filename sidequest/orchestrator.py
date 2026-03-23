@@ -1556,7 +1556,7 @@ class Orchestrator:
         """Save game state to save_dir after each turn."""
         if self.save_dir is not None:
             self.save_dir.mkdir(parents=True, exist_ok=True)
-            self.state.save(self.save_dir / "state.json")
+            self.state.save(self.save_dir / "state.json", backup_dir=self.save_dir)
 
     def _apply_combat_update(self, raw_update: str) -> None:
         """Validate and apply a combat-specific patch, then notify UI."""
