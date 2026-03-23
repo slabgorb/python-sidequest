@@ -184,6 +184,7 @@ class PromptExtensions(BaseModel):
     npc: str = ""
     world_state: str = ""
     rule_tiers: dict[str, RuleTierConfig] = {}
+    genie_wish_examples: list[dict[str, str]] = Field(default_factory=list)
 
 
 class NpcArchetype(BaseModel):

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from sidequest.game.character import Character
 from sidequest.game.combat_models import ActiveEffect, Enemy
+from sidequest.game.consequence import GenieWish
 from sidequest.game.narrative_character import Relationship
 from sidequest.game.narrative_models import NarrativeEntry
 from sidequest.game.npc import NPCRegistry
@@ -86,6 +87,7 @@ class GameState(BaseModel):
     discovered_regions: list[str] = Field(default_factory=list)
     discovered_routes: list[str] = Field(default_factory=list)
     active_tropes: list[TropeState] = Field(default_factory=list)
+    genie_wishes: list[GenieWish] = Field(default_factory=list)
     last_saved_at: datetime | None = None
     axis_values: list[AxisValue] = Field(default_factory=list)
     inventory_philosophy: InventoryPhilosophy = Field(
