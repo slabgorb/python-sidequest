@@ -8,6 +8,24 @@ These fixtures depend on sidequest.testing which does not yet exist (RED state).
 
 from __future__ import annotations
 
+import sqlite3 as _sqlite3
+
+import sqlite_vec as _sqlite_vec
+
+_real_connect = _sqlite3.connect
+
+
+def _connect_with_vec(*args, **kwargs):
+    """Wrapper that auto-loads sqlite-vec into every connection."""
+    conn = _real_connect(*args, **kwargs)
+    conn.enable_load_extension(True)
+    _sqlite_vec.load(conn)
+    conn.enable_load_extension(False)
+    return conn
+
+
+_sqlite3.connect = _connect_with_vec  # type: ignore[assignment]
+
 import asyncio
 import logging
 import os
