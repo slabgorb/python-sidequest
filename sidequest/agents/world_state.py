@@ -202,7 +202,7 @@ def format_cartography_context(state: GameState, pack: GenrePack) -> str:
     # Discovery summary
     total_regions = len(cart.regions)
     discovered_count = len(state.discovered_regions)
-    lines.append(f"\n### Discovery")
+    lines.append("\n### Discovery")
     lines.append(f"Regions discovered: {discovered_count}/{total_regions}")
     if state.discovered_regions:
         lines.append(f"Known regions: {', '.join(state.discovered_regions)}")
