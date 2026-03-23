@@ -1,12 +1,8 @@
 """LoreRetriever ABC — interface contract for all lore retrieval implementations."""
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
 
 from sidequest.lore.models import LoreFragment
-
-if TYPE_CHECKING:
-    from sidequest.game.state import GameState
 
 
 class LoreRetriever(ABC):
@@ -16,7 +12,7 @@ class LoreRetriever(ABC):
     def retrieve(
         self,
         player_input: str,
-        game_state,
+        game_state,  # GameState — unannotated to avoid inspect.get_annotations(eval_str=True) failure with TYPE_CHECKING guard
         agent_name: str,
         budget_tokens: int = 200,
     ) -> list[LoreFragment]:
