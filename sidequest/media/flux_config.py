@@ -37,6 +37,13 @@ FLUX_TIER_CONFIGS: dict[RenderTier, FluxTierConfig] = {
         width=1024,
         height=1024,
     ),
+    RenderTier.TACTICAL_SKETCH: FluxTierConfig(
+        model_variant="dev",
+        steps=28,
+        guidance_scale=3.5,
+        width=1024,
+        height=1024,
+    ),
 }
 
 FLUX_SUPPORTED_TIERS: frozenset[RenderTier] = frozenset(FLUX_TIER_CONFIGS)

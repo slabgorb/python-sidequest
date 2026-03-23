@@ -15,7 +15,7 @@ from sidequest.genre.models import VisualStyle
 from sidequest.renderer.models import RenderTier, StageCue
 
 _TIER_PROMPT_PREFIX: dict[RenderTier, str] = {
-    RenderTier.TACTICAL_SKETCH: "simple top-down tactical map on grid paper, flat minimalist style, labeled position markers, square grid, token markers for characters, clean line art, boardgame diagram, no perspective, no shading, no detail",
+    RenderTier.TACTICAL_SKETCH: "top-down tactical battle map, square grid overlay, each combatant marked with a bold letter initial inside a colored circle, clear spacing between tokens, clean flat illustration style, high contrast labels, bird's-eye view, no perspective",
     RenderTier.LANDSCAPE: "wide establishing shot, scenic vista, atmospheric",
     RenderTier.PORTRAIT: "character portrait, detailed face and attire, centered subject",
     RenderTier.SCENE_ILLUSTRATION: "",
@@ -229,7 +229,9 @@ class PromptComposer:
         if style.negative_prompt:
             parts.append(style.negative_prompt)
 
-        if cue.tier in (RenderTier.TACTICAL_SKETCH, RenderTier.SCENE_ILLUSTRATION):
+        if cue.tier == RenderTier.TACTICAL_SKETCH:
+            parts.append("illegible text, blurry labels, overlapping tokens, 3D perspective, realistic rendering, photographic")
+        elif cue.tier == RenderTier.SCENE_ILLUSTRATION:
             parts.append("cluttered, messy composition")
 
         return ", ".join(parts)

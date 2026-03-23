@@ -35,11 +35,11 @@ class FluxWorker:
             "h": 1024,
         },
         "tactical_sketch": {
-            "model": "schnell",
-            "steps": 4,
-            "guidance": 0.0,
-            "w": 768,
-            "h": 768,
+            "model": "dev",
+            "steps": 28,
+            "guidance": 3.5,
+            "w": 1024,
+            "h": 1024,
         },
     }
 
@@ -144,8 +144,6 @@ class FluxWorker:
             subject = params["subject"]
             if is_text_overlay:
                 subject = f"text reading {subject}"
-            elif tier == "tactical_sketch":
-                subject = f"top-down tactical battle map showing {subject}, grid squares, token markers, flat clean style"
             parts.append(subject)
         if params.get("mood"):
             parts.append(f"{params['mood']} atmosphere")

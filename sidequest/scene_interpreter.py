@@ -237,17 +237,25 @@ def _split_sentences(text: str) -> list[str]:
 
 
 def _extract_combat_subject(narrative: str, character_names: list[str]) -> str:
-    """Extract combatants + action from narrative for TACTICAL_SKETCH."""
+    """Extract combatants + action from narrative for TACTICAL_SKETCH.
+
+    Collects ALL combatant name+action pairs and formats as comma-separated
+    positional tokens with 'positions:' prefix for map-like prompts.
+    """
     clean = re.sub(r'\*+|—|_', '', narrative).strip()
-    # Try to find "{character} {verb} {target}" patterns
+    # Collect all combatant name+action pairs
+    pairs: list[str] = []
     for name in character_names:
         match = re.search(
-            rf'\b{re.escape(name)}\b\s+(attacks?|lunges?\s+at|charges?\s+at|swings?\s+at|strikes?|slashes?\s+at|stabs?\s+at|parr(?:y|ies)|blocks?|challenges?)\s+(.+?)(?:\.|,|!|\Z)',
+            rf'\b{re.escape(name)}\b\s+(attacks?|lunges?\s+at|charges?\s+at|swings?\s+at|strikes?|slashes?\s+at|stabs?\s+at|parr(?:y|ies)|blocks?|challenges?|hurls?|raises?|casts?)\s+(.+?)(?:\.|,|!|\Z)',
             clean,
             re.IGNORECASE,
         )
         if match:
-            return _truncate(_distill_visual(f"{name} {match.group(1)} {match.group(2)}") or f"{name} {match.group(1)} {match.group(2)}")
+            action = _distill_visual(f"{match.group(1)} {match.group(2)}") or f"{match.group(1)} {match.group(2)}"
+            pairs.append(f"{name} {action}")
+    if pairs:
+        return _truncate("positions: " + ", ".join(pairs))
     # Fallback: find the sentence containing combat keywords
     for sentence in _split_sentences(clean):
         if _COMBAT_PATTERNS.search(sentence):
