@@ -55,28 +55,31 @@ class LocalAudioClient:
 
     def handle_audio_cue(self, payload: dict) -> None:
         """Handle AUDIO_CUE payload — crossfade music, play SFX via AudioMixer."""
-        mood = payload.get("mood")
-        music_track = payload.get("music_track")
-        sfx_triggers = payload.get("sfx_triggers", [])
+        try:
+            mood = payload.get("mood")
+            music_track = payload.get("music_track")
+            sfx_triggers = payload.get("sfx_triggers", [])
 
-        # Music crossfade on mood change
-        if mood is not None and mood != self._current_mood:
-            if music_track and self._audio_dir:
-                path = self._audio_dir / music_track
+            # Music crossfade on mood change
+            if mood is not None and mood != self._current_mood:
+                if music_track and self._audio_dir:
+                    path = self._audio_dir / music_track
+                    if path.exists():
+                        self._mixer.crossfade(channel="music", path=path, duration_ms=3000)
+                        self._current_mood = mood
+                    else:
+                        log.warning("Audio file not found: %s", path)
+                elif self._audio_dir:
+                    log.warning("Mood change but no music_track provided")
+
+            # SFX triggers
+            for sfx_id in sfx_triggers:
+                if not self._audio_dir:
+                    continue
+                path = self._audio_dir / f"{sfx_id}.wav"
                 if path.exists():
-                    self._mixer.crossfade(channel="music", path=path, duration_ms=3000)
-                    self._current_mood = mood
+                    self._mixer.play(channel="sfx", path=path, loop=False)
                 else:
                     log.warning("Audio file not found: %s", path)
-            elif self._audio_dir:
-                log.warning("Mood change but no music_track provided")
-
-        # SFX triggers
-        for sfx_id in sfx_triggers:
-            if not self._audio_dir:
-                continue
-            path = self._audio_dir / f"{sfx_id}.wav"
-            if path.exists():
-                self._mixer.play(channel="sfx", path=path, loop=False)
-            else:
-                log.warning("Audio file not found: %s", path)
+        except Exception as exc:
+            log.warning("Audio cue handling failed: %s", exc)
