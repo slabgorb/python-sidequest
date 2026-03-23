@@ -10,9 +10,13 @@ stories:
     title: CDP observer — connect to QWebEngineView, read DOM, take screenshots
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-23'
+    review_verdict: approved
   - id: 54-2
     title: WebSocket actor — connect to game server, send player actions, collect responses
     points: 3

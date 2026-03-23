@@ -48,6 +48,7 @@ completed_epics:
   - '44'
   - '51'
   - '52'
+  - '53'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -2032,4 +2033,24 @@ completed_stories:
     epic: ''
     title: Seed lore.db from elemental_harmony playtest save — validate with 197 entries
     points: 2
+    completed: '2026-03-23'
+  - id: 54-1
+    epic: ''
+    title: CDP observer — connect to QWebEngineView, read DOM, take screenshots
+    points: 3
+    completed: '2026-03-23'
+  - id: 53-3
+    epic: '53'
+    title: SQLite-vec lore store — schema, connection, insert, search operations
+    points: 3
+    completed: '2026-03-23'
+  - id: 53-4
+    epic: '53'
+    title: EmbeddingLoreRetriever — sentence-transformers encoding + SQLite-vec search
+    points: 3
+    completed: '2026-03-23'
+  - id: 53-9
+    epic: '53'
+    title: Add setting_anchor field to Lore model with auto-generation fallback
+    points: 1
     completed: '2026-03-23'

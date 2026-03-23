@@ -3,7 +3,7 @@ type: epic
 title: RAG Lore Retrieval
 description: 'Embedding-based lore retrieval via SQLite-vec. Replaces static lore injection with semantic search over genre pack lore + player-established world facts. Per-world lore.db alongside state.json. Async indexing during play, <5ms retrieval. Addresses: narrator has no memory of player-established facts, static lore wastes context on irrelevant content.'
 priority: p1
-status: backlog
+status: done
 repos: pennyfarthing
 stories:
   - id: 53-1
@@ -117,3 +117,4 @@ stories:
     workflow: trivial
     completed: '2026-03-23'
     type: chore
+completed: '2026-03-23'
