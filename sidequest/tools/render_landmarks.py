@@ -15,7 +15,6 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
-from pathlib import Path
 
 import click
 from rich.console import Console
@@ -23,9 +22,6 @@ from rich.console import Console
 from sidequest.genre.loader import GenrePackLoader
 from sidequest.genre.models import (
     CartographyConfig,
-    Landmark,
-    RegionDef,
-    Settlement,
     VisualStyle,
 )
 from sidequest.media.prompt_composer import PromptComposer, ComposedPrompt
