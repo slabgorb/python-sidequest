@@ -207,6 +207,7 @@ class IntentRouter:
                 prompt,
                 "--output-format",
                 "json",
+                "--model", "haiku",
                 "--permission-mode",
                 "bypassPermissions",
                 stdout=asyncio.subprocess.PIPE,

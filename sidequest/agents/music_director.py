@@ -218,6 +218,7 @@ class MusicDirector:
                 self.session_id,
                 "--output-format",
                 "json",
+                "--model", "sonnet",
                 "--permission-mode",
                 "bypassPermissions",
             ]
@@ -232,6 +233,7 @@ class MusicDirector:
                 self.session_id,
                 "--output-format",
                 "json",
+                "--model", "sonnet",
                 "--permission-mode",
                 "bypassPermissions",
             ]

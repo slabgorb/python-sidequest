@@ -62,6 +62,7 @@ class HookRefiner:
             _SYSTEM_PROMPT,
             "--output-format",
             "json",
+            "--model", "sonnet",
             "--allowedTools",
             "[]",
         ]
