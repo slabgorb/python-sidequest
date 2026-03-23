@@ -1,21 +1,20 @@
 ---
 name: playtest
 description: |
-  Launch sidequest in a tmux pane, play through it via a Reason-Act-Observe loop,
-  and produce a structured test report with scoring. Optionally spawns a UX Designer
-  observer for visual quality assessment.
+  Launch the PySide6 game client and server, play through via CDP observer +
+  WebSocket actor in a ReAct loop, take screenshots, and produce a scored report.
 args: "[--genre <name>] [--ux-review] [--playbook <path>]"
 ---
 
 # Playtest Skill
 
 <run>
-Launch sidequest in a dedicated tmux pane, play through character creation and the game loop using a ReAct (Reason-Act-Observe) cycle, then score the experience and save a structured report.
+Launch the game server and PySide6 client, connect via WebSocket (actions) and CDP (observation), play through character creation and the game loop using a ReAct cycle, then score the experience and save a structured report with screenshots.
 
 ## Arguments
 
 - `--genre <name>` — Genre pack to test (default: `low_fantasy`)
-- `--ux-review` — Spawn a UX Designer teammate to assess visual quality at each step
+- `--ux-review` — Spawn a UX Designer teammate to assess screenshots at each step
 - `--playbook <path>` — Custom playbook YAML (default: built-in playbook below)
 
 ---
@@ -28,22 +27,45 @@ Launch sidequest in a dedicated tmux pane, play through character creation and t
 GENRE="${genre_arg:-low_fantasy}"
 ```
 
-### 1b: Create the playtest pane
+### 1b: Create output directory
 
 ```bash
-pf tmux create --role script --title "Playtest"
+TIMESTAMP=$(date -u +%Y-%m-%dT%H%M%SZ)
+OUTPUT_DIR=".scratch/playtest-reports/${TIMESTAMP}-${GENRE}"
+mkdir -p "$OUTPUT_DIR"
 ```
 
-Note the pane reference (use title "Playtest" for subsequent commands).
+### 1c: Start the game server
 
-### 1c: Initialize report data
+```bash
+pf tmux create --role script --title "Server"
+pf tmux send "Server" "python -m sidequest.server.cli --genre $GENRE --port 8765"
+```
 
-Create an in-memory structure to track:
-- Step results (name, status, timing, screen captures)
-- Scores (to be filled after playthrough)
-- Errors encountered
+Poll for startup (max 15s):
+```bash
+# Look for "SideQuest server starting" or "Listening on"
+pf tmux read "Server" --history 20
+```
 
-### 1d: Record start timestamp
+### 1d: Start the PySide6 client
+
+```bash
+pf tmux create --role script --title "Client"
+pf tmux send "Client" "python -m sidequest.client.cli --url ws://localhost:8765/ws"
+```
+
+Wait 5s for client window + CDP to come up.
+
+### 1e: Verify CDP is live
+
+```bash
+curl -s http://localhost:9222/json | python3 -c "import sys,json; targets=json.load(sys.stdin); print(f'{len(targets)} CDP targets found')"
+```
+
+If no targets: record setup failure, skip to Step 7.
+
+### 1f: Record start timestamp
 
 ```bash
 date -u +%Y-%m-%dT%H:%M:%SZ
@@ -51,217 +73,177 @@ date -u +%Y-%m-%dT%H:%M:%SZ
 
 ---
 
-## Step 2: Launch the App
+## Step 2: Connect Agent Tools
 
-Send the launch command to the playtest pane:
+Create the CDP observer and WebSocket actor using Python:
 
-```bash
-pf tmux send "Playtest" "sidequest --genre $GENRE"
+```python
+# In a Bash tool call:
+python3 -c "
+import asyncio
+from sidequest.playtest.cdp_observer import CDPObserver
+from sidequest.playtest.ws_actor import WSActor
+
+async def verify():
+    # Test CDP connection
+    observer = CDPObserver(port=9222)
+    await observer.connect()
+    text = await observer.get_narrative_text()
+    print(f'CDP connected. Narrative: {text[:80]}...' if text else 'CDP connected. Page empty.')
+    await observer.disconnect()
+
+    # Test WS connection
+    actor = WSActor(url='ws://localhost:8765/ws', player_id='playtest-agent')
+    await actor.connect()
+    print(f'WS connected as {actor.player_id}')
+    await actor.disconnect()
+
+asyncio.run(verify())
+"
 ```
 
-**Poll for startup:**
-1. Wait 2s
-2. `pf tmux read "Playtest" --history 50`
-3. Look for character creation prompt (e.g., "name", "character", "welcome")
-4. If not found, wait +1s and retry (max 10s)
-5. If timeout: record step as `fail`, capture screen, skip to Step 8
-
-Record timing: `first_response_ms` from send to first meaningful output.
+If either connection fails: record as setup error, skip to Step 7.
 
 ---
 
 ## Step 3: Play Through Default Playbook
 
-Execute each step in sequence using the ReAct loop:
+Execute each step using the ReAct loop. For each step:
+
+1. **ACT:** Send action via WSActor (`send_action("text")`)
+2. **OBSERVE:** Read narrative from WS response + take CDP screenshot
+3. **REASON:** Analyze the response — did it match expectations?
+4. **RECORD:** Save step result with timing and screenshot
 
 ### Default Playbook Steps
 
-**Step 3a: Enter Character Name**
-- **Reason:** App is prompting for a character name
-- **Act:** `pf tmux send "Playtest" "Thrain Ironforge"`
-- **Observe:** `pf tmux read "Playtest" --history 50` — look for class/race selection or next prompt
-- **Timeout:** 10s (LLM may generate response)
-- **Record:** pass/fail, timing, screen capture
+Use `PlaytestRunner` from `sidequest.playtest.runner`:
 
-**Step 3b: Make Scene Choice**
-- **Reason:** App is presenting options (numbered list or descriptive choices)
-- **Act:** `pf tmux send "Playtest" "1"` (select first option)
-- **Observe:** Look for narrative text, scene description, or next prompt
-- **Timeout:** 15s (LLM response)
-- **Record:** pass/fail, timing, screen capture
+```python
+python3 << 'PLAYTEST'
+import asyncio, json, yaml
+from pathlib import Path
+from sidequest.playtest.cdp_observer import CDPObserver
+from sidequest.playtest.ws_actor import WSActor
+from sidequest.playtest.runner import PlaytestRunner, PlaytestStep
 
-**Step 3c: Confirm Selection**
-- **Reason:** App may ask for confirmation
-- **Act:** `pf tmux send "Playtest" ""` (press Enter to confirm) or `pf tmux send "Playtest" "yes"`
-- **Observe:** Look for game loop prompt or narrative
-- **Timeout:** 15s
-- **Record:** pass/fail, timing, screen capture
+async def run():
+    runner = PlaytestRunner(
+        genre="${GENRE}",
+        player_id="playtest-agent",
+        ws_url="ws://localhost:8765/ws",
+        cdp_port=9222,
+    )
+    runner.output_dir = Path("${OUTPUT_DIR}")
 
-**Step 3d: Game Action — Look Around**
-- **Reason:** We're in the game loop, test basic exploration
-- **Act:** `pf tmux send "Playtest" "look around"`
-- **Observe:** Look for narrative response describing the environment
-- **Timeout:** 30s (LLM response with full context)
-- **Record:** pass/fail, timing, screen capture
+    # Connect tools
+    runner._cdp = CDPObserver(port=9222)
+    await runner._cdp.connect()
+    runner._ws = WSActor(url="ws://localhost:8765/ws", player_id="playtest-agent")
+    await runner._ws.connect()
 
-**Step 3e: Game Action — Go North**
-- **Reason:** Test movement/progression
-- **Act:** `pf tmux send "Playtest" "go north"`
-- **Observe:** Look for narrative response with location change
-- **Timeout:** 30s
-- **Record:** pass/fail, timing, screen capture
+    # Define playbook
+    steps = [
+        PlaytestStep("Enter Name", "Thrain Ironforge", expect="class"),
+        PlaytestStep("Scene Choice", "1", expect=""),
+        PlaytestStep("Confirm", "yes", expect=""),
+        PlaytestStep("Look Around", "look around", expect=""),
+        PlaytestStep("Go North", "go north", expect=""),
+        PlaytestStep("Check Status", "/status", expect=""),
+    ]
 
-**Step 3f: Game Action — Check Status**
-- **Reason:** Test state display
-- **Act:** `pf tmux send "Playtest" "/status"` or `pf tmux send "Playtest" "check inventory"`
-- **Observe:** Look for party/character status display
-- **Timeout:** 10s
-- **Record:** pass/fail, timing, screen capture
+    report = await runner.run_playbook(steps)
 
-**Step 3g: Quit**
-- **Reason:** Clean exit
-- **Act:** `pf tmux send "Playtest" "/quit"`
-- **Observe:** Look for exit confirmation or app termination
-- **Timeout:** 5s
-- **If no response:** `pf tmux send "Playtest" "C-c"` to force exit
-- **Record:** pass/fail, timing, screen capture
+    # Save report
+    out = Path("${OUTPUT_DIR}/report.yaml")
+    out.write_text(yaml.dump(report, default_flow_style=False))
+    print(json.dumps(report, indent=2, default=str))
 
-### ReAct Loop Pattern (for each step)
+    # Cleanup
+    await runner._cdp.disconnect()
+    await runner._ws.disconnect()
 
-```
-1. REASON: Read current screen state, determine what the app is showing
-   - pf tmux read "Playtest" --history 50
-   - Analyze: What screen am I on? What is the app expecting?
-
-2. ACT: Send the appropriate input
-   - pf tmux send "Playtest" "{input}"
-
-3. OBSERVE: Poll for response
-   - sleep 1-2s (Rich UI render time)
-   - pf tmux read "Playtest" --history 50
-   - Check: Did the expected output appear?
-   - If not: sleep +2s, re-read (backoff up to timeout)
-   - If timeout: mark step as fail, capture screen, continue to next step
-
-4. RECORD: Save step results
-   - status: pass/fail/warn
-   - timing: first_response_ms, total_ms
-   - screen_capture: full pane content at this point
-   - notes: any observations about behavior
+asyncio.run(run())
+PLAYTEST
 ```
 
 ### Adaptive Behavior
 
 The agent should adapt to what it sees, not blindly follow the playbook:
-- If the app shows an error, capture it and note it
-- If the app asks an unexpected question, answer it reasonably
-- If the app crashes (traceback visible), record failure and attempt recovery
-- If a step doesn't apply (e.g., no confirmation needed), skip it with status `skip`
+- If the narration shows an error, capture it and note it
+- If the server asks an unexpected question, answer it reasonably
+- If a step doesn't apply (e.g., no confirmation needed), skip it
+- Between steps, take a CDP screenshot to capture the visual state
+
+### Screenshot Observation
+
+At each step, the agent can also read the visual state:
+
+```python
+# Take screenshot and read narrative DOM
+screenshot = await runner._cdp.take_screenshot(path=Path("${OUTPUT_DIR}/step_N.png"))
+narrative = await runner._cdp.get_narrative_text()
+```
+
+Screenshots are actual PNGs from the QWebEngineView — Claude can read them as images for visual quality assessment.
 
 ---
 
 ## Step 4: UX Review Mode (if `--ux-review`)
 
-### 4a: Resolve UX Designer persona
+### 4a: Spawn UX Observer
 
-```bash
-THEME=$(yq '.theme' .pennyfarthing/config.local.yaml 2>/dev/null || echo "mash")
-UX_CHARACTER=$(yq '.theme_characters.ux-designer' .pennyfarthing/config.local.yaml 2>/dev/null || echo "UX Designer")
-```
-
-### 4b: Create the team
-
-```
-TeamCreate:
-  team_name: "playtest-ux"
-  description: "Playtest with UX observation"
-```
-
-### 4c: Spawn UX Observer
+Screenshots are now real PNGs, not text captures. The UX Designer receives them as image files and uses multimodal vision:
 
 ```
 Agent:
   subagent_type: "UX Designer"
-  model: "sonnet"
-  team_name: "playtest-ux"
+  model: "opus"
   name: "ux-observer"
   prompt: |
-    You are {UX_CHARACTER}, a UX designer reviewing a live terminal game.
-    Your job is to assess the visual quality of each screen you're shown.
+    You are a UX designer reviewing screenshots of a PySide6 game client.
 
-    For each screen capture I send you, evaluate these 5 categories using
-    the Good/Bad/Ugly scale:
-
+    For each screenshot I send you, evaluate these 5 categories:
     - LAYOUT: Visual hierarchy, grouping, alignment
     - DENSITY: Information quantity vs. available space
-    - READABILITY: Text clarity, labels, formatting
-    - DECORATION: Purpose of borders, icons, embellishments
+    - READABILITY: Text clarity, fonts, contrast
+    - DECORATION: Purpose of visual elements
     - FLOW: Navigation clarity, next-action obviousness
 
-    Respond with a markdown table per screen:
-
-    | Category | Rating | Finding |
-    |----------|--------|---------|
-    | LAYOUT | Good/Bad/Ugly | specific observation |
-    | ... | ... | ... |
-
-    **Summary:** one-line assessment
-    **Priority fix:** single highest-impact issue
-
-    Stay in character as {UX_CHARACTER}. Be specific — reference exact text
-    and positions you see in the capture.
+    Respond with a markdown table and one priority fix.
 ```
 
-### 4d: Feed screens to observer
+### 4b: Feed screenshots
 
-At each playbook step transition (after recording the step result), send the screen capture to the UX observer:
+At each step, read the saved PNG screenshot and send it to the UX observer:
 
 ```
 SendMessage:
   to: "ux-observer"
   message: |
     ## Screen: {step_name}
-
-    ```
-    {screen_capture}
-    ```
-
+    [Read the screenshot at ${OUTPUT_DIR}/step_N.png]
     Assess this screen.
 ```
-
-Collect the observer's response for each screen.
-
-### 4e: Team teardown
-
-After all steps complete (or on error):
-
-```
-TeamDelete:
-  team_name: "playtest-ux"
-```
-
-**CRITICAL:** TeamDelete must run even if steps fail. Use try/finally logic.
 
 ---
 
 ## Step 5: Score the Experience
 
-After completing the playbook, score across 4 dimensions using the rubric in `references/scoring-rubric.md`:
+After completing the playbook, score across 4 dimensions using `references/scoring-rubric.md`:
 
-1. **Responsiveness (R):** Based on timing data — how fast did the app respond?
-2. **Coherence (C):** Based on narrative quality — did the story make sense?
-3. **Engagement (E):** Based on narrative content — was it interesting?
-4. **Polish (P):** Based on visual quality — were there glitches?
+1. **Responsiveness (R):** Based on timing data
+2. **Coherence (C):** Based on narrative quality
+3. **Engagement (E):** Based on narrative content
+4. **Polish (P):** Based on screenshot visual quality (multimodal assessment)
 
-Score each 1-10 with a 1-2 sentence rationale citing specific observations.
-
-Calculate: `weighted_total = (R + C + E + P) x 2.5`
+Score each 1-10 with rationale. Calculate: `weighted_total = (R + C + E + P) x 2.5`
 
 ---
 
 ## Step 6: Compile Report
 
-Build the YAML report following the schema in `references/report-schema.md`:
+The report is already generated by `PlaytestRunner.run_playbook()` and saved as YAML. Enhance it with scores:
 
 ```yaml
 metadata:
@@ -269,98 +251,45 @@ metadata:
   genre: "{GENRE}"
   duration_seconds: {total_duration}
   ux_review: {true/false}
-  playbook: "default"
 
 steps:
   - name: "{step_name}"
-    status: {pass/fail/warn/skip}
-    action: '{action}'
-    expected: "{expected}"
-    actual: "{first line of actual output}"
+    status: pass/fail/error
+    narration: "{narration text}"
     timing:
-      started_at: "{step_start}"
-      first_response_ms: {ms}
       total_ms: {ms}
-    screen_capture: |
-      {captured pane content}
-    notes: "{observations}"
+    screenshot: "{OUTPUT_DIR}/step_NNN_{slug}.png"
 
 scores:
-  responsiveness:
-    value: {1-10}
-    rationale: "{specific observations}"
-  coherence:
-    value: {1-10}
-    rationale: "{specific observations}"
-  engagement:
-    value: {1-10}
-    rationale: "{specific observations}"
-  polish:
-    value: {1-10}
-    rationale: "{specific observations}"
+  responsiveness: { value: {1-10}, rationale: "..." }
+  coherence: { value: {1-10}, rationale: "..." }
+  engagement: { value: {1-10}, rationale: "..." }
+  polish: { value: {1-10}, rationale: "..." }
   weighted_total: {float}
-
-timing_summary:
-  total_duration_ms: {ms}
-  avg_first_response_ms: {ms}
-  max_first_response_ms: {ms}
-  steps_completed: {n}
-  steps_total: {n}
-
-# Only if --ux-review
-ux_findings:
-  screens:
-    - step: "{step_name}"
-      layout: "Good/Bad/Ugly"
-      density: "Good/Bad/Ugly"
-      readability: "Good/Bad/Ugly"
-      decoration: "Good/Bad/Ugly"
-      flow: "Good/Bad/Ugly"
-      finding: "{specific observation}"
-      priority_fix: "{highest impact fix}"
-  ux_score: {0-10}
-  summary: "{overall UX assessment}"
-
-errors: []
 ```
 
 ---
 
-## Step 7: Save Report
+## Step 7: Cleanup
+
+Close server and client panes:
 
 ```bash
-REPORT_DIR=".scratch/playtest-reports"
-mkdir -p "$REPORT_DIR"
-FILENAME="$(date -u +%Y-%m-%dT%H%M%SZ)-${GENRE}.yaml"
-```
-
-Write the YAML report to `$REPORT_DIR/$FILENAME` using the Write tool.
-
----
-
-## Step 8: Cleanup
-
-Close the playtest pane:
-
-```bash
-pf tmux close "Playtest"
-```
-
-If the app is still running, send Ctrl+C first:
-
-```bash
-pf tmux send "Playtest" "C-c"
+pf tmux send "Client" "C-c"
 sleep 2
-pf tmux close "Playtest"
+pf tmux close "Client"
+pf tmux send "Server" "C-c"
+sleep 2
+pf tmux close "Server"
 ```
 
-**CRITICAL:** Pane cleanup must happen even on error. If any step fails catastrophically, still close the pane.
+**CRITICAL:** Pane cleanup must happen even on error.
 
 ---
 
-## Step 9: Display Results
+## Step 8: Display Results
 
-Output a summary to the user:
+Output summary to the user:
 
 ```markdown
 ## Playtest Report: {GENRE}
@@ -375,52 +304,55 @@ Output a summary to the user:
 
 ### Steps: {passed}/{total} passed
 
-{step summary table}
+### Screenshots
+Saved to: {OUTPUT_DIR}/
 
-### Timing
-- Avg first response: {avg}ms
-- Max first response: {max}ms
-- Total duration: {duration}s
-
-{if --ux-review}
-### UX Score: {ux_score}/10
-{ux summary}
-{endif}
-
-Report saved to: {report_path}
+Report saved to: {OUTPUT_DIR}/report.yaml
 ```
 
 </run>
 
 <output>
 A structured YAML playtest report saved to `.scratch/playtest-reports/`, containing:
-- Per-step pass/fail results with screen captures and timing
-- 4-dimension scores (Responsiveness, Coherence, Engagement, Polish) with rationales
+- Per-step pass/fail results with real PNG screenshots
+- 4-dimension scores (Responsiveness, Coherence, Engagement, Polish)
 - Weighted total score (0-100)
-- UX findings (if `--ux-review` was used)
-- Timing summary with per-step and aggregate metrics
+- UX findings from multimodal screenshot analysis (if `--ux-review`)
+- Timing summary
 </output>
 
 ## When to Use
 
-- End-to-end regression testing of the sidequest game
-- Evaluating UX quality after UI changes
+- End-to-end regression testing of the sidequest game client
+- Evaluating UX quality after UI changes (with `--ux-review`)
 - Comparing experience across different genre packs
-- Pre-release validation
+- Pre-release validation with real screenshots
 - Gathering metrics for tracking quality over time
 
 ## When NOT to Use
 
 - **Unit testing** — use `python -m pytest` for code-level tests
 - **Code review** — use `/pf-reviewer` for code quality
-- **API testing** — this tests the interactive TUI, not APIs
-- **No tmux** — requires tmux session for pane management
+- **No game server** — requires a running game server and PySide6 client
+
+## Architecture
+
+```
+Playtest Agent (Claude Code)
+       |
+       +-- WSActor --------→ Game Server (ws://localhost:8765/ws)
+       |   send_action()        PLAYER_ACTION → NARRATION
+       |
+       +-- CDPObserver ----→ QWebEngineView (localhost:9222)
+           get_narrative()      Read #narrative DOM
+           take_screenshot()    Page.captureScreenshot → PNG
+```
 
 ## Related
 
-- `references/tmux-behavior.md` — tmux send/read behavior
-- `references/playbook-schema.md` — playbook step format
+- `sidequest/playtest/cdp_observer.py` — CDP connection to QWebEngineView
+- `sidequest/playtest/ws_actor.py` — WebSocket connection to game server
+- `sidequest/playtest/runner.py` — Playbook execution engine
 - `references/scoring-rubric.md` — 4-dimension scoring rubric
 - `references/ux-rubric.md` — UX assessment categories
 - `references/report-schema.md` — output YAML schema
-- `.claude/skills/pf-ux-tandem/ux-tandem.md` — standalone UX tandem pattern
