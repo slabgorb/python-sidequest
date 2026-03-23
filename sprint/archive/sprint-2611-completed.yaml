@@ -2091,3 +2091,13 @@ completed_stories:
     title: Session opener — cinematic entry via drop cap + dinkus + pull quote composition
     points: 3
     completed: '2026-03-23'
+  - id: 55-6
+    epic: ''
+    title: Wire illustrated book components into live pipeline — SessionOpener, drop caps, dinkus, genre config
+    points: 3
+    completed: '2026-03-23'
+  - id: 55-7
+    epic: '55'
+    title: Generate drop cap and dinkus assets for genre packs — World Builder
+    points: 2
+    completed: '2026-03-23'
