@@ -41,6 +41,7 @@ class CDPObserver:
         url = f"http://{self.host}:{self.port}/json"
         async with aiohttp.ClientSession() as session:
             async with session.get(url, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+                resp.raise_for_status()
                 return await resp.json()
 
     async def _find_game_target(self) -> dict:
@@ -131,6 +132,8 @@ class CDPObserver:
             raise CDPConnectionError("Not connected to CDP")
 
         result = await self._send_command("Page.captureScreenshot", {"format": "png"})
+        if "data" not in result:
+            raise CDPConnectionError("Screenshot failed: no data in CDP response")
         png_bytes = base64.b64decode(result["data"])
 
         if path is not None:
