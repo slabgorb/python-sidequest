@@ -1,0 +1,43 @@
+id: '55'
+type: epic
+title: Illustrated Book Polish
+description: Pre-generated decorative assets that make the narrative feel like an illustrated storybook. Illuminated drop capitals for dramatic moments, genre-themed scene-break ornaments (dinkuses) with weight tiers. Assets ship with genre packs, not generated at runtime. Follows diamonds-and-coal principle — reserved for moments of narrative weight.
+priority: p2
+status: backlog
+repos: sq-2
+stories:
+  - id: 55-1
+    title: Illuminated drop caps — pre-generated decorated initials per genre pack
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sq-2
+    workflow: tdd
+  - id: 55-2
+    title: Genre-themed dinkus ornaments — scene-break images with weight tiers
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sq-2
+    workflow: tdd
+  - id: 55-3
+    title: Genre typography — web fonts per genre pack via GenreTheme
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sq-2
+    workflow: trivial
+  - id: 55-4
+    title: Pull quotes — narrator-tagged dramatic text with genre-styled emphasis
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sq-2
+    workflow: tdd
+  - id: 55-5
+    title: Session opener — cinematic entry via recap, cold open, or wisdom quote
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sq-2
+    workflow: tdd
