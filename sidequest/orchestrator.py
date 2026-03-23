@@ -1191,7 +1191,35 @@ class Orchestrator:
 
         prompt = "\n".join(parts)
         response = await self.sessions["narrator"].send(prompt)
+
+        # Prepend session opener if available
+        opener = self.get_session_opener_text()
+        if opener:
+            response = opener + "\n\n" + response
+
         return response
+
+    def get_session_opener_text(self) -> str | None:
+        """Return composed session opener text, consuming the result.
+
+        Returns the cinematic opener (drop cap + dinkus + pull quote) if one
+        was composed during start(), otherwise None.  Each call drains the
+        buffer so the opener is emitted only once.
+        """
+        result = self._opener_result
+        if result is None:
+            return None
+        self._opener_result = None
+        return result.text
+
+    def get_session_opener_segments(self) -> list:
+        """Return composed session opener segments (NarrationSegment list).
+
+        Non-destructive peek — does NOT consume the opener result.
+        """
+        if self._opener_result is None:
+            return []
+        return list(self._opener_result.segments)
 
     async def generate_idle_nudge(self) -> str:
         """Generate a brief, scene-aware nudge for idle players.
