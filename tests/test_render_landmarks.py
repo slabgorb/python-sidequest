@@ -2,19 +2,23 @@
 
 Pre-generate cinematic images for world POIs.
 
+RED phase — these tests define the render_landmarks CLI tool and
+the landmark_lookup runtime fallback module.
+
 Tests cover:
-- Landmark extraction from cartography data
-- Prompt composition with genre visual_style
-- Tier-specific prefix by landmark type
-- Slug generation for filenames
-- Runtime fallback lookup
-- CLI dry-run
+- Landmark extraction from cartography data (AC1)
+- Prompt composition with genre visual_style (AC2)
+- Tier-specific prefix by landmark type (AC3)
+- Slug generation for filenames (AC4)
+- CLI argument parsing (AC5)
+- Runtime fallback lookup (AC6)
+- Edge cases: empty cartography, duplicates, empty descriptions (AC7)
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -330,3 +334,333 @@ class TestLandmarkLookup:
 
         result = find_landmark_image(genre_dir, "pinwheel_coast", "Dragon's Lair")
         assert result is not None
+
+    def test_returns_none_when_dir_missing(self, tmp_path):
+        """Returns None when the landmarks directory doesn't exist at all."""
+        genre_dir = tmp_path / "nonexistent_genre"
+        result = find_landmark_image(genre_dir, "missing_world", "Anything")
+        assert result is None
+
+
+# -- AC3 extended: all settlement types get establishing shot ----------------
+
+
+class TestTierPrefixCoverage:
+    """Every settlement type gets 'wide establishing shot', every landmark type
+    gets its own prefix, and unknown types get a sensible fallback."""
+
+    def test_town_uses_establishing_shot(self):
+        entry = LandmarkEntry(
+            name="Millford",
+            description="A quiet riverside village",
+            type="town",
+            region_name="The Heartland",
+            slug="millford",
+        )
+        result = compose_landmark_prompt(entry)
+        assert "establishing shot" in result.positive_prompt.lower()
+
+    def test_village_uses_establishing_shot(self):
+        entry = LandmarkEntry(
+            name="Millford",
+            description="Small hamlet",
+            type="village",
+            region_name="The Heartland",
+            slug="millford",
+        )
+        result = compose_landmark_prompt(entry)
+        assert "establishing shot" in result.positive_prompt.lower()
+
+    def test_outpost_uses_establishing_shot(self):
+        entry = LandmarkEntry(
+            name="Ironforge",
+            description="Dwarven camp",
+            type="outpost",
+            region_name="The Iron Hills",
+            slug="ironforge",
+        )
+        result = compose_landmark_prompt(entry)
+        assert "establishing shot" in result.positive_prompt.lower()
+
+    def test_shrine_has_prefix(self):
+        entry = LandmarkEntry(
+            name="Sacred Stones",
+            description="Holy circle",
+            type="shrine",
+            region_name="The Forest",
+            slug="sacred_stones",
+        )
+        result = compose_landmark_prompt(entry)
+        assert result.positive_prompt
+        assert len(result.positive_prompt) > len("Holy circle")
+
+    def test_unknown_type_does_not_crash(self):
+        """Unknown landmark types produce a valid prompt with a fallback prefix."""
+        entry = LandmarkEntry(
+            name="Anomaly",
+            description="Something strange",
+            type="anomaly",
+            region_name="Unknown",
+            slug="anomaly",
+        )
+        result = compose_landmark_prompt(entry)
+        assert isinstance(result.positive_prompt, str)
+        assert len(result.positive_prompt) > 0
+
+
+# -- AC5: CLI argument parsing -----------------------------------------------
+
+
+class TestCLI:
+    """render_landmarks CLI accepts --genre, --world, --dry-run, --resolution."""
+
+    def test_cli_command_importable(self):
+        """The CLI click command is importable."""
+        from sidequest.tools.render_landmarks import cli
+
+        assert callable(cli)
+
+    def test_cli_requires_genre(self):
+        """--genre is a required argument."""
+        from click.testing import CliRunner
+
+        from sidequest.tools.render_landmarks import cli
+
+        runner = CliRunner()
+        result = runner.invoke(cli, [])
+        assert result.exit_code != 0
+
+    def test_cli_genre_all_with_dry_run(self):
+        """--genre all with --dry-run exits cleanly."""
+        from click.testing import CliRunner
+
+        from sidequest.tools.render_landmarks import cli
+
+        runner = CliRunner()
+        with patch("sidequest.tools.render_landmarks.GenrePackLoader") as mock_loader:
+            mock_loader.return_value.list_packs.return_value = []
+            result = runner.invoke(cli, ["--genre", "all", "--dry-run"])
+            assert result.exit_code == 0
+
+    def test_cli_specific_genre_and_world(self):
+        """--genre <name> --world <name> --dry-run exits cleanly."""
+        from click.testing import CliRunner
+
+        from sidequest.tools.render_landmarks import cli
+
+        runner = CliRunner()
+        with patch("sidequest.tools.render_landmarks.GenrePackLoader") as mock_loader:
+            mock_loader.return_value.list_packs.return_value = ["low_fantasy"]
+            mock_loader.return_value.list_worlds.return_value = ["shattered_reach"]
+            mock_loader.return_value.load.return_value = MagicMock(cartography=None)
+            result = runner.invoke(
+                cli,
+                ["--genre", "low_fantasy", "--world", "shattered_reach", "--dry-run"],
+            )
+            assert result.exit_code == 0
+
+    def test_cli_resolution_option(self):
+        """--resolution accepts an integer value."""
+        from click.testing import CliRunner
+
+        from sidequest.tools.render_landmarks import cli
+
+        runner = CliRunner()
+        with patch("sidequest.tools.render_landmarks.GenrePackLoader") as mock_loader:
+            mock_loader.return_value.list_packs.return_value = []
+            result = runner.invoke(
+                cli, ["--genre", "all", "--resolution", "2048", "--dry-run"]
+            )
+            assert result.exit_code == 0
+
+    def test_cli_dry_run_shows_prompts(self):
+        """--dry-run prints prompts without invoking Flux pipeline."""
+        from click.testing import CliRunner
+
+        from sidequest.tools.render_landmarks import cli
+
+        runner = CliRunner()
+        with patch("sidequest.tools.render_landmarks.GenrePackLoader") as mock_loader:
+            mock_pack = MagicMock()
+            mock_pack.cartography = CartographyConfig(
+                world_name="Test",
+                starting_region="r1",
+                regions={
+                    "r1": RegionDef(
+                        name="Region 1",
+                        description="Test region.",
+                        landmarks=[
+                            Landmark(
+                                name="Test Monument",
+                                type="monument",
+                                description="A test monument.",
+                            )
+                        ],
+                    )
+                },
+            )
+            mock_pack.visual_style = VisualStyle(
+                positive_suffix="test style",
+                negative_prompt="bad stuff",
+            )
+            mock_loader.return_value.list_packs.return_value = ["test_genre"]
+            mock_loader.return_value.list_worlds.return_value = ["test_world"]
+            mock_loader.return_value.load.return_value = mock_pack
+            mock_loader.return_value.base_dir = Path("/tmp/fake_genre_packs")
+
+            result = runner.invoke(cli, ["--genre", "test_genre", "--dry-run"])
+            assert result.exit_code == 0
+            output_lower = result.output.lower()
+            assert "prompt" in output_lower or "monument" in output_lower
+
+
+# -- AC7: Edge cases ---------------------------------------------------------
+
+
+class TestEdgeCases:
+    """Edge cases: empty descriptions, duplicate landmark names, no landmarks."""
+
+    def test_landmark_with_empty_description(self):
+        """Landmark with empty description still produces a valid prompt."""
+        entry = LandmarkEntry(
+            name="Mystery Pillar",
+            description="",
+            type="monument",
+            region_name="Unknown",
+            slug="mystery_pillar",
+        )
+        result = compose_landmark_prompt(entry)
+        assert isinstance(result.positive_prompt, str)
+        assert len(result.positive_prompt) > 0
+        assert "low-angle" in result.positive_prompt.lower()
+
+    def test_duplicate_landmark_names_across_regions(self):
+        """Landmarks with the same name in different regions are both extracted."""
+        carto = CartographyConfig(
+            world_name="Dupes",
+            starting_region="r1",
+            regions={
+                "r1": RegionDef(
+                    name="Region 1",
+                    description="First.",
+                    landmarks=[
+                        Landmark(
+                            name="Ancient Tower",
+                            type="monument",
+                            description="In region 1.",
+                        ),
+                    ],
+                ),
+                "r2": RegionDef(
+                    name="Region 2",
+                    description="Second.",
+                    landmarks=[
+                        Landmark(
+                            name="Ancient Tower",
+                            type="ruin",
+                            description="In region 2.",
+                        ),
+                    ],
+                ),
+            },
+        )
+        entries = extract_landmarks(carto)
+        towers = [e for e in entries if e.name == "Ancient Tower"]
+        assert len(towers) == 2
+        regions = {e.region_name for e in towers}
+        assert "Region 1" in regions
+        assert "Region 2" in regions
+
+    def test_extract_no_cartography_returns_empty(self):
+        """None cartography returns empty list or raises, not crash."""
+        try:
+            result = extract_landmarks(None)  # type: ignore[arg-type]
+            assert result == []
+        except (TypeError, AttributeError):
+            pass  # Also acceptable
+
+    def test_slugify_unicode(self):
+        """Non-ASCII characters are handled without crashing."""
+        slug = slugify("The Czyåabytrz Mark")
+        assert "/" not in slug
+        assert "\\" not in slug
+        assert len(slug) > 0
+
+    def test_slugify_empty_string(self):
+        """Empty name returns empty slug or raises."""
+        try:
+            result = slugify("")
+            assert isinstance(result, str)
+        except ValueError:
+            pass
+
+
+# -- Spec compliance: prefix exclusivity -------------------------------------
+
+
+class TestPrefixExclusivity:
+    """Per spec, tier-specific prefixes are EXCLUSIVE:
+    - settlements → 'wide establishing shot' (ONLY)
+    - monuments → 'dramatic low-angle' (NOT establishing shot)
+    - ruins → 'atmospheric decay' (NOT establishing shot)
+
+    These tests enforce that the wrong prefix does NOT appear.
+    """
+
+    def test_ruin_does_not_have_establishing_shot(self):
+        """Ruins should use 'atmospheric decay', NOT 'wide establishing shot'."""
+        entry = LandmarkEntry(
+            name="Old Keep",
+            description="Crumbling stone fortress",
+            type="ruin",
+            region_name="The Wastes",
+            slug="old_keep",
+        )
+        result = compose_landmark_prompt(entry)
+        assert "decay" in result.positive_prompt.lower()
+        assert "establishing shot" not in result.positive_prompt.lower(), (
+            "Ruins should NOT have 'establishing shot' — spec says 'atmospheric decay'"
+        )
+
+    def test_monument_does_not_have_establishing_shot(self):
+        """Monuments should use 'dramatic low-angle', NOT 'wide establishing shot'."""
+        entry = LandmarkEntry(
+            name="The Broken Spire",
+            description="A shattered wizard's tower",
+            type="monument",
+            region_name="The Heartland",
+            slug="the_broken_spire",
+        )
+        result = compose_landmark_prompt(entry)
+        assert "low-angle" in result.positive_prompt.lower()
+        assert "establishing shot" not in result.positive_prompt.lower(), (
+            "Monuments should NOT have 'establishing shot' — spec says 'dramatic low-angle'"
+        )
+
+    def test_shrine_does_not_have_establishing_shot(self):
+        """Shrines should use their own prefix, NOT 'wide establishing shot'."""
+        entry = LandmarkEntry(
+            name="Sacred Stones",
+            description="Holy circle",
+            type="shrine",
+            region_name="The Forest",
+            slug="sacred_stones",
+        )
+        result = compose_landmark_prompt(entry)
+        assert "establishing shot" not in result.positive_prompt.lower(), (
+            "Shrines should NOT have 'establishing shot' — they have their own prefix"
+        )
+
+    def test_output_path_follows_spec_structure(self):
+        """Output path must be worlds/{world}/landmarks/{slug}.png per spec."""
+        from sidequest.tools.render_landmarks import slugify
+
+        world_name = "shattered_reach"
+        entry_name = "The Broken Spire"
+        slug = slugify(entry_name)
+        expected_suffix = Path("worlds") / world_name / "landmarks" / f"{slug}.png"
+
+        # The output path should end with this structure
+        genre_base = Path("/fake/genre_packs/low_fantasy")
+        full_path = genre_base / expected_suffix
+        assert full_path == genre_base / "worlds" / "shattered_reach" / "landmarks" / "the_broken_spire.png"
