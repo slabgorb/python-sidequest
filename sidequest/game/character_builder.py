@@ -28,10 +28,19 @@ _EFFECT_KEY_TO_HOOK_TYPE: dict[str, HookType] = {
 }
 
 
+class CreationMode(str, Enum):
+    """Character creation mode — determines the creation experience."""
+
+    QUICK_START = "quick_start"
+    GUIDED = "guided"
+    FREEFORM = "freeform"
+
+
 class BuilderState(str, Enum):
     """States for the character creation state machine."""
 
     IDLE = "idle"
+    SELECTING_MODE = "selecting_mode"
     IN_PROGRESS = "in_progress"
     AWAITING_FOLLOWUP = "awaiting_followup"
     CONFIRMATION = "confirmation"
@@ -53,10 +62,16 @@ class CharacterBuilder:
     accumulates mechanical effects, and produces a completed Character.
     """
 
-    def __init__(self, genre_pack: GenrePack) -> None:
+    def __init__(
+        self, genre_pack: GenrePack, mode: CreationMode = CreationMode.QUICK_START
+    ) -> None:
+        if isinstance(mode, str) and not isinstance(mode, CreationMode):
+            mode = CreationMode(mode)
         self.genre_pack = genre_pack
         self.scenes: list[CharCreationScene] = list(genre_pack.char_creation)
         self.state = BuilderState.IDLE
+        self._mode: CreationMode = mode
+        self.fallback_message: str | None = None
         self.current_scene_index: int = 0
         self.choices_made: list[dict[str, Any]] = []
         self.freeform_inputs: list[str] = []
@@ -71,6 +86,17 @@ class CharacterBuilder:
         self._scene_hook_counts: list[int] = []
 
     @property
+    def mode(self) -> CreationMode:
+        """Return the creation mode."""
+        return self._mode
+
+    @mode.setter
+    def mode(self, value: CreationMode) -> None:
+        if self.state != BuilderState.IDLE:
+            raise AttributeError("Cannot change mode after builder has started.")
+        self._mode = value
+
+    @property
     def current_scene(self) -> CharCreationScene | None:
         """Return the current scene, or None if not started."""
         if self.state == BuilderState.IDLE:
@@ -81,6 +107,10 @@ class CharacterBuilder:
 
     def start(self) -> CharCreationScene | None:
         """Transition from IDLE to IN_PROGRESS and return the first scene."""
+        if self._mode in (CreationMode.GUIDED, CreationMode.FREEFORM):
+            self.fallback_message = (
+                "This mode is coming soon — using Quick Start for now."
+            )
         if not self.scenes:
             self.state = BuilderState.CONFIRMATION
             return None
@@ -477,6 +507,7 @@ class CharacterBuilder:
     def to_dict(self) -> dict[str, Any]:
         """Serialize builder state for session save."""
         return {
+            "mode": self._mode.value,
             "state": self.state.value,
             "current_scene_index": self.current_scene_index,
             "choices_made": self.choices_made,
@@ -497,7 +528,8 @@ class CharacterBuilder:
         cls, data: dict[str, Any], genre_pack: GenrePack
     ) -> "CharacterBuilder":
         """Restore a builder from serialized state."""
-        builder = cls(genre_pack)
+        mode = CreationMode(data["mode"]) if "mode" in data else CreationMode.QUICK_START
+        builder = cls(genre_pack, mode=mode)
         builder.state = BuilderState(data["state"])
         builder.current_scene_index = data["current_scene_index"]
         builder.choices_made = data.get("choices_made", [])
