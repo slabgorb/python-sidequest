@@ -43,8 +43,9 @@ stories:
     title: Whisper TTS — private narration audio to one client only
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
+    completed: '2026-03-23'
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md

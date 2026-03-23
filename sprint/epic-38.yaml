@@ -87,6 +87,7 @@ stories:
     title: Flip render priority to Flux-first for all tiers
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'

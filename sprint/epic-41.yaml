@@ -28,9 +28,10 @@ stories:
     title: Game state backup system — versioned snapshots with restore
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
   - id: 41-4
     title: Character deduplication — detect and merge characters from same Discord user
     points: 2
