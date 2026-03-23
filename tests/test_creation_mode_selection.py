@@ -255,7 +255,7 @@ class TestUnimplementedModeStub:
         from sidequest.game.character_builder import CreationMode
 
         builder = CharacterBuilder(genre_pack, mode=CreationMode.GUIDED)
-        result = builder.start()
+        builder.start()
         # The builder should indicate this mode is stubbed — check for
         # a fallback_message attribute or similar mechanism
         assert builder.fallback_message is not None
