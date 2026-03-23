@@ -178,7 +178,16 @@ def resolve_abilities(character: Character, genre_pack: GenrePack) -> list[str]:
             tier_key = f"tier_{tier_idx}"
             tier_data = unlocks.get(tier_key)
             if tier_data:
-                abilities.extend(tier_data.get("abilities", []))
+                # tier_data may be a TierUnlock Pydantic model or a dict
+                tier_abilities = getattr(tier_data, "abilities", None) or (
+                    tier_data.get("abilities", []) if isinstance(tier_data, dict) else []
+                )
+                abilities.extend(tier_abilities)
+
+    # Populate character.known_abilities with resolved abilities
+    for ability in abilities:
+        if ability not in character.known_abilities:
+            character.known_abilities.append(ability)
 
     return abilities
 
@@ -214,7 +223,10 @@ def update_abilities_on_tier_up(
     if not tier_data:
         return []
 
-    abilities = tier_data.get("abilities", [])
+    # tier_data may be a TierUnlock Pydantic model or a dict
+    abilities = getattr(tier_data, "abilities", None) or (
+        tier_data.get("abilities", []) if isinstance(tier_data, dict) else []
+    )
     new_abilities = [a for a in abilities if a not in character.known_abilities]
     character.known_abilities.extend(new_abilities)
     return new_abilities
