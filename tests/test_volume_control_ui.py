@@ -5,6 +5,7 @@ AudioStatusBar widget with three sliders wired to AudioMixer and LocalAudioClien
 
 import json
 import sys
+import uuid
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -13,6 +14,11 @@ from PySide6.QtWidgets import QApplication
 
 # Ensure a QApplication exists for widget tests
 _app = QApplication.instance() or QApplication(sys.argv)
+
+
+def _fresh_prefs_path() -> Path:
+    """Return a unique non-existent prefs path so tests don't bleed."""
+    return Path(f"/tmp/sq-test-prefs-{uuid.uuid4().hex}.json")
 
 
 # ---------------------------------------------------------------------------
@@ -31,7 +37,7 @@ class TestSliderRendering:
         """AudioStatusBar creates music, sfx, and narrator sliders."""
         from sidequest.client.audio_status import AudioStatusBar
 
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         assert hasattr(bar, "_music_slider")
         assert hasattr(bar, "_sfx_slider")
         assert hasattr(bar, "_narrator_slider")
@@ -40,7 +46,7 @@ class TestSliderRendering:
         """Sliders default to 80, 80, 100."""
         from sidequest.client.audio_status import AudioStatusBar
 
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         assert bar._music_slider.value() == 80
         assert bar._sfx_slider.value() == 80
         assert bar._narrator_slider.value() == 100
@@ -49,7 +55,7 @@ class TestSliderRendering:
         """Sliders have range 0-100."""
         from sidequest.client.audio_status import AudioStatusBar
 
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         assert bar._music_slider.minimum() == 0
         assert bar._music_slider.maximum() == 100
 
@@ -66,7 +72,7 @@ class TestMusicSlider:
         from sidequest.client.audio_status import AudioStatusBar
 
         mixer = MagicMock()
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         bar.connect_audio(mixer=mixer)
 
         bar._music_slider.setValue(40)
@@ -88,7 +94,7 @@ class TestSfxSlider:
         from sidequest.client.audio_status import AudioStatusBar
 
         mixer = MagicMock()
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         bar.connect_audio(mixer=mixer)
 
         bar._sfx_slider.setValue(0)
@@ -109,7 +115,7 @@ class TestNarratorSlider:
         from sidequest.client.audio_status import AudioStatusBar
 
         audio_client = MagicMock()
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         bar.connect_audio(audio_client=audio_client)
 
         bar._narrator_slider.setValue(60)
@@ -176,7 +182,7 @@ class TestDebounce:
         """AudioStatusBar has debounce timers for each slider."""
         from sidequest.client.audio_status import AudioStatusBar
 
-        bar = AudioStatusBar()
+        bar = AudioStatusBar(prefs_path=_fresh_prefs_path())
         assert hasattr(bar, "_music_debounce") or hasattr(bar, "_debounce_ms")
 
 
