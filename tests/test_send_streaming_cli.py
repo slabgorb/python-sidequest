@@ -274,6 +274,33 @@ class TestAssistantEventParsing:
         assert "First chunk" in full
         assert "Second chunk" in full
         assert "Third chunk" in full
+        # Must NOT duplicate — result event should be skipped when assistant events yielded
+        assert full.count("First chunk") == 1, (
+            f"Content duplicated — result event not skipped when assistant events yielded. Got: {full!r}"
+        )
+
+    @pytest.mark.asyncio
+    async def test_result_fallback_when_no_assistant_events(self):
+        """Result event yields text when no assistant events were emitted."""
+        agent = ClaudeAgent(name="narrator", system_prompt="Test.")
+
+        stdout_lines = [
+            _cli_system_init_event(),
+            _cli_result_event("Fallback response."),
+        ]
+
+        async def fake_exec(*args, **kwargs):
+            return _make_fake_proc(stdout_lines=stdout_lines)
+
+        chunks = []
+        with patch("asyncio.create_subprocess_exec", side_effect=fake_exec):
+            async for chunk in agent.send_streaming("test"):
+                chunks.append(chunk)
+
+        full = "".join(chunks)
+        assert "Fallback response" in full, (
+            "Result event must yield text when no assistant events were emitted"
+        )
 
 
 # ---------------------------------------------------------------------------

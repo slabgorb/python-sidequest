@@ -367,6 +367,7 @@ class ClaudeAgent:
             *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
         )
 
+        yielded_from_assistant = False
         try:
             async for line in proc.stdout:
                 text = line.decode().strip()
@@ -375,6 +376,7 @@ class ClaudeAgent:
                 try:
                     event = json.loads(text)
                 except json.JSONDecodeError:
+                    log.debug("Unparseable stream-json line: %s", text)
                     continue
                 # CLI stream-json emits assistant events with message.content
                 if event.get("type") == "assistant":
@@ -382,20 +384,30 @@ class ClaudeAgent:
                     for block in msg.get("content", []):
                         chunk = block.get("text", "")
                         if chunk:
+                            yielded_from_assistant = True
                             yield chunk
-                # Also handle result event which has the final text
+                # Result event as fallback — only if no assistant events yielded
                 elif event.get("type") == "result":
-                    result_text = event.get("result", "")
-                    if result_text:
-                        yield result_text
+                    if not yielded_from_assistant:
+                        result_text = event.get("result", "")
+                        if result_text:
+                            yield result_text
         finally:
-            await proc.wait()
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=RESPONSE_TIMEOUT)
+            except asyncio.TimeoutError:
+                proc.kill()
+                log.warning("Agent '%s' streaming subprocess killed after timeout", self.name)
+
             stale_reset = False
 
             # Read stderr and log on failure (don't swallow errors)
-            err_bytes = await proc.stderr.read()
+            try:
+                err_bytes = await proc.stderr.read()
+            except Exception:
+                err_bytes = b""
             if err_bytes:
-                err_text = err_bytes.decode()
+                err_text = err_bytes.decode(errors="replace")
                 if proc.returncode != 0:
                     # Stale session recovery — match _send_headless behavior
                     if "No conversation found" in err_text and self._send_count > 0:
