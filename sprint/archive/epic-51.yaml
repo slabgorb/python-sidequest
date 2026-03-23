@@ -11,8 +11,9 @@ stories:
     points: 5
     priority: p2
     status: done
-assigned_to: keith.avery@1898andco.io
-    started: '2026-03-23'    repos: sq-1
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-23'
+    repos: sq-1
     workflow: tdd
     completed: '2026-03-23'
     review_verdict: approved
