@@ -11,6 +11,7 @@ from typing import Any
 
 from aiohttp import web, WSMsgType
 
+from sidequest.game.narration_segment import Audience, NarrationSegment
 from sidequest.server.protocol import GameMessage, MessageType
 
 log = logging.getLogger(__name__)
@@ -330,3 +331,46 @@ class GameServer:
         for ws in self.clients.values():
             if not ws.closed:
                 await self._send_ws(ws, msg_type, payload)
+
+    async def broadcast_voice_text(self, segments: list[NarrationSegment]) -> None:
+        """Broadcast VOICE_TEXT to all connected clients with audience='all'."""
+        payload = {
+            "audience": "all",
+            "segments": [{"text": s.text} for s in segments],
+        }
+        await self.broadcast(MessageType.VOICE_TEXT, payload)
+
+    async def send_whisper_voice_text(self, segment: NarrationSegment) -> None:
+        """Send a whisper VOICE_TEXT only to the target player."""
+        player_id = segment.target_player
+        if not player_id:
+            return
+        ws = self.clients.get(player_id)
+        if ws is None or ws.closed:
+            return
+        payload = {
+            "audience": "player",
+            "target_player": player_id,
+            "segments": [{"text": segment.text}],
+        }
+        await self._send_ws(ws, MessageType.VOICE_TEXT, payload)
+
+    async def send_voice_text_to_player(self, player_id: str, segment: NarrationSegment) -> None:
+        """Send VOICE_TEXT to a specific player's WebSocket only."""
+        ws = self.clients.get(player_id)
+        if ws is None or ws.closed:
+            return
+        payload = {
+            "audience": "player",
+            "target_player": player_id,
+            "segments": [{"text": segment.text}],
+        }
+        await self._send_ws(ws, MessageType.VOICE_TEXT, payload)
+
+    async def dispatch_voice_segments(self, segments: list[NarrationSegment]) -> None:
+        """Route voice segments — broadcast ALL, target SPECIFIC_PLAYER."""
+        for segment in segments:
+            if segment.audience == Audience.ALL:
+                await self.broadcast_voice_text(segments=[segment])
+            elif segment.audience == Audience.SPECIFIC_PLAYER and segment.target_player:
+                await self.send_voice_text_to_player(segment.target_player, segment)

@@ -212,7 +212,17 @@ class SidequestClientApp(QMainWindow):
             self.narrative_view.append_image(url, description, css_class=pos)
 
     def _on_voice_text(self, payload: dict) -> None:
-        """Handle VOICE_TEXT messages — synthesize and play TTS audio."""
+        """Handle VOICE_TEXT messages — synthesize and play TTS audio.
+
+        Filters by audience: whisper payloads (audience=player/specific_player)
+        are only played if target_player matches this client's player ID.
+        """
+        audience = payload.get("audience")
+        if audience in ("player", "specific_player"):
+            target = payload.get("target_player", "")
+            if target != self._player_id:
+                return
+
         local_audio = getattr(self, "_local_audio", None)
         if local_audio is not None:
             asyncio.ensure_future(local_audio.handle_voice_text(payload))
