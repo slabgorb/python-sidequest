@@ -115,10 +115,15 @@ class GameServer:
         url = f"/renders/{serve_name}"
         log.info("IMAGE broadcast: tier=%s url=%s", tier, url)
 
+        render_id = ""
+        if cue and hasattr(cue, "metadata"):
+            render_id = cue.metadata.get("render_id", "")
+
         await self.broadcast(MessageType.IMAGE, {
             "url": url,
             "tier": tier,
             "description": description,
+            "render_id": render_id,
         })
 
     def create_app(self) -> web.Application:
@@ -206,6 +211,23 @@ class GameServer:
                 "text": response,
                 "player_id": player_id,
             })
+
+            # Notify clients about pending renders so they can show placeholders
+            if self.orchestrator.render_queue is not None:
+                cues = self.orchestrator.scene_interpreter.interpret(
+                    response, self.orchestrator.state
+                )
+                for cue in cues:
+                    render_id = uuid.uuid4().hex[:8]
+                    cue.metadata["render_id"] = render_id
+                    tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
+                    await self.broadcast(MessageType.SESSION_EVENT, {
+                        "event": "render_start",
+                        "render_id": render_id,
+                        "tier": tier_val,
+                        "description": cue.subject[:80] if cue.subject else "",
+                    })
+
         except Exception as exc:
             log.error("Orchestrator error: %s", exc)
             await self._send_ws(ws, MessageType.ERROR, {

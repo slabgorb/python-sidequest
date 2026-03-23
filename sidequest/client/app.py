@@ -27,6 +27,7 @@ class SidequestClientApp(QMainWindow):
         self._client: GameClient | None = None
         self._player_id = ""
         self._player_name = ""
+        self._pending_render_positions: dict[str, str] = {}
 
         # Stacked widget: connect screen vs game view
         self._stack = QStackedWidget()
@@ -125,6 +126,23 @@ class SidequestClientApp(QMainWindow):
 
     def _on_session_event(self, payload: dict) -> None:
         """Handle session lifecycle events."""
+        event = payload.get("event", "")
+
+        if event == "render_start":
+            render_id = payload.get("render_id", "")
+            tier = payload.get("tier", "")
+            desc = payload.get("description", "Illustrating...")
+            if tier in ("landscape", "cartography"):
+                pos = "float-center"
+            elif tier == "portrait":
+                pos = "float-right"
+            else:
+                pos = self._image_position_cycle[self._image_position_index % 3]
+                # Don't increment yet — _on_image will use the same position
+            self._pending_render_positions[render_id] = pos
+            self.narrative_view.insert_placeholder(render_id, pos, desc[:40] + "...")
+            return
+
         message = payload.get("message", "")
         if message:
             self.narrative_view.append_html(f"<p><i>{message}</i></p>")
@@ -175,8 +193,14 @@ class SidequestClientApp(QMainWindow):
             pos = self._image_position_cycle[self._image_position_index % 3]
             self._image_position_index += 1
 
-        log.info("IMAGE received: %s (%s)", url, pos)
-        self.narrative_view.append_image(url, description, css_class=pos)
+        render_id = payload.get("render_id", "")
+        if render_id and render_id in self._pending_render_positions:
+            pos = self._pending_render_positions.pop(render_id)
+            log.info("IMAGE swap placeholder: %s (%s)", url, pos)
+            self.narrative_view.swap_placeholder(render_id, url, pos)
+        else:
+            log.info("IMAGE received: %s (%s)", url, pos)
+            self.narrative_view.append_image(url, description, css_class=pos)
 
     def _on_voice_text(self, payload: dict) -> None:
         """Handle VOICE_TEXT messages — synthesize and play TTS audio."""

@@ -2,7 +2,7 @@
 
 import uuid
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSettings, Signal
 from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
@@ -31,9 +31,14 @@ class ConnectScreen(QWidget):
         layout.addWidget(QLabel("Server URL"))
         layout.addWidget(self._url_input)
 
+        self._settings = QSettings("SideQuest", "GameClient")
+
         self._name_input = QLineEdit()
         self._name_input.setObjectName("name_input")
         self._name_input.setPlaceholderText("Player name")
+        saved_name = self._settings.value("player_name", "")
+        if saved_name:
+            self._name_input.setText(saved_name)
         layout.addWidget(QLabel("Player Name"))
         layout.addWidget(self._name_input)
 
@@ -75,4 +80,5 @@ class ConnectScreen(QWidget):
 
         url = self._normalize_url(url)
         self.player_id = str(uuid.uuid4())
+        self._settings.setValue("player_name", name)
         self.connect_requested.emit(url, name)

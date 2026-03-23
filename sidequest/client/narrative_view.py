@@ -21,6 +21,26 @@ _BASE_HTML = """\
   .scene-image.float-right { float: right; margin: 0 0 12px 16px; }
   .scene-image.float-center { display: block; margin: 12px auto; max-width: 80%; float: none; }
   .narration-block::after, .image-block::after { content: ''; display: table; clear: both; }
+  .render-placeholder {
+    border-radius: 4px;
+    background: linear-gradient(110deg, #1e1e3a 30%, #2a2a4a 50%, #1e1e3a 70%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #555;
+    font-style: italic;
+    font-size: 0.9em;
+  }
+  .render-placeholder.float-left { float: left; margin: 0 16px 12px 0; width: 45%; }
+  .render-placeholder.float-right { float: right; margin: 0 0 12px 16px; width: 45%; }
+  .render-placeholder.float-center { margin: 12px auto; width: 80%; float: none; }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
   .illustration-placeholder { color: #888; font-style: italic; padding: 8px 0; }
   .illustration-error { color: #c44; font-style: italic; padding: 8px 0; }
 </style>
@@ -53,6 +73,29 @@ function appendMarkdown(md) {
   d.innerHTML = simpleMarkdown(md);
   document.getElementById('narrative').appendChild(d);
   window.scrollTo(0, document.body.scrollHeight);
+}
+function insertPlaceholder(id, cssClass, label) {
+  var ph = document.createElement('div');
+  ph.className = 'render-placeholder ' + cssClass;
+  ph.id = 'ph-' + id;
+  ph.textContent = label || 'Illustrating...';
+  var blocks = document.querySelectorAll('.narration-block');
+  var target = blocks.length > 0 ? blocks[blocks.length - 1] : null;
+  if (target) {
+    target.insertBefore(ph, target.firstChild);
+  } else {
+    document.getElementById('narrative').appendChild(ph);
+  }
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function swapPlaceholder(id, src, cssClass) {
+  var ph = document.getElementById('ph-' + id);
+  if (ph) {
+    var img = document.createElement('img');
+    img.className = 'scene-image ' + cssClass;
+    img.src = src;
+    ph.parentNode.replaceChild(img, ph);
+  }
 }
 function appendHtml(html) {
   var d = document.createElement('div');
@@ -120,7 +163,8 @@ class NarrativeView(QWebEngineView):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setPage(_NarrativePage(self))
-        self.setHtml(_BASE_HTML)
+        from PySide6.QtCore import QUrl
+        self.setHtml(_BASE_HTML, QUrl("http://localhost:8765/"))
 
     def append_narration(self, text):
         """Append a narration block with escaped text."""
@@ -204,6 +248,20 @@ class NarrativeView(QWebEngineView):
                 "window.scrollTo(0, document.body.scrollHeight);"
             )
         self.page().runJavaScript(js)
+
+    def insert_placeholder(self, render_id, css_class="float-left", label="Illustrating..."):
+        """Insert a shimmer placeholder that will be swapped for a real image."""
+        safe_id = json.dumps(render_id)
+        safe_cls = json.dumps(css_class)
+        safe_label = json.dumps(label)
+        self.page().runJavaScript(f"insertPlaceholder({safe_id}, {safe_cls}, {safe_label})")
+
+    def swap_placeholder(self, render_id, src, css_class="float-left"):
+        """Replace a placeholder with the actual rendered image."""
+        safe_id = json.dumps(render_id)
+        safe_src = json.dumps(src)
+        safe_cls = json.dumps(css_class)
+        self.page().runJavaScript(f"swapPlaceholder({safe_id}, {safe_src}, {safe_cls})")
 
     def append_image(self, src, alt, css_class="float-left"):
         """Append an image into the last narration block so text wraps around it."""
