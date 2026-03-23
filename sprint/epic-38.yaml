@@ -67,6 +67,7 @@ stories:
     repos: sidequest
     workflow: tdd
     type: bug
+    review_verdict: approved
   - id: 38-7
     title: Visual map rendering — fog of war PNG tier, world slug cartography
     points: 3

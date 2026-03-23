@@ -2106,3 +2106,8 @@ completed_stories:
     title: Generate drop cap and dinkus assets for genre packs — World Builder
     points: 2
     completed: '2026-03-23'
+  - id: 38-6
+    epic: ''
+    title: Tactical map quality — clearer position labels, readable layouts, legend
+    points: 3
+    completed: '2026-03-23'
