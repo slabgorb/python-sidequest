@@ -1,17 +1,37 @@
 """Action input bar for the game client."""
 
 from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLineEdit,
     QPushButton,
+    QTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
 
+class _ActionInput(QTextEdit):
+    """Multi-line text input that submits on Enter, newline on Shift+Enter."""
+
+    submitted = Signal()
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            if event.modifiers() & Qt.ShiftModifier:
+                super().keyPressEvent(event)  # insert newline
+            else:
+                self.submitted.emit()
+            return
+        if event.key() == Qt.Key_Escape:
+            self.clear()
+            return
+        super().keyPressEvent(event)
+
+
 class InputBar(QWidget):
-    """Text input bar with submit button and optional aside field."""
+    """Multi-line text input bar with submit button and optional aside field."""
 
     action_submitted = Signal(str, object)
 
@@ -20,46 +40,38 @@ class InputBar(QWidget):
         self._default_placeholder = "What do you do?"
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
 
         row = QHBoxLayout()
-        self._action_input = QLineEdit()
+        row.setSpacing(4)
+        self._action_input = _ActionInput()
         self._action_input.setPlaceholderText(self._default_placeholder)
-        self._action_input.installEventFilter(self)
+        self._action_input.setMinimumHeight(60)
+        self._action_input.setMaximumHeight(120)
+        self._action_input.submitted.connect(self._on_submit)
         row.addWidget(self._action_input)
 
         self._submit_btn = QPushButton("Send")
+        self._submit_btn.setFixedWidth(60)
         self._submit_btn.clicked.connect(self._on_submit)
-        row.addWidget(self._submit_btn)
+        row.addWidget(self._submit_btn, alignment=Qt.AlignBottom)
 
         layout.addLayout(row)
 
         self._aside_input = QLineEdit()
         self._aside_input.setPlaceholderText("Aside (secret note to Narrator)")
         self._aside_input.setVisible(False)
+        self._aside_input.returnPressed.connect(self._on_submit)
         layout.addWidget(self._aside_input)
 
         self.show()
-
-    def eventFilter(self, obj, event):
-        if obj is self._action_input and event.type() == QEvent.KeyPress:
-            if event.key() == Qt.Key_Return:
-                if event.modifiers() & Qt.ShiftModifier:
-                    self._toggle_aside()
-                    return True
-                self._on_submit()
-                return True
-            if event.key() == Qt.Key_Escape:
-                self._action_input.clear()
-                self._aside_input.clear()
-                return True
-        return super().eventFilter(obj, event)
 
     def _toggle_aside(self):
         self._aside_input.setVisible(not self._aside_input.isVisible())
 
     def _on_submit(self):
-        text = self._action_input.text().strip()
+        text = self._action_input.toPlainText().strip()
         if not text:
             return
 
