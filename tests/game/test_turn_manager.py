@@ -421,6 +421,36 @@ class TestAsidesClearedOnReset:
 
 
 # ---------------------------------------------------------------------------
+# Story 47-1: remove_player() clears aside (Architect gap)
+# ---------------------------------------------------------------------------
+
+
+class TestRemovePlayerClearsAside:
+    """remove_player() must also remove that player's aside to prevent data leakage."""
+
+    def test_remove_player_clears_aside(self):
+        tm = make_tm(["alice", "bob", "charlie"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        tm.remove_player("alice")
+        assert "alice" not in tm.asides
+
+    def test_remove_player_without_aside_is_safe(self):
+        """Removing a player who never submitted an aside doesn't error."""
+        tm = make_tm(["alice", "bob", "charlie"])
+        tm.submit("alice", "search")
+        tm.remove_player("alice")
+        assert "alice" not in tm.asides
+
+    def test_remove_player_preserves_other_asides(self):
+        """Only the removed player's aside is cleared; others remain."""
+        tm = make_tm(["alice", "bob", "charlie"])
+        tm.submit("alice", "search", aside="palming the ruby")
+        tm.submit("bob", "watch", aside="signaling thieves")
+        tm.remove_player("charlie")
+        assert tm.asides == {"alice": "palming the ruby", "bob": "signaling thieves"}
+
+
+# ---------------------------------------------------------------------------
 # Story 47-1: Aside serialization
 # ---------------------------------------------------------------------------
 
