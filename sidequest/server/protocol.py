@@ -16,6 +16,8 @@ class MessageType(str, enum.Enum):
 
     # Server → Client
     NARRATION = "narration"
+    NARRATION_CHUNK = "NARRATION_CHUNK"
+    NARRATION_END = "NARRATION_END"
     COMBAT_EVENT = "combat_event"
     MAP_UPDATE = "map_update"
     AUDIO_CUE = "audio_cue"
@@ -26,6 +28,7 @@ class MessageType(str, enum.Enum):
     SESSION_EVENT = "session_event"
     CHARACTER_CREATION = "character_creation"
     SESSION_RESULT = "session_result"
+    ERROR = "ERROR"
 
 
 @dataclass

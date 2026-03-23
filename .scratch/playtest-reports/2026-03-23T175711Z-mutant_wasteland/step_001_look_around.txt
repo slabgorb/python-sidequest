@@ -1,0 +1,3 @@
+Action: I look around the town square carefully, taking in the sights
+Timing: 10534ms
+
