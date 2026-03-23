@@ -1,0 +1,49 @@
+name: Test Scenario
+version: "1.0.0"
+description: A test scenario for validation
+duration_minutes: 120
+max_players: 4
+
+player_roles:
+  - id: lead_investigator
+    archetype_hint: "A detective, private eye, or anyone with a reason to ask questions"
+    narrative_position: "You were asked to investigate."
+    required_hooks:
+      - type: MOTIVATION
+        prompt: "Why do you care about solving this?"
+    constraints:
+      - "Must have a plausible reason to investigate"
+      - "Cannot be the killer in solo mode"
+    suggested_flavors:
+      - "Hardboiled PI"
+      - "Retired cop"
+      - "Investigative journalist"
+
+pacing:
+  scene_budget: 14
+  acts:
+    - id: act_1
+      name: Discovery
+      scenes: 5
+      trope_range: [0.0, 0.3]
+      narrator_tone: "Atmospheric, establishing dread"
+    - id: act_2
+      name: Investigation
+      scenes: 6
+      trope_range: [0.3, 0.7]
+      narrator_tone: "Tense, suspicious"
+    - id: act_3
+      name: Confrontation
+      scenes: 3
+      trope_range: [0.7, 1.0]
+      narrator_tone: "Urgent, climactic"
+  pressure_events:
+    - at_scene: 4
+      event: "A second body is discovered."
+    - at_scene: 10
+      event: "The lights go out."
+  escalation_beats:
+    - at: 0.5
+      inject: "Halfway through. The tension rises."
+    - at: 0.8
+      inject: "Time is running out."

@@ -1,0 +1,35 @@
+- id: suspect_a
+  archetype_ref: bartender
+  name: "Varek Thornsen"
+  when_guilty:
+    truth: "Poisoned the victim's drink during the late shift"
+    cover_story: "Was cleaning glasses in the back room all night"
+    breaking_evidence: [clue_fingerprint, clue_deduction]
+  when_innocent:
+    actual_activity: "Was secretly meeting a smuggler contact"
+    suspicion: "Thinks suspect_b did it based on the argument"
+    secret: "Running an illegal distillery in the cellar"
+
+- id: suspect_b
+  archetype_ref: merchant
+  name: "Kalia Drost"
+  when_guilty:
+    truth: "Stabbed the victim over a business deal gone wrong"
+    cover_story: "Was in my room reviewing ledgers"
+    breaking_evidence: [clue_witness]
+  when_innocent:
+    actual_activity: "Was counting stolen goods from a recent heist"
+    suspicion: "Thinks suspect_a did it because of their argument"
+    secret: "Is actually an undercover informant"
+
+- id: suspect_c
+  archetype_ref: bartender
+  name: "Old Maren"
+  when_guilty:
+    truth: "Impossible — cannot be guilty"
+    cover_story: "Was asleep"
+    breaking_evidence: []
+  when_innocent:
+    actual_activity: "Was genuinely asleep"
+    suspicion: "Has no idea who did it"
+    secret: "Is going deaf and missed everything"

@@ -1,0 +1,34 @@
+suspects:
+  - id: suspect_a
+    archetype_ref: bartender
+    can_be_guilty: true
+    motives: [revenge, greed]
+    methods: [poison, blunt_force]
+    opportunities: [late_night, during_argument]
+  - id: suspect_b
+    archetype_ref: merchant
+    can_be_guilty: true
+    motives: [greed, jealousy]
+    methods: [poison, stabbing]
+    opportunities: [late_night, early_morning]
+  - id: suspect_c
+    archetype_ref: bartender
+    can_be_guilty: false
+    motives: [revenge]
+    methods: [blunt_force]
+    opportunities: [during_argument]
+
+motives:
+  - revenge
+  - greed
+  - jealousy
+
+methods:
+  - poison
+  - blunt_force
+  - stabbing
+
+opportunities:
+  - late_night
+  - early_morning
+  - during_argument

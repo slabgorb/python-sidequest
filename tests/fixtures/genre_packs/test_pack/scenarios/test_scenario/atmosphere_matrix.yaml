@@ -1,0 +1,15 @@
+variants:
+  - id: stormy_night
+    weather: "Heavy rain, thunder"
+    setting_status: "doors_locked"
+    mood_baseline: "Claustrophobic tension"
+    concurrent_event: "The power keeps flickering"
+    npc_mood_overrides:
+      suspect_a: "nervous"
+      suspect_b: "aggressive"
+  - id: calm_evening
+    weather: "Clear, cold"
+    setting_status: "normal"
+    mood_baseline: "Deceptive calm"
+    concurrent_event: null
+    npc_mood_overrides: {}

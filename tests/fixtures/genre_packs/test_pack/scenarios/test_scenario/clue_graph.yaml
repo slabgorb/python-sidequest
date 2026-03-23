@@ -1,0 +1,72 @@
+nodes:
+  - id: clue_fingerprint
+    type: physical
+    description: "Fingerprints on the murder weapon"
+    discovery_method: forensic
+    visibility: hidden
+    locations: [crime_scene, kitchen]
+    implicates: [suspect_a]
+    requires: []
+    red_herring: false
+  - id: clue_witness
+    type: testimonial
+    description: "A witness saw someone near the scene"
+    discovery_method: interrogate
+    visibility: obvious
+    locations: []
+    implicates: [suspect_b]
+    requires: []
+    red_herring: false
+  - id: clue_motive
+    type: behavioral
+    description: "Suspect had a public argument with the victim"
+    discovery_method: observe
+    visibility: obvious
+    locations: []
+    implicates: [suspect_a]
+    requires: []
+    red_herring: false
+  - id: clue_deduction
+    type: deduction
+    description: "Combining the fingerprints and witness testimony"
+    discovery_method: forensic
+    visibility: requires_skill
+    locations: []
+    implicates: [suspect_a]
+    requires: [clue_fingerprint, clue_witness]
+    red_herring: false
+  - id: clue_red_herring
+    type: physical
+    description: "A suspicious note that means nothing"
+    discovery_method: search
+    visibility: obvious
+    locations: [crime_scene]
+    implicates: [suspect_c]
+    requires: []
+    red_herring: true
+    planted_by: "the victim's cat"
+
+edges:
+  - from_node: clue_fingerprint
+    to_node: clue_deduction
+    relationship: proves
+  - from_node: clue_witness
+    to_node: clue_deduction
+    relationship: suggests
+  - from_node: clue_motive
+    to_node: clue_fingerprint
+    relationship: suggests
+  - from_node: clue_red_herring
+    to_node: clue_witness
+    relationship: contradicts
+
+red_herrings:
+  - id: extra_herring
+    type: physical
+    description: "Red herring in the red_herrings list"
+    discovery_method: search
+    visibility: hidden
+    locations: [kitchen]
+    implicates: []
+    requires: []
+    red_herring: true
