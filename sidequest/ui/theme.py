@@ -121,6 +121,13 @@ body {{
   padding: 0.8em 1.2em;
   max-width: 85%;
 }}
+
+.session-opener {{
+  font-size: 1.15em;
+  border-bottom: 2px solid var(--accent);
+  margin: 0 0 32px 0;
+  padding: 16px 0 24px 0;
+}}
 """
 
     if pack_dir is not None:
