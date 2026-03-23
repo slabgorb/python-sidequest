@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from sidequest.game.transition import SceneContext, TransitionType, compute_transition_type
 from sidequest.genre.models import GenrePack, RuleDefinition, RuleTierConfig
+from sidequest.lore.retriever import LoreRetriever
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
@@ -379,6 +380,7 @@ class GamePromptComposer:
         soul_path: Path | None = None,
         lore_config: dict[str, bool] | None = None,
         resolved_config: object | None = None,
+        lore_retriever: LoreRetriever | None = None,
     ) -> None:
         self._genre_pack = genre_pack
         self._sections: dict[str, list[PromptSection]] = defaultdict(list)
@@ -386,6 +388,13 @@ class GamePromptComposer:
         self._soul_path = soul_path
         self._lore_config = lore_config
         self._resolved_config = resolved_config
+        if lore_retriever is not None:
+            self._lore_retriever = lore_retriever
+        elif genre_pack is not None:
+            from sidequest.lore.static_retriever import StaticLoreRetriever
+            self._lore_retriever = StaticLoreRetriever(genre_pack.lore)
+        else:
+            self._lore_retriever = None
 
     def register_section(self, agent_name: str, section: PromptSection) -> None:
         """Register a section for an agent, maintaining zone order."""
@@ -438,6 +447,7 @@ class GamePromptComposer:
         active_character_index: int = 0,
         scene_context: SceneContext | None = None,
         scene_weight: float | None = None,
+        player_input: str = "",
     ) -> str:
         """Assemble a full system prompt from named sections in attention-optimal zone order.
 
@@ -451,6 +461,7 @@ class GamePromptComposer:
         sections = self._assemble_sections(
             agent_name, game_state, active_character_index,
             scene_context=scene_context, scene_weight=scene_weight,
+            player_input=player_input,
         )
         parts: list[str] = []
         for section in sections:
@@ -502,6 +513,7 @@ class GamePromptComposer:
         *,
         scene_context: SceneContext | None = None,
         scene_weight: float | None = None,
+        player_input: str = "",
     ) -> list[PromptSection]:
         """Build the full ordered list of PromptSections for *agent_name*."""
         s: list[PromptSection] = []
@@ -576,10 +588,23 @@ class GamePromptComposer:
 
         # ---- VALLEY (background reference — low attention) ----
         lore_enabled = self._lore_enabled(agent_name)
+        lore_content = ""
+        if lore_enabled and self._lore_retriever is not None:
+            fragments = self._lore_retriever.retrieve(
+                player_input=player_input,
+                game_state=game_state,
+                agent_name=agent_name,
+            )
+            if fragments:
+                parts_lore: list[str] = []
+                if self._genre_pack is not None and self._genre_pack.lore.world_name:
+                    parts_lore.append(f"World: {self._genre_pack.lore.world_name}")
+                parts_lore.extend(f.content for f in fragments)
+                lore_content = "\n".join(parts_lore)
         s.append(PromptSection(
             name="lore", category=SectionCategory.GENRE,
             zone=SectionZone.VALLEY,
-            content=self._get_lore() if lore_enabled else "",
+            content=lore_content,
             source="genre_pack",
         ))
         s.append(PromptSection(
