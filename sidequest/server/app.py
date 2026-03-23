@@ -232,16 +232,16 @@ class GameServer:
                         response, self.orchestrator.state
                     )
                     for cue in cues:
-                    render_id = uuid.uuid4().hex[:8]
-                    tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
-                    subject_key = (cue.subject or "")[:40]
-                    self._render_id_by_subject[subject_key] = render_id
-                    await self.broadcast(MessageType.SESSION_EVENT, {
-                        "event": "render_start",
-                        "render_id": render_id,
-                        "tier": tier_val,
-                        "description": cue.subject[:80] if cue.subject else "",
-                    })
+                        render_id = uuid.uuid4().hex[:8]
+                        tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
+                        subject_key = (cue.subject or "")[:40]
+                        self._render_id_by_subject[subject_key] = render_id
+                        await self.broadcast(MessageType.SESSION_EVENT, {
+                            "event": "render_start",
+                            "render_id": render_id,
+                            "tier": tier_val,
+                            "description": cue.subject[:80] if cue.subject else "",
+                        })
 
         except Exception as exc:
             log.error("Orchestrator error: %s", exc)
