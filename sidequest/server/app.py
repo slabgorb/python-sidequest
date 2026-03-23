@@ -295,9 +295,10 @@ class GameServer:
                 "message": f"Welcome, {name}. The story awaits.",
             })
 
+            greeting = await self.orchestrator.generate_scene_greeting(state)
             await self._send_ws(ws, MessageType.SESSION_EVENT, {
                 "event": "ready",
-                "message": "You may begin your adventure. What do you do?",
+                "message": greeting,
             })
 
     async def _handle_character_event(
