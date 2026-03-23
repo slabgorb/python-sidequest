@@ -1818,3 +1818,8 @@ completed_stories:
     title: Player agency boundaries — narrator must not describe PC actions for other players
     points: 2
     completed: '2026-03-23'
+  - id: 41-6
+    epic: ''
+    title: Wire backup_dir into _auto_save for automatic game state backups
+    points: 1
+    completed: '2026-03-23'
