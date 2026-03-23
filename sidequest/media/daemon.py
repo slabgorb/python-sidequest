@@ -29,9 +29,9 @@ PID_PATH = Path("/tmp/sidequest-renderer.pid")
 
 log = logging.getLogger(__name__)
 
-# Tier → worker routing.
-FLUX_TIERS = frozenset({"cartography", "text_overlay", "tactical_sketch"})
-SDXL_TIERS = frozenset({"scene_illustration", "portrait", "landscape"})
+# Tier → worker routing. Flux-first for prompt accuracy; SDXL for stylized art only.
+FLUX_TIERS = frozenset({"scene_illustration", "portrait", "landscape", "cartography", "text_overlay", "tactical_sketch"})
+SDXL_TIERS = frozenset()  # SDXL available but no tiers routed by default
 MUSIC_TIERS = frozenset({"music"})
 TTS_TIERS = frozenset({"tts"})
 
