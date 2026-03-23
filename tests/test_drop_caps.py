@@ -14,8 +14,6 @@ Acceptance criteria:
 
 from pathlib import Path
 
-import pytest
-
 from sidequest.game.narration_segment import Audience, NarrationSegment
 from sidequest.genre.models import GenreTheme
 
@@ -183,7 +181,7 @@ class TestDropCapAssetResolution:
         from sidequest.drop_caps import DropCapResolver
 
         _make_drop_cap_dir(tmp_path, letters="A")
-        world_dir = _make_world_drop_cap_dir(tmp_path, "pinwheel_coast", "A")
+        _make_world_drop_cap_dir(tmp_path, "pinwheel_coast", "A")
 
         resolver = DropCapResolver(pack_dir=tmp_path, world="pinwheel_coast")
 
