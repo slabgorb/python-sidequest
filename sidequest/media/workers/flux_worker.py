@@ -16,10 +16,32 @@ from pathlib import Path
 
 
 class FluxWorker:
-    """Flux image generation worker — schnell for text, dev for cartography."""
+    """Flux image generation worker — dev for illustrations, schnell for text."""
 
-    # Tier config duplicated from flux_config.py (worker cannot import sidequest)
+    # Tier config duplicated from flux_config.py (worker cannot import sidequest).
+    # KEEP IN SYNC with flux_config.py — worker runs in isolated subprocess.
     TIER_CONFIGS = {
+        "scene_illustration": {
+            "model": "dev",
+            "steps": 20,
+            "guidance": 3.5,
+            "w": 1024,
+            "h": 768,
+        },
+        "portrait": {
+            "model": "dev",
+            "steps": 20,
+            "guidance": 3.5,
+            "w": 768,
+            "h": 1024,
+        },
+        "landscape": {
+            "model": "dev",
+            "steps": 20,
+            "guidance": 3.5,
+            "w": 1024,
+            "h": 768,
+        },
         "text_overlay": {
             "model": "schnell",
             "steps": 4,
@@ -135,7 +157,16 @@ class FluxWorker:
         }
 
     def _compose_prompt(self, params: dict) -> str:
-        """Build positive prompt from StageCue fields. No negative prompt for Flux."""
+        """Build positive prompt for Flux.
+
+        If SubprocessRenderer already composed a prompt (with genre style
+        suffix and location tag overrides), use it directly. Otherwise
+        fall back to building from raw StageCue fields.
+        """
+        # Prefer pre-composed prompt from SubprocessRenderer/PromptComposer
+        if params.get("positive_prompt"):
+            return params["positive_prompt"]
+
         tier = params.get("tier", "")
         is_text_overlay = tier == "text_overlay"
 

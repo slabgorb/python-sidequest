@@ -44,13 +44,6 @@ FLUX_TIER_CONFIGS: dict[RenderTier, FluxTierConfig] = {
         width=1024,
         height=768,
     ),
-    RenderTier.TACTICAL_SKETCH: FluxTierConfig(
-        model_variant="schnell",
-        steps=4,
-        guidance_scale=0.0,
-        width=1024,
-        height=1024,
-    ),
     RenderTier.TEXT_OVERLAY: FluxTierConfig(
         model_variant="schnell",
         steps=4,
