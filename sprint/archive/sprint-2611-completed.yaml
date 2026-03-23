@@ -2023,3 +2023,8 @@ completed_stories:
     title: Wire apply_patch lore_established additions to LoreIndexWorker queue
     points: 2
     completed: '2026-03-23'
+  - id: 53-10
+    epic: ''
+    title: Seed lore.db from elemental_harmony playtest save — validate with 197 entries
+    points: 2
+    completed: '2026-03-23'
