@@ -46,7 +46,8 @@ completed_epics:
   - '32'
   - '41'
   - '44'
-- '51'  - '52'
+  - '51'
+  - '52'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1957,7 +1958,7 @@ completed_stories:
     title: Production music renders — high-quality 120s tracks at infer_step 100+
     points: 3
     completed: '2026-03-23'
-- id: 51-3
+  - id: 51-3
     epic: '51'
     title: Public domain jazz sourcing — real 1920s recordings for Pulp Noir
     points: 2
@@ -1966,10 +1967,12 @@ completed_stories:
     epic: '51'
     title: SFX library per genre — Kenney CC0 + sourced effects for new packs
     points: 2
-- id: 51-1
-    epic: ''
+    completed: '2026-03-23'
+  - id: 51-1
+    epic: '51'
     title: Landmark art pipeline — pre-generate cinematic images for world POIs
-    points: 5    completed: '2026-03-23'
+    points: 5
+    completed: '2026-03-23'
   - id: 52-1
     epic: '52'
     title: Streaming narrator response — token-level text delivery to client
@@ -2010,8 +2013,8 @@ completed_stories:
     title: Narrator idle prompt — soft nudge when no player input for N seconds
     points: 2
     completed: '2026-03-23'
-- id: 53-6
-    epic: ''
+  - id: 53-6
+    epic: '53'
     title: LoreIndexWorker — async background queue for embedding and indexing during play
     points: 3
     completed: '2026-03-23'
