@@ -111,6 +111,16 @@ body {{
   max-width: 60%;
   height: auto;
 }}
+
+.pull-quote {{
+  text-align: center;
+  font-size: 1.2em;
+  font-style: italic;
+  border-left: 4px solid var(--accent);
+  margin: 1.5em auto;
+  padding: 0.8em 1.2em;
+  max-width: 85%;
+}}
 """
 
     if pack_dir is not None:

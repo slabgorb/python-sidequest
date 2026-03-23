@@ -70,6 +70,16 @@ function simpleMarkdown(md) {
     var p = parts[i].trim();
     if (p) {
       if (p.match(/^<h[1-3]/)) { html += p; }
+      else if (p.match(/^&gt;/)) {
+        var lines = p.split('\\n');
+        var qtext = '';
+        for (var j = 0; j < lines.length; j++) {
+          var line = lines[j].replace(/^&gt;\\s?/, '');
+          if (qtext) qtext += '<br>';
+          qtext += line;
+        }
+        html += '<div class="pull-quote">' + qtext + '</div>';
+      }
       else { html += '<p>' + p.replace(/\\n/g, '<br>') + '</p>'; }
     }
   }
