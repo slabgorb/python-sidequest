@@ -3,7 +3,7 @@ type: epic
 title: 'Custom Client: Audio Experience'
 description: Local TTS, music, SFX via existing pipelines. Audio cue protocol over WebSocket. Volume controls. Three-stream mixing design. Mostly wiring.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 45-1
@@ -62,3 +62,4 @@ stories:
     branch: feat/45-5-audio-ducking-design
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
+completed: '2026-03-23'

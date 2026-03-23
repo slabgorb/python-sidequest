@@ -18,10 +18,12 @@ stories:
     title: World state agent — include current state context on every call, not just first
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-23'
     type: bug
+    branch: feat/41-2-world-state-include-current
   - id: 41-3
     title: Game state backup system — versioned snapshots with restore
     points: 3

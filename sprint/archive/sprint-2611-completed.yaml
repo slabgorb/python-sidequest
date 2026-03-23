@@ -42,6 +42,7 @@ completed_epics:
   - '36'
   - '43'
   - '50'
+  - '45'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1802,3 +1803,8 @@ completed_stories:
     title: Audio ducking design for three-stream mixing (voice chat + TTS + music)
     points: 2
     completed: '2026-03-22'
+  - id: 41-2
+    epic: ''
+    title: World state agent — include current state context on every call, not just first
+    points: 3
+    completed: '2026-03-23'
