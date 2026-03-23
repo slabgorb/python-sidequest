@@ -10,9 +10,12 @@ stories:
     title: Local mic capture via sounddevice with push-to-talk key binding
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
+    completed: '2026-03-23'
     type: feature
+    branch: feat/46-1-local-mic-capture
+    assignee: keithavery
   - id: 46-2
     title: Wire WhisperTranscriber for push-to-talk STT (CPU/CUDA/Metal)
     points: 3

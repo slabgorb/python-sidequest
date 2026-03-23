@@ -1894,3 +1894,8 @@ completed_stories:
     title: Embed vs content inconsistency — consistent narration delivery format
     points: 2
     completed: '2026-03-23'
+  - id: 46-1
+    epic: ''
+    title: Local mic capture via sounddevice with push-to-talk key binding
+    points: 2
+    completed: '2026-03-23'
