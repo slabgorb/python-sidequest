@@ -175,7 +175,8 @@ class SidequestClientApp(QMainWindow):
 
             log.info("Audio stack initialized (engine=%s)", engine.name)
         except Exception as exc:
-            log.warning("Audio init failed — continuing without sound: %s", exc)
+            log.error("Audio init FAILED: %s", exc, exc_info=True)
+            raise RuntimeError(f"Audio stack initialization failed: {exc}") from exc
 
     def _on_action_submitted(self, action: str, aside: object) -> None:
         """Send player action to server."""
@@ -211,7 +212,12 @@ class SidequestClientApp(QMainWindow):
         """Handle streaming narration chunk from server."""
         chunk = payload.get("text", "")
         if chunk:
-            self.narrative_view.append_markdown_chunk(chunk)
+            if payload.get("format") == "preformatted":
+                # Slash command output — render as monospace, not narrative markdown
+                import html as _html
+                self.narrative_view.append_html(f"<pre>{_html.escape(chunk)}</pre>")
+            else:
+                self.narrative_view.append_markdown_chunk(chunk)
 
     def _on_narration_end(self, payload: dict) -> None:
         """Handle end of streaming narration — finalize the block."""
@@ -246,6 +252,16 @@ class SidequestClientApp(QMainWindow):
         message = payload.get("message", "")
         if message:
             self.narrative_view.append_html(f"<p><i>{message}</i></p>")
+
+        # Wire audio_dir from server's pack_dir so client resolves tracks locally
+        if event == "connected":
+            pack_dir = payload.get("pack_dir", "")
+            if pack_dir:
+                from pathlib import Path
+                local_audio = getattr(self, "_local_audio", None)
+                if local_audio is not None:
+                    local_audio._audio_dir = Path(pack_dir)
+                    log.info("Audio dir set from server: %s", pack_dir)
 
         # Unlock input after session events that signal "you can act now"
         if event in ("ready", "connected"):

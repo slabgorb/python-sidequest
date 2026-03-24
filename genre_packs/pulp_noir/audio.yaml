@@ -112,6 +112,52 @@ mood_tracks:
       title: "Red Hot Pepper"
       bpm: 155
 
+# Genre-specific mood keywords — triggers mood detection for non-standard moods
+mood_keywords:
+  speakeasy:
+    - speakeasy
+    - jazz
+    - bar
+    - cabaret
+    - drinks
+    - cocktail
+    - lounge
+    - nightclub
+    - smoke
+    - bourbon
+    - whiskey
+    - dance
+    - singer
+    - piano
+    - club
+  intrigue:
+    - secret
+    - whisper
+    - conspire
+    - plot
+    - betray
+    - spy
+    - double-cross
+    - scheme
+    - shadows
+    - hidden
+    - blackmail
+    - informant
+    - coded
+    - dossier
+  chase:
+    - chase
+    - run
+    - flee
+    - pursuit
+    - escape
+    - sprint
+    - racing
+    - getaway
+    - cobblestones
+    - alley
+    - rooftop
+
 sfx_library:
   gunshot:
     - audio/sfx/gunshot.ogg

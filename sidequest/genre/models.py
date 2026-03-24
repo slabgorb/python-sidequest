@@ -499,6 +499,7 @@ class AudioConfig(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     mood_tracks: dict[str, list[MoodTrack]] = {}
+    mood_keywords: dict[str, list[str]] = {}  # genre-specific mood→keywords mapping
     sfx_library: dict[str, list[str]] = {}
     creature_voice_presets: dict[str, CreatureVoicePreset] = {}
     mixer: MixerSettings = MixerSettings()

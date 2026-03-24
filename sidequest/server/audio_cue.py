@@ -28,7 +28,7 @@ def build_audio_cue_payload(
 
     for cue in cues:
         if cue.lane == AudioLane.MUSIC and cue.mood is not None:
-            mood = cue.mood.value
+            mood = cue.mood.value if hasattr(cue.mood, "value") else cue.mood
             if audio_backend is not None:
                 resolved = audio_backend.resolve(cue)
                 if resolved is not None:

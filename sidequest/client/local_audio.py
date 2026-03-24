@@ -101,18 +101,22 @@ class LocalAudioClient:
             mood = payload.get("mood")
             music_track = payload.get("music_track")
             sfx_triggers = payload.get("sfx_triggers", [])
+            log.info("[AUDIO_CUE] mood=%s, track=%s, sfx=%s, current_mood=%s, mixer=%s",
+                     mood, music_track, sfx_triggers, self._current_mood,
+                     type(self._mixer).__name__ if self._mixer else "None")
 
             # Music crossfade on mood change
             if mood is not None and mood != self._current_mood:
                 if music_track:
                     path = self._resolve_audio_path(music_track)
                     if path is not None:
+                        log.info("[AUDIO_CUE] crossfading to %s", path)
                         self._mixer.crossfade(channel="music", path=path, duration_ms=3000)
                         self._current_mood = mood
                     else:
-                        log.warning("Audio file not found: %s", music_track)
+                        log.warning("[AUDIO_CUE] track not found: %s", music_track)
                 else:
-                    log.warning("Mood change but no music_track provided")
+                    log.warning("[AUDIO_CUE] mood change but no music_track provided")
 
             # SFX triggers
             for sfx_id in sfx_triggers:
@@ -120,9 +124,9 @@ class LocalAudioClient:
                 if path is not None:
                     self._mixer.play(channel="sfx", path=path, loop=False)
                 else:
-                    log.warning("SFX file not found: %s", sfx_id)
+                    log.warning("[AUDIO_CUE] SFX not found: %s", sfx_id)
         except Exception as exc:
-            log.warning("Audio cue handling failed: %s", exc)
+            log.warning("[AUDIO_CUE] handling failed: %s", exc, exc_info=True)
 
     def set_tts_volume(self, volume: float) -> None:
         """Set the TTS narration volume (0.0 to 1.0)."""

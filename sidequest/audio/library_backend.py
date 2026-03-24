@@ -45,7 +45,8 @@ class LibraryBackend(AudioBackend):
         # Check theme families first
         theme_variations = []
         for theme in self._config.themes:
-            if theme.mood == cue.mood.value:
+            mood_val = cue.mood.value if hasattr(cue.mood, "value") else cue.mood
+            if theme.mood == mood_val:
                 theme_variations.extend(theme.variations)
 
         if theme_variations:
@@ -60,7 +61,8 @@ class LibraryBackend(AudioBackend):
             return path
 
         # Fall back to mood_tracks
-        tracks = self._config.mood_tracks.get(cue.mood.value, [])
+        mood_val = cue.mood.value if hasattr(cue.mood, "value") else cue.mood
+        tracks = self._config.mood_tracks.get(mood_val, [])
         if not tracks:
             return None
         chosen_path = self._rotator.pick(tracks, intensity=cue.intensity, mood=cue.mood)

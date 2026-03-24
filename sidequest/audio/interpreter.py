@@ -237,10 +237,11 @@ class AudioInterpreter:
 
         # --- Music / mood cue (at most one) ---
         available_moods = set(audio_config.mood_tracks.keys())
-        best_mood: MoodCategory | None = None
+        best_mood: str | None = None
         best_score = 0
         best_intensity = 0.5
 
+        # Built-in keyword map (enum-keyed)
         for mood, (keywords, base_intensity) in _MOOD_KEYWORDS.items():
             if mood.value not in available_moods:
                 continue
@@ -249,8 +250,21 @@ class AudioInterpreter:
             )
             if score > best_score:
                 best_score = score
-                best_mood = mood
+                best_mood = mood.value
                 best_intensity = base_intensity
+
+        # Genre-specific keyword map (string-keyed) — overrides built-ins on higher score
+        genre_keywords = getattr(audio_config, "mood_keywords", {})
+        for mood_str, keywords in genre_keywords.items():
+            if mood_str not in available_moods:
+                continue
+            score = sum(
+                1 for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", text)
+            )
+            if score > best_score:
+                best_score = score
+                best_mood = mood_str
+                best_intensity = 0.5
 
         if best_mood is not None and best_score >= 1:
             intensity = best_intensity

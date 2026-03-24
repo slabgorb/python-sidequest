@@ -985,7 +985,12 @@ class Orchestrator:
             worker.start()
             self.state.lore_worker = worker
 
-            log.info("RAG lore pipeline activated (db=%s)", lore_db_path)
+            # Seed existing NPCs into the lore index for RAG retrieval
+            for npc in self.state.npc_registry.npcs:
+                self.state._enqueue_npc_lore(npc)
+
+            log.info("RAG lore pipeline activated (db=%s, npcs_indexed=%d)",
+                     lore_db_path, len(self.state.npc_registry.npcs))
         except Exception as exc:
             log.warning("RAG lore initialization failed, falling back to static: %s", exc)
 
@@ -1371,14 +1376,36 @@ class Orchestrator:
         if not state.location:
             return "Your adventure is about to begin. What do you do?"
 
-        # Build the narrator prompt with location, atmosphere, notes, and log
+        # Build the narrator prompt with full session context
         parts: list[str] = []
-        parts.append(f"The player is reconnecting to a session in progress.")
+        parts.append("The player is reconnecting to a session in progress.")
         parts.append(f"Current location: {state.location}")
         if state.atmosphere:
             parts.append(f"Atmosphere: {state.atmosphere}")
         if state.notes:
             parts.append("Notes: " + "; ".join(state.notes))
+
+        # NPCs present — disambiguated roster so narrator doesn't replay introductions
+        if state.npc_registry.npcs:
+            npc_lines = []
+            for npc in state.npc_registry.npcs:
+                desc = f"{npc.name} ({npc.role}"
+                if npc.location:
+                    desc += f", {npc.location}"
+                desc += f", {npc.attitude})"
+                npc_lines.append(desc)
+            parts.append("\nNPCs already known to the player:\n  " + "\n  ".join(npc_lines))
+
+        # Active stakes and quests — what the player was working on
+        if state.active_stakes:
+            parts.append(f"\nActive stakes: {state.active_stakes}")
+        if state.quest_log:
+            quests = ", ".join(f"{k}: {v}" for k, v in state.quest_log.items())
+            parts.append(f"Active quests: {quests}")
+
+        # Established lore — what's already been revealed
+        if state.lore_established:
+            parts.append("\nEstablished lore: " + "; ".join(state.lore_established[-10:]))
 
         # Include recent narrative log as "Previously..." context
         if state.narrative_log:
@@ -1391,7 +1418,8 @@ class Orchestrator:
 
         parts.append(
             "\nDescribe the current scene to welcome the player back. "
-            "Set the mood and remind them where they are."
+            "Do NOT re-introduce NPCs the player already knows — they're listed above. "
+            "Set the mood, remind them where they are, and what's at stake."
         )
 
         prompt = "\n".join(parts)

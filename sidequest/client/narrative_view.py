@@ -114,18 +114,19 @@ function insertPlaceholder(id, cssClass, label) {
     document.getElementById('narrative').appendChild(ph);
   }
   window.scrollTo(0, document.body.scrollHeight);
-  setTimeout(function() {
-    var el = document.getElementById('ph-' + id);
-    if (el) { el.style.opacity = '0'; el.style.transition = 'opacity 0.5s'; setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 600); }
-  }, 30000);
 }
 function swapPlaceholder(id, src, cssClass) {
   var ph = document.getElementById('ph-' + id);
-  if (ph) {
-    var img = document.createElement('img');
-    img.className = 'scene-image ' + cssClass;
-    img.src = src;
+  var img = document.createElement('img');
+  img.className = 'scene-image ' + cssClass;
+  img.src = src;
+  if (ph && ph.parentNode) {
     ph.parentNode.replaceChild(img, ph);
+  } else {
+    // Placeholder expired or missing — append to last narration block
+    var blocks = document.querySelectorAll('.narration-block');
+    var target = blocks.length > 0 ? blocks[blocks.length - 1] : document.getElementById('narrative');
+    if (target) { target.insertBefore(img, target.firstChild); }
   }
 }
 function appendHtml(html) {

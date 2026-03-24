@@ -537,6 +537,15 @@ def format_world_state_context(state: GameState) -> str:
                 max_hp = e.get("max_hp", "?") if isinstance(e, dict) else getattr(e, "max_hp", "?")
                 lines.append(f"  - {name} HP:{hp}/{max_hp}")
 
+    # NPC registry — so world_state agent knows existing NPCs and avoids duplicates
+    if state.npc_registry.npcs:
+        lines.append("\n### Known NPCs")
+        for npc in state.npc_registry.npcs:
+            npc_line = f"- {npc.name} ({npc.role}, {npc.attitude})"
+            if npc.location:
+                npc_line += f" at {npc.location}"
+            lines.append(npc_line)
+
     if state.narrative_log:
         lines.append("\n### Narrative Log")
         for entry in state.narrative_log:

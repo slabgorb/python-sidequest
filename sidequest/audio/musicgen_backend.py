@@ -79,7 +79,7 @@ class MusicGenBackend(AudioBackend):
     async def play(self, cue: AudioCue) -> AudioResult:
         parts = []
         if cue.mood is not None:
-            parts.append(cue.mood.value)
+            parts.append(cue.mood.value if hasattr(cue.mood, "value") else cue.mood)
         if cue.subject:
             parts.append(cue.subject)
         prompt = " ".join(parts) if parts else "background music"

@@ -276,6 +276,40 @@ class GameState(BaseModel):
         except Exception:
             _log.warning("Failed to enqueue lore fragment", exc_info=True)
 
+    def _enqueue_npc_lore(self, npc: Any) -> None:
+        """Index an NPC as a lore fragment so RAG can surface them when relevant."""
+        if self.lore_worker is None:
+            return
+        try:
+            from sidequest.lore.models import LoreFragment
+
+            # Compact, disambiguated NPC description for embedding
+            parts = [f"{npc.name} ({npc.role})"]
+            if npc.location:
+                parts.append(f"at {npc.location}")
+            if npc.description:
+                parts.append(f"— {npc.description}")
+            if getattr(npc, "personality", ""):
+                parts.append(f"Personality: {npc.personality}")
+            if getattr(npc, "backstory", ""):
+                parts.append(f"Background: {npc.backstory}")
+            attitude = getattr(npc, "attitude", "neutral")
+            if attitude != "neutral":
+                parts.append(f"Attitude: {attitude}")
+            content = " ".join(parts)
+
+            frag_id = f"npc:{npc.id}"
+            frag = LoreFragment(
+                id=frag_id,
+                source="npc",
+                content=content,
+                token_estimate=max(1, len(content) // 4),
+                metadata={"npc_id": npc.id, "npc_name": npc.name},
+            )
+            self.lore_worker.enqueue(frag)
+        except Exception:
+            _log.warning("Failed to enqueue NPC lore for %s", getattr(npc, "name", "?"), exc_info=True)
+
     def _emit(self, msg: Any) -> None:
         """Send a message via the on_message callback if set."""
         if self.on_message is not None:
@@ -522,6 +556,7 @@ class GameState(BaseModel):
                         existing.description = npc_data["description"]
                     if "location" in npc_data:
                         existing.location = npc_data["location"]
+                    self._enqueue_npc_lore(existing)
                 else:
                     try:
                         raw_disp = npc_data.get("disposition", 0)
@@ -535,6 +570,7 @@ class GameState(BaseModel):
                             location=npc_data.get("location", ""),
                         )
                         self.npc_registry.add(npc)
+                        self._enqueue_npc_lore(npc)
                     except Exception:
                         _log.exception(
                             "Skipping malformed NPC data: %s", npc_data,

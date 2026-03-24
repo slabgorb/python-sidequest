@@ -44,7 +44,7 @@ class AudioCue(BaseModel):
     """Backend-agnostic audio request — what to play."""
 
     lane: AudioLane
-    mood: MoodCategory | None = None
+    mood: str | None = None
     intensity: float = 0.5
     sfx_id: str | None = None
     subject: str = ""

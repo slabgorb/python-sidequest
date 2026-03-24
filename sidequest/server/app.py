@@ -318,6 +318,7 @@ class GameServer:
             await self._route_action_to_builder(player_id, builder, action, ws)
             return
 
+        is_slash_command = action.strip().startswith("/")
         try:
             # Stream narrator response chunk-by-chunk
             seq = 0
@@ -327,10 +328,10 @@ class GameServer:
                     action, player_id=player_id
                 ):
                     full_parts.append(chunk)
-                    await self._send_ws(ws, MessageType.NARRATION_CHUNK, {
-                        "text": chunk,
-                        "seq": seq,
-                    })
+                    payload = {"text": chunk, "seq": seq}
+                    if is_slash_command:
+                        payload["format"] = "preformatted"
+                    await self._send_ws(ws, MessageType.NARRATION_CHUNK, payload)
                     seq += 1
             finally:
                 # NARRATION_END always fires, even on exception
@@ -343,7 +344,6 @@ class GameServer:
                      seq, len(response), repr(response[:120]) if response else "EMPTY")
 
             # Voice text for TTS — skip for slash commands (structured data, not narration)
-            is_slash_command = action.strip().startswith("/")
             try:
                 if response.strip() and not is_slash_command:
                     voice_segments = NarrationSegment.from_text_to_list(response)
@@ -488,11 +488,15 @@ class GameServer:
             # Send genre theme CSS so the client styles the narrative view
             await self._send_theme_css(ws)
 
+            # Include pack_dir so client can resolve audio files locally
+            _pack_dir = str(getattr(self._genre_pack, "pack_dir", "")) if self._genre_pack else ""
+
             if existing:
                 # Returning player — skip creation, go straight to greeting
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
                     "event": "connected",
                     "message": f"Welcome back, {name}. The story continues.",
+                    "pack_dir": _pack_dir,
                 })
                 greeting = await self.orchestrator.generate_scene_greeting(state)
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
@@ -505,6 +509,7 @@ class GameServer:
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
                     "event": "connected",
                     "message": f"Welcome back, {name}. Let's finish creating your character.",
+                    "pack_dir": _pack_dir,
                 })
                 await self._send_builder_scene(player_id, builder, ws)
             else:
@@ -512,6 +517,7 @@ class GameServer:
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
                     "event": "connected",
                     "message": f"Welcome, {name}. Let's create your character.",
+                    "pack_dir": _pack_dir,
                 })
                 if self._genre_pack and self._genre_pack.char_creation:
                     from sidequest.game.character_builder import CharacterBuilder
