@@ -104,7 +104,7 @@ class TestMessageTypeEnum:
     def test_total_member_count(self):
         """All message types accounted for."""
         from sidequest.server.protocol import MessageType
-        assert len(MessageType) == 17
+        assert len(MessageType) == 18
 
     def test_all_values_are_strings(self):
         from sidequest.server.protocol import MessageType

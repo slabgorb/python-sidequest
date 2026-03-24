@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import shutil
+import struct
 import uuid
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,9 @@ class GameServer:
         self._genre_pack = None
         self.audio_interpreter = None
         self._builders: dict[str, Any] = {}  # player_id → CharacterBuilder
+
+        from sidequest.server.tts_service import TTSService
+        self.tts_service = TTSService(enable=enable_tts)
 
     async def _init_orchestrator(self) -> None:
         """Lazy-init Orchestrator on first connection."""
@@ -823,10 +827,52 @@ class GameServer:
         }
         await self._send_ws(ws, MessageType.VOICE_TEXT, payload)
 
+    def _pack_binary_frame(self, msg_type: MessageType, audio_data: bytes,
+                           metadata: dict[str, Any]) -> bytes:
+        """Pack a binary frame: header length + JSON header + audio data."""
+        header = json.dumps({"type": msg_type.value, **metadata}).encode()
+        return struct.pack(">I", len(header)) + header + audio_data
+
+    async def send_binary(self, player_id: str, msg_type: MessageType,
+                          audio_data: bytes, metadata: dict[str, Any] | None = None) -> None:
+        """Send binary audio data to a specific player."""
+        ws = self.clients.get(player_id)
+        if ws is None or ws.closed:
+            return
+        frame = self._pack_binary_frame(msg_type, audio_data, metadata or {})
+        await ws.send_bytes(frame)
+
+    async def broadcast_binary(self, msg_type: MessageType, audio_data: bytes,
+                               metadata: dict[str, Any] | None = None) -> None:
+        """Send binary audio data to all connected clients."""
+        frame = self._pack_binary_frame(msg_type, audio_data, metadata or {})
+        for ws in self.clients.values():
+            if not ws.closed:
+                await ws.send_bytes(frame)
+
     async def dispatch_voice_segments(self, segments: list[NarrationSegment]) -> None:
-        """Route voice segments — broadcast ALL, target SPECIFIC_PLAYER."""
+        """Synthesize TTS and stream audio to clients alongside VOICE_TEXT."""
         for segment in segments:
+            # Synthesize audio (graceful on failure)
+            audio_bytes = b""
+            try:
+                audio_bytes = await self.tts_service.synthesize(
+                    segment.text, voice_preset=""
+                )
+            except Exception as exc:
+                log.warning("TTS synthesis failed for segment: %s", exc)
+
             if segment.audience == Audience.ALL:
+                if audio_bytes:
+                    await self.broadcast_binary(
+                        MessageType.VOICE_AUDIO, audio_bytes,
+                        metadata={"segment_id": segment.text[:20]}
+                    )
                 await self.broadcast_voice_text(segments=[segment])
             elif segment.audience == Audience.SPECIFIC_PLAYER and segment.target_player:
+                if audio_bytes:
+                    await self.send_binary(
+                        segment.target_player, MessageType.VOICE_AUDIO, audio_bytes,
+                        metadata={"segment_id": segment.text[:20]}
+                    )
                 await self.send_voice_text_to_player(segment.target_player, segment)
