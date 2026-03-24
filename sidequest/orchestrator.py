@@ -91,6 +91,9 @@ from sidequest.session_opener import SessionOpener
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
 from sidequest.slash_commands.tone import register_tone_command
+from sidequest.slash_commands.gm import register_gm_command
+from sidequest.slash_commands.inventory import register_inventory_command
+from sidequest.slash_commands.status import register_status_command
 
 
 from collections.abc import Awaitable, Callable
@@ -480,6 +483,10 @@ class Orchestrator:
 
         self._resolved = ConfigResolver(genre_pack).resolve()
 
+        # RAG lore retriever: will be initialized async in start()
+        self._lore_retriever: Any = None
+        self._lore_store: Any = None
+
         # Compose prompts via GamePromptComposer
         soul_path = Path(__file__).resolve().parent.parent / "SOUL.md"
         self.composer = GamePromptComposer(
@@ -799,7 +806,7 @@ class Orchestrator:
             return f"Current location: {state.location}"
 
         def _cmd_help(state: GameState, args: str) -> str:
-            return "Available commands: /start, /save, /map, /help, /inventory, /stats, /tone"
+            return "Available commands: /start, /save, /map, /help, /inventory, /stats, /status, /tone, /gm"
 
         def _cmd_inventory(state: GameState, args: str) -> str:
             if state.characters:
@@ -826,6 +833,13 @@ class Orchestrator:
         # /tone command: show/set/preset genre alignment axes
         if self.genre_pack and hasattr(self.genre_pack, "axes") and self.genre_pack.axes:
             register_tone_command(router, self.genre_pack.axes)
+
+        # /gm god-mode command for live state patching
+        register_gm_command(router, self)
+
+        # /inventory (advanced) and /status (mechanical snapshot)
+        register_inventory_command(router)
+        register_status_command(router)
 
         return router
 
@@ -911,6 +925,9 @@ class Orchestrator:
                 log.warning("TTS engine warm-up failed: %s", exc)
                 self._synthesis_stream = None
 
+        # Initialize RAG lore retrieval pipeline
+        await self._init_lore_rag()
+
         # Compose session opener from narrative history
         if self.session_opener is not None:
             history = [
@@ -949,6 +966,66 @@ class Orchestrator:
                 await self.renderer.shutdown()
             except Exception as exc:
                 log.warning("Renderer shutdown failed: %s", exc)
+
+        # Shut down lore worker and close store
+        if self.state.lore_worker is not None:
+            await self.state.lore_worker.stop()
+        if self._lore_store is not None:
+            await self._lore_store.close()
+
+    async def _init_lore_rag(self) -> None:
+        """Initialize the RAG lore retrieval pipeline if dependencies are available."""
+        if self.genre_pack is None or self.save_dir is None:
+            return
+
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError:
+            log.info("sentence-transformers not installed — using static lore retrieval")
+            return
+
+        pack_dir = getattr(self.genre_pack, "pack_dir", None)
+        if pack_dir is None:
+            return
+
+        lore_db_path = self.save_dir / "lore.db"
+
+        try:
+            from sidequest.lore.store import LoreStore
+            from sidequest.lore.embedding_retriever import EmbeddingLoreRetriever
+            from sidequest.lore.worker import LoreIndexWorker
+            from sidequest.lore.seed import seed_lore_db
+
+            # Seed lore.db from genre pack if it doesn't exist yet
+            if not lore_db_path.exists():
+                self.save_dir.mkdir(parents=True, exist_ok=True)
+                count = await seed_lore_db(Path(pack_dir), lore_db_path)
+                log.info("Seeded lore.db with %d fragments", count)
+
+            # Open store and create embedding retriever
+            store = LoreStore(lore_db_path)
+            await store.open()
+            self._lore_store = store
+
+            retriever = EmbeddingLoreRetriever(store)
+            self._lore_retriever = retriever
+
+            # Swap the composer's retriever from static to embedding-based
+            self.composer._lore_retriever = retriever
+
+            # Wire the lore index worker to game state for runtime lore indexing
+            model = retriever._model
+
+            async def _embed(text: str) -> list[float]:
+                return model.encode(text).tolist()
+
+            worker = LoreIndexWorker(embed_fn=_embed, store=store)
+            worker.start()
+            self.state.lore_worker = worker
+
+            log.info("RAG lore pipeline activated (db=%s)", lore_db_path)
+        except Exception as exc:
+            log.warning("RAG lore initialization failed, falling back to static: %s", exc)
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
@@ -1113,6 +1190,14 @@ class Orchestrator:
                         for e in cb.enemies
                     )
                     world_context_parts.append(f"Enemies: {enemy_status}")
+            if self.state.active_stakes:
+                world_context_parts.append(f"Active stakes: {self.state.active_stakes}")
+            if self.state.points_of_interest:
+                poi_names = ", ".join(
+                    p.get("name", str(p)) if isinstance(p, dict) else str(p)
+                    for p in self.state.points_of_interest
+                )
+                world_context_parts.append(f"Points of interest: {poi_names}")
             # Trope context: active tropes with progression and narrative hints
             if self.genre_pack and self.genre_pack.tropes:
                 trope_ctx = format_trope_context(self.state, self.genre_pack.tropes)

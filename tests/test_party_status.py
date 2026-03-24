@@ -469,7 +469,8 @@ class TestServerBroadcastsPartyStatus:
         assert hasattr(server, "broadcast_party_status")
         assert callable(server.broadcast_party_status)
 
-    def test_broadcast_party_status_builds_correct_payload(self):
+    @pytest.mark.asyncio
+    async def test_broadcast_party_status_builds_correct_payload(self):
         """broadcast_party_status() constructs payload from character list."""
         from sidequest.game.character import Character
         from sidequest.server.app import GameServer
@@ -479,11 +480,17 @@ class TestServerBroadcastsPartyStatus:
             Character(name="Kael", hp=8, max_hp=10, statuses=["poisoned"]),
             Character(name="Lyra", hp=12, max_hp=12, statuses=[]),
         ]
-        # Mock the broadcast to capture the message
+        server.orchestrator = None
+        # Mock the async broadcast to capture calls
         sent = []
-        server._broadcast = MagicMock(side_effect=lambda msg: sent.append(msg))
 
-        server.broadcast_party_status()
+        async def _capture(msg_type, payload):
+            sent.append({"type": msg_type.value, "payload": payload})
+
+        server.broadcast = _capture
+        server.clients = {}
+
+        await server.broadcast_party_status()
 
         assert len(sent) == 1
         payload = sent[0]["payload"]
@@ -492,29 +499,44 @@ class TestServerBroadcastsPartyStatus:
         assert payload["members"][0]["current_hp"] == 8
         assert payload["members"][1]["name"] == "Lyra"
 
-    def test_broadcast_party_status_empty_party(self):
+    @pytest.mark.asyncio
+    async def test_broadcast_party_status_empty_party(self):
         """broadcast_party_status() with no characters sends empty members."""
         from sidequest.server.app import GameServer
 
         server = GameServer.__new__(GameServer)
         server._characters = []
+        server.orchestrator = None
         sent = []
-        server._broadcast = MagicMock(side_effect=lambda msg: sent.append(msg))
 
-        server.broadcast_party_status()
+        async def _capture(msg_type, payload):
+            sent.append({"type": msg_type.value, "payload": payload})
+
+        server.broadcast = _capture
+        server.clients = {}
+
+        await server.broadcast_party_status()
 
         assert len(sent) == 1
         assert sent[0]["payload"]["members"] == []
 
-    def test_broadcast_type_is_party_status(self):
+    @pytest.mark.asyncio
+    async def test_broadcast_type_is_party_status(self):
         """Broadcast message type field is 'PARTY_STATUS'."""
         from sidequest.server.app import GameServer
+        from sidequest.server.protocol import MessageType
 
         server = GameServer.__new__(GameServer)
         server._characters = []
+        server.orchestrator = None
         sent = []
-        server._broadcast = MagicMock(side_effect=lambda msg: sent.append(msg))
 
-        server.broadcast_party_status()
+        async def _capture(msg_type, payload):
+            sent.append({"type": msg_type, "payload": payload})
 
-        assert sent[0]["type"] == "PARTY_STATUS"
+        server.broadcast = _capture
+        server.clients = {}
+
+        await server.broadcast_party_status()
+
+        assert sent[0]["type"] == MessageType.PARTY_STATUS

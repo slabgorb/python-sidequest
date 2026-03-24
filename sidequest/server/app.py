@@ -165,7 +165,7 @@ class GameServer:
             "render_id": render_id,
         })
 
-    def broadcast_party_status(self) -> None:
+    async def broadcast_party_status(self) -> None:
         """Build and broadcast PARTY_STATUS to all clients."""
         characters = getattr(self, "_characters", None)
         if characters is None and self.orchestrator is not None:
@@ -186,10 +186,7 @@ class GameServer:
                 "portrait_url": getattr(char, "portrait_url", ""),
             })
 
-        msg = {"type": "PARTY_STATUS", "payload": {"members": members}}
-        _broadcast = getattr(self, "_broadcast", None)
-        if _broadcast is not None:
-            _broadcast(msg)
+        await self.broadcast(MessageType.PARTY_STATUS, {"members": members})
 
     def _save_builders(self) -> None:
         """Persist in-progress character builders to disk."""
@@ -398,6 +395,12 @@ class GameServer:
             await self._broadcast_game_views(player_id)
         except Exception as exc:
             log.warning("Game view broadcast failed: %s", exc)
+
+        # Broadcast party status (HP, statuses, portraits) to all clients
+        try:
+            await self.broadcast_party_status()
+        except Exception as exc:
+            log.warning("Party status broadcast failed: %s", exc)
 
     async def _broadcast_game_views(self, player_id: str) -> None:
         """Broadcast CHARACTER_SHEET and INVENTORY to the requesting player."""
