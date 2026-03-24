@@ -38,10 +38,11 @@ body::before {
   letter-spacing: 0.5em;
 }
 
-/* Pull quotes — noir interrogation style */
+/* Pull quotes — noir interrogation style, genre font */
 .pull-quote {
   border-left-color: var(--accent);
   color: var(--accent);
+  font-family: 'Lora', Georgia, serif;
   font-style: italic;
 }
 

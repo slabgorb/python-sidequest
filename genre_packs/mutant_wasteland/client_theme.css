@@ -37,10 +37,11 @@ body::before {
   font-weight: bold;
 }
 
-/* Pull quote — radio broadcast style */
+/* Pull quote — radio broadcast style, genre font */
 .pull-quote {
   border-left: 4px solid var(--accent);
   color: var(--accent);
+  font-family: 'Special Elite', 'Courier New', monospace;
   font-style: normal;
   text-transform: uppercase;
   font-size: 1.05em;

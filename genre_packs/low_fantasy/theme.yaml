@@ -1,9 +1,9 @@
-primary: '#8B7355'
-secondary: '#6B4423'
-accent: '#CD853F'
-background: '#1a1a1a'
-surface: '#2d2d2d'
-text: '#d4c5a9'
+primary: '#6B4423'
+secondary: '#4A2E15'
+accent: '#8B6E4E'
+background: '#F3EDE0'
+surface: '#E8DFD0'
+text: '#2D2418'
 border_style: heavy
 web_font_family: EB Garamond
 
