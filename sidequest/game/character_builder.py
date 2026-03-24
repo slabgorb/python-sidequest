@@ -273,6 +273,9 @@ class CharacterBuilder:
                     and popped["personality_trait"] in self.personality_fragments
                 ):
                     self.personality_fragments.remove(popped["personality_trait"])
+            # Revert backstory fragment added by structured choice
+            if self.backstory_fragments:
+                self.backstory_fragments.pop()
             self._scene_input_types.pop()
 
         return self.current_scene
@@ -298,6 +301,8 @@ class CharacterBuilder:
         self._apply_effects(effects)
         self.choices_made.append(effects)
         self._scene_input_types.append("choice")
+        if choice.description:
+            self.backstory_fragments.append(choice.description)
         self._extract_hooks(choice.description, scene.id, effects)
         self._scene_anchor_counts.append(
             self._extract_scene_anchors(scene.id, effects)

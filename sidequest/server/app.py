@@ -615,7 +615,7 @@ class GameServer:
             await self._send_ws(ws, MessageType.CHARACTER_CREATION, {
                 "phase": "confirmation",
                 "summary": summary,
-                "message": "Does this look right? Type 'yes' to finalize or 'back' to revise.",
+                "message": "Does this look right?",
             })
             return
 
@@ -623,15 +623,28 @@ class GameServer:
         if scene is None:
             return
 
+        # Determine input_type for the client
+        if scene.choices:
+            input_type = "choice"
+        elif scene.allows_freeform:
+            input_type = "freeform"
+        else:
+            input_type = "choice"
+
         payload: dict[str, Any] = {
             "phase": "scene",
             "scene_index": builder.current_scene_index,
             "total_scenes": len(builder.scenes),
+            "narration": scene.narration,
+            "input_type": input_type,
+            # Legacy fields for backward compat
             "prompt": scene.narration,
             "allows_freeform": scene.allows_freeform,
         }
         if scene.choices:
-            payload["choices"] = [
+            payload["choices"] = [c.label for c in scene.choices]
+            # Structured choice data for richer rendering
+            payload["choice_details"] = [
                 {"label": c.label, "description": getattr(c, "description", "")}
                 for c in scene.choices
             ]
@@ -650,7 +663,13 @@ class GameServer:
         if builder.backstory_fragments:
             lines.append(f"Backstory: {' '.join(builder.backstory_fragments)}")
         if builder.hooks:
-            hook_texts = [h.text for h in builder.hooks if h.text]
+            # Deduplicate: multiple effect keys per choice share the same description
+            seen: set[str] = set()
+            hook_texts: list[str] = []
+            for h in builder.hooks:
+                if h.text and h.text not in seen:
+                    seen.add(h.text)
+                    hook_texts.append(h.text)
             if hook_texts:
                 lines.append(f"Traits: {'; '.join(hook_texts)}")
         return "\n".join(lines)

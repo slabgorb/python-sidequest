@@ -133,9 +133,17 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
       )}
 
       {scene.input_type === "confirm" && (
-        <button onClick={handleConfirm} className="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90">
-          Confirm
-        </button>
+        <div className="flex gap-3">
+          <button onClick={handleConfirm} className="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90">
+            Confirm
+          </button>
+          <button
+            onClick={() => onRespond({ action: "back" })}
+            className="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Go Back
+          </button>
+        </div>
       )}
     </div>
   );

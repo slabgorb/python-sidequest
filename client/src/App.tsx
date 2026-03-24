@@ -64,7 +64,8 @@ function AppInner() {
         sessionPhaseRef.current = "game";
         setSessionPhase("game");
       }
-      return;
+      // Let theme_css events through to the messages array for useGenreTheme
+      if (event !== "theme_css") return;
     }
 
     if (msg.type === MessageType.CHARACTER_CREATION) {

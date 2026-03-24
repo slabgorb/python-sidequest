@@ -106,8 +106,9 @@ function sceneMessage(overrides: {
   phase?: string;
   scene_index?: number;
   total_scenes?: number;
-  narration?: string;
-  choices?: string[];
+  prompt?: string;
+  choices?: Array<{ label: string; description: string }>;
+  allows_freeform?: boolean;
   input_type?: string;
   character_preview?: Record<string, unknown>;
 }): GameMessage {
@@ -117,7 +118,7 @@ function sceneMessage(overrides: {
       phase: "scene",
       scene_index: 0,
       total_scenes: 3,
-      narration: "The mists part to reveal your origin...",
+      prompt: "The mists part to reveal your origin...",
       choices: [],
       input_type: "choice",
       character_preview: {},
@@ -203,8 +204,8 @@ describe("AC-1: new player enters character creation", () => {
       latestSocket().simulateMessage(
         sceneMessage({
           scene_index: 0,
-          narration: "The mists part to reveal your origin...",
-          choices: ["Noble birth", "Street orphan", "Foreign traveler"],
+          prompt: "The mists part to reveal your origin...",
+          choices: [{ label: "Noble birth", description: "" }, { label: "Street orphan", description: "" }, { label: "Foreign traveler", description: "" }],
           input_type: "choice",
         }),
       );
@@ -229,8 +230,8 @@ describe("AC-1: new player enters character creation", () => {
     await act(async () => {
       latestSocket().simulateMessage(
         sceneMessage({
-          narration: "You stand at the crossroads of fate.",
-          choices: ["Path of honor", "Path of shadow"],
+          prompt: "You stand at the crossroads of fate.",
+          choices: [{ label: "Path of honor", description: "" }, { label: "Path of shadow", description: "" }],
           input_type: "choice",
         }),
       );
@@ -277,7 +278,7 @@ describe("AC-2: choice response advances builder", () => {
     await act(async () => {
       latestSocket().simulateMessage(
         sceneMessage({
-          choices: ["Noble birth", "Street orphan", "Foreign traveler"],
+          choices: [{ label: "Noble birth", description: "" }, { label: "Street orphan", description: "" }, { label: "Foreign traveler", description: "" }],
           input_type: "choice",
         }),
       );
@@ -318,8 +319,8 @@ describe("AC-2: choice response advances builder", () => {
       latestSocket().simulateMessage(
         sceneMessage({
           scene_index: 0,
-          narration: "Choose your origin.",
-          choices: ["Noble", "Commoner"],
+          prompt: "Choose your origin.",
+          choices: [{ label: "Noble", description: "" }, { label: "Commoner", description: "" }],
           input_type: "choice",
         }),
       );
@@ -333,8 +334,8 @@ describe("AC-2: choice response advances builder", () => {
       latestSocket().simulateMessage(
         sceneMessage({
           scene_index: 1,
-          narration: "Now choose your calling.",
-          choices: ["Warrior", "Mage"],
+          prompt: "Now choose your calling.",
+          choices: [{ label: "Warrior", description: "" }, { label: "Mage", description: "" }],
           input_type: "choice",
         }),
       );
@@ -360,7 +361,7 @@ describe("AC-3: freeform and name input", () => {
     await act(async () => {
       latestSocket().simulateMessage(
         sceneMessage({
-          narration: "Describe your character's greatest fear.",
+          prompt: "Describe your character's greatest fear.",
           input_type: "freeform",
           choices: [],
         }),
@@ -398,7 +399,7 @@ describe("AC-3: freeform and name input", () => {
     await act(async () => {
       latestSocket().simulateMessage(
         sceneMessage({
-          narration: "What name do you carry?",
+          prompt: "What name do you carry?",
           input_type: "name",
           choices: [],
         }),
@@ -443,7 +444,7 @@ describe("AC-4: complete transitions to game view", () => {
         sceneMessage({
           scene_index: 2,
           total_scenes: 3,
-          narration: "Your character is ready. Confirm?",
+          prompt: "Your character is ready. Confirm?",
           input_type: "confirm",
           character_preview: { name: "TestHero", class: "warrior" },
         }),
@@ -474,7 +475,7 @@ describe("AC-4: complete transitions to game view", () => {
     // Go through a scene first
     await act(async () => {
       latestSocket().simulateMessage(
-        sceneMessage({ input_type: "choice", choices: ["A", "B"] }),
+        sceneMessage({ input_type: "choice", choices: [{ label: "A", description: "" }, { label: "B", description: "" }] }),
       );
     });
 
@@ -499,7 +500,7 @@ describe("AC-4: complete transitions to game view", () => {
 
     await act(async () => {
       latestSocket().simulateMessage(
-        sceneMessage({ input_type: "choice", choices: ["A"] }),
+        sceneMessage({ input_type: "choice", choices: [{ label: "A", description: "" }] }),
       );
     });
 
@@ -562,7 +563,7 @@ describe("AC-5: returning player skips creation", () => {
     // Even if a rogue CHARACTER_CREATION arrives, game view stays
     await act(async () => {
       latestSocket().simulateMessage(
-        sceneMessage({ narration: "Should not render" }),
+        sceneMessage({ prompt: "Should not render" }),
       );
     });
 
@@ -587,7 +588,7 @@ describe("loading state during creation", () => {
     await act(async () => {
       latestSocket().simulateMessage(
         sceneMessage({
-          choices: ["Warrior", "Mage"],
+          choices: [{ label: "Warrior", description: "" }, { label: "Mage", description: "" }],
           input_type: "choice",
         }),
       );
@@ -616,7 +617,7 @@ describe("loading state during creation", () => {
     await act(async () => {
       latestSocket().simulateMessage(
         sceneMessage({
-          choices: ["Warrior", "Mage"],
+          choices: [{ label: "Warrior", description: "" }, { label: "Mage", description: "" }],
           input_type: "choice",
         }),
       );
@@ -630,8 +631,8 @@ describe("loading state during creation", () => {
       latestSocket().simulateMessage(
         sceneMessage({
           scene_index: 1,
-          narration: "Choose your weapon.",
-          choices: ["Sword", "Staff"],
+          prompt: "Choose your weapon.",
+          choices: [{ label: "Sword", description: "" }, { label: "Staff", description: "" }],
           input_type: "choice",
         }),
       );
@@ -653,7 +654,7 @@ describe("edge cases", () => {
     // Scene arrives before session event — should not crash
     await act(async () => {
       latestSocket().simulateMessage(
-        sceneMessage({ narration: "Early scene" }),
+        sceneMessage({ prompt: "Early scene" }),
       );
     });
 
@@ -676,7 +677,7 @@ describe("edge cases", () => {
         sceneMessage({
           input_type: "choice",
           choices: [],
-          narration: "A moment of silence.",
+          prompt: "A moment of silence.",
         }),
       );
     });

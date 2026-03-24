@@ -1,40 +1,36 @@
 import { useEffect, useRef } from "react";
 import { MessageType, type GameMessage } from "@/types/protocol";
-import { useTheme, type GenreTheme } from "@/providers/ThemeProvider";
+
+const STYLE_TAG_ID = "genre-theme-css";
 
 /**
- * Listens for SESSION_EVENT "join" messages and updates ThemeProvider
- * with the genre's theme (colors + fontFamily).
+ * Listens for SESSION_EVENT "theme_css" messages and injects the genre's
+ * CSS into a <style> tag in <head>.
  */
 export function useGenreTheme(messages: GameMessage[]): void {
-  const { setTheme } = useTheme();
   const appliedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    // Find the last SESSION_EVENT join message with valid theme data
-    const joinMessages = messages.filter(
-      (m) => m.type === MessageType.SESSION_EVENT && m.payload.event === "join",
+    const themeMessages = messages.filter(
+      (m) => m.type === MessageType.SESSION_EVENT && m.payload.event === "theme_css",
     );
 
-    const lastJoin = joinMessages[joinMessages.length - 1];
-    if (!lastJoin) return;
+    const last = themeMessages[themeMessages.length - 1];
+    if (!last) return;
 
-    const genre = lastJoin.payload.genre as
-      | { name?: string; theme?: { colors?: Record<string, string>; fontFamily?: string } }
-      | undefined;
+    const css = last.payload.css as string | undefined;
+    if (!css) return;
 
-    if (!genre?.theme || !genre.name) return;
+    // Skip if we already injected this exact CSS
+    if (appliedRef.current === css) return;
+    appliedRef.current = css;
 
-    // Skip if we already applied this genre
-    if (appliedRef.current === genre.name) return;
-
-    const newTheme: GenreTheme = {
-      name: genre.name,
-      ...(genre.theme.colors && { colors: genre.theme.colors }),
-      ...(genre.theme.fontFamily && { fontFamily: genre.theme.fontFamily }),
-    };
-
-    appliedRef.current = genre.name;
-    setTheme(newTheme);
-  }, [messages, setTheme]);
+    let styleEl = document.getElementById(STYLE_TAG_ID) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = STYLE_TAG_ID;
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = css;
+  }, [messages]);
 }
