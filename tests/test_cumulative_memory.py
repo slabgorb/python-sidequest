@@ -410,9 +410,10 @@ class TestCumulativeFragments:
         )
         fragments = archiver.load_cumulative_fragments()
         fragment_ids = [f["id"] for f in fragments]
-        # Found clues should produce fragments
+        # Found non-red-herring clues should produce fragments
         assert any("broken_watch" in fid for fid in fragment_ids)
-        assert any("muddy_boots" in fid for fid in fragment_ids)
+        # Red herrings are excluded (tested separately in test_red_herrings_not_extracted)
+        assert not any("muddy_boots" in fid for fid in fragment_ids)
         # Missed clues should NOT produce fragments
         assert not any("fingerprints_on_glass" in fid for fid in fragment_ids)
 
@@ -473,11 +474,21 @@ class TestCumulativeFragments:
             score=80,
             depth_tracker=depth_tracker,
         )
-        # Session 2: finds muddy_boots
+        # Session 2: finds a different non-red-herring clue
+        session2_clue = PlacedEvidence(
+            clue_id="torn_letter",
+            clue_type="document",
+            location="study",
+            visibility="hidden",
+            is_red_herring=False,
+            planted_by=None,
+            discovery_method="search",
+            description="A torn letter with a threatening message",
+        )
         archiver.archive(
             assignment=_default_assignment("suspect_b"),
             outcome="unsolved",
-            clues_found=[_sample_clues_found()[1]],  # muddy_boots only
+            clues_found=[session2_clue],
             clues_missed=[],
             npc_interrogation_counts={},
             score=40,
@@ -487,7 +498,7 @@ class TestCumulativeFragments:
         fragments = archiver.load_cumulative_fragments()
         fragment_ids = [f["id"] for f in fragments]
         assert any("broken_watch" in fid for fid in fragment_ids)
-        assert any("muddy_boots" in fid for fid in fragment_ids)
+        assert any("torn_letter" in fid for fid in fragment_ids)
 
     def test_no_duplicate_fragments_for_same_clue(self, tmp_path: Path) -> None:
         """Archiving the same clue twice does not create duplicate fragments."""
