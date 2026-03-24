@@ -561,6 +561,18 @@ class GameServer:
             world = msg.payload.get("world", "")
             self.player_names[player_id] = name
 
+            # Evict stale connections for the same player name (browser refresh)
+            stale_ids = [
+                pid for pid, pname in self.player_names.items()
+                if pname == name and pid != player_id
+            ]
+            for pid in stale_ids:
+                old_ws = self.clients.pop(pid, None)
+                self.player_names.pop(pid, None)
+                if old_ws and not old_ws.closed:
+                    await old_ws.close()
+                log.info("CLEANUP: evicted stale connection %s for player %s", pid, name)
+
             # Apply genre/world from connect message
             if genre:
                 self.genre = genre
@@ -919,9 +931,18 @@ class GameServer:
 
     async def broadcast(self, msg_type: MessageType, payload: dict) -> None:
         """Send a message to all connected clients."""
-        for ws in self.clients.values():
-            if not ws.closed:
+        stale: list[str] = []
+        for pid, ws in self.clients.items():
+            if ws.closed:
+                stale.append(pid)
+                continue
+            try:
                 await self._send_ws(ws, msg_type, payload)
+            except Exception:
+                stale.append(pid)
+        for pid in stale:
+            del self.clients[pid]
+            log.info("CLEANUP: evicted stale client %s", pid)
 
     async def broadcast_voice_text(self, segments: list[NarrationSegment]) -> None:
         """Broadcast VOICE_TEXT to all connected clients with audience='all'."""
@@ -977,9 +998,18 @@ class GameServer:
                                metadata: dict[str, Any] | None = None) -> None:
         """Send binary audio data to all connected clients."""
         frame = self._pack_binary_frame(msg_type, audio_data, metadata or {})
-        for ws in self.clients.values():
-            if not ws.closed:
+        stale: list[str] = []
+        for pid, ws in self.clients.items():
+            if ws.closed:
+                stale.append(pid)
+                continue
+            try:
                 await ws.send_bytes(frame)
+            except Exception:
+                stale.append(pid)
+        for pid in stale:
+            del self.clients[pid]
+            log.info("CLEANUP: evicted stale client %s", pid)
 
     async def dispatch_voice_segments(self, segments: list[NarrationSegment]) -> None:
         """Synthesize TTS and stream audio to clients alongside VOICE_TEXT."""
