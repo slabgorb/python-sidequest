@@ -102,6 +102,7 @@ class SidequestClientApp(QMainWindow):
             "MAP_UPDATE": self._on_map_update,
             "CHARACTER_SHEET": self._on_character_sheet,
             "INVENTORY": self._on_inventory,
+            "_DISCONNECTED": self._on_disconnected,
         }
 
         self._client = GameClient(url, dispatch)
@@ -224,6 +225,10 @@ class SidequestClientApp(QMainWindow):
         self.narrative_view.finalize_narration_block()
         self.input_bar.on_narration_received()
 
+    def _on_disconnected(self, payload: dict) -> None:
+        """Handle WebSocket disconnect — finalize any in-progress narration."""
+        self.narrative_view.finalize_narration_block()
+
     def _on_session_event(self, payload: dict) -> None:
         """Handle session lifecycle events."""
         event = payload.get("event", "")
@@ -245,6 +250,10 @@ class SidequestClientApp(QMainWindow):
             else:
                 pos = self._image_position_cycle[self._image_position_index % 3]
                 # Don't increment yet — _on_image will use the same position
+            # Cap dict to prevent unbounded growth from orphaned render_ids
+            if len(self._pending_render_positions) > 20:
+                oldest = next(iter(self._pending_render_positions))
+                self._pending_render_positions.pop(oldest)
             self._pending_render_positions[render_id] = pos
             self.narrative_view.insert_placeholder(render_id, pos, desc[:40] + "...")
             return

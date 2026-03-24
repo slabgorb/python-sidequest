@@ -142,15 +142,15 @@ class TestExplorationNarration:
 # ---------------------------------------------------------------------------
 
 class TestLowSignalNarration:
-    """Low-signal text → mood: null, sfx_triggers: [], message still sent."""
+    """Low-signal text → fallback mood, sfx_triggers: [], message still sent."""
 
-    def test_low_signal_null_mood(self, interpreter, audio_config):
-        """Narration with < 2 keyword matches produces null mood."""
+    def test_low_signal_fallback_mood(self, interpreter, audio_config):
+        """Narration with no keyword matches falls back to exploration mood."""
         narration = "You nod quietly."
         cues = interpreter.interpret(narration, audio_config)
         payload = _build_audio_cue_payload(cues)
 
-        assert payload["mood"] is None
+        assert payload["mood"] == "exploration"
 
     def test_low_signal_empty_sfx(self, interpreter, audio_config):
         """Low-signal narration has empty sfx_triggers."""
@@ -191,9 +191,9 @@ class TestTrueNarrationUsed:
         cues_altered = interpreter.interpret(altered_text, audio_config)
         payload_altered = _build_audio_cue_payload(cues_altered)
 
-        # true_narration should detect combat; altered should not
+        # true_narration should detect combat; altered falls back to exploration
         assert payload_true["mood"] == "combat"
-        assert payload_altered["mood"] is None  # or non-combat
+        assert payload_altered["mood"] != "combat"  # exploration fallback, not combat
 
 
 # ---------------------------------------------------------------------------

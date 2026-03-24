@@ -84,6 +84,10 @@ class AudioStatusBar(QWidget):
             self._mixer = mixer
         if audio_client is not None:
             self._audio_client = audio_client
+        # Apply saved slider values immediately so mixer matches UI on connect
+        self._apply_music_volume()
+        self._apply_sfx_volume()
+        self._apply_narrator_volume()
 
     def _apply_music_volume(self) -> None:
         if self._mixer is not None:

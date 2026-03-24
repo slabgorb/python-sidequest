@@ -82,6 +82,13 @@ class GameClient:
         finally:
             if self._state == "connected":
                 self._state = "disconnected"
+                # Notify app so it can finalize any in-progress narration block
+                disconnect_handler = self._dispatch.get("_DISCONNECTED")
+                if disconnect_handler:
+                    try:
+                        disconnect_handler({})
+                    except Exception:
+                        pass
 
     def _handle_message(self, data):
         """Parse JSON and dispatch to the registered handler."""

@@ -266,7 +266,13 @@ class AudioInterpreter:
                 best_mood = mood_str
                 best_intensity = 0.5
 
-        if best_mood is not None and best_score >= 1:
+        # Fall back to "exploration" when no keywords match — ensures music
+        # starts even during intro/creation scenes with no combat/tavern words
+        if best_score < 1 and "exploration" in available_moods:
+            best_mood = "exploration"
+            best_intensity = 0.3
+
+        if best_mood is not None:
             intensity = best_intensity
             # Boost intensity for dramatic words
             boost = sum(
