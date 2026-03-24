@@ -219,4 +219,126 @@ describe("NarrativeView", () => {
     // Safe text should still render
     expect(screen.getByText(/Safe text/)).toBeInTheDocument();
   });
+
+  // -- SESSION_EVENT join ------------------------------------------------------
+  it("renders SESSION_EVENT join as a system message", () => {
+    render(
+      <NarrativeView
+        messages={[
+          msg(MessageType.SESSION_EVENT, {
+            event: "join",
+            player_name: "Thrain",
+          }),
+        ]}
+      />,
+    );
+    const systemMsg = screen.getByText(/Thrain.*joined/i);
+    expect(systemMsg).toBeInTheDocument();
+    expect(systemMsg.closest("[data-testid='system-message']")).toBeInTheDocument();
+  });
+
+  // -- SESSION_EVENT leave -----------------------------------------------------
+  it("renders SESSION_EVENT leave as a system message", () => {
+    render(
+      <NarrativeView
+        messages={[
+          msg(MessageType.SESSION_EVENT, {
+            event: "leave",
+            player_name: "Elara",
+          }),
+        ]}
+      />,
+    );
+    const systemMsg = screen.getByText(/Elara.*left/i);
+    expect(systemMsg).toBeInTheDocument();
+    expect(systemMsg.closest("[data-testid='system-message']")).toBeInTheDocument();
+  });
+
+  // -- TURN_STATUS -------------------------------------------------------------
+  it("renders TURN_STATUS as a turn indicator", () => {
+    render(
+      <NarrativeView
+        messages={[
+          msg(MessageType.TURN_STATUS, {
+            player_name: "Thrain",
+            status: "active",
+          }),
+        ]}
+      />,
+    );
+    const turnIndicator = screen.getByText(/Thrain/);
+    expect(turnIndicator).toBeInTheDocument();
+    expect(turnIndicator.closest("[data-testid='turn-status']")).toBeInTheDocument();
+  });
+
+  // -- ERROR -------------------------------------------------------------------
+  it("renders ERROR as an alert", () => {
+    render(
+      <NarrativeView
+        messages={[
+          msg(MessageType.ERROR, {
+            message: "Connection lost to server.",
+          }),
+        ]}
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert).toBeInTheDocument();
+    expect(alert).toHaveTextContent("Connection lost to server.");
+  });
+
+  // -- CHARACTER_SHEET ---------------------------------------------------------
+  it("renders CHARACTER_SHEET as system info", () => {
+    render(
+      <NarrativeView
+        messages={[
+          msg(MessageType.CHARACTER_SHEET, {
+            name: "Thrain",
+            class: "Warrior",
+            level: 3,
+          }),
+        ]}
+      />,
+    );
+    const charInfo = screen.getByText(/Thrain/);
+    expect(charInfo).toBeInTheDocument();
+    expect(charInfo.closest("[data-testid='system-message']")).toBeInTheDocument();
+  });
+
+  // -- unknown message types ignored -------------------------------------------
+  it("silently ignores unknown message types without crashing", () => {
+    const { container } = render(
+      <NarrativeView
+        messages={[
+          narration("Before unknown."),
+          { type: "TOTALLY_UNKNOWN" as MessageType, payload: { data: "nope" }, player_id: "x" },
+          narration("After unknown."),
+        ]}
+      />,
+    );
+    expect(screen.getByText("Before unknown.")).toBeInTheDocument();
+    expect(screen.getByText("After unknown.")).toBeInTheDocument();
+    // Should not render any content for the unknown message
+    expect(container.querySelectorAll("[data-testid='narrative-view'] > *").length).toBe(2);
+  });
+
+  // -- mixed message types render in order -------------------------------------
+  it("renders multiple message types in correct order", () => {
+    render(
+      <NarrativeView
+        messages={[
+          narration("The adventure begins."),
+          msg(MessageType.SESSION_EVENT, { event: "join", player_name: "Kael" }),
+          msg(MessageType.TURN_STATUS, { player_name: "Kael", status: "active" }),
+          narration("Kael steps forward."),
+          msg(MessageType.ERROR, { message: "Dice roll failed." }),
+        ]}
+      />,
+    );
+    expect(screen.getByText("The adventure begins.")).toBeInTheDocument();
+    expect(screen.getByText(/Kael.*joined/i)).toBeInTheDocument();
+    expect(screen.getByTestId("turn-status")).toHaveTextContent(/Kael/);
+    expect(screen.getByText("Kael steps forward.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Dice roll failed.");
+  });
 });
