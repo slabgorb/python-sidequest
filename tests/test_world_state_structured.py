@@ -307,11 +307,12 @@ class TestOrchestratorStructuredOutput:
         )
 
         orch = mock_orchestrator_with_prompt_builder
+        orch.state = state
 
         # Valid JSON patch — should be validated and applied
         raw = json.dumps({"location": "New location"})
         orch._apply_state_update(raw)
-        assert state.location == "New location"
+        assert orch.state.location == "New location"
 
     def test_apply_state_update_rejects_invalid_json(self, mock_orchestrator_with_prompt_builder):
         """Freeform text should not silently pass anymore."""

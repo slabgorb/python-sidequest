@@ -250,8 +250,8 @@ def mock_orchestrator_with_prompt_builder(game_state: GameState) -> MagicMock:
     orch._wish_engine.evaluate = MagicMock(return_value=None)
     orch._lore_retriever = None
     orch._continuity_corrections = ""
-    orch.intent_router = MagicMock()
-    orch.intent_router.route = MagicMock(return_value=None)
+    from sidequest.agents.intent_router import IntentRouter
+    orch.intent_router = IntentRouter(llm_enabled=False)
     orch._npc_prompt_builder = None
     
     # Scenario pack state (needed by _sync_prompt_builder_state)

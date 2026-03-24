@@ -357,7 +357,7 @@ class TestOrchestratorImport:
         orch.intent_router._extract_target_npc = lambda inp, st: merchant.name
 
         with patch(
-            "sidequest.orchestrator.format_merchant_context",
+            "sidequest.prompt_builder.format_merchant_context",
             wraps=format_merchant_context,
         ) as mock_fmt:
             context = orch._build_agent_context("npc", f"talk to {merchant.name}")
