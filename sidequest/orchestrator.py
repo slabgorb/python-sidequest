@@ -504,6 +504,9 @@ class Orchestrator:
         self._pacing_runtime = None
         self._depth_tracker = None
         self._npc_prompt_builder = None
+        self._npc_action_evaluator = None
+        self._npc_beliefs: dict = {}
+        self._pending_npc_actions: list = []
 
         # Restore session IDs from saved state, or create fresh ones
         saved = state.agent_sessions
@@ -1074,8 +1077,28 @@ class Orchestrator:
 
             # Build NPC prompt helper
             self._npc_prompt_builder = NpcPromptBuilder(self._scenario_assignment)
-            log.info("SCENARIO: ready — %s is the guilty party",
-                     self._scenario_assignment.suspect_id)
+
+            # NPC autonomous action evaluator
+            from sidequest.scenario.npc_actions import NpcActionEvaluator
+            self._npc_action_evaluator = NpcActionEvaluator()
+
+            # Initialize NPC belief states from scenario
+            from sidequest.scenario.belief import BeliefState, Suspicion
+            for snpc in self._scenario_pack.npcs:
+                if snpc.initial_beliefs:
+                    suspicions = [
+                        Suspicion(target_npc_id=s.target, confidence=s.confidence, basis=s.basis)
+                        for s in snpc.initial_beliefs.suspicions
+                    ]
+                    self._npc_beliefs[snpc.id] = BeliefState(
+                        facts=list(snpc.initial_beliefs.facts),
+                        suspicions=suspicions,
+                    )
+                else:
+                    self._npc_beliefs[snpc.id] = BeliefState()
+
+            log.info("SCENARIO: ready — %s is the guilty party, %d NPCs with beliefs",
+                     self._scenario_assignment.suspect_id, len(self._npc_beliefs))
 
         except Exception as exc:
             log.error("SCENARIO: initialization failed: %s", exc, exc_info=True)
@@ -1615,6 +1638,13 @@ class Orchestrator:
             context = self._build_agent_context(agent_name, player_input, player_id)
             if self._scenario_pack is not None:
                 context = self._inject_scenario_context(agent_name, context)
+            # Inject pending NPC autonomous actions into narrator context
+            if agent_name == "narrator" and self._pending_npc_actions:
+                from sidequest.scenario.npc_actions import format_npc_actions_for_narrator
+                npc_action_text = format_npc_actions_for_narrator(self._pending_npc_actions)
+                if npc_action_text:
+                    context += "\n\n" + npc_action_text
+                self._pending_npc_actions = []
             if agent_name == "narrator":
                 context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
             response = await session.send(context)
@@ -2184,6 +2214,17 @@ class Orchestrator:
                          self._pacing_runtime.scenes_consumed + self._pacing_runtime.scenes_remaining,
                          self._pacing_runtime.progression * 100,
                          self._pacing_runtime.current_act.name if self._pacing_runtime.current_act else "?")
+
+                # Evaluate autonomous NPC actions based on beliefs + pacing act
+                if self._npc_action_evaluator is not None and self._pacing_runtime.current_act:
+                    from sidequest.scenario.npc_actions import format_npc_actions_for_narrator
+                    actions = self._npc_action_evaluator.evaluate_all(
+                        self._npc_beliefs, self._pacing_runtime.current_act
+                    )
+                    if actions:
+                        self._pending_npc_actions = actions
+                        log.info("SCENARIO: %d NPC autonomous actions queued: %s",
+                                 len(actions), [a.action_type for a in actions])
 
             # Session stats — record this turn
             self.session_stats.record_turn(

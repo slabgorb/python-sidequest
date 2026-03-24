@@ -94,6 +94,9 @@ def _make_orchestrator():
         orc._pacing_runtime = None
         orc._depth_tracker = None
         orc._npc_prompt_builder = None
+        orc._npc_action_evaluator = None
+        orc._npc_beliefs = {}
+        orc._pending_npc_actions = []
 
         return orc
 
