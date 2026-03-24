@@ -199,6 +199,7 @@ class Orchestrator:
         self.channel = Channel(self.workdir / "channel")
         self.sync_pipeline: bool = False
         self._previous_location: str | None = None
+        self._combat_exit_summary: str = ""
         self._on_render_complete = on_render_complete
         self._scene_cache_dir = scene_cache_dir
         self._enable_tts = enable_tts
@@ -1280,7 +1281,15 @@ class Orchestrator:
                 self._pending_npc_actions = []
             if agent_name == "narrator":
                 context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
+                # Inject combat summary if combat just ended
+                if self._combat_exit_summary:
+                    context += f"\n\n[COMBAT ENDED]\n{self._combat_exit_summary}"
+                    self._combat_exit_summary = ""
             response = await session.send(context)
+
+            # Extract and apply CombatPatch from combat agent response
+            if agent_name == "combat":
+                response = self._extract_and_apply_combat_patch(response)
 
             # Fire pipelines — state update FIRST so render sees fresh state
             if self.sync_pipeline:
@@ -1379,6 +1388,9 @@ class Orchestrator:
         context = await self._build_agent_context(agent_name, player_input, player_id)
         if agent_name == "narrator":
             context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
+            if self._combat_exit_summary:
+                context += f"\n\n[COMBAT ENDED]\n{self._combat_exit_summary}"
+                self._combat_exit_summary = ""
         log.info("[STREAM] context built (%.0fms, %d chars)", (_time.monotonic() - t2) * 1000, len(context))
 
         # Stream chunks from the agent, buffering the full response
@@ -1386,15 +1398,23 @@ class Orchestrator:
         t3 = _time.monotonic()
         full_parts: list[str] = []
         chunk_count = 0
+        is_combat = agent_name == "combat"
         async for chunk in session.send_streaming(context):
             full_parts.append(chunk)
             chunk_count += 1
             if chunk_count == 1:
                 log.info("[STREAM] first chunk received (%.1fs)", _time.monotonic() - t3)
-            yield chunk
+            # Buffer combat agent chunks — don't yield until we strip JSON patch
+            if not is_combat:
+                yield chunk
 
         response = "".join(full_parts)
         log.info("[STREAM] streaming complete: %d chunks, %d chars (%.1fs total)", chunk_count, len(response), _time.monotonic() - t3)
+
+        # Extract combat patch and yield clean narrative (without JSON block)
+        if is_combat:
+            response = self._extract_and_apply_combat_patch(response)
+            yield response
 
         # Continuity check: detect narrator drift for correction on next turn
         if agent_name == "narrator":
@@ -1862,6 +1882,46 @@ class Orchestrator:
                 for entry in new_entries:
                     jsonl.append(entry.model_dump() if hasattr(entry, "model_dump") else entry)
                 self._narrative_log_hwm = len(self.state.narrative_log)
+
+    def _extract_and_apply_combat_patch(self, response: str) -> str:
+        """Extract JSON combat patch from combat agent response, apply it, return clean narrative."""
+        import re as _re
+
+        # Find ```json ... ``` block in response
+        match = _re.search(r"```json\s*\n?(.*?)\n?\s*```", response, _re.DOTALL)
+        if not match:
+            log.warning("SKIP: combat agent response has no JSON combat patch")
+            return response
+
+        json_str = match.group(1).strip()
+        narrative = response[:match.start()].strip()
+
+        try:
+            self._apply_combat_update(json_str)
+            log.info("COMBAT: applied combat patch from agent response")
+
+            # Check if combat just ended
+            if not self.state.combat.in_combat:
+                import json as _json
+                try:
+                    patch_data = _json.loads(json_str)
+                    summary = patch_data.get("summary", "")
+                except _json.JSONDecodeError:
+                    summary = ""
+                # Build exit summary for narrator
+                char_status = "; ".join(
+                    f"{c.name} {c.hp}/{c.max_hp} HP"
+                    for c in self.state.characters
+                )
+                self._combat_exit_summary = (
+                    f"Combat has ended. {summary} "
+                    f"Party status: {char_status}."
+                ).strip()
+                log.info("COMBAT: exiting combat — %s", self._combat_exit_summary)
+        except Exception as exc:
+            log.warning("DEGRADED: combat patch extraction failed: %s", exc)
+
+        return narrative
 
     def _apply_combat_update(self, raw_update: str) -> None:
         """Validate and apply a combat-specific patch, then notify UI."""
