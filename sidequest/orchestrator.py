@@ -270,6 +270,18 @@ class Orchestrator:
         self._npc_beliefs: dict = {}
         self._pending_npc_actions: list = []
 
+        # PromptBuilder: extracted context assembly
+        from sidequest.prompt_builder import PromptBuilder
+
+        self.prompt_builder = PromptBuilder(
+            genre_pack=None,  # set by bind_genre()
+            state=state,
+            wish_engine=self._wish_engine,
+            lore_retriever=self._lore_retriever,
+            npc_prompt_builder=self._npc_prompt_builder,
+            intent_router=self.intent_router,
+        )
+
         # No agent sessions until genre is bound
         self.sessions: dict[str, ClaudeAgent] = {}
 
@@ -357,6 +369,7 @@ class Orchestrator:
         Idempotent for the same pack; reinitializes cleanly for a different pack.
         """
         self.genre_pack = genre_pack
+        self.prompt_builder.genre_pack = genre_pack
 
         # Re-resolve genre config
         from sidequest.genre.config_resolver import ConfigResolver
@@ -1064,262 +1077,37 @@ class Orchestrator:
                     return i
         return 0
 
+    def _sync_prompt_builder_state(self) -> None:
+        """Sync mutable orchestrator state into the prompt builder before use."""
+        pb = self.prompt_builder
+        pb.genre_pack = self.genre_pack
+        pb.state = self.state
+        pb.lore_retriever = self._lore_retriever
+        pb.intent_router = self.intent_router
+        pb.npc_prompt_builder = self._npc_prompt_builder
+        pb.wish_engine = self._wish_engine
+        pb.continuity_corrections = self._continuity_corrections
+        pb.quiet_turn_count = self.quiet_turn_count
+        pb.pacing_threshold = self.pacing_threshold
+        pb.pending_escalation_beats = self._pending_escalation_beats
+        pb.scenario_pack = self._scenario_pack
+        pb.scenario_assignment = self._scenario_assignment
+        pb.pacing_runtime = self._pacing_runtime
+        pb.placed_evidence = self._placed_evidence
+
     def _build_agent_context(
         self, agent_name: str, player_input: str, player_id: str | None = None,
     ) -> str:
         """Build role-specific context for the given agent.
 
-        For narrator, context is ordered by attention zone:
-        PRIMACY: active character → EARLY: world situation → VALLEY: other characters → LATE: quests/hints
+        Delegates to self.prompt_builder.build_context(). Kept as a backward-
+        compatibility shim during the extraction transition (Story 58-3).
         """
-        active_idx = self._resolve_active_character_index(player_id)
-        char = self.state.characters[active_idx] if self.state.characters else None
-
-        if agent_name == "narrator" and char is not None:
-            # Power-grab detection: evaluate player input for monkey's paw wishes
-            wish = self._wish_engine.evaluate(
-                player_name=char.name, action_text=player_input,
-            )
-            if wish is not None:
-                self.state.genie_wishes.append(wish)
-                log.info("Power grab detected: %s → %s", wish.wish_text, wish.consequence_category)
-
-            # --- PRIMACY: Active character (who the narrator is talking to) ---
-            # Inject continuity corrections from previous turn (if any)
-            corrections_block = ""
-            if getattr(self, "_continuity_corrections", ""):
-                corrections_block = (
-                    "<!-- CONTINUITY CORRECTION (from previous response) -->\n"
-                    + self._continuity_corrections
-                )
-                self._continuity_corrections = ""
-
-            active_block = format_character_context(char)
-            active_hooks = format_hooks_context(char)
-            if active_hooks:
-                active_block = active_block + "\n" + active_hooks
-            if char.player_name:
-                active_block = f"<!-- Player: {char.player_name} -->\n" + active_block
-            active_block = "<!-- ACTIVE CHARACTER -->\n" + active_block
-
-            # --- EARLY: World situation (where, when, what's happening) ---
-            world_context_parts = []
-            if self.state.location:
-                world_context_parts.append(f"Current location: {self.state.location}")
-            if self.state.atmosphere:
-                world_context_parts.append(f"Atmosphere: {self.state.atmosphere}")
-            if self.state.combat.in_combat:
-                cb = self.state.combat
-                world_context_parts.append(
-                    f"COMBAT ACTIVE: Round {cb.round_number}, "
-                    f"Turn order: {', '.join(cb.turn_order)}, "
-                    f"Current turn: {cb.current_turn}"
-                )
-                if cb.enemies:
-                    enemy_status = ", ".join(
-                        f"{e.get('name', '?')} HP:{e.get('hp', '?')}/{e.get('max_hp', '?')}"
-                        for e in cb.enemies
-                    )
-                    world_context_parts.append(f"Enemies: {enemy_status}")
-            if self.state.active_stakes:
-                world_context_parts.append(f"Active stakes: {self.state.active_stakes}")
-            if self.state.points_of_interest:
-                poi_names = ", ".join(
-                    p.get("name", str(p)) if isinstance(p, dict) else str(p)
-                    for p in self.state.points_of_interest
-                )
-                world_context_parts.append(f"Points of interest: {poi_names}")
-            # Trope context: active tropes with progression and narrative hints
-            if self.genre_pack and self.genre_pack.tropes:
-                trope_ctx = format_trope_context(self.state, self.genre_pack.tropes)
-                if trope_ctx:
-                    world_context_parts.append(trope_ctx)
-
-            # Topology context: known regions, routes, distances
-            if self.genre_pack:
-                topo_ctx = format_topology_context(
-                    self.state, getattr(self.genre_pack, "cartography", None)
-                )
-                if topo_ctx:
-                    world_context_parts.append(topo_ctx)
-
-            world_block = "<!-- World State -->\n" + "\n".join(world_context_parts) if world_context_parts else ""
-
-            # --- VALLEY: Other party members (background context) ---
-            other_blocks = []
-            for i, pc in enumerate(self.state.characters):
-                if i == active_idx:
-                    continue
-                pc_block = format_character_context(pc)
-                pc_hooks = format_hooks_context(pc)
-                if pc_hooks:
-                    pc_block = pc_block + "\n" + pc_hooks
-                if pc.player_name:
-                    pc_block = f"<!-- Player: {pc.player_name} -->\n" + pc_block
-                other_blocks.append(pc_block)
-            others_block = "\n\n".join(other_blocks) if other_blocks else ""
-
-            # Wish context: active genie wishes the narrator should account for
-            wishes = self.state.genie_wishes
-            if wishes:
-                wish_ctx = format_wish_context(wishes)
-                if wish_ctx:
-                    others_block = (others_block + "\n\n" + wish_ctx) if others_block else wish_ctx
-
-            # --- VALLEY: Per-turn lore retrieval (RAG) ---
-            if self._lore_retriever is not None:
-                try:
-                    fragments = self._lore_retriever.retrieve(
-                        player_input=player_input,
-                        game_state=self.state,
-                        agent_name=agent_name,
-                    )
-                    if fragments:
-                        lore_parts = [f.content for f in fragments]
-                        lore_block = "<!-- Relevant Lore -->\n" + "\n".join(lore_parts)
-                        others_block = (others_block + "\n\n" + lore_block) if others_block else lore_block
-                except Exception as exc:
-                    log.warning("Per-turn lore retrieval failed: %s", exc)
-
-            # --- LATE: Quests (near user-input for recency) ---
-            late_parts = []
-            if self.state.quest_log:
-                quests = ", ".join(f"{k}: {v}" for k, v in self.state.quest_log.items())
-                late_parts.append(f"Active quests: {quests}")
-            # Ability failure instructions: how to narrate near-misses (Rule of Cool)
-            ability_instructions = format_ability_failure_instructions(
-                getattr(char, "known_abilities", None)
-            )
-            if ability_instructions:
-                late_parts.append(ability_instructions)
-            late_block = "\n".join(late_parts) if late_parts else ""
-
-            # Assemble in zone order: corrections → primacy → early → valley → late
-            parts = [p for p in [corrections_block, active_block, world_block, others_block, late_block] if p]
-            state_block = "\n\n".join(parts)
-        elif agent_name == "combat" and char is not None:
-            banned_spells = (
-                self.genre_pack.rules.banned_spells
-                if self.genre_pack and self.genre_pack.rules
-                else None
-            )
-            state_block = format_combat_context(char, banned_spells=banned_spells)
-            hooks_block = format_hooks_context(char)
-            if hooks_block:
-                state_block = state_block + "\n" + hooks_block
-            # Inject current combat state so combat agent sees the battlefield
-            cb = self.state.combat
-            if cb.in_combat:
-                combat_lines = [
-                    f"Round: {cb.round_number}",
-                    f"Turn order: {', '.join(cb.turn_order)}",
-                    f"Current turn: {cb.current_turn}",
-                ]
-                for e in cb.enemies:
-                    name = e.get("name", "?") if isinstance(e, dict) else getattr(e, "name", "?")
-                    hp = e.get("hp", "?") if isinstance(e, dict) else getattr(e, "hp", "?")
-                    max_hp = e.get("max_hp", "?") if isinstance(e, dict) else getattr(e, "max_hp", "?")
-                    ac = e.get("ac", "?") if isinstance(e, dict) else getattr(e, "ac", "?")
-                    combat_lines.append(f"Enemy: {name} HP:{hp}/{max_hp} AC:{ac}")
-                if cb.drama_weight is not None:
-                    combat_lines.append(f"Drama weight: {cb.drama_weight}")
-                state_block += "\n\n<!-- Combat State -->\n" + "\n".join(combat_lines)
-        elif agent_name == "npc":
-            # Identify target NPC from player input
-            target_npc = self.intent_router._extract_target_npc(
-                player_input, self.state
-            )
-            if target_npc is not None:
-                # Find the NPC object and format its context
-                npc_obj = next(
-                    (n for n in self.state.npc_registry.npcs
-                     if n.name == target_npc),
-                    None,
-                )
-                if npc_obj is not None:
-                    state_block = format_npc_context(npc_obj, game_state=self.state)
-                    if npc_obj.role == "merchant":
-                        state_block = state_block + "\n" + format_merchant_context(npc_obj)
-                    # Append disposition-aware dialogue context
-                    from sidequest.game.dialogue import build_dialogue_context
-                    state_block = state_block + "\n" + build_dialogue_context(npc_obj)
-                else:
-                    state_block = self.state.to_json()
-            else:
-                # Fallback: full state when no specific NPC identified
-                state_block = self.state.to_json()
-            if char is not None:
-                hooks_block = format_hooks_context(char)
-                if hooks_block:
-                    state_block = state_block + "\n" + hooks_block
-        elif agent_name == "world_state":
-            state_block = format_world_state_context(self.state)
-            carto_block = format_cartography_context(self.state, self.genre_pack) if self.genre_pack else ""
-            if carto_block:
-                state_block = state_block + "\n" + carto_block
-            if char is not None:
-                hooks_block = format_hooks_context(char)
-                if hooks_block:
-                    state_block = state_block + "\n" + hooks_block
-        else:
-            state_block = self.state.to_json()
-
-        # Per-turn lore retrieval for non-narrator agents
-        if agent_name != "narrator" and self._lore_retriever is not None:
-            try:
-                fragments = self._lore_retriever.retrieve(
-                    player_input=player_input,
-                    game_state=self.state,
-                    agent_name=agent_name,
-                )
-                if fragments:
-                    lore_parts = [f.content for f in fragments]
-                    lore_block = "<!-- Relevant Lore -->\n" + "\n".join(lore_parts)
-                    state_block = state_block + "\n\n" + lore_block
-            except Exception as exc:
-                log.warning("Per-turn lore retrieval failed for %s: %s", agent_name, exc)
-
-        # Compute tone context from axis values + genre pack axes config
-        tone_block = ""
-        genre_pack = getattr(self, "genre_pack", None)
-        if (
-            genre_pack is not None
-            and genre_pack.axes is not None
-            and self.state.axis_values
-        ):
-            tone_block = format_tone_context(
-                self.state.axis_values,
-                genre_pack.axes.definitions,
-                genre_pack.axes.modifiers,
-            )
-
-        context_parts = []
-        if tone_block:
-            context_parts.append(tone_block)
-        context_parts.append(
-            f"<context>\n{state_block}\n</context>\n\n"
-            f"<user-input>\n{player_input}\n</user-input>"
-        )
-        context = "\n\n".join(context_parts)
-
-        # Inject pacing hint for narrator
-        if agent_name == "narrator":
-            hint = self._build_pacing_hint()
-            if hint:
-                context = f"{hint}\n\n{context}"
-
-            # Inject pending escalation beats
-            if self._pending_escalation_beats:
-                for ts, beat in self._pending_escalation_beats:
-                    context = (
-                        f"[ESCALATION] Trope '{ts.trope_definition_id}' at "
-                        f"{beat.at:.0%}: {beat.event}"
-                        f"{' (Stakes: ' + beat.stakes + ')' if beat.stakes else ''}"
-                        f"\n\n{context}"
-                    )
-                self._pending_escalation_beats.clear()
-
-        return context
+        self._sync_prompt_builder_state()
+        result = self.prompt_builder.build_context(agent_name, player_input, player_id)
+        # Sync back mutable state that build_context may have modified
+        self._continuity_corrections = self.prompt_builder.continuity_corrections
+        return result
 
     async def generate_scene_greeting(
         self, state: GameState, max_log_entries: int = 20,
@@ -1668,48 +1456,13 @@ class Orchestrator:
     # -- Scenario pack methods ------------------------------------------------
 
     def _inject_scenario_context(self, agent_name: str, context: str) -> str:
-        """Inject scenario-specific context into agent prompts."""
-        if self._scenario_pack is None or self._scenario_assignment is None:
-            return context
+        """Inject scenario-specific context into agent prompts.
 
-        parts = [context]
-
-        # Pacing status for narrator
-        if agent_name == "narrator" and self._pacing_runtime is not None:
-            act = self._pacing_runtime.current_act
-            parts.append(f"\n\n<!-- SCENARIO PACING: scene {self._pacing_runtime.scenes_consumed}"
-                         f"/{self._pacing_runtime.scenes_consumed + self._pacing_runtime.scenes_remaining}"
-                         f" | act: {act.name if act else '?'}"
-                         f" | tone: {act.narrator_tone if act else 'neutral'}"
-                         f" | progression: {self._pacing_runtime.progression:.0%} -->")
-            if self._pacing_runtime.is_finale():
-                parts.append("\n<!-- SCENARIO: THIS IS THE FINALE. Maximum dramatic tension. -->")
-
-        # Placed evidence for narrator (so it can describe discoverable clues)
-        if agent_name == "narrator" and self._placed_evidence:
-            obvious = [e for e in self._placed_evidence
-                       if e.visibility == "obvious" and not e.is_red_herring]
-            if obvious:
-                clue_list = "; ".join(f"{e.description} (at {e.location})" for e in obvious[:3])
-                parts.append(f"\n<!-- DISCOVERABLE EVIDENCE: {clue_list} -->")
-
-        # NPC guilt/innocence context
-        if agent_name == "npc" and self._npc_prompt_builder is not None:
-            # Find which NPC is being talked to
-            for snpc in self._scenario_pack.npcs:
-                if snpc.id == self._scenario_assignment.suspect_id:
-                    guilt_ctx = {
-                        "truth": snpc.when_guilty.truth,
-                        "cover_story": snpc.when_guilty.cover_story,
-                        "breaking_point": snpc.when_guilty.breaking_evidence,
-                    }
-                    npc_dict = {"npc_id": snpc.id, "name": snpc.name,
-                                "archetype_ref": snpc.archetype_ref}
-                    parts.append("\n\n" + self._npc_prompt_builder.build_guilty(
-                        npc=npc_dict, guilt_context=guilt_ctx))
-                    break
-
-        return "\n".join(parts)
+        Delegates to self.prompt_builder.inject_scenario_context(). Kept as a
+        backward-compatibility shim during the extraction transition (Story 58-3).
+        """
+        self._sync_prompt_builder_state()
+        return self.prompt_builder.inject_scenario_context(agent_name, context)
 
     async def _handle_accusation(self, player_input: str) -> str:
         """Handle a player accusation in a scenario pack session."""

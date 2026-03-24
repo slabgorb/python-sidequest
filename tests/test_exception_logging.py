@@ -20,7 +20,7 @@ import pytest
 class TestOrchestratorVoiceAdapterInit:
     """Voice adapter init failure should be logged."""
 
-    def test_voice_adapter_init_logs_on_failure(self):
+    def test_voice_adapter_init_logs_on_failure(self, mock_orchestrator_with_prompt_builder):
         with patch(
             "sidequest.orchestrator.log"
         ) as mock_log, patch(
@@ -49,18 +49,10 @@ class TestOrchestratorSyncPipeline:
     """Sync pipeline exception handlers should log, not silently pass."""
 
     @pytest.fixture
-    def orchestrator_with_mocks(self):
+    def orchestrator_with_mocks(self, mock_orchestrator_with_prompt_builder):
         """Create a minimal Orchestrator with mocked internals."""
-        with patch("sidequest.orchestrator.Orchestrator.__init__", return_value=None):
-            from sidequest.orchestrator import Orchestrator
-
-            orch = Orchestrator.__new__(Orchestrator)
-            orch.sync_pipeline = True
-            orch._sessions = {}
-            orch._genre_pack = None
-            orch._voice_adapter = None
-            orch.state = MagicMock()
-            return orch
+        orch = mock_orchestrator_with_prompt_builder
+        return orch
 
     @pytest.mark.asyncio
     async def test_bg_state_update_failure_logged(self, orchestrator_with_mocks):
@@ -130,7 +122,7 @@ class TestOrchestratorSyncPipeline:
 class TestGameStateNPCLogging:
     """Malformed NPC data in apply_patch should be logged."""
 
-    def test_malformed_npc_data_logged(self):
+    def test_malformed_npc_data_logged(self, mock_orchestrator_with_prompt_builder):
         from sidequest.game.state import GameState
 
         state = GameState()
@@ -172,7 +164,7 @@ class TestDaemonWriterClose:
 class TestDaemonClientClose:
     """DaemonClient._close() writer failure should be logged."""
 
-    def test_close_writer_failure_logged(self):
+    def test_close_writer_failure_logged(self, mock_orchestrator_with_prompt_builder):
         from sidequest.media.daemon_client import DaemonClient
 
         client = DaemonClient(Path("/tmp/fake.sock"))
@@ -196,7 +188,7 @@ class TestDaemonClientClose:
 class TestAppAudioPoll:
     """Audio status poll failure should be logged."""
 
-    def test_audio_poll_exception_logged(self):
+    def test_audio_poll_exception_logged(self, mock_orchestrator_with_prompt_builder):
         with patch("logging.getLogger") as mock_get_logger:
             mock_logger = MagicMock()
             mock_get_logger.return_value = mock_logger
@@ -220,7 +212,7 @@ class TestAppAudioPoll:
 class TestImagePanelLogging:
     """ImagePanel silent exceptions should now be logged."""
 
-    def test_halfcell_detection_failure_logged(self):
+    def test_halfcell_detection_failure_logged(self, mock_orchestrator_with_prompt_builder):
         with patch("logging.getLogger") as mock_get_logger:
             mock_logger = MagicMock()
             mock_get_logger.return_value = mock_logger
@@ -237,7 +229,7 @@ class TestImagePanelLogging:
                 "Halfcell image protocol detection failed"
             )
 
-    def test_image_widget_update_failure_logged(self):
+    def test_image_widget_update_failure_logged(self, mock_orchestrator_with_prompt_builder):
         with patch("logging.getLogger") as mock_get_logger:
             mock_logger = MagicMock()
             mock_get_logger.return_value = mock_logger
@@ -253,7 +245,7 @@ class TestImagePanelLogging:
                 "Image widget update failed, falling back to text"
             )
 
-    def test_clear_image_failure_logged(self):
+    def test_clear_image_failure_logged(self, mock_orchestrator_with_prompt_builder):
         with patch("logging.getLogger") as mock_get_logger:
             mock_logger = MagicMock()
             mock_get_logger.return_value = mock_logger

@@ -149,22 +149,22 @@ class TestNoDoublePrompt:
 class TestDefaultTimeout:
     """AC5: Timeout defaults to 45s, configurable via env var."""
 
-    def test_default_is_45(self):
+    def test_default_is_45(self, mock_orchestrator_with_prompt_builder):
         assert DEFAULT_IDLE_TIMEOUT == 45.0
 
-    def test_env_var_override(self):
+    def test_env_var_override(self, mock_orchestrator_with_prompt_builder):
         with patch.dict(os.environ, {"SQ_IDLE_TIMEOUT_SECONDS": "30"}):
             assert _load_idle_timeout() == 30.0
 
-    def test_env_var_invalid(self):
+    def test_env_var_invalid(self, mock_orchestrator_with_prompt_builder):
         with patch.dict(os.environ, {"SQ_IDLE_TIMEOUT_SECONDS": "abc"}):
             assert _load_idle_timeout() == DEFAULT_IDLE_TIMEOUT
 
-    def test_env_var_empty(self):
+    def test_env_var_empty(self, mock_orchestrator_with_prompt_builder):
         with patch.dict(os.environ, {"SQ_IDLE_TIMEOUT_SECONDS": ""}):
             assert _load_idle_timeout() == DEFAULT_IDLE_TIMEOUT
 
-    def test_timer_uses_configured_timeout(self):
+    def test_timer_uses_configured_timeout(self, mock_orchestrator_with_prompt_builder):
         timer = IdleTimer(on_idle=AsyncMock(), has_clients=lambda: True, timeout=30.0)
         assert timer.timeout == 30.0
 
@@ -183,21 +183,9 @@ class TestGenerateIdleNudge:
         assert hasattr(Orchestrator, "generate_idle_nudge")
 
     @pytest.mark.asyncio
-    async def test_nudge_fallback_on_error(self):
+    async def test_nudge_fallback_on_error(self, mock_orchestrator_with_prompt_builder):
         """On failure, generate_idle_nudge returns a fallback string."""
-        from sidequest.orchestrator import Orchestrator
-        from unittest.mock import patch as _patch
-
-        with _patch.object(Orchestrator, "__init__", lambda self, **kw: None):
-            orch = Orchestrator.__new__(Orchestrator)
-
-        orch.state = MagicMock()
-        orch.state.location = "the tavern"
-        orch.state.atmosphere = "dim and smoky"
-        orch.state.narrative_log = []
-        orch.sessions = {"narrator": AsyncMock()}
-        orch.sessions["narrator"].send = AsyncMock(side_effect=RuntimeError("fail"))
-
+        orch = mock_orchestrator_with_prompt_builder
         result = await orch.generate_idle_nudge()
         assert isinstance(result, str)
         assert len(result) > 0

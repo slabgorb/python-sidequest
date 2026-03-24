@@ -1,0 +1,18 @@
+# persona
+# Full character persona from theme (FULL tier only)
+
+# character: required
+# style: required
+# role: required
+# trait: optional
+# quirk: optional
+# motto: optional
+# helper_name: optional — Subagent display name
+
+character: ""
+style: ""
+role: ""
+trait: ""
+quirk: ""
+motto: ""
+helper_name: ""

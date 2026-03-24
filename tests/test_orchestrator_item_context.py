@@ -118,20 +118,20 @@ def _make_character_with_items() -> Character:
 class TestFormatItemContext:
     """format_item_context creates narrative-weight-tiered item descriptions."""
 
-    def test_function_exists(self):
+    def test_function_exists(self, mock_orchestrator_with_prompt_builder):
         assert callable(format_item_context)
 
-    def test_returns_string(self):
+    def test_returns_string(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         result = format_item_context(char.inventory)
         assert isinstance(result, str)
 
-    def test_nonempty_for_inventory_with_items(self):
+    def test_nonempty_for_inventory_with_items(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         result = format_item_context(char.inventory)
         assert len(result) > 0
 
-    def test_empty_inventory_returns_empty_or_minimal(self):
+    def test_empty_inventory_returns_empty_or_minimal(self, mock_orchestrator_with_prompt_builder):
         result = format_item_context(Inventory())
         assert result == "" or "empty" in result.lower()
 
@@ -144,29 +144,29 @@ class TestFormatItemContext:
 class TestHighWeightItems:
     """Items with high narrative_weight get name, description, and lore."""
 
-    def test_legendary_sword_has_name(self):
+    def test_legendary_sword_has_name(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "Blade of Aldric III" in context
 
-    def test_legendary_sword_has_description(self):
+    def test_legendary_sword_has_description(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "hums faintly in moonlight" in context
 
-    def test_legendary_sword_has_lore(self):
+    def test_legendary_sword_has_lore(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "last king" in context or "Northern Reach" in context
 
-    def test_quest_item_gets_detail(self):
+    def test_quest_item_gets_detail(self, mock_orchestrator_with_prompt_builder):
         """Quest items with high narrative_weight also get full treatment."""
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "Sealed Letter" in context
         assert "House Ashworth" in context
 
-    def test_high_weight_items_show_rarity(self):
+    def test_high_weight_items_show_rarity(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "legendary" in context.lower() or "rare" in context.lower()
@@ -180,19 +180,19 @@ class TestHighWeightItems:
 class TestLowWeightItems:
     """Low narrative_weight items get minimal detail."""
 
-    def test_common_dagger_name_present(self):
+    def test_common_dagger_name_present(self, mock_orchestrator_with_prompt_builder):
         """Low-weight items still appear by name."""
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "Iron Dagger" in context
 
-    def test_common_dagger_lore_absent(self):
+    def test_common_dagger_lore_absent(self, mock_orchestrator_with_prompt_builder):
         """Low-weight items should NOT include their lore text."""
         char = _make_character_with_items()
         context = format_item_context(char.inventory)
         assert "Mass-produced" not in context
 
-    def test_high_weight_gets_more_text_than_low(self):
+    def test_high_weight_gets_more_text_than_low(self, mock_orchestrator_with_prompt_builder):
         """The legendary sword's section should be longer than the dagger's."""
         inv = Inventory(items=[_make_sword(), _make_dagger()])
         context = format_item_context(inv)
@@ -212,24 +212,24 @@ class TestLowWeightItems:
 class TestCharacterContextIncludesItems:
     """format_character_context() integrates the item context section."""
 
-    def test_character_context_has_item_section(self):
+    def test_character_context_has_item_section(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_character_context(char)
         # Should have a dedicated item/inventory section
         assert "Blade of Aldric III" in context
 
-    def test_character_context_shows_high_weight_detail(self):
+    def test_character_context_shows_high_weight_detail(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_character_context(char)
         # High-weight items should show description, not just name
         assert "hums faintly" in context or "moonlight" in context
 
-    def test_character_context_includes_gold(self):
+    def test_character_context_includes_gold(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_character_context(char)
         assert "50" in context or "gold" in context.lower()
 
-    def test_character_context_includes_unstructured_items(self):
+    def test_character_context_includes_unstructured_items(self, mock_orchestrator_with_prompt_builder):
         char = _make_character_with_items()
         context = format_character_context(char)
         assert "torch" in context
@@ -244,7 +244,7 @@ class TestCharacterContextIncludesItems:
 class TestOrchestratorItemInjection:
     """Orchestrator._build_agent_context includes item context for narrator."""
 
-    def test_narrator_context_includes_item_detail(self):
+    def test_narrator_context_includes_item_detail(self, mock_orchestrator_with_prompt_builder):
         """The narrator agent context should include narrative-weighted items."""
         from sidequest.orchestrator import Orchestrator
 
@@ -253,24 +253,15 @@ class TestOrchestratorItemInjection:
         # _build_agent_context logic directly
         from unittest.mock import MagicMock
 
-        orch = Orchestrator.__new__(Orchestrator)
+        orch = mock_orchestrator_with_prompt_builder
         orch.state = state
-        orch.genre_pack = None
-        orch.quiet_turn_count = 0
-        orch.pacing_threshold = 3
-        orch._theme = None
-        orch._routing_config = None
-        orch._pending_escalation_beats = []
-        orch._wish_engine = MagicMock()
-        orch._wish_engine.evaluate = MagicMock(return_value=None)
-        orch._lore_retriever = None
-        orch._continuity_corrections = ""
+        orch.prompt_builder.state = state
 
         context = orch._build_agent_context("narrator", "I examine my sword")
         assert "Blade of Aldric III" in context
         assert "hums faintly" in context or "moonlight" in context
 
-    def test_world_state_context_still_works(self):
+    def test_world_state_context_still_works(self, mock_orchestrator_with_prompt_builder):
         """World state agent should still get its own context format."""
         from sidequest.agents.world_state import format_world_state_context
 
@@ -297,7 +288,7 @@ class TestContextPersistence:
         context = format_character_context(loaded.characters[0])
         assert "Blade of Aldric III" in context
 
-    def test_item_context_after_patch(self):
+    def test_item_context_after_patch(self, mock_orchestrator_with_prompt_builder):
         """Items added via patch appear in subsequent context."""
         state = GameState(characters=[_make_character_with_items()])
         # Add an item via patch
@@ -320,7 +311,7 @@ class TestContextPersistence:
 class TestMixedInventoryContext:
     """format_item_context handles both structured Items and bare strings."""
 
-    def test_structured_items_get_weight_treatment(self):
+    def test_structured_items_get_weight_treatment(self, mock_orchestrator_with_prompt_builder):
         inv = Inventory(
             items=[_make_sword()],
             unstructured=["torch"],
@@ -330,7 +321,7 @@ class TestMixedInventoryContext:
         assert "Blade of Aldric III" in context
         assert "hums faintly" in context or "moonlight" in context
 
-    def test_unstructured_items_listed(self):
+    def test_unstructured_items_listed(self, mock_orchestrator_with_prompt_builder):
         inv = Inventory(
             items=[_make_sword()],
             unstructured=["torch", "rope", "rations"],
@@ -338,19 +329,19 @@ class TestMixedInventoryContext:
         context = format_item_context(inv)
         assert "torch" in context
 
-    def test_only_unstructured_items(self):
+    def test_only_unstructured_items(self, mock_orchestrator_with_prompt_builder):
         """Inventory with only bare strings still produces context."""
         inv = Inventory(unstructured=["torch", "rope", "bedroll"])
         context = format_item_context(inv)
         assert "torch" in context
         assert "rope" in context
 
-    def test_gold_included_in_context(self):
+    def test_gold_included_in_context(self, mock_orchestrator_with_prompt_builder):
         inv = Inventory(gold=100)
         context = format_item_context(inv)
         assert "100" in context or "gold" in context.lower()
 
-    def test_narrative_weight_ordering(self):
+    def test_narrative_weight_ordering(self, mock_orchestrator_with_prompt_builder):
         """Higher narrative_weight items should appear before lower ones."""
         inv = Inventory(
             items=[_make_dagger(), _make_quest_item(), _make_sword()],

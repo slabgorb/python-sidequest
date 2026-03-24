@@ -1,0 +1,24 @@
+# workflow_state — Current workflow state for routing decisions
+# Type: structured
+# Required: yes
+
+# state: enum, required
+state: NEW_WORK_STATE
+
+# story_id: string, Active story ID (present when IN_PROGRESS or FINISH)
+story_id: ""
+
+# phase: string, Current workflow phase (setup, red, green, review, finish, implement, etc.)
+phase: ""
+
+# phase_owner: enum, Agent that owns the current phase
+phase_owner: sm
+
+# workflow: string, Active workflow name (tdd, trivial, bdd, etc.)
+workflow: ""
+
+# backlog_count: integer, Stories available in backlog
+backlog_count: 0
+
+# session_file: path, Path to active session file
+session_file: ""

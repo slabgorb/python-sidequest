@@ -1,0 +1,23 @@
+# sidecars — Agent learning files (patterns, gotchas, decisions)
+# Type: collection
+
+# patterns.md: Stable patterns confirmed across interactions
+#   Priority: 1
+#   Recommended tags: pattern
+patterns.md: |
+  <pattern name="">
+  </pattern>
+
+# gotchas.md: Common pitfalls and workarounds
+#   Priority: 2
+#   Recommended tags: gotcha
+gotchas.md: |
+  <gotcha name="">
+  </gotcha>
+
+# decisions.md: Architecture decisions and their rationale
+#   Priority: 3
+#   Recommended tags: decision
+decisions.md: |
+  <decision name="">
+  </decision>

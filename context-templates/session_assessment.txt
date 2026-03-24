@@ -1,0 +1,9 @@
+# session_assessment
+# Most recent agent assessment from session
+
+# Pattern: ## .* Assessment
+# Extracted section matching "## {Agent} Assessment"
+
+## <Agent> Assessment
+
+<!-- Assessment content here -->

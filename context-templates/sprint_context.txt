@@ -1,0 +1,7 @@
+# sprint_context
+# Current sprint name, goal, and progress
+
+# Pattern: ^Sprint \d+:
+# Must start with "Sprint N:" format
+
+Sprint NNNN: <sprint name>
