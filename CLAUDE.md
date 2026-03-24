@@ -99,7 +99,7 @@ This project runs on a **Claude Max subscription**, not API credits. All LLM cal
 
 ## Architecture
 
-See `docs/architecture.md` for the full system design. Key points:
+See `docs/architecture.md` for the full system design. See `project-context.md` for durable design decisions and invariants. Key points:
 
 - **Agents** in `sidequest/agents/` are game AI agents (narrator, combat, NPC, world state) — not Pennyfarthing workflow agents
 - **Orchestrator** coordinates game agents with genre-aware prompt composition
