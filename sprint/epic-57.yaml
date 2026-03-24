@@ -104,12 +104,14 @@ stories:
     title: "Push-to-talk with transcript preview — PTT key binding, local STT, preview overlay, confirm submit"
     points: 5
     priority: p1
-    status: in-progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
     branch: feat/57-10-push-to-talk-transcript
+    review_verdict: approved
   - id: 57-11
     title: "Static asset serving — server serves React build, genre pack CSS, fonts, images, audio"
     points: 2

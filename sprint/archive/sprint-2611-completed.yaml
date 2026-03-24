@@ -1789,3 +1789,8 @@ completed_stories:
     title: "Map overlay — cartography display with fog of war, keyboard toggle"
     points: 3
     completed: '2026-03-24'
+  - id: 57-10
+    epic: ''
+    title: "Push-to-talk with transcript preview — PTT key binding, local STT, preview overlay, confirm submit"
+    points: 5
+    completed: '2026-03-24'
