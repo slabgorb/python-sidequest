@@ -357,3 +357,10 @@ stories:
     workflow: tdd
     depends_on: 57-34
     completed: '2026-03-24'
+  - id: 57-37
+    title: Action preprocessor — haiku cleans speech input, reframes perspective per viewer
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
