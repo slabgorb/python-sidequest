@@ -124,6 +124,7 @@ class Character(BaseModel):
     narrative_state: NarrativeState = NarrativeState()
     statuses: list[str] = []
     hooks: list[NarrativeHook] = []
+    lore_anchors: list[dict[str, str]] = []
 
     player_name: str = ""
 
@@ -176,6 +177,33 @@ class Character(BaseModel):
         if self.hp == 0 and self.max_hp == 0:
             return True
         return self.hp > 0
+
+    def to_lore_fragments(self) -> list:
+        """Convert lore anchors to LoreFragments for RAG indexing."""
+        from sidequest.lore.models import LoreFragment
+
+        _templates = {
+            "faction": "{name} is connected to the faction {anchor}.",
+            "npc_relationship": "{name} has a relationship with {anchor}.",
+            "location": "{name} has ties to {anchor}.",
+        }
+        fragments = []
+        for anchor in self.lore_anchors:
+            anchor_type = anchor["type"]
+            anchor_name = anchor["name"]
+            frag_id = f"char-anchor:{self.name}:{anchor_type}:{anchor_name}"
+            template = _templates.get(anchor_type, "{name} is linked to {anchor}.")
+            content = template.format(name=self.name, anchor=anchor_name)
+            fragments.append(
+                LoreFragment(
+                    id=frag_id,
+                    source="character_anchor",
+                    content=content,
+                    token_estimate=max(1, len(content.split())),
+                    metadata={"anchor_type": anchor_type, "character": self.name},
+                )
+            )
+        return fragments
 
     def apply_genre_defaults(self, genre_pack: object) -> None:
         """Apply genre pack defaults for HP based on class_hp_bases and hp_formula."""

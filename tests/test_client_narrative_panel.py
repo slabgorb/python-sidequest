@@ -12,14 +12,12 @@ Acceptance criteria:
   AC6: append_image creates img.scene-image with correct src and alt
 """
 
-import sys
 import time
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
-# Ensure QApplication singleton exists for all tests
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 def _run_js(page, script, *, timeout=3.0):
@@ -31,7 +29,7 @@ def _run_js(page, script, *, timeout=3.0):
     page.runJavaScript(script, lambda val: result.append(val))
     deadline = time.monotonic() + timeout
     while not result and time.monotonic() < deadline:
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
     if not result:
         raise TimeoutError(f"JavaScript did not return within {timeout}s: {script!r}")
     return result[0]
@@ -43,7 +41,7 @@ def _wait_for_load(view, *, timeout=5.0):
     view.loadFinished.connect(lambda ok: loaded.append(ok))
     deadline = time.monotonic() + timeout
     while not loaded and time.monotonic() < deadline:
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
     if not loaded:
         raise TimeoutError("QWebEngineView did not finish loading")
     assert loaded[0], "QWebEngineView load failed"
@@ -207,9 +205,9 @@ class TestAppendNarration:
     def test_append_narration_adds_block(self, view):
         """append_narration adds a div.narration-block to #narrative."""
         view.append_narration("The tavern smells of smoke.")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -220,9 +218,9 @@ class TestAppendNarration:
     def test_append_narration_contains_text(self, view):
         """The narration block contains the provided text."""
         view.append_narration("The tavern smells of smoke.")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         text = _run_js(
             view.page(),
@@ -251,9 +249,9 @@ class TestHTMLEscaping:
     def test_script_tag_is_escaped(self, view):
         """Script tags in narration text appear as literal text, not executed."""
         view.append_narration("<script>alert(1)</script>")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         text = _run_js(
             view.page(),
@@ -266,9 +264,9 @@ class TestHTMLEscaping:
     def test_html_tags_are_escaped(self, view):
         """HTML tags in narration text render as literal text."""
         view.append_narration("<b>bold</b> and <img src=x onerror=alert(1)>")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # Should NOT have an actual <b> or <img> element inside the narration block
         has_img = _run_js(
@@ -307,9 +305,9 @@ class TestGenreTheme:
     def test_genre_theme_applies_background(self, view):
         """set_genre_theme can change the body background color."""
         view.set_genre_theme("body { background-color: rgb(255, 0, 0) !important; }")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         bg = _run_js(
             view.page(),
@@ -320,14 +318,14 @@ class TestGenreTheme:
     def test_genre_theme_replaces_previous(self, view):
         """Calling set_genre_theme twice replaces the first theme."""
         view.set_genre_theme("body { background-color: rgb(255, 0, 0) !important; }")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         view.set_genre_theme("body { background-color: rgb(0, 0, 255) !important; }")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         bg = _run_js(
             view.page(),
@@ -358,9 +356,9 @@ class TestMultipleAppends:
         view.append_narration("First passage.")
         view.append_narration("Second passage.")
         view.append_narration("Third passage.")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -373,9 +371,9 @@ class TestMultipleAppends:
         view.append_narration("Alpha")
         view.append_narration("Beta")
         view.append_narration("Gamma")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         texts = _run_js(
             view.page(),
@@ -409,9 +407,9 @@ class TestAutoScroll:
         """After many appends, the view is scrolled near the bottom."""
         for i in range(30):
             view.append_narration(f"Long narration passage number {i}. " * 5)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.5)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         at_bottom = _run_js(
             view.page(),
@@ -449,9 +447,9 @@ class TestAppendImage:
     def test_append_image_creates_img(self, view):
         """append_image adds an img.scene-image element."""
         view.append_image("http://localhost:8765/images/scene.png", "A foggy tavern")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -462,9 +460,9 @@ class TestAppendImage:
     def test_append_image_has_correct_src(self, view):
         """The img element has the correct src attribute."""
         view.append_image("http://localhost:8765/images/scene.png", "A foggy tavern")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         src = _run_js(
             view.page(),
@@ -475,9 +473,9 @@ class TestAppendImage:
     def test_append_image_has_correct_alt(self, view):
         """The img element has the correct alt attribute."""
         view.append_image("http://localhost:8765/images/scene.png", "A foggy tavern")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         alt = _run_js(
             view.page(),
@@ -488,9 +486,9 @@ class TestAppendImage:
     def test_append_image_wrapped_in_div(self, view):
         """The img is wrapped in a div.image-block container."""
         view.append_image("http://localhost:8765/images/scene.png", "A foggy tavern")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         has_wrapper = _run_js(
             view.page(),
@@ -503,9 +501,9 @@ class TestAppendImage:
         malicious_src = "http://evil.com/\\x27);alert(1);//"
         malicious_alt = "\\u0027);alert(1);//"
         view.append_image(malicious_src, malicious_alt)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         src = _run_js(
             view.page(),

@@ -11,13 +11,11 @@ Acceptance criteria:
   AC5: Edge cases — empty or single-char blockquotes render without error
 """
 
-import sys
-
-from PySide6.QtWidgets import QApplication
+import pytest
 
 from sidequest.genre.models import GenreTheme
 
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 # ---------------------------------------------------------------------------

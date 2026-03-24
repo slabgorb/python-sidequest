@@ -14,14 +14,12 @@ Acceptance criteria:
   AC8: Narration without image_url renders no image element
 """
 
-import sys
 import time
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
-# Ensure QApplication singleton exists for all tests
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 def _run_js(page, script, *, timeout=3.0):
@@ -30,7 +28,7 @@ def _run_js(page, script, *, timeout=3.0):
     page.runJavaScript(script, lambda val: result.append(val))
     deadline = time.monotonic() + timeout
     while not result and time.monotonic() < deadline:
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
     if not result:
         raise TimeoutError(f"JavaScript did not return within {timeout}s: {script!r}")
     return result[0]
@@ -42,7 +40,7 @@ def _wait_for_load(view, *, timeout=5.0):
     view.loadFinished.connect(lambda ok: loaded.append(ok))
     deadline = time.monotonic() + timeout
     while not loaded and time.monotonic() < deadline:
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
     if not loaded:
         raise TimeoutError("QWebEngineView did not finish loading")
     assert loaded[0], "QWebEngineView load failed"
@@ -82,9 +80,9 @@ class TestInlineImageMethod:
             "http://localhost:8765/images/clearing.png",
             "A sunlit forest clearing",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         has_img = _run_js(
             view.page(),
@@ -99,9 +97,9 @@ class TestInlineImageMethod:
             "http://localhost:8765/images/clearing.png",
             "A sunlit forest clearing",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         src = _run_js(
             view.page(),
@@ -116,9 +114,9 @@ class TestInlineImageMethod:
             "http://localhost:8765/images/clearing.png",
             "A sunlit forest clearing",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         alt = _run_js(
             view.page(),
@@ -142,9 +140,9 @@ class TestInlineLayout:
             "http://localhost:8765/images/tavern.png",
             "A rustic tavern",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # The narration block should contain both text and an img
         block_html = _run_js(
@@ -161,9 +159,9 @@ class TestInlineLayout:
             "http://localhost:8765/images/room.png",
             "A dim room",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # Check that text node comes before img in DOM order
         order_correct = _run_js(
@@ -190,9 +188,9 @@ class TestInlineLayout:
             "http://localhost:8765/images/moonlight.png",
             "Moonlight",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         image_block_count = _run_js(
             view.page(),
@@ -218,9 +216,9 @@ class TestResponsiveImageSizing:
             "http://localhost:8765/images/landscape.png",
             "Landscape",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         max_width = _run_js(
             view.page(),
@@ -235,9 +233,9 @@ class TestResponsiveImageSizing:
             "http://localhost:8765/images/mountains.png",
             "Mountains",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         height = _run_js(
             view.page(),
@@ -254,9 +252,9 @@ class TestResponsiveImageSizing:
             "http://localhost:8765/images/river.png",
             "River",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         display = _run_js(
             view.page(),
@@ -281,9 +279,9 @@ class TestLoadingPlaceholder:
             "http://192.0.2.1/never-loads.png",  # RFC 5737 TEST-NET, won't resolve
             "Ancient ruins",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         has_placeholder = _run_js(
             view.page(),
@@ -298,9 +296,9 @@ class TestLoadingPlaceholder:
             "http://192.0.2.1/never-loads.png",
             "Castle",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         text = _run_js(
             view.page(),
@@ -324,10 +322,10 @@ class TestImageErrorFallback:
             "http://localhost:1/nonexistent-image-404.png",
             "Missing scene",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         # Give time for the error handler to fire
         time.sleep(1.0)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         has_error = _run_js(
             view.page(),
@@ -342,9 +340,9 @@ class TestImageErrorFallback:
             "http://localhost:1/broken.png",
             "An iron gate",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(1.0)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         fallback_text = _run_js(
             view.page(),
@@ -376,9 +374,9 @@ class TestXSSProtection:
             "javascript:alert('xss')",
             "XSS attempt",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         src = _run_js(
             view.page(),
@@ -402,9 +400,9 @@ class TestXSSProtection:
             "data:text/html,<script>alert(1)</script>",
             "Data URL attempt",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         src = _run_js(
             view.page(),
@@ -427,9 +425,9 @@ class TestXSSProtection:
             "http://localhost:8765/images/safe.png",
             '" onerror="alert(1)" data-x="',
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # The alt should be stored literally, not interpreted as HTML
         alt = _run_js(
@@ -447,9 +445,9 @@ class TestXSSProtection:
             'http://localhost:8765/images/scene.png" onload="alert(1)',
             "Test image",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # Check no onload attribute was injected
         has_onload = _run_js(
@@ -484,9 +482,9 @@ class TestMultipleInlineImages:
             "http://localhost:8765/images/fork.png",
             "Forked path",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.3)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -503,9 +501,9 @@ class TestMultipleInlineImages:
             "Scene",
         )
         view.append_narration("Third: more plain text.")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.3)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         block_count = _run_js(
             view.page(),
@@ -537,9 +535,9 @@ class TestMultipleInlineImages:
         view.append_narration_with_image(
             "Scene two.", "http://localhost:8765/images/two.png", "Two",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.3)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # Each narration-block should have exactly one inline illustration
         counts = _run_js(
@@ -561,9 +559,9 @@ class TestNarrationWithoutImage:
     def test_plain_narration_has_no_illustration(self, view):
         """append_narration without image_url produces no .inline-illustration."""
         view.append_narration("Just some plain text narration.")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -578,9 +576,9 @@ class TestNarrationWithoutImage:
             None,
             None,
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -602,9 +600,9 @@ class TestNarrationWithoutImage:
             "",
             "",
         )
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),

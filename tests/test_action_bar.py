@@ -13,14 +13,12 @@ Acceptance criteria:
   AC7: Empty input not sent
 """
 
-import sys
-
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QTextEdit
 
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 # ---------------------------------------------------------------------------
@@ -75,7 +73,7 @@ class TestSubmitBehavior:
 
         bar._action_input.setPlainText("I examine the door")
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert results == ["I examine the door"]
 
@@ -89,7 +87,7 @@ class TestSubmitBehavior:
 
         bar._action_input.setPlainText("I look around")
         QTest.keyPress(bar._action_input, Qt.Key_Return)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert results == ["I look around"]
 
@@ -100,7 +98,7 @@ class TestSubmitBehavior:
         bar = InputBar()
         bar._action_input.setPlainText("Attack the goblin")
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert bar._action_input.toPlainText() == "", "Input should clear after submit"
 
@@ -122,7 +120,7 @@ class TestEmptyInputGuard:
 
         bar._action_input.setPlainText("")
         QTest.keyPress(bar._action_input, Qt.Key_Return)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert results == [], "Empty input should not emit signal"
 
@@ -135,7 +133,7 @@ class TestEmptyInputGuard:
 
         bar._action_input.setPlainText("   ")
         QTest.keyPress(bar._action_input, Qt.Key_Return)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert results == [], "Whitespace-only input should not emit signal"
 
@@ -154,7 +152,7 @@ class TestWaitingState:
         bar = InputBar()
         bar._action_input.setPlainText("Cast fireball")
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert not bar._action_input.isEnabled(), "Input should be disabled after submit"
 
@@ -164,12 +162,12 @@ class TestWaitingState:
         bar = InputBar()
         bar._action_input.setPlainText("Wait patiently")
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert not bar._action_input.isEnabled()
 
         bar.on_narration_received()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert bar._action_input.isEnabled(), "Input should re-enable after narration"
 
@@ -179,7 +177,7 @@ class TestWaitingState:
         bar = InputBar()
         bar._action_input.setPlainText("Do something")
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         placeholder = bar._action_input.placeholderText().lower()
         assert "waiting" in placeholder, (
@@ -215,7 +213,7 @@ class TestAsideField:
         bar._aside_input.setText("I'm palming the ruby")
 
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert len(results) == 1
         action, aside = results[0]
@@ -232,7 +230,7 @@ class TestAsideField:
 
         bar._action_input.setPlainText("Look around")
         bar._submit_btn.click()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert len(results) == 1
         _, aside = results[0]

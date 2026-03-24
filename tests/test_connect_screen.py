@@ -13,12 +13,11 @@ Acceptance criteria:
 """
 
 import re
-import sys
 
 import pytest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton
 
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 UUID4_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
@@ -119,7 +118,7 @@ class TestConnectScreenValidation:
             if "connect" in b.text().lower():
                 b.click()
 
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # Should show error text somewhere
         all_text = screen.findChild(type(screen), "") or screen
@@ -149,7 +148,7 @@ class TestConnectScreenValidation:
             if "connect" in b.text().lower():
                 b.click()
 
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         from PySide6.QtWidgets import QLabel
         labels = screen.findChildren(QLabel)
@@ -166,7 +165,7 @@ class TestConnectScreenValidation:
         # Clear all line edits
         for w in screen.findChildren(QLineEdit):
             w.clear()
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         buttons = screen.findChildren(QPushButton)
         connect_btn = next(b for b in buttons if "connect" in b.text().lower())
@@ -212,7 +211,7 @@ class TestConnectSignal:
             if "connect" in b.text().lower():
                 b.click()
 
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert len(results) == 1, f"Expected 1 signal emission, got {len(results)}"
         url, player_name = results[0]
@@ -242,7 +241,7 @@ class TestPlayerID:
             if "connect" in b.text().lower():
                 b.click()
 
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert hasattr(screen, "player_id"), "ConnectScreen should expose player_id"
         assert UUID4_RE.match(screen.player_id), (
@@ -274,7 +273,7 @@ class TestURLNormalization:
             if "connect" in b.text().lower():
                 b.click()
 
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert len(results) == 1
         assert results[0].endswith("/ws"), (
@@ -297,7 +296,7 @@ class TestURLNormalization:
             if "connect" in b.text().lower():
                 b.click()
 
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         assert len(results) == 1
         assert results[0] == "wss://foo.trycloudflare.com/ws"

@@ -11,15 +11,14 @@ Acceptance criteria:
   AC5: Opener is visually elevated (larger font, accent color, distinct spacing)
 """
 
-import sys
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
+import pytest
 
 from sidequest.game.narration_segment import Audience, NarrationSegment
 from sidequest.genre.models import GenreTheme
 
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 # ---------------------------------------------------------------------------
