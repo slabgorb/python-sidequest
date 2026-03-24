@@ -5,6 +5,8 @@
 # Pennyfarthing runtime
 .session/
 .claude/settings.local.json
+# Local scratch files (playtest screenshots, notes, research)
+.scratch/
 .pennyfarthing/config.local.yaml
 # Frame server runtime files
 .frame-port
