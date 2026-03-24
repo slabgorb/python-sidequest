@@ -1549,3 +1549,8 @@ completed_stories:
     title: Perception layer — NpcPromptBuilder scoped to NPC beliefs, not global truth
     points: 3
     completed: '2026-03-24'
+  - id: 56-14
+    epic: ''
+    title: Lie injection mechanic — player tells NPC X, credibility tracking, contradiction detection
+    points: 5
+    completed: '2026-03-24'
