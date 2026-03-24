@@ -41,11 +41,12 @@ stories:
     title: Genre CSS theming — load genre pack stylesheets as real CSS, CSS variable injection
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-5
     title: Server TTS streaming — Kokoro synthesis on server, opus/PCM binary frames to client
     points: 5
