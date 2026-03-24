@@ -27,21 +27,21 @@ class FluxWorker:
     TIER_CONFIGS = {
         "scene_illustration": {
             "model": "dev",
-            "steps": 20,
+            "steps": 12,
             "guidance": 3.5,
             "w": 1024,
             "h": 768,
         },
         "portrait": {
             "model": "dev",
-            "steps": 20,
+            "steps": 12,
             "guidance": 3.5,
             "w": 768,
             "h": 1024,
         },
         "landscape": {
             "model": "dev",
-            "steps": 20,
+            "steps": 12,
             "guidance": 3.5,
             "w": 1024,
             "h": 768,
@@ -62,7 +62,7 @@ class FluxWorker:
         },
         "tactical_sketch": {
             "model": "dev",
-            "steps": 20,
+            "steps": 12,
             "guidance": 3.5,
             "w": 1024,
             "h": 1024,

@@ -1709,9 +1709,19 @@ class Orchestrator:
                 log.error("BG_TASK_FAILED: %s — %s", t.get_name(), exc, exc_info=exc)
 
     async def _bg_render(self, response: str) -> None:
-        """Background: emit StageCues to render queue."""
+        """Background: emit StageCues to render queue.
+
+        When the GameServer has already interpreted cues and submitted them
+        (with render_id in metadata), this method is a no-op to avoid
+        double-interpret and render_id mismatches.
+        """
         if self.render_queue is None:
             log.warning("RENDER: skipped — no render queue")
+            return
+        # Server already submitted cues with render_ids — skip to avoid duplicates
+        if getattr(self, "_server_submitted_render", False):
+            self._server_submitted_render = False
+            log.info("RENDER: skipped — server already submitted cues with render_ids")
             return
         try:
             if not should_generate(response, self.state, self._previous_location):

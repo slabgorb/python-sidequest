@@ -35,7 +35,6 @@ class GameServer:
         self._genre_pack = None
         self.audio_interpreter = None
         self._builders: dict[str, Any] = {}  # player_id → CharacterBuilder
-        self._render_id_by_subject: dict[str, str] = {}
 
     async def _init_orchestrator(self) -> None:
         """Lazy-init Orchestrator on first connection."""
@@ -147,26 +146,14 @@ class GameServer:
         url = f"/renders/{serve_name}"
         log.info("IMAGE broadcast: tier=%s url=%s", tier, url)
 
-        # Extract render_id: try result dict, then cue metadata, then subject registry
+        # Extract render_id: prefer cue metadata (set by server before submission),
+        # fall back to result dict for document renders
         render_id = ""
-        if isinstance(result, dict):
-            render_id = result.get("render_id", "")
-        if not render_id and cue and hasattr(cue, "metadata"):
+        if cue and hasattr(cue, "metadata"):
             render_id = cue.metadata.get("render_id", "")
-        if not render_id:
-            # Match by subject prefix — links placeholder to render result
-            subject_key = (description or "")[:40]
-            render_id = self._render_id_by_subject.pop(subject_key, "")
-            if not render_id:
-                # Fuzzy match — try all registered subjects
-                for reg_key, reg_id in list(self._render_id_by_subject.items()):
-                    if reg_key in subject_key or subject_key in reg_key:
-                        render_id = self._render_id_by_subject.pop(reg_key, "")
-                        log.info("render_id fuzzy matched: %r → %r → %s", subject_key, reg_key, render_id)
-                        break
-        log.info("IMAGE render_id=%s, description=%r, registered=%s",
-                 render_id or "NONE", description[:60],
-                 list(self._render_id_by_subject.keys()))
+        if not render_id and isinstance(result, dict):
+            render_id = result.get("render_id", "")
+        log.info("IMAGE render_id=%s, description=%r", render_id or "NONE", description[:60])
 
         await self.broadcast(MessageType.IMAGE, {
             "url": url,
@@ -363,8 +350,10 @@ class GameServer:
             except Exception as exc:
                 log.warning("Voice text dispatch failed: %s", exc)
 
-            # Notify clients about pending renders so they can show placeholders.
-            # Only send placeholders if the beat filter will actually allow the render.
+            # Render pipeline: interpret cues, broadcast placeholders, and submit
+            # to the render queue in one place.  This eliminates the double-interpret
+            # that caused render_id mismatches (server interpreted for placeholders,
+            # orchestrator interpreted again for submission — different cue objects).
             try:
                 if self.orchestrator.render_queue is not None:
                     from sidequest.renderer.beat_filter import should_generate
@@ -376,15 +365,19 @@ class GameServer:
                         )
                         for cue in cues:
                             render_id = uuid.uuid4().hex[:8]
+                            cue.metadata["render_id"] = render_id
+                            cue.turn_id = self.orchestrator.turn_count
                             tier_val = cue.tier.value if hasattr(cue.tier, "value") else str(cue.tier)
-                            subject_key = (cue.subject or "")[:40]
-                            self._render_id_by_subject[subject_key] = render_id
                             await self.broadcast(MessageType.SESSION_EVENT, {
                                 "event": "render_start",
                                 "render_id": render_id,
                                 "tier": tier_val,
                                 "description": cue.subject[:80] if cue.subject else "",
                             })
+                            await self.orchestrator.render_queue.submit(cue)
+                        # Tell orchestrator not to re-interpret for this response
+                        self.orchestrator._server_submitted_render = True
+                        self.orchestrator._previous_location = self.orchestrator.state.location
             except Exception as exc:
                 log.warning("Render placeholder broadcast failed: %s", exc)
 

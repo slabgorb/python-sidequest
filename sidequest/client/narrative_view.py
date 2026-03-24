@@ -73,15 +73,17 @@ function simpleMarkdown(md) {
   md = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   md = md.replace(/\\*\\*(.+?)\\*\\*/g, '<b>$1</b>');
   md = md.replace(/\\*(.+?)\\*/g, '<i>$1</i>');
+  md = md.replace(/`([^`]+)`/g, '<code>$1</code>');
   md = md.replace(/^### (.+)$/gm, '<h3>$1</h3>');
   md = md.replace(/^## (.+)$/gm, '<h2>$1</h2>');
   md = md.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  md = md.replace(/^---$/gm, '<hr>');
   var parts = md.split('\\n\\n');
   var html = '';
   for (var i = 0; i < parts.length; i++) {
     var p = parts[i].trim();
     if (p) {
-      if (p.match(/^<h[1-3]/)) { html += p; }
+      if (p.match(/^<h[1-3]/) || p === '<hr>') { html += p; }
       else if (p.match(/^&gt;/)) {
         var lines = p.split('\\n');
         var qtext = '';
@@ -91,6 +93,15 @@ function simpleMarkdown(md) {
           qtext += line;
         }
         html += '<div class="pull-quote">' + qtext + '</div>';
+      }
+      else if (p.match(/^[-*] /m)) {
+        var items = p.split('\\n');
+        html += '<ul>';
+        for (var j = 0; j < items.length; j++) {
+          var item = items[j].replace(/^[-*] /, '');
+          if (item.trim()) html += '<li>' + item + '</li>';
+        }
+        html += '</ul>';
       }
       else { html += '<p>' + p.replace(/\\n/g, '<br>') + '</p>'; }
     }

@@ -25,21 +25,21 @@ class FluxTierConfig:
 FLUX_TIER_CONFIGS: dict[RenderTier, FluxTierConfig] = {
     RenderTier.SCENE_ILLUSTRATION: FluxTierConfig(
         model_variant="dev",
-        steps=20,
+        steps=12,
         guidance_scale=3.5,
         width=1024,
         height=768,
     ),
     RenderTier.PORTRAIT: FluxTierConfig(
         model_variant="dev",
-        steps=20,
+        steps=12,
         guidance_scale=3.5,
         width=768,
         height=1024,
     ),
     RenderTier.LANDSCAPE: FluxTierConfig(
         model_variant="dev",
-        steps=20,
+        steps=12,
         guidance_scale=3.5,
         width=1024,
         height=768,
@@ -60,7 +60,7 @@ FLUX_TIER_CONFIGS: dict[RenderTier, FluxTierConfig] = {
     ),
     RenderTier.TACTICAL_SKETCH: FluxTierConfig(
         model_variant="dev",
-        steps=20,
+        steps=12,
         guidance_scale=3.5,
         width=1024,
         height=1024,
