@@ -80,12 +80,14 @@ stories:
     title: "Music and SFX playback — AUDIO_CUE handling, static file fetch, mood crossfade"
     points: 3
     priority: p1
-    status: in_progress
-    repos: pennyfarthing
-    workflow: tdd
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
+    repos: pennyfarthing
+    workflow: tdd
+    completed: '2026-03-24'
     branch: feat/57-8-music-sfx-playback
+    review_verdict: approved
   - id: 57-9
     title: "Local browser Whisper STT — Transformers.js whisper-tiny.en with WebGPU, IndexedDB caching"
     points: 5
