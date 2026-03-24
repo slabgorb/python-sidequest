@@ -1652,3 +1652,8 @@ completed_stories:
     title: Static asset serving — server serves React build, genre pack CSS, fonts, images, audio
     points: 2
     completed: '2026-03-24'
+  - id: 57-30
+    epic: ''
+    title: 'WIRING: Genre theme loaded on SESSION_EVENT join — server sends theme URL, client injects stylesheet'
+    points: 2
+    completed: '2026-03-24'
