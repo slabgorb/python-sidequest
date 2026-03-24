@@ -28,16 +28,43 @@ server genre="low_fantasy" port="8765" world="":
     sleep 1
     python -m sidequest.server.cli --genre {{genre}} --port {{port}} {{ if world != "" { "--world " + world } else { "" } }}
 
+# Launch React web client dev server (hot reload, proxies /ws to game server)
+client:
+    cd client && npm run dev
+
+# Build React client for production (output to client/dist/)
+client-build:
+    cd client && npm run build
+
+# Run server + client together (server in background, client in foreground)
+play genre="low_fantasy" port="8765" world="":
+    #!/usr/bin/env bash
+    just server {{genre}} {{port}} {{world}} &
+    SERVER_PID=$!
+    sleep 2
+    echo "Server running on :{{port}}, launching client..."
+    just client
+    kill $SERVER_PID 2>/dev/null
+
 # Launch Discord bot (kills any existing instance first)
 discord:
     pkill -f "sidequest.*--discord" || true
     sleep 1
     sidequest --discord
 
-# Run unit tests (fast, no side effects)
+# Run Python server/game tests
 test *args="":
     python -m pytest tests/ {{args}}
 
-# Run integration tests (binds ports, spawns processes, requires Qt)
+# Run React client tests
+test-client *args="":
+    cd client && npx vitest run {{args}}
+
+# Run all tests (server + client)
+test-all *args="":
+    python -m pytest tests/ {{args}}
+    cd client && npx vitest run
+
+# Run integration tests
 test-integration *args="":
     python -m pytest tests/integration/ {{args}}
