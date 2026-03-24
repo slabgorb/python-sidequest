@@ -1759,3 +1759,8 @@ completed_stories:
     title: Seed lore.db from elemental_harmony playtest save — validate with 197 entries
     points: 2
     completed: '2026-03-24'
+  - id: 57-6
+    epic: ''
+    title: Web Audio engine — 3-channel mixer with crossfade, ducking, and volume controls
+    points: 3
+    completed: '2026-03-24'
