@@ -946,6 +946,7 @@ class GameServer:
 
     async def dispatch_voice_segments(self, segments: list[NarrationSegment]) -> None:
         """Synthesize TTS and stream audio to clients alongside VOICE_TEXT."""
+        log.info("VOICE: dispatching %d segments to %d clients", len(segments), len(self.clients))
         for segment in segments:
             # Synthesize audio (graceful on failure)
             audio_bytes = b""
@@ -953,8 +954,10 @@ class GameServer:
                 audio_bytes = await self.tts_service.synthesize(
                     segment.text, voice_preset=""
                 )
+                log.info("VOICE: TTS synthesized %d bytes for segment '%s...'",
+                         len(audio_bytes), segment.text[:40])
             except Exception as exc:
-                log.warning("TTS synthesis failed for segment: %s", exc)
+                log.warning("VOICE: TTS synthesis failed for segment: %s", exc)
 
             if segment.audience == Audience.ALL:
                 if audio_bytes:
