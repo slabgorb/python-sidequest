@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CharacterSheet, type CharacterSheetData } from './CharacterSheet';
 import { InventoryPanel, type InventoryData } from './InventoryPanel';
+import { MapOverlay, type MapState } from './MapOverlay';
 
-type OverlayType = 'character' | 'inventory' | null;
+type OverlayType = 'character' | 'inventory' | 'map' | null;
 
 export interface OverlayManagerProps {
   characterData: CharacterSheetData | null;
   inventoryData: InventoryData | null;
+  mapData: MapState | null;
   children: ReactNode;
 }
 
@@ -18,7 +20,7 @@ function isTextInput(el: Element | null): boolean {
   return false;
 }
 
-export function OverlayManager({ characterData, inventoryData, children }: OverlayManagerProps) {
+export function OverlayManager({ characterData, inventoryData, mapData, children }: OverlayManagerProps) {
   const [activeOverlay, setActiveOverlay] = useState<OverlayType>(null);
 
   const handleKeyDown = useCallback(
@@ -43,9 +45,14 @@ export function OverlayManager({ characterData, inventoryData, children }: Overl
 
       if (key === 'i' && inventoryData) {
         toggle('inventory');
+        return;
+      }
+
+      if (key === 'm' && mapData) {
+        toggle('map');
       }
     },
-    [characterData, inventoryData],
+    [characterData, inventoryData, mapData],
   );
 
   useEffect(() => {
@@ -73,6 +80,9 @@ export function OverlayManager({ characterData, inventoryData, children }: Overl
             )}
             {activeOverlay === 'inventory' && inventoryData && (
               <InventoryPanel data={inventoryData} />
+            )}
+            {activeOverlay === 'map' && mapData && (
+              <MapOverlay mapData={mapData} onClose={closeOverlay} />
             )}
           </div>
         </div>
