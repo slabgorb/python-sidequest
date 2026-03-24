@@ -1,11 +1,11 @@
 {
   "genre_slug": "mutant_wasteland",
-  "world_slug": "",
+  "world_slug": "flickering_reach",
   "characters": [
     {
-      "name": "Rust",
-      "description": "A brave soul known as Rust.",
-      "backstory": "",
+      "name": "Gonzo the Great",
+      "description": "",
+      "backstory": "You woke up on a metal slab with gaps in your memory and parts that aren't organic. You hear whispers from nearby minds. Most of it is useless noise. A small box that purifies any liquid poured into it. The catch: it takes a day, and it screams while working. Gonzo",
       "personality": "",
       "relationships": [],
       "narrative_state": {
@@ -14,50 +14,59 @@
         "goals": []
       },
       "statuses": [],
-      "hooks": [],
-      "player_name": "Rust",
+      "hooks": [
+        {
+          "type": "trait",
+          "source_scene": "origins",
+          "text": "You woke up on a metal slab with gaps in your memory and parts that aren't organic.",
+          "mechanical_key": "class_hint"
+        },
+        {
+          "type": "origin",
+          "source_scene": "origins",
+          "text": "You woke up on a metal slab with gaps in your memory and parts that aren't organic.",
+          "mechanical_key": "race_hint"
+        },
+        {
+          "type": "trait",
+          "source_scene": "mutation",
+          "text": "You hear whispers from nearby minds. Most of it is useless noise.",
+          "mechanical_key": "mutation_hint"
+        },
+        {
+          "type": "trait",
+          "source_scene": "artifact",
+          "text": "A small box that purifies any liquid poured into it. The catch: it takes a day, and it screams while working.",
+          "mechanical_key": "item_hint"
+        }
+      ],
+      "lore_anchors": [
+        {
+          "type": "faction",
+          "name": "The Dome Syndicate of Tood's Dome",
+          "source_scene": "auto"
+        },
+        {
+          "type": "npc_relationship",
+          "name": "Wasteland Trader",
+          "source_scene": "auto"
+        },
+        {
+          "type": "location",
+          "name": "The Flickering Reach",
+          "source_scene": "auto"
+        }
+      ],
+      "player_name": "Gonzo the Great",
       "portrait_url": null,
       "voice_id": null,
-      "char_class": "adventurer",
-      "race": "",
+      "char_class": "Synth",
+      "race": "Synthetic",
       "level": 1,
-      "hp": 10,
-      "max_hp": 10,
+      "hp": 12,
+      "max_hp": 12,
       "ac": 0,
-      "inventory": {
-        "items": [],
-        "unstructured": [],
-        "gold": 0
-      },
-      "progression": {
-        "affinities": [],
-        "milestones": [],
-        "milestone_count": 0
-      },
-      "known_abilities": []
-    },
-    {
-      "name": "DebugBot",
-      "description": "A brave soul known as DebugBot.",
-      "backstory": "",
-      "personality": "",
-      "relationships": [],
-      "narrative_state": {
-        "situation": "",
-        "emotional_state": "",
-        "goals": []
-      },
-      "statuses": [],
-      "hooks": [],
-      "player_name": "DebugBot",
-      "portrait_url": null,
-      "voice_id": null,
-      "char_class": "adventurer",
-      "race": "",
-      "level": 1,
-      "hp": 10,
-      "max_hp": 10,
-      "ac": 0,
+      "primary_affinity": "",
       "inventory": {
         "items": [],
         "unstructured": [],
@@ -72,13 +81,76 @@
     }
   ],
   "npc_registry": {
-    "npcs": [],
+    "npcs": [
+      {
+        "id": "bill-01",
+        "name": "Bill",
+        "role": "glassboat racer",
+        "location": "Glass Flat, near the back of the race line — unconfirmed",
+        "description": "Gonzo's friend, possibly the pilot of a battered yellow-hulled glassboat with a patched sail, running near the back of the race pack.",
+        "personality": "",
+        "backstory": "",
+        "dialogue_quirks": [],
+        "relationships": [],
+        "narrative_state": {
+          "situation": "",
+          "emotional_state": "",
+          "goals": []
+        },
+        "voice_id": null,
+        "disposition": 10,
+        "attitude": "neutral",
+        "level": 1,
+        "hp": 10,
+        "max_hp": 10,
+        "ac": 10,
+        "stats": {},
+        "inventory": {
+          "items": [],
+          "unstructured": [],
+          "gold": 0
+        }
+      },
+      {
+        "id": "drifter-longcoat-01",
+        "name": "Unknown Drifter",
+        "role": "customer",
+        "location": "near the trade post entrance",
+        "description": "A Drifter in a patchwork longcoat, arguing with nobody visible near the trade post door.",
+        "personality": "",
+        "backstory": "",
+        "dialogue_quirks": [],
+        "relationships": [],
+        "narrative_state": {
+          "situation": "",
+          "emotional_state": "",
+          "goals": []
+        },
+        "voice_id": null,
+        "disposition": 0,
+        "attitude": "neutral",
+        "level": 1,
+        "hp": 10,
+        "max_hp": 10,
+        "ac": 10,
+        "stats": {},
+        "inventory": {
+          "items": [],
+          "unstructured": [],
+          "gold": 0
+        }
+      }
+    ],
     "archetypes": []
   },
-  "location": "the town square",
+  "location": "Krel's Trade Post, edge of the Glass Flat",
   "time_of_day": "",
   "quest_log": {},
-  "notes": [],
+  "notes": [
+    "Three sail-rigged glassboats are racing on the Glass Flat, the lead boat running hard on a mylar patchwork sail. The glass plain emits slow, non-human psychic noise distinct from ordinary minds.",
+    "Gonzo scanned the Glass Flat with Nini-oculars. A dozen glassboats now visible on the race line. A battered yellow hull with a patched sail runs near the back of the pack — possibly Bill's boat, unconfirmed at this distance. The Glass Flat's subsonic hum intensified through the lenses, as though the plain registered being observed.",
+    "Gonzo turned away from the Glass Flat to face the trade post. A Drifter near the entrance appears to be arguing with the wall — Gonzo's whisper-sense suggests the wall may be answering back, or at least something is."
+  ],
   "narrative_log": [],
   "combat": {
     "in_combat": false,
@@ -91,26 +163,41 @@
     "drama_weight": null
   },
   "agent_sessions": {
-    "narrator": "a8877b1e-bd9f-4715-93ad-eb8c132ba9c4",
-    "combat": "02e5b9cd-a312-44b7-937e-b385e7025bd1",
-    "npc": "bd940160-94b3-4cf6-b347-34f7085b7239",
-    "world_state": "d0637e27-469f-4b51-affe-199fbb3600a5"
+    "narrator": "b5613418-adda-42ff-b61f-b2566c14fb63",
+    "combat": "89107c1b-cd29-47f6-b4ce-535dfa8e602d",
+    "npc": "dcac8e15-2b61-4e8b-8ca9-6e87595a9ba1",
+    "world_state": "ae4f4e6c-a69a-46b9-bfb7-c7183ad1f598"
   },
-  "atmosphere": "",
-  "points_of_interest": [],
+  "atmosphere": "Crooked salvaged panels and heat-warped corrugated metal lashed with wire. A hand-painted sign reads KREL'S — WATER FUEL PARTS ARGUMENT.",
+  "points_of_interest": [
+    {
+      "name": "Krel's Trade Post",
+      "description": "A crooked structure of salvaged panels and heat-warped corrugated metal, lashed together with wire. Sign advertises water, fuel, parts, and argument — one presumably free."
+    }
+  ],
   "active_stakes": "",
-  "lore_established": [],
+  "lore_established": [
+    "The Glass Flat supports sail-rigged glassboats on blade-runners that race across the fused earth",
+    "The Glass Flat emits slow psychic emanations distinct from human minds",
+    "Blue sparks appear where metal blade-runners contact the glass surface",
+    "The Glass Flat's psychic emanations intensify when observed through optical instruments, as if the plain is aware of being watched",
+    "At least a dozen glassboats race the Glass Flat; the field includes a battered yellow hull running near the back of the pack",
+    "Krel's Trade Post offers water, fuel, parts, and argument at the edge of the Glass Flat",
+    "Some Drifters in the Reach appear to communicate with inanimate surfaces — possibly a mutation or psychic bleed from the Glass Flat"
+  ],
   "current_region": "",
   "previous_region": "",
   "discovered_regions": [],
   "discovered_routes": [],
   "active_tropes": [],
   "genie_wishes": [],
-  "last_saved_at": "2026-03-23T21:02:11.941650Z",
+  "last_saved_at": "2026-03-24T23:10:46.925103Z",
   "axis_values": [],
   "inventory_philosophy": {
     "carry_limit": 30,
     "restricted_categories": [],
     "progression_gates": {}
-  }
+  },
+  "scenario_assignment": null,
+  "npc_beliefs": {}
 }
