@@ -211,11 +211,12 @@ stories:
     title: 'WIRING: NarrativeView handles all server message types — NARRATION_CHUNK, IMAGE, COMBAT_EVENT, SESSION_EVENT'
     points: 3
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-28
     title: 'WIRING: AudioEngine receives AUDIO_CUE from WebSocket hook and plays music/SFX from static URLs'
     points: 2
