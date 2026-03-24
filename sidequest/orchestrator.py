@@ -461,7 +461,7 @@ class Orchestrator:
 
                 assign_voices(self.state.npc_registry.npcs)
             except Exception:
-                log.warning("Voice assignment failed — NPCs will use default voices")
+                log.warning("FALLBACK: voice assignment failed — NPCs will use default voices")
 
         # Achievement tracker
         pack_defs = genre_pack.achievements if genre_pack else []
@@ -678,7 +678,7 @@ class Orchestrator:
                 engine, effects_library=self.effects_library
             )
         except Exception as exc:
-            log.warning("Kokoro TTS unavailable, falling back to Piper: %s", exc)
+            log.warning("FALLBACK: Kokoro TTS unavailable, falling back to Piper: %s", exc)
             try:
                 from sidequest.voice.piper import PiperEngine
                 from sidequest.voice.stream import SynthesisStream as _SynthStream
@@ -839,7 +839,7 @@ class Orchestrator:
             try:
                 await self._synthesis_stream.warm_up()
             except Exception as exc:
-                log.warning("TTS engine warm-up failed: %s", exc)
+                log.warning("DEGRADED: TTS engine warm-up failed: %s", exc)
                 self._synthesis_stream = None
 
         # Initialize RAG lore retrieval pipeline
@@ -863,7 +863,7 @@ class Orchestrator:
                     self.save_dir.mkdir(parents=True, exist_ok=True)
                     (self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")
             except Exception as exc:
-                log.warning("Session-end ceremony failed (non-fatal): %s", exc)
+                log.warning("DEGRADED: session-end ceremony failed (non-fatal): %s", exc)
 
         # Archive scenario session if one was active
         if self._scenario_assignment is not None and self.save_dir is not None:
@@ -893,7 +893,7 @@ class Orchestrator:
             try:
                 await self.renderer.shutdown()
             except Exception as exc:
-                log.warning("Renderer shutdown failed: %s", exc)
+                log.warning("DEGRADED: renderer shutdown failed: %s", exc)
 
         # Shut down lore worker and close store
         if self.state.lore_worker is not None:
@@ -992,7 +992,7 @@ class Orchestrator:
             route = self.intent_router.classify(player_input, self.state)
         except Exception as exc:
             log.warning(
-                "Intent classification failed, falling back to narrator: %s", exc
+                "FALLBACK: intent classification failed, routing to narrator: %s", exc
             )
             return _fallback_route()
 
@@ -1287,23 +1287,23 @@ class Orchestrator:
                 try:
                     await self._bg_state_update(player_input, response)
                 except Exception:
-                    log.exception("Background state update failed")
+                    log.exception("DEGRADED: background state update failed")
                 try:
                     await self._bg_render(response)
                 except Exception:
-                    log.exception("Background render failed")
+                    log.exception("DEGRADED: background render pipeline failed")
                 try:
                     await self._bg_audio(response)
                 except Exception:
-                    log.exception("Background audio failed")
+                    log.exception("DEGRADED: background audio pipeline failed")
                 try:
                     await self._bg_voice(response)
                 except Exception:
-                    log.exception("Background voice failed")
+                    log.exception("DEGRADED: background voice pipeline failed")
                 try:
                     await self._bg_document(response)
                 except Exception:
-                    log.exception("Background document render failed")
+                    log.exception("DEGRADED: background document render failed")
             else:
                 # Fire render IMMEDIATELY — it only needs the narrator response,
                 # not fresh state. State update runs in parallel.
@@ -1404,7 +1404,7 @@ class Orchestrator:
                 self._continuity_corrections = result.format_corrections()
                 log.info("[STREAM] continuity check (%.0fms)", (_time.monotonic() - t4) * 1000)
             except Exception:
-                log.warning("Continuity validation failed — skipping")
+                log.warning("SKIP: continuity validation failed")
 
         # Fire background pipelines with the complete response
         log.info("[STREAM] firing background pipelines...")
@@ -1412,23 +1412,23 @@ class Orchestrator:
             try:
                 await self._bg_state_update(player_input, response)
             except Exception:
-                log.exception("Background state update failed")
+                log.exception("DEGRADED: background state update failed")
             try:
                 await self._bg_render(response)
             except Exception:
-                log.exception("Background render failed")
+                log.exception("DEGRADED: background render pipeline failed")
             try:
                 await self._bg_audio(response)
             except Exception:
-                log.exception("Background audio failed")
+                log.exception("DEGRADED: background audio pipeline failed")
             try:
                 await self._bg_voice(response)
             except Exception:
-                log.exception("Background voice failed")
+                log.exception("DEGRADED: background voice pipeline failed")
             try:
                 await self._bg_document(response)
             except Exception:
-                log.exception("Background document render failed")
+                log.exception("DEGRADED: background document render failed")
         else:
             for coro in [
                 self._bg_state_update(player_input, response),
@@ -1548,7 +1548,7 @@ class Orchestrator:
                 await self.render_queue.submit(cue)
             self._previous_location = self.state.location
         except Exception as exc:
-            log.warning("Render queue submission failed: %s", exc)
+            log.warning("DEGRADED: render queue submission failed: %s", exc)
 
     async def _render_document(self, event) -> Path | None:
         """Render an in-game document and return the output path."""
@@ -1569,7 +1569,7 @@ class Orchestrator:
             log.info("DOCUMENT: rendered %s → %s", event.title, output_path)
             return output_path
         except Exception as exc:
-            log.warning("Document rendering failed: %s", exc)
+            log.warning("DEGRADED: document rendering failed: %s", exc)
             return None
 
     async def rewrite_for_players(
@@ -1594,7 +1594,7 @@ class Orchestrator:
                     audio_cues = await self.music_director.interpret(response, self.state)
                     log.info("MusicDirector cues: %d", len(audio_cues))
                 except Exception as exc:
-                    log.warning("MusicDirector interpretation failed: %s", exc)
+                    log.warning("FALLBACK: MusicDirector interpretation failed, trying AudioInterpreter: %s", exc)
             if not audio_cues and self.audio_interpreter is not None:
                 try:
                     audio_cues = self.audio_interpreter.interpret(
@@ -1603,18 +1603,18 @@ class Orchestrator:
                     )
                     log.info("AudioInterpreter fallback cues: %d", len(audio_cues))
                 except Exception as exc:
-                    log.warning("AudioInterpreter failed: %s", exc)
+                    log.warning("DEGRADED: AudioInterpreter fallback also failed: %s", exc)
             for cue in audio_cues:
                 await self.audio_queue.enqueue(cue)
         except Exception as exc:
-            log.warning("Audio pipeline failed: %s", exc)
+            log.warning("DEGRADED: audio pipeline failed: %s", exc)
 
     async def _bg_voice(self, response: str) -> None:
         """Background: TTS pipeline via _process_voice_narration."""
         try:
             await self._process_voice_narration(response)
         except Exception as exc:
-            log.warning("Voice pipeline failed: %s", exc)
+            log.warning("DEGRADED: voice pipeline failed: %s", exc)
 
     # ── Document triggers ─────────────────────────────────────────────
     # Patterns that indicate a document is being presented in the narrative.
@@ -1736,7 +1736,7 @@ class Orchestrator:
             await self._on_render_complete({"image_path": str(out_path), "type": "document"})
 
         except Exception as exc:
-            log.warning("Document rendering failed: %s", exc)
+            log.warning("DEGRADED: document rendering failed: %s", exc)
 
     _TIER_NAMES = ["Unawakened", "Novice", "Adept", "Master"]
 
@@ -1774,7 +1774,7 @@ class Orchestrator:
     async def _process_voice_narration(self, narration: str) -> None:
         """Route narration text through TTS pipeline to voice adapter."""
         if not narration or not narration.strip():
-            log.warning("TTS: skipped — empty narration")
+            log.warning("SKIP: TTS — empty narration")
             return
         if self.voice_adapter is None or self.voice_router is None:
             log.info("TTS: skipped — no server-side voice adapter (adapter=%s, router=%s)",
@@ -1802,7 +1802,7 @@ class Orchestrator:
 
             pairs = self.voice_router.route(tts_text)
             if not pairs:
-                log.warning("TTS: voice router produced 0 pairs for %d char text", len(tts_text))
+                log.warning("SKIP: TTS voice router produced 0 pairs for %d char text", len(tts_text))
                 return
 
             # Collect all synthesized segments to compute actual voice duration
@@ -1819,7 +1819,7 @@ class Orchestrator:
                             total_voice_duration_ms += int(seg_duration)
 
             if not audio_segments:
-                log.warning("TTS: synthesis produced 0 audio segments from %d text pairs", len(pairs))
+                log.warning("SKIP: TTS synthesis produced 0 audio segments from %d text pairs", len(pairs))
                 return
 
             async def _segment_gen():
@@ -1841,7 +1841,7 @@ class Orchestrator:
             finally:
                 self.voice_adapter.set_ducking(False)
         except Exception as exc:
-            log.warning("Voice narration failed: %s", exc)
+            log.warning("DEGRADED: voice narration failed: %s", exc)
             try:
                 self.voice_adapter.set_ducking(False)
             except Exception:
@@ -1873,7 +1873,7 @@ class Orchestrator:
             if self.renderer and hasattr(self.renderer, "update_combat_ui"):
                 self.renderer.update_combat_ui()
         except Exception as exc:
-            log.warning("Failed to apply combat update: %s", exc)
+            log.warning("DEGRADED: failed to apply combat update: %s", exc)
 
     def _apply_state_update(self, raw_update: str) -> bool:
         """Validate and apply a JSON state patch from the world_state agent.
@@ -1886,7 +1886,7 @@ class Orchestrator:
             return True
         except Exception as exc:
             log.warning(
-                "Failed to apply state update: %s | raw output: %.500s",
+                "DEGRADED: failed to apply state update: %s | raw output: %.500s",
                 exc,
                 raw_update,
             )

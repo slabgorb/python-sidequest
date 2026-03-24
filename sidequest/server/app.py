@@ -61,7 +61,7 @@ class GameServer:
             # Validate genre slug matches — prevent silent mismatch on resume
             if state.genre_slug and state.genre_slug != self.genre:
                 log.warning(
-                    "Save genre '%s' != requested '%s'; starting fresh state",
+                    "FALLBACK: save genre '%s' != requested '%s'; starting fresh state",
                     state.genre_slug, self.genre,
                 )
                 state = GameState()
@@ -149,7 +149,7 @@ class GameServer:
             description = getattr(cue, "subject", tier) if cue else tier
 
         if image_path is None or not Path(image_path).exists() or Path(image_path).stat().st_size == 0:
-            log.warning("Render complete but image missing or empty: %s", image_path)
+            log.warning("DEGRADED: render complete but image missing or empty: %s", image_path)
             return
 
         # Copy to serves dir with unique name
@@ -392,9 +392,9 @@ class GameServer:
                     voice_segments = NarrationSegment.from_text_to_list(response)
                     await self.dispatch_voice_segments(voice_segments)
                 else:
-                    log.warning("Voice text skipped — empty response from narrator")
+                    log.warning("SKIP: voice text — empty response from narrator")
             except Exception as exc:
-                log.warning("Voice text dispatch failed: %s", exc)
+                log.warning("DEGRADED: voice text dispatch failed: %s", exc)
 
             # Render pipeline: interpret cues, broadcast placeholders, and submit
             # to the render queue in one place.  This eliminates the double-interpret
@@ -425,7 +425,7 @@ class GameServer:
                         self.orchestrator._server_submitted_render = True
                         self.orchestrator._previous_location = self.orchestrator.state.location
             except Exception as exc:
-                log.warning("Render placeholder broadcast failed: %s", exc)
+                log.warning("DEGRADED: render placeholder broadcast failed: %s", exc)
 
         except Exception as exc:
             log.error("Orchestrator error: %s", exc)
@@ -438,19 +438,19 @@ class GameServer:
         try:
             await self._broadcast_audio_cue(response)
         except Exception as exc:
-            log.warning("Audio cue broadcast failed: %s", exc)
+            log.warning("DEGRADED: audio cue broadcast failed: %s", exc)
 
         # Broadcast character sheet and inventory updates after state changes
         try:
             await self._broadcast_game_views(player_id)
         except Exception as exc:
-            log.warning("Game view broadcast failed: %s", exc)
+            log.warning("DEGRADED: game view broadcast failed: %s", exc)
 
         # Broadcast party status (HP, statuses, portraits) to all clients
         try:
             await self.broadcast_party_status()
         except Exception as exc:
-            log.warning("Party status broadcast failed: %s", exc)
+            log.warning("DEGRADED: party status broadcast failed: %s", exc)
 
     async def _broadcast_game_views(self, player_id: str) -> None:
         """Broadcast CHARACTER_SHEET and INVENTORY to the requesting player."""
@@ -601,7 +601,7 @@ class GameServer:
                     await self._broadcast_game_views(player_id)
                     await self.broadcast_party_status()
                 except Exception as exc:
-                    log.warning("Reconnect game view broadcast failed: %s", exc)
+                    log.warning("DEGRADED: reconnect game view broadcast failed: %s", exc)
             elif player_id in self._builders:
                 # Resume in-progress character creation
                 builder = self._builders[player_id]
@@ -957,7 +957,7 @@ class GameServer:
                 log.info("VOICE: TTS synthesized %d bytes for segment '%s...'",
                          len(audio_bytes), segment.text[:40])
             except Exception as exc:
-                log.warning("VOICE: TTS synthesis failed for segment: %s", exc)
+                log.warning("DEGRADED: TTS synthesis failed for segment: %s", exc)
 
             if segment.audience == Audience.ALL:
                 if audio_bytes:
