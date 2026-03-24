@@ -19,6 +19,10 @@ dinkus:
   enabled: true
   cooldown: 2
   default_weight: medium
+  glyph:
+    light: "—  ✦  —"
+    medium: "✦ ✦ ✦"
+    heavy: "✦ ✦ ✦ ✦ ✦"
 
 session_opener:
   enabled: true

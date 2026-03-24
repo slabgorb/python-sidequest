@@ -33,14 +33,14 @@ class DinkusResolver:
         world: str | None = None,
         cooldown: int = _DEFAULT_COOLDOWN,
         default_weight: str = _DEFAULT_WEIGHT,
-        glyph: str | None = None,
+        glyph: str | dict[str, str] | None = None,
         enabled: bool = True,
     ) -> None:
         self.pack_dir = pack_dir
         self.world = world
         self.cooldown = cooldown
         self.default_weight = default_weight
-        self.glyph = glyph
+        self._glyph_raw = glyph
         self.enabled = enabled
 
         self._genre_assets: dict[str, Path] = {}
@@ -87,14 +87,23 @@ class DinkusResolver:
 
         return None
 
-    def resolve_for_render(self, weight: str) -> dict:
-        """Resolve what to render: image path or glyph fallback."""
-        path = self.resolve_asset(weight)
-        if path is not None:
-            return {"type": "image", "path": path}
+    @property
+    def glyph(self) -> str | dict[str, str] | None:
+        """The raw glyph config (string or per-weight dict)."""
+        return self._glyph_raw
 
-        glyph = self.glyph if self.glyph is not None else _DEFAULT_GLYPH
-        return {"type": "glyph", "glyph": glyph}
+    def glyph_for_weight(self, weight: str) -> str:
+        """Resolve the glyph string for a specific weight tier."""
+        raw = self._glyph_raw
+        if isinstance(raw, dict):
+            return raw.get(weight, raw.get("medium", _DEFAULT_GLYPH))
+        if isinstance(raw, str):
+            return raw
+        return _DEFAULT_GLYPH
+
+    def resolve_for_render(self, weight: str) -> dict:
+        """Resolve what to render: always a glyph."""
+        return {"type": "glyph", "glyph": self.glyph_for_weight(weight)}
 
     def advance_block(self) -> None:
         """Track a narration block passing (for cooldown)."""

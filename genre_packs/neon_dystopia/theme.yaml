@@ -19,6 +19,10 @@ dinkus:
   enabled: true
   cooldown: 3
   default_weight: light
+  glyph:
+    light: "◇"
+    medium: "◆ ◆ ◆"
+    heavy: "▮ ◆ ▮ ◆ ▮"
 
 session_opener:
   enabled: true

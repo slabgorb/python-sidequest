@@ -505,37 +505,51 @@ class TestDinkusHTMLRendering:
 class TestDinkusFallbackChain:
     """Dinkus always renders something — 4-tier fallback chain."""
 
-    def test_image_asset_used_when_available(self, tmp_path):
-        """When image exists, it's used (tier 1/2)."""
+    def test_glyph_always_used(self, tmp_path):
+        """Glyphs are always used, even when image assets exist."""
         from sidequest.dinkus import DinkusResolver
 
         pack_dir = _make_dinkus_dir(tmp_path)
-        resolver = DinkusResolver(pack_dir=pack_dir)
-
-        result = resolver.resolve_for_render("medium")
-        assert result["type"] == "image"
-        assert result["path"] is not None
-
-    def test_glyph_fallback_when_no_image(self, tmp_path):
-        """When no image but glyph configured, glyph is used (tier 3)."""
-        from sidequest.dinkus import DinkusResolver
-
-        # No dinkus images
-        resolver = DinkusResolver(pack_dir=tmp_path, glyph="-- * --")
+        resolver = DinkusResolver(pack_dir=pack_dir, glyph="-- * --")
 
         result = resolver.resolve_for_render("medium")
         assert result["type"] == "glyph"
         assert result["glyph"] == "-- * --"
 
+    def test_per_weight_glyphs(self, tmp_path):
+        """Dict-style glyph config returns different glyphs per weight."""
+        from sidequest.dinkus import DinkusResolver
+
+        resolver = DinkusResolver(
+            pack_dir=tmp_path,
+            glyph={"light": "·", "medium": "⁂", "heavy": "✠  ⁂  ✠"},
+        )
+
+        assert resolver.resolve_for_render("light")["glyph"] == "·"
+        assert resolver.resolve_for_render("medium")["glyph"] == "⁂"
+        assert resolver.resolve_for_render("heavy")["glyph"] == "✠  ⁂  ✠"
+
+    def test_per_weight_falls_back_to_medium(self, tmp_path):
+        """Dict missing a weight falls back to medium key."""
+        from sidequest.dinkus import DinkusResolver
+
+        resolver = DinkusResolver(
+            pack_dir=tmp_path,
+            glyph={"medium": "⁂"},
+        )
+
+        result = resolver.resolve_for_render("heavy")
+        assert result["glyph"] == "⁂"
+
     def test_default_glyph_when_nothing_configured(self, tmp_path):
-        """When no image and no glyph, default glyph used (tier 4)."""
+        """When no glyph configured, default glyph used."""
         from sidequest.dinkus import DinkusResolver
 
         resolver = DinkusResolver(pack_dir=tmp_path)
 
         result = resolver.resolve_for_render("medium")
         assert result["type"] == "glyph"
-        assert len(result["glyph"]) > 0  # some default string
+        assert len(result["glyph"]) > 0
 
 
 # ---------------------------------------------------------------------------

@@ -1,14 +1,15 @@
-"""Render dinkus and drop cap assets for genre packs — pre-generated decorations.
+"""Render drop cap assets for genre packs — pre-generated decorations.
 
-Reads prompts.yaml from each genre pack's assets/dinkus/ and assets/drop_caps/
-directories, then generates images via the running sidequest-renderer daemon.
+Reads prompts.yaml from each genre pack's assets/drop_caps/ directory,
+then generates images via the running sidequest-renderer daemon.
 Uses scene_illustration tier and crops/resizes to target dimensions.
+
+Dinkus ornaments use unicode glyphs configured in theme.yaml (no images).
 
 Usage:
     python -m sidequest.tools.render_assets --genre mutant_wasteland
     python -m sidequest.tools.render_assets --genre all --dry-run
-    python -m sidequest.tools.render_assets --genre low_fantasy --type dinkus
-    python -m sidequest.tools.render_assets --genre mutant_wasteland --type drop_caps --letters A,M,T
+    python -m sidequest.tools.render_assets --genre mutant_wasteland --letters A,M,T
     python -m sidequest.tools.render_assets --genre all --force
 """
 
@@ -48,8 +49,8 @@ class AssetJob:
     """A single image to render."""
 
     genre: str
-    asset_type: str  # "dinkus" or "drop_cap"
-    name: str  # e.g. "medium" or "A"
+    asset_type: str  # "drop_cap"
+    name: str  # e.g. "A"
     prompt: str
     negative_prompt: str
     target_width: int
@@ -62,38 +63,6 @@ def compute_asset_seed(genre: str, asset_type: str, name: str) -> int:
     """Deterministic seed from genre + asset type + name."""
     digest = hashlib.sha256(f"asset_{genre}_{asset_type}_{name}".encode()).hexdigest()
     return int(digest[:8], 16)
-
-
-def load_dinkus_jobs(genre: str, pack_dir: Path) -> list[AssetJob]:
-    """Load dinkus render jobs from prompts.yaml."""
-    prompts_path = pack_dir / "assets" / "dinkus" / "prompts.yaml"
-    if not prompts_path.exists():
-        return []
-
-    data = yaml.safe_load(prompts_path.read_text())
-    if not data:
-        return []
-
-    jobs: list[AssetJob] = []
-    for weight in ("light", "medium", "heavy"):
-        spec = data.get(weight)
-        if not spec:
-            continue
-
-        size = spec.get("size", [512, 128])
-        jobs.append(AssetJob(
-            genre=genre,
-            asset_type="dinkus",
-            name=weight,
-            prompt=spec["prompt"],
-            negative_prompt=data.get("common", {}).get("negative_prompt", ""),
-            target_width=size[0],
-            target_height=size[1],
-            output_path=pack_dir / "assets" / "dinkus" / f"{weight}.png",
-            seed=compute_asset_seed(genre, "dinkus", weight),
-        ))
-
-    return jobs
 
 
 def load_drop_cap_jobs(genre: str, pack_dir: Path) -> list[AssetJob]:
@@ -229,20 +198,16 @@ async def render_jobs(jobs: list[AssetJob]) -> int:
 
 @click.command()
 @click.option("--genre", required=True, help="Genre pack name or 'all'")
-@click.option("--type", "asset_type", default="all",
-              type=click.Choice(["dinkus", "drop_caps", "all"]),
-              help="Asset type to render (default: all)")
 @click.option("--letters", default=None, help="Comma-separated letters to render (e.g. A,M,T)")
 @click.option("--force", is_flag=True, help="Re-render even if output exists")
 @click.option("--dry-run", is_flag=True, help="Show prompts without generating images")
 def cli(
     genre: str,
-    asset_type: str,
     letters: str | None,
     force: bool,
     dry_run: bool,
 ):
-    """Pre-generate dinkus and drop cap assets for genre packs."""
+    """Pre-generate drop cap assets for genre packs."""
     from sidequest.genre.loader import GenrePackLoader
 
     loader = GenrePackLoader()
@@ -262,16 +227,9 @@ def cli(
 
         console.print(f"\n[bold cyan]Genre: {genre_name}[/bold cyan]")
 
-        jobs: list[AssetJob] = []
-
-        if asset_type in ("dinkus", "all"):
-            jobs.extend(load_dinkus_jobs(genre_name, pack_dir))
-
-        if asset_type in ("drop_caps", "all"):
-            caps = load_drop_cap_jobs(genre_name, pack_dir)
-            if letter_set:
-                caps = [j for j in caps if j.name in letter_set]
-            jobs.extend(caps)
+        jobs = load_drop_cap_jobs(genre_name, pack_dir)
+        if letter_set:
+            jobs = [j for j in jobs if j.name in letter_set]
 
         # Filter already-rendered (unless --force)
         if not force:
@@ -285,14 +243,11 @@ def cli(
             console.print("  Nothing to render.")
             continue
 
-        # Summary
-        dinkus_count = sum(1 for j in jobs if j.asset_type == "dinkus")
-        cap_count = sum(1 for j in jobs if j.asset_type == "drop_cap")
-        console.print(f"  Dinkus: {dinkus_count}  Drop caps: {cap_count}")
+        console.print(f"  Drop caps: {len(jobs)}")
 
         if dry_run:
             for job in jobs:
-                console.print(f"\n  [green]{job.asset_type}/{job.name}[/green] "
+                console.print(f"\n  [green]{job.name}[/green] "
                               f"({job.target_width}x{job.target_height})")
                 console.print(f"    Prompt: {job.prompt[:120]}...")
                 if job.negative_prompt:
