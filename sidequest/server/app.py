@@ -87,6 +87,8 @@ class GameServer:
     async def _broadcast_audio_cue(self, narration: str) -> None:
         """Extract audio cues from narration and broadcast AUDIO_CUE to all clients."""
         if self.audio_interpreter is None or self._genre_pack is None:
+            log.warning("AUDIO_CUE: skipped — interpreter=%s genre_pack=%s",
+                        self.audio_interpreter is not None, self._genre_pack is not None)
             return
 
         from sidequest.audio.library_backend import LibraryBackend
@@ -94,6 +96,7 @@ class GameServer:
 
         audio_config = getattr(self._genre_pack, "audio", None)
         if audio_config is None:
+            log.warning("AUDIO_CUE: skipped — genre_pack has no audio config")
             return
 
         log.info("AudioInterpreter input: %d chars, text=%s", len(narration), repr(narration[:100]) if narration else "EMPTY")
@@ -213,8 +216,8 @@ class GameServer:
                 self._builders[pid] = CharacterBuilder.from_dict(bdict, self._genre_pack)
             if self._builders:
                 log.info("Restored %d in-progress character builders", len(self._builders))
-        except Exception:
-            log.warning("Failed to restore character builders")
+        except Exception as exc:
+            log.error("Failed to restore character builders: %s", exc, exc_info=True)
 
     def create_app(self) -> web.Application:
         """Create the aiohttp application with WebSocket and static routes."""
@@ -409,18 +412,23 @@ class GameServer:
     async def _broadcast_game_views(self, player_id: str) -> None:
         """Broadcast CHARACTER_SHEET and INVENTORY to the requesting player."""
         if self.orchestrator is None:
+            log.warning("GAME_VIEWS: skipped — orchestrator not initialized")
             return
         state = self.orchestrator.state
         ws = self.clients.get(player_id)
         if ws is None:
+            log.warning("GAME_VIEWS: no websocket for player %s", player_id)
             return
 
         # Find this player's character
+        player_name = self.player_names.get(player_id)
         char = next(
-            (c for c in state.characters if c.player_name == self.player_names.get(player_id)),
+            (c for c in state.characters if c.player_name == player_name),
             None,
         )
         if char is None:
+            log.warning("GAME_VIEWS: character not found for player %s (name=%r, %d chars in state)",
+                        player_id, player_name, len(state.characters))
             return
 
         # Character sheet data

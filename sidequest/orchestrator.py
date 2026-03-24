@@ -555,6 +555,8 @@ class Orchestrator:
                 voice_adapter = LocalVoiceAdapter()
             except Exception:
                 log.exception("Failed to initialize voice adapter")
+        if voice_adapter is None and enable_tts:
+            log.warning("VOICE: adapter init failed — TTS disabled for this session")
         self._voice_adapter = voice_adapter
 
         # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
@@ -680,6 +682,7 @@ class Orchestrator:
     def _init_voice_pipeline(self, genre_pack: GenrePack | None) -> None:
         """Set up TTS pipeline: VoiceRouter + registry from genre pack."""
         if self.voice_adapter is None:
+            log.warning("VOICE: pipeline disabled — no voice adapter (TTS will be text-only)")
             self.voice_router: VoiceRouter | None = None
             self.voice_registry: VoicePresetRegistry | None = None
             self._synthesis_stream = None
@@ -734,7 +737,7 @@ class Orchestrator:
                     engine, effects_library=self.effects_library
                 )
             except Exception as piper_exc:
-                log.warning("Failed to initialize TTS synthesis stream: %s", piper_exc)
+                log.error("VOICE: both Kokoro and Piper TTS failed — voice narration unavailable: %s", piper_exc)
                 self._synthesis_stream = None
 
         # Validate required voice models from genre pack
@@ -938,16 +941,19 @@ class Orchestrator:
     async def _init_lore_rag(self) -> None:
         """Initialize the RAG lore retrieval pipeline if dependencies are available."""
         if self.genre_pack is None or self.save_dir is None:
+            log.warning("RAG_LORE: disabled — genre_pack=%s save_dir=%s",
+                        self.genre_pack is not None, self.save_dir is not None)
             return
 
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError:
-            log.info("sentence-transformers not installed — using static lore retrieval")
+            log.warning("RAG_LORE: disabled — sentence-transformers not installed (static lore only)")
             return
 
         pack_dir = getattr(self.genre_pack, "pack_dir", None)
         if pack_dir is None:
+            log.warning("RAG_LORE: disabled — genre_pack has no pack_dir attribute")
             return
 
         lore_db_path = self.save_dir / "lore.db"
@@ -1725,7 +1731,7 @@ class Orchestrator:
             return
         try:
             if not should_generate(response, self.state, self._previous_location):
-                log.warning("RENDER: beat filter suppressed (location=%s)", self.state.location)
+                log.info("RENDER: beat filter suppressed (location=%s)", self.state.location)
                 self._previous_location = self.state.location
                 return
             log.warning("RENDER: beat filter passed, interpreting scene...")
@@ -1885,10 +1891,12 @@ class Orchestrator:
     async def _bg_document(self, response: str) -> None:
         """Background: detect and render in-game documents from narrator response."""
         if self._on_render_complete is None:
+            log.debug("DOCUMENT: skipped — no render callback wired")
             return
 
         result = self._detect_document(response)
         if result is None:
+            log.debug("DOCUMENT: no document triggers matched in narration")
             return
 
         template_name, title, body = result
@@ -1901,7 +1909,8 @@ class Orchestrator:
             # Check template exists for this genre
             available = list_templates(genre_slug)
             if template_name not in available:
-                log.info("Document template '%s' not found for genre '%s'", template_name, genre_slug)
+                log.warning("DOCUMENT: template '%s' not found for genre '%s' (available: %s)",
+                            template_name, genre_slug, available)
                 return
 
             from pathlib import Path
@@ -2005,7 +2014,7 @@ class Orchestrator:
                             self.state.activate_trope(td.id)
                             log.info("Trope activated via event trigger: %s", td.id)
                         except ValueError:
-                            pass  # Already active
+                            log.debug("Trope %s already active — skipping activation", td.id)
                 except Exception:
                     log.warning("Trope trigger evaluation failed")
 
@@ -2108,10 +2117,12 @@ class Orchestrator:
             log.warning("TTS: skipped — empty narration")
             return
         if self.voice_adapter is None or self.voice_router is None:
-            log.debug("TTS: skipped — no server-side voice adapter (client handles TTS)")
+            log.info("TTS: skipped — no server-side voice adapter (adapter=%s, router=%s)",
+                     type(self.voice_adapter).__name__ if self.voice_adapter else "None",
+                     type(self.voice_router).__name__ if self.voice_router else "None")
             return
         if not getattr(self.voice_adapter, "is_connected", False):
-            log.debug("TTS: skipped — server voice adapter not connected (client handles TTS)")
+            log.info("TTS: skipped — server voice adapter not connected")
             return
         log.info("TTS: starting server-side synthesis for %d chars", len(narration))
 
@@ -2131,6 +2142,7 @@ class Orchestrator:
 
             pairs = self.voice_router.route(tts_text)
             if not pairs:
+                log.warning("TTS: voice router produced 0 pairs for %d char text", len(tts_text))
                 return
 
             # Collect all synthesized segments to compute actual voice duration
@@ -2147,6 +2159,7 @@ class Orchestrator:
                             total_voice_duration_ms += int(seg_duration)
 
             if not audio_segments:
+                log.warning("TTS: synthesis produced 0 audio segments from %d text pairs", len(pairs))
                 return
 
             async def _segment_gen():

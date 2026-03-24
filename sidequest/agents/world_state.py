@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any, TYPE_CHECKING
+
+logger = logging.getLogger(__name__)
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
@@ -100,7 +103,7 @@ class WorldStatePatch(BaseModel):
                 try:
                     result[name] = int(val)
                 except (ValueError, TypeError):
-                    pass
+                    logger.error("HP_CHANGES: dropping non-numeric value for %s: %r — combat damage LOST", name, val)
         return result
 
 

@@ -350,6 +350,8 @@ class SidequestClientApp(QMainWindow):
         tier = payload.get("tier", "")
         description = payload.get("description", "")
         if not url:
+            log.warning("IMAGE received but url is empty: render_id=%s tier=%s",
+                        payload.get("render_id"), payload.get("tier"))
             return
         if url.startswith("/"):
             base = getattr(self, "_server_base_url", "")
@@ -390,7 +392,7 @@ class SidequestClientApp(QMainWindow):
         if local_audio is not None:
             asyncio.ensure_future(local_audio.handle_voice_text(payload))
         else:
-            log.debug("VOICE_TEXT received but no local_audio client configured")
+            log.warning("VOICE_TEXT dropped — local_audio client not initialized")
 
     def _on_audio_cue(self, payload: dict) -> None:
         """Handle AUDIO_CUE messages — route mood/SFX to AudioMixer."""
@@ -398,7 +400,8 @@ class SidequestClientApp(QMainWindow):
         if local_audio is not None:
             local_audio.handle_audio_cue(payload)
         else:
-            log.debug("AUDIO_CUE received but no local_audio client configured")
+            log.warning("AUDIO_CUE dropped — local_audio client not initialized (mood=%s)",
+                        payload.get("mood"))
 
     def _on_turn_status(self, payload: dict) -> None:
         """Handle turn status updates."""

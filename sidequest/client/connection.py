@@ -87,8 +87,8 @@ class GameClient:
                 if disconnect_handler:
                     try:
                         disconnect_handler({})
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        log.warning("Disconnect handler failed: %s", exc)
 
     def _handle_message(self, data):
         """Parse JSON and dispatch to the registered handler."""

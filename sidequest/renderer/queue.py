@@ -105,7 +105,8 @@ class RenderQueue:
                     if not future.done():
                         future.set_result(result)
             except Exception as exc:
-                log.warning("Render failed for cue %s: %s", cue.tier, exc)
+                log.error("RENDER_FAILED: tier=%s subject=%r error=%s (%s)",
+                          cue.tier, cue.subject[:60] if cue.subject else "", type(exc).__name__, exc)
                 if not future.done():
                     future.set_result(None)
             finally:
@@ -146,12 +147,15 @@ class CachedRenderQueue:
             try:
                 cached = self._cache.get(cue)
                 if cached is not None:
+                    log.info("RENDER_CACHE: hit for tier=%s subject=%r", cue.tier, cue.subject[:40] if cue.subject else "")
                     await self._on_complete(cached)
                 else:
+                    log.info("RENDER_CACHE: miss for tier=%s, rendering...", cue.tier)
                     result = await self._renderer.render(cue)
                     self._cache.put(cue, result)
                     await self._on_complete(result)
             except Exception as exc:
-                log.warning("Render failed for cue %s: %s", cue.tier, exc)
+                log.error("RENDER_FAILED: tier=%s subject=%r error=%s (%s)",
+                          cue.tier, cue.subject[:60] if cue.subject else "", type(exc).__name__, exc)
             finally:
                 self._queue.task_done()

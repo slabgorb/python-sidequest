@@ -447,6 +447,20 @@ class GameState(BaseModel):
 
     def apply_patch(self, patch: dict, genre_pack: object | None = None) -> None:
         """Apply a partial update from the world_state agent."""
+        _known_keys = {
+            "location", "time_of_day", "current_region", "discover_regions",
+            "discover_routes", "discover_landmarks", "notes", "hp_changes",
+            "narrative_log_entry", "combat", "atmosphere", "active_stakes",
+            "active_quests", "quest_updates", "tone_axes", "npcs_present",
+            "npc_attitudes", "gold_delta", "items_gained", "items_lost",
+            "xp_gained", "character_progression", "lore_established",
+            "inventory_events",
+        }
+        _applied = [k for k in patch if k in _known_keys]
+        _ignored = [k for k in patch if k not in _known_keys]
+        if _ignored:
+            _log.warning("STATE_PATCH: ignoring unknown keys: %s (applied: %s)", _ignored, _applied)
+        _log.info("STATE_PATCH: applying %d keys: %s", len(_applied), _applied)
         if "location" in patch:
             self.location = patch["location"]
 
@@ -551,6 +565,7 @@ class GameState(BaseModel):
                     raw_name.lower().replace(" ", "_") if raw_name else ""
                 )
                 if not npc_id:
+                    _log.warning("NPC_UPSERT: skipping NPC with empty id/name: %s", npc_data)
                     continue
                 existing = None
                 for npc in self.npc_registry.npcs:
@@ -558,6 +573,8 @@ class GameState(BaseModel):
                         existing = npc
                         break
                 if existing:
+                    _log.info("NPC_UPSERT: updating existing '%s' (fields: %s)",
+                              existing.name, [k for k in npc_data if k not in ("id", "name")])
                     # Update all provided fields — don't silently drop personality,
                     # backstory, relationships, etc. on re-encounter
                     _npc_str_fields = ("description", "location", "personality",

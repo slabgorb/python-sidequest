@@ -97,13 +97,16 @@ class LocalAudioClient:
 
     def handle_audio_cue(self, payload: dict) -> None:
         """Handle AUDIO_CUE payload — crossfade music, play SFX via AudioMixer."""
+        if self._mixer is None:
+            log.error("[AUDIO_CUE] mixer is None — audio playback impossible")
+            return
         try:
             mood = payload.get("mood")
             music_track = payload.get("music_track")
             sfx_triggers = payload.get("sfx_triggers", [])
             log.info("[AUDIO_CUE] mood=%s, track=%s, sfx=%s, current_mood=%s, mixer=%s",
                      mood, music_track, sfx_triggers, self._current_mood,
-                     type(self._mixer).__name__ if self._mixer else "None")
+                     type(self._mixer).__name__)
 
             # Music crossfade on mood change
             if mood is not None and mood != self._current_mood:

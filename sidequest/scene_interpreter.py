@@ -383,11 +383,13 @@ class SceneInterpreter:
         Pure dialogue and empty text produce no cues.
         """
         if not narrative.strip():
+            log.debug("SCENE_INTERPRET: empty narrative, no cues")
             return []
 
         narrative = self._substitute_vars(narrative, state)
 
         if _is_dialogue_only(narrative):
+            log.info("SCENE_INTERPRET: dialogue-only narrative, skipping render cues")
             return []
 
         # Decrement location cooldown each turn
