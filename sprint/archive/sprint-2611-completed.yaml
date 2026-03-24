@@ -1544,3 +1544,8 @@ completed_stories:
     title: Action preprocessor — haiku cleans speech input, reframes perspective per viewer
     points: 5
     completed: '2026-03-24'
+  - id: 57-19
+    epic: ''
+    title: "Responsive layout — collapsible sidebar, mobile-friendly breakpoints"
+    points: 3
+    completed: '2026-03-24'
