@@ -116,13 +116,10 @@ body {{
 .dinkus {{
   text-align: center;
   margin: 24px 0;
-  opacity: 0.5;
+  opacity: 0.6;
+  letter-spacing: 0.3em;
+  font-size: 1.2em;
   user-select: none;
-}}
-
-.dinkus img {{
-  max-width: 60%;
-  height: auto;
 }}
 
 .pull-quote {{

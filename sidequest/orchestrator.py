@@ -87,7 +87,6 @@ from sidequest.game.progression import (
     update_abilities_on_tier_up,
 )
 from sidequest.game.session_stats import SessionStats
-from sidequest.session_opener import SessionOpener
 from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
 from sidequest.slash_commands.tone import register_tone_command
@@ -492,14 +491,6 @@ class Orchestrator:
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
 
         # Session opener: cinematic entry via drop cap + dinkus + pull quote
-        _pack_dir = getattr(genre_pack, "pack_dir", None) if genre_pack else None
-        if genre_pack is not None and _pack_dir is not None:
-            self.session_opener: SessionOpener | None = SessionOpener(
-                pack_dir=_pack_dir,
-                theme=genre_pack.theme,
-            )
-        else:
-            self.session_opener = None
         self.intent_router = IntentRouter(llm_enabled=genre_pack is not None)
         self._routing_config: IntentRoutingConfig | None = (
             genre_pack.intent_routing if genre_pack else None
@@ -893,19 +884,7 @@ class Orchestrator:
         # Initialize RAG lore retrieval pipeline
         await self._init_lore_rag()
 
-        # Compose session opener from narrative history
-        if self.session_opener is not None:
-            history = [
-                {"description": e.description}
-                for e in self.state.narrative_log
-            ]
-            location = getattr(self.state, "current_location", "")
-            self._opener_result = self.session_opener.compose(
-                narrative_history=history or None,
-                location=location or "",
-            )
-        else:
-            self._opener_result = None
+        self._opener_result = None
 
     async def stop(self) -> None:
         """Stop audio queue, shut down mixer, and release renderer resources."""
@@ -1445,26 +1424,12 @@ class Orchestrator:
         return response
 
     def get_session_opener_text(self) -> str | None:
-        """Return composed session opener text, consuming the result.
-
-        Returns the cinematic opener (drop cap + dinkus + pull quote) if one
-        was composed during start(), otherwise None.  Each call drains the
-        buffer so the opener is emitted only once.
-        """
+        """Return composed session opener text, consuming the result."""
         result = self._opener_result
         if result is None:
             return None
         self._opener_result = None
-        return result.text
-
-    def get_session_opener_segments(self) -> list:
-        """Return composed session opener segments (NarrationSegment list).
-
-        Non-destructive peek — does NOT consume the opener result.
-        """
-        if self._opener_result is None:
-            return []
-        return list(self._opener_result.segments)
+        return result if isinstance(result, str) else None
 
     async def generate_idle_nudge(self) -> str:
         """Generate a brief, scene-aware nudge for idle players.
