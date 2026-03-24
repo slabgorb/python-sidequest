@@ -17,11 +17,6 @@ def parse_args() -> argparse.Namespace:
         help="Genre pack to load (default: low_fantasy)",
     )
     parser.add_argument(
-        "--client",
-        default=None,
-        help="Launch PySide6 game client, connecting to the given WebSocket URL",
-    )
-    parser.add_argument(
         "--world",
         default=None,
         help="World within the genre pack (e.g., shattered_reach)",
@@ -59,14 +54,9 @@ def main() -> None:
         from sidequest.server.cli import run_server
         run_server(args)
         return
-    if args.client:
-        from sidequest.client.cli import run_client
-        run_client(url=args.client)
-        return
-
     console.print(
-        "[yellow]No client configured. "
-        "TUI and Discord have been removed — custom game console coming soon.[/yellow]"
+        "[yellow]Use --server to start the game server. "
+        "Connect via the React web client at http://localhost:8765[/yellow]"
     )
 
 

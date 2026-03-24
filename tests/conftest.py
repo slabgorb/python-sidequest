@@ -1,37 +1,6 @@
-"""Shared pytest fixtures for Sidequest UI tests.
-
-Story 4-14: Headless Test Harness — provides reusable fixtures and helpers
-for all Textual Pilot integration tests.
-
-These fixtures depend on sidequest.testing which does not yet exist (RED state).
-"""
+"""Shared pytest fixtures for Sidequest tests."""
 
 from __future__ import annotations
-
-import os
-# Force Qt offscreen rendering — no visible windows or Dock icons during tests.
-# Must be set before any PySide6/Qt import in any xdist worker.
-os.environ["QT_QPA_PLATFORM"] = "offscreen"
-# Prevent macOS from registering test processes as foreground apps (no Dock icon)
-os.environ["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
-# Suppress QtWebEngine GPU process spawning (NarrativeView uses QWebEngineView)
-os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--disable-gpu --no-sandbox --single-process"
-
-import pytest as _pytest
-
-
-@_pytest.fixture(scope="session")
-def qapp():
-    """Session-scoped QApplication singleton — created once with offscreen platform.
-
-    Must be requested (directly or via usefixtures) by any test that needs Qt widgets.
-    The env vars above ensure offscreen rendering and no Dock icon.
-    """
-    from PySide6.QtWidgets import QApplication
-
-    app = QApplication.instance() or QApplication([])
-    yield app
-
 
 import sqlite3 as _sqlite3
 
