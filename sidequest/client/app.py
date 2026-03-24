@@ -135,15 +135,29 @@ class SidequestClientApp(QMainWindow):
             from sidequest.client.audio_coordinator import AudioCoordinator
             from sidequest.client.local_audio import LocalAudioClient
             from sidequest.voice.local_adapter import LocalVoiceAdapter
-            from sidequest.voice.piper import PiperEngine
             from sidequest.voice.router import VoiceRouter
 
-            engine = PiperEngine()
+            # Try Kokoro first (54 voices, 24kHz), fall back to Piper
+            engine = None
+            try:
+                from sidequest.voice.kokoro import KokoroEngine
+                engine = KokoroEngine()
+                await engine.warm_up()
+                log.info("Client TTS: Kokoro (%d voices)", len(engine.list_voices()))
+            except Exception as exc:
+                log.warning("Kokoro unavailable, falling back to Piper: %s", exc)
+                engine = None
+
+            if engine is None:
+                from sidequest.voice.piper import PiperEngine
+                engine = PiperEngine()
+                await engine.warm_up()
+                log.info("Client TTS: Piper")
+
             adapter = LocalVoiceAdapter()
             router = VoiceRouter()
             mixer = AudioMixer()
 
-            await engine.warm_up()
             await adapter.warm_up()
 
             coordinator = AudioCoordinator(mixer=mixer, adapter=adapter)

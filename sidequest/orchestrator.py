@@ -2069,12 +2069,12 @@ class Orchestrator:
             log.warning("TTS: skipped — empty narration")
             return
         if self.voice_adapter is None or self.voice_router is None:
-            log.warning("TTS: skipped — voice_adapter=%s voice_router=%s", self.voice_adapter, self.voice_router)
+            log.debug("TTS: skipped — no server-side voice adapter (client handles TTS)")
             return
         if not getattr(self.voice_adapter, "is_connected", False):
-            log.warning("TTS: skipped — voice adapter not connected")
+            log.debug("TTS: skipped — server voice adapter not connected (client handles TTS)")
             return
-        log.warning("TTS: starting synthesis for %d chars", len(narration))
+        log.info("TTS: starting server-side synthesis for %d chars", len(narration))
 
         try:
             # Digest: condense long narration before TTS

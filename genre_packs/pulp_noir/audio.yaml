@@ -41,6 +41,32 @@ mood_tracks:
     - path: audio/jazz_pd/Keepin'_Myself_For_You.ogg
       title: "Keepin' Myself For You"
       bpm: 70
+  # tavern alias — maps core interpreter keywords to speakeasy jazz
+  tavern: &speakeasy_tracks
+    - path: audio/music/speakeasy.ogg
+      title: "The Joint"
+      bpm: 120
+    - path: audio/jazz_pd/Bashful Baby.ogg
+      title: "Bashful Baby"
+      bpm: 110
+    - path: audio/jazz_pd/Here Comes Emaline.ogg
+      title: "Here Comes Emaline"
+      bpm: 120
+    - path: audio/jazz_pd/Krazy Kat.ogg
+      title: "Krazy Kat"
+      bpm: 130
+    - path: audio/jazz_pd/Last Night On The Back Porch.ogg
+      title: "Last Night On The Back Porch"
+      bpm: 115
+    - path: audio/jazz_pd/Messin' Around.ogg
+      title: "Messin' Around"
+      bpm: 125
+    - path: audio/jazz_pd/Riverboat_Shuffle.ogg
+      title: "Riverboat Shuffle"
+      bpm: 135
+    - path: audio/jazz_pd/There'll Be Some Changes Made.ogg
+      title: "There'll Be Some Changes Made"
+      bpm: 120
   speakeasy:
     - path: audio/music/speakeasy.ogg
       title: "The Joint"

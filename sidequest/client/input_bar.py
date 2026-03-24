@@ -27,6 +27,32 @@ class _ActionInput(QTextEdit):
         if event.key() == Qt.Key_Escape:
             self.clear()
             return
+        # Emacs keybindings
+        if event.modifiers() & Qt.ControlModifier:
+            cursor = self.textCursor()
+            if event.key() == Qt.Key_K:
+                # Kill to end of line
+                cursor.movePosition(cursor.MoveOperation.EndOfBlock, cursor.MoveMode.KeepAnchor)
+                cursor.removeSelectedText()
+                self.setTextCursor(cursor)
+                return
+            if event.key() == Qt.Key_A:
+                # Beginning of line
+                cursor.movePosition(cursor.MoveOperation.StartOfBlock)
+                self.setTextCursor(cursor)
+                return
+            if event.key() == Qt.Key_E:
+                # End of line
+                cursor.movePosition(cursor.MoveOperation.EndOfBlock)
+                self.setTextCursor(cursor)
+                return
+            if event.key() == Qt.Key_U:
+                # Kill whole line
+                cursor.movePosition(cursor.MoveOperation.StartOfBlock)
+                cursor.movePosition(cursor.MoveOperation.EndOfBlock, cursor.MoveMode.KeepAnchor)
+                cursor.removeSelectedText()
+                self.setTextCursor(cursor)
+                return
         super().keyPressEvent(event)
 
 
