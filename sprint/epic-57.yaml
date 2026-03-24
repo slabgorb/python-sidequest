@@ -153,9 +153,12 @@ stories:
     title: "PartyPanel — character portraits, HP bars, status effects sidebar"
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-16
     title: "AudioStatus bar — now-playing track, volume sliders for music/SFX/voice"
     points: 2
