@@ -34,9 +34,9 @@ export function InventoryPanel({ data }: InventoryPanelProps) {
         <div key={type}>
           <h3 className="text-sm font-semibold capitalize mb-1">{type}</h3>
           <ul className="space-y-2">
-            {items.map((item) => (
+            {items.map((item, idx) => (
               <li
-                key={item.name}
+                key={`${item.type}-${item.name}-${idx}`}
                 data-testid={`item-${item.name}`}
                 data-equipped={item.equipped != null ? String(item.equipped) : undefined}
                 className="p-2 rounded bg-[var(--surface)]"

@@ -33,13 +33,16 @@ export function OverlayManager({ characterData, inventoryData, children }: Overl
         return;
       }
 
+      const toggle = (overlay: OverlayType) =>
+        setActiveOverlay((prev) => (prev === overlay ? null : overlay));
+
       if (key === 'c' && characterData) {
-        setActiveOverlay((prev) => (prev === 'character' ? null : 'character'));
+        toggle('character');
         return;
       }
 
       if (key === 'i' && inventoryData) {
-        setActiveOverlay((prev) => (prev === 'inventory' ? null : 'inventory'));
+        toggle('inventory');
       }
     },
     [characterData, inventoryData],
