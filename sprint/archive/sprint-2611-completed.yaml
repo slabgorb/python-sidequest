@@ -1627,3 +1627,8 @@ completed_stories:
     title: React shell — Vite + React + TypeScript scaffold with WebSocket hook and ConnectScreen
     points: 3
     completed: '2026-03-24'
+  - id: 57-2
+    epic: ''
+    title: NarrativeView — scrolling HTML narrative with inline images and narration chunks
+    points: 3
+    completed: '2026-03-24'
