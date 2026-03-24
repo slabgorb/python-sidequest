@@ -343,6 +343,8 @@ class GenrePackLoader:
             if world_map.exists():
                 pack_data["world_map_path"] = world_map
 
-            return resolve(genre_pack, world_config)
+            resolved = resolve(genre_pack, world_config)
+            resolved.pack_dir = pack_dir  # type: ignore[attr-defined]
+            return resolved
 
         return genre_pack

@@ -342,9 +342,10 @@ class GameServer:
             log.info("Narration complete: %d chunks, %d chars, response=%s",
                      seq, len(response), repr(response[:120]) if response else "EMPTY")
 
-            # Voice text for TTS — non-blocking, failure must not affect narration
+            # Voice text for TTS — skip for slash commands (structured data, not narration)
+            is_slash_command = action.strip().startswith("/")
             try:
-                if response.strip():
+                if response.strip() and not is_slash_command:
                     voice_segments = NarrationSegment.from_text_to_list(response)
                     await self.dispatch_voice_segments(voice_segments)
                 else:
