@@ -45,6 +45,32 @@ export function useGameSocket({
     };
 
     ws.onmessage = (ev: MessageEvent) => {
+      if (ev.data instanceof Blob) {
+        // Binary frame: 4-byte header length (BE uint32) + JSON header + PCM float32 audio @ 24kHz mono
+        // Parse header to get message type, then decode PCM and play through Web Audio API
+        ev.data.arrayBuffer().then((buf) => {
+          const view = new DataView(buf);
+          const headerLen = view.getUint32(0, false); // big-endian
+          const headerBytes = new Uint8Array(buf, 4, headerLen);
+          const header = JSON.parse(new TextDecoder().decode(headerBytes));
+          const audioData = new Float32Array(buf, 4 + headerLen);
+
+          if (audioData.length === 0) return;
+
+          // Play PCM float32 @ 24kHz mono via Web Audio API
+          const ctx = new AudioContext({ sampleRate: 24000 });
+          const audioBuffer = ctx.createBuffer(1, audioData.length, 24000);
+          audioBuffer.getChannelData(0).set(audioData);
+          const source = ctx.createBufferSource();
+          source.buffer = audioBuffer;
+          source.connect(ctx.destination);
+          source.onended = () => ctx.close();
+          source.start();
+        }).catch((err) => {
+          console.error("Binary frame decode failed:", err);
+        });
+        return;
+      }
       const parsed = JSON.parse(ev.data as string) as GameMessage;
       onMessage?.(parsed);
     };

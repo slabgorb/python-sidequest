@@ -38,7 +38,7 @@ function GameView({ messages, send, addMessage, disconnected }: {
   return (
     <div data-testid="game-view" className="flex flex-col flex-1 min-h-0">
       <NarrativeView messages={messages} />
-      <div className="border-t border-border/50 px-4 py-3 bg-card/50">
+      <div className="border-t border-border/50 px-4 py-4 mb-2 bg-card/50">
         <InputBar onSend={handleSend} disabled={disconnected} />
       </div>
     </div>
