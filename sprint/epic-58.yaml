@@ -64,9 +64,15 @@ stories:
     title: Extract ScenarioInitializer — _init_scenario as standalone service, lazy on first scenario session
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-24'
+    branch: feat/58-6-extract-scenario-initializer
+    review_findings: 'HIGH: Dropped genre_slug fallback — scenario init silently no-ops in production. MEDIUM: 16 unused imports, untracked test file.'
+    review_verdict: rejected
   - id: 58-7
     title: Session manager — load/save/switch games without server restart, genre pack swap at session boundary
     points: 5

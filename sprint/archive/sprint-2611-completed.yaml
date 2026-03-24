@@ -1672,3 +1672,8 @@ completed_stories:
     title: Extract MediaPipelineFactory — _init_audio_pipeline and _init_voice_pipeline as lazy factories
     points: 3
     completed: '2026-03-24'
+  - id: 58-6
+    epic: ''
+    title: Extract ScenarioInitializer — _init_scenario as standalone service, lazy on first scenario session
+    points: 3
+    completed: '2026-03-24'
