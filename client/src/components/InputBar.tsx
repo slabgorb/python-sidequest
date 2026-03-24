@@ -5,9 +5,10 @@ import { Toggle } from "@/components/ui/toggle";
 export interface InputBarProps {
   onSend: (text: string, aside: boolean) => void;
   disabled?: boolean;
+  mobile?: boolean;
 }
 
-export default function InputBar({ onSend, disabled }: InputBarProps) {
+export default function InputBar({ onSend, disabled, mobile }: InputBarProps) {
   const [text, setText] = useState("");
   const [aside, setAside] = useState(false);
 
@@ -36,6 +37,7 @@ export default function InputBar({ onSend, disabled }: InputBarProps) {
         onKeyDown={handleKeyDown}
         disabled={disabled}
         placeholder="What do you do?"
+        {...(mobile ? { "data-mobile": "true" } : {})}
       />
       <Toggle
         aria-label="Aside"
