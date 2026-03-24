@@ -1,0 +1,71 @@
+id: '58'
+type: epic
+title: Orchestrator Decomposition
+description: Extract god object into hierarchical dispatch. Lazy genre binding — server starts genre-agnostic, session picks genre at connect. ClaudeAgent, prompt builder, state processor, media pipelines become independent services.
+priority: p1
+status: backlog
+repos: pennyfarthing
+stories:
+  - id: 58-1
+    title: Extract ClaudeAgent to sidequest/agents/claude_agent.py — standalone subprocess wrapper
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+  - id: 58-2
+    title: Lazy genre binding — Orchestrator constructor genre-agnostic, genre resolved at session start
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-3
+    title: Extract PromptBuilder — move _build_agent_context and scenario injection to dedicated class
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-4
+    title: Extract StateUpdateProcessor — _bg_state_update becomes its own service with game logic
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-5
+    title: Extract MediaPipelineFactory — _init_audio_pipeline and _init_voice_pipeline as lazy factories
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-6
+    title: Extract ScenarioInitializer — _init_scenario as standalone service, lazy on first scenario session
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-7
+    title: Session manager — load/save/switch games without server restart, genre pack swap at session boundary
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-8
+    title: Game lobby — server presents available saves and genre packs, client picks on connect
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 58-9
+    title: 'WIRING: Slim orchestrator dispatches through extracted services — verify all integration points'
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
