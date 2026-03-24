@@ -136,6 +136,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 18-14
     title: Lore hook weaving — minimum anchors for all creation modes
     description: >-
