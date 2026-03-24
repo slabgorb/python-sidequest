@@ -1,6 +1,11 @@
 import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+// Mock audioToFloat32 to bypass OfflineAudioContext in test env
+vi.mock("@/audio/audioPreprocess", () => ({
+  audioToFloat32: vi.fn().mockResolvedValue(new Float32Array(16000)),
+}));
+
 /**
  * Tests for usePushToTalk — PTT key binding, MediaRecorder, STT, confirm/discard.
  *
