@@ -107,7 +107,7 @@ class PromptBuilder:
             f"Introduce a complication, threat, or hook to escalate tension and re-engage the player."
         )
 
-    def build_context(
+    async def build_context(
         self,
         agent_name: str,
         player_input: str,
@@ -124,7 +124,7 @@ class PromptBuilder:
         char = self.state.characters[active_idx] if self.state.characters else None
 
         if agent_name == "narrator" and char is not None:
-            state_block = self._build_narrator_context(char, active_idx, player_input, agent_name)
+            state_block = await self._build_narrator_context(char, active_idx, player_input, agent_name)
         elif agent_name == "combat" and char is not None:
             state_block = self._build_combat_context(char)
         elif agent_name == "npc":
@@ -137,7 +137,7 @@ class PromptBuilder:
         # Per-turn lore retrieval for non-narrator agents
         if agent_name != "narrator" and self.lore_retriever is not None:
             try:
-                fragments = self.lore_retriever.retrieve(
+                fragments = await self.lore_retriever.retrieve(
                     player_input=player_input,
                     game_state=self.state,
                     agent_name=agent_name,
@@ -190,7 +190,7 @@ class PromptBuilder:
 
         return context
 
-    def _build_narrator_context(
+    async def _build_narrator_context(
         self, char: Any, active_idx: int, player_input: str, agent_name: str,
     ) -> str:
         """Build narrator-specific state block."""
@@ -286,7 +286,7 @@ class PromptBuilder:
         # --- VALLEY: Per-turn lore retrieval (RAG) ---
         if self.lore_retriever is not None:
             try:
-                fragments = self.lore_retriever.retrieve(
+                fragments = await self.lore_retriever.retrieve(
                     player_input=player_input,
                     game_state=self.state,
                     agent_name=agent_name,

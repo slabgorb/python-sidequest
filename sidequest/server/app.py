@@ -71,16 +71,22 @@ class GameServer:
         visual_style = getattr(self._genre_pack, "visual_style", None)
         renderer = await create_renderer(visual_style)
 
-        self.orchestrator = Orchestrator(
-            state=state,
-            genre_pack=self._genre_pack,
-            save_dir=self.save_dir,
-            renderer=renderer,
-            on_render_complete=self._on_render_complete,
-            enable_tts=self.enable_tts,
-            scenario_name=self.scenario,
-        )
-        await self.orchestrator.start()
+        log.info("Creating orchestrator...")
+        try:
+            self.orchestrator = Orchestrator(
+                state=state,
+                genre_pack=self._genre_pack,
+                save_dir=self.save_dir,
+                renderer=renderer,
+                on_render_complete=self._on_render_complete,
+                enable_tts=self.enable_tts,
+                scenario_name=self.scenario,
+            )
+            log.info("Orchestrator created, starting...")
+            await self.orchestrator.start()
+        except Exception as exc:
+            log.error("Orchestrator init FAILED: %s", exc, exc_info=True)
+            raise
 
         # AudioInterpreter for extracting mood/SFX cues from narration
         from sidequest.audio.interpreter import AudioInterpreter
@@ -522,10 +528,14 @@ class GameServer:
                 # Returning player — skip creation, go straight to greeting
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
                     "event": "connected",
+                    "has_character": True,
                     "message": f"Welcome back, {name}. The story continues.",
                     "pack_dir": _pack_dir,
                 })
                 greeting = await self.orchestrator.generate_scene_greeting(state)
+                await self._send_ws(ws, MessageType.NARRATION, {
+                    "text": greeting,
+                })
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
                     "event": "ready",
                     "message": greeting,
@@ -749,6 +759,9 @@ class GameServer:
                 greeting = await self.orchestrator.generate_scene_greeting(
                     self.orchestrator.state
                 )
+                await self._send_ws(ws, MessageType.NARRATION, {
+                    "text": greeting,
+                })
                 await self._send_ws(ws, MessageType.SESSION_EVENT, {
                     "event": "ready",
                     "message": greeting,

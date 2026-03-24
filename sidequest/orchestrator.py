@@ -397,10 +397,9 @@ class Orchestrator:
 
         # Compose agent prompts and create sessions
         agent_names = ("narrator", "combat", "npc", "world_state")
-        prompts: dict[str, str] = {
-            name: self.composer.compose_system_prompt(name, self.state)
-            for name in agent_names
-        }
+        prompts: dict[str, str] = {}
+        for name in agent_names:
+            prompts[name] = self.composer.compose_system_prompt(name, self.state)
         saved = self.state.agent_sessions
         self.sessions = {
             name: ClaudeAgent(
@@ -1095,7 +1094,7 @@ class Orchestrator:
         pb.pacing_runtime = self._pacing_runtime
         pb.placed_evidence = self._placed_evidence
 
-    def _build_agent_context(
+    async def _build_agent_context(
         self, agent_name: str, player_input: str, player_id: str | None = None,
     ) -> str:
         """Build role-specific context for the given agent.
@@ -1104,7 +1103,7 @@ class Orchestrator:
         compatibility shim during the extraction transition (Story 58-3).
         """
         self._sync_prompt_builder_state()
-        result = self.prompt_builder.build_context(agent_name, player_input, player_id)
+        result = await self.prompt_builder.build_context(agent_name, player_input, player_id)
         # Sync back mutable state that build_context may have modified
         self._continuity_corrections = self.prompt_builder.continuity_corrections
         return result
@@ -1269,7 +1268,7 @@ class Orchestrator:
             )
 
             # Inject scenario context into narrator/NPC prompts
-            context = self._build_agent_context(agent_name, player_input, player_id)
+            context = await self._build_agent_context(agent_name, player_input, player_id)
             if self._scenario_pack is not None:
                 context = self._inject_scenario_context(agent_name, context)
             # Inject pending NPC autonomous actions into narrator context
@@ -1377,7 +1376,7 @@ class Orchestrator:
 
         t2 = _time.monotonic()
         log.info("[STREAM] building agent context...")
-        context = self._build_agent_context(agent_name, player_input, player_id)
+        context = await self._build_agent_context(agent_name, player_input, player_id)
         if agent_name == "narrator":
             context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
         log.info("[STREAM] context built (%.0fms, %d chars)", (_time.monotonic() - t2) * 1000, len(context))

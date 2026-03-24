@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 try:
@@ -30,7 +29,7 @@ class EmbeddingLoreRetriever(LoreRetriever):
         self._threshold = threshold
         self._model = SentenceTransformer(model_name)
 
-    def retrieve(
+    async def retrieve(
         self,
         player_input: str,
         game_state: Any,
@@ -47,9 +46,8 @@ class EmbeddingLoreRetriever(LoreRetriever):
         embedding = self._model.encode(query)
         embedding_list = embedding.tolist()
 
-        loop = asyncio.get_event_loop()
-        results: list[tuple[LoreFragment, float]] = loop.run_until_complete(
-            self._store.search(embedding_list, top_k=self._top_k, threshold=self._threshold)
+        results: list[tuple[LoreFragment, float]] = await self._store.search(
+            embedding_list, top_k=self._top_k, threshold=self._threshold
         )
 
         if not results:
@@ -70,7 +68,6 @@ class EmbeddingLoreRetriever(LoreRetriever):
         embedding = self._model.encode(fragment.content)
         await self._store.insert(fragment, embedding.tolist())
 
-    def close(self) -> None:
+    async def close(self) -> None:
         """Delegate to store.close()."""
-        loop = asyncio.get_event_loop()
-        loop.run_until_complete(self._store.close())
+        await self._store.close()

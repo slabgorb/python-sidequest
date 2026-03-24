@@ -7,7 +7,7 @@ export interface NarrativeViewProps {
 }
 
 interface NarrativeSegment {
-  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error";
+  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error" | "player-action";
   html?: string;
   url?: string;
   alt?: string;
@@ -92,6 +92,14 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
         segments.push({ kind: "system", text: parts });
         break;
       }
+      case MessageType.PLAYER_ACTION: {
+        flushChunks();
+        const action = msg.payload.action as string;
+        if (action) {
+          segments.push({ kind: "player-action", text: action });
+        }
+        break;
+      }
       default:
         break;
     }
@@ -128,21 +136,28 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
       ref={scrollRef}
       data-testid="narrative-view"
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto p-4 space-y-4"
+      className="flex-1 overflow-y-auto px-6 py-8 space-y-6"
     >
+      {segments.length === 0 && (
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm italic text-muted-foreground/50 animate-pulse">
+            The narrator gathers their thoughts...
+          </p>
+        </div>
+      )}
       {segments.map((seg, i) => {
         switch (seg.kind) {
           case "text":
             return (
               <div
                 key={i}
-                className="prose prose-invert max-w-none"
+                className="prose dark:prose-invert prose-lg prose-p:leading-relaxed prose-p:text-foreground/90 max-w-prose mx-auto"
                 dangerouslySetInnerHTML={{ __html: seg.html! }}
               />
             );
           case "image":
             return (
-              <figure key={i} className="my-4">
+              <figure key={i} className="my-4 max-w-prose mx-auto">
                 <img
                   src={seg.url}
                   alt={seg.alt ?? ""}
@@ -160,7 +175,7 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
               <hr
                 key={i}
                 data-testid="segment-separator"
-                className="border-border my-4"
+                className="border-0 border-t border-border/20 my-8 max-w-[8rem] mx-auto"
               />
             );
           case "system":
@@ -168,7 +183,7 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
               <div
                 key={i}
                 data-testid="system-message"
-                className="text-sm text-muted-foreground italic py-1"
+                className="text-xs text-muted-foreground/60 italic py-1 text-center max-w-prose mx-auto"
               >
                 {seg.text}
               </div>
@@ -188,9 +203,19 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
               <div
                 key={i}
                 role="alert"
-                className="text-sm text-destructive bg-destructive/10 rounded p-2"
+                className="text-sm text-destructive/80 bg-destructive/5 rounded-md px-3 py-2 max-w-prose mx-auto border border-destructive/10"
               >
                 {seg.text}
+              </div>
+            );
+          case "player-action":
+            return (
+              <div
+                key={i}
+                data-testid="player-action"
+                className="text-sm text-muted-foreground italic border-l-2 border-primary/40 pl-3 py-1 max-w-prose mx-auto"
+              >
+                &gt; {seg.text}
               </div>
             );
         }

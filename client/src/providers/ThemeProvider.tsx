@@ -4,6 +4,7 @@ export interface GenreTheme {
   name: string;
   colors?: Record<string, string>;
   fontFamily?: string;
+  mode?: 'light' | 'dark';
 }
 
 export interface ThemeContextValue {
@@ -52,6 +53,10 @@ export function ThemeProvider({ children, initialTheme }: ThemeProviderProps) {
       style.setProperty('--font-family', theme.fontFamily);
       newKeys.push('--font-family');
     }
+
+    // Toggle dark/light mode class on <html>
+    const mode = theme.mode ?? 'dark';
+    document.documentElement.classList.toggle('dark', mode === 'dark');
 
     prevKeysRef.current = newKeys;
   }, [theme]);

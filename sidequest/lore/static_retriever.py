@@ -34,7 +34,7 @@ class StaticLoreRetriever(LoreRetriever):
                 )
             )
 
-    def retrieve(
+    async def retrieve(
         self,
         player_input: str,
         game_state,

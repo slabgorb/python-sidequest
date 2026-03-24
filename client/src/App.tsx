@@ -13,9 +13,10 @@ const GENRES = ["low_fantasy", "road_warrior", "elemental_harmony"];
 
 type SessionPhase = "connect" | "creation" | "game";
 
-function GameView({ messages, send, disconnected }: {
+function GameView({ messages, send, addMessage, disconnected }: {
   messages: GameMessage[];
   send: (message: GameMessage) => void;
+  addMessage: (message: GameMessage) => void;
   disconnected: boolean;
 }) {
   useGenreTheme(messages);
@@ -23,19 +24,21 @@ function GameView({ messages, send, disconnected }: {
 
   const handleSend = useCallback(
     (text: string, aside: boolean) => {
-      send({
+      const msg: GameMessage = {
         type: MessageType.PLAYER_ACTION,
-        payload: { text, aside },
+        payload: { action: text, aside },
         player_id: "",
-      });
+      };
+      addMessage(msg);
+      send(msg);
     },
-    [send],
+    [send, addMessage],
   );
 
   return (
     <div data-testid="game-view" className="flex flex-col flex-1 min-h-0">
       <NarrativeView messages={messages} />
-      <div className="border-t p-3">
+      <div className="border-t border-border/50 px-4 py-3 bg-card/50">
         <InputBar onSend={handleSend} disabled={disconnected} />
       </div>
     </div>
@@ -69,7 +72,7 @@ function AppInner() {
       if (sessionPhaseRef.current === "game") return;
 
       const phase = msg.payload.phase as string;
-      if (phase === "scene") {
+      if (phase === "scene" || phase === "confirmation") {
         setCreationScene(msg.payload as unknown as CreationScene);
         setCreationLoading(false);
       } else if (phase === "complete") {
@@ -98,7 +101,7 @@ function AppInner() {
       setTimeout(() => {
         send({
           type: MessageType.SESSION_EVENT,
-          payload: { event: "join", player_name: playerName, genre },
+          payload: { event: "connect", player_name: playerName, genre },
           player_id: "",
         });
       }, 300);
@@ -130,8 +133,8 @@ function AppInner() {
 
   return (
     <div data-testid="app" className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="border-b px-4 py-3">
-        <h1 className="text-xl font-bold">Sidequest</h1>
+      <header className="border-b border-border/50 px-4 py-3">
+        <h1 className="text-lg font-bold tracking-tight">Sidequest</h1>
       </header>
       <main className="flex flex-col flex-1 min-h-0">
         {sessionPhase === "connect" && (
@@ -153,6 +156,7 @@ function AppInner() {
           <GameView
             messages={gameMessages}
             send={send}
+            addMessage={(msg) => setMessages((prev) => [...prev, msg])}
             disconnected={readyState !== WebSocket.OPEN}
           />
         )}

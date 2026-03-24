@@ -1,13 +1,21 @@
 import { useState } from "react";
 
+export interface CreationChoice {
+  label: string;
+  description: string;
+}
+
 export interface CreationScene {
   phase: string;
-  scene_index: number;
-  total_scenes: number;
-  narration: string;
-  choices: string[];
-  input_type: string;
-  character_preview: Record<string, unknown>;
+  scene_index?: number;
+  total_scenes?: number;
+  prompt?: string;
+  summary?: string;
+  message?: string;
+  choices?: CreationChoice[];
+  allows_freeform?: boolean;
+  input_type?: string;
+  character_preview?: Record<string, unknown>;
 }
 
 export interface CharacterCreationProps {
@@ -22,7 +30,12 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
   if (loading) {
     return (
       <div data-testid="character-creation">
-        <div data-testid="creation-loading" role="status">Loading...</div>
+        <div data-testid="creation-loading" role="status"
+             className="flex items-center justify-center min-h-[200px]">
+          <p className="text-sm italic text-muted-foreground/50 animate-pulse">
+            The old woman considers your words...
+          </p>
+        </div>
       </div>
     );
   }
@@ -51,43 +64,76 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (scene.input_type === "freeform") handleFreeform();
-    else if (scene.input_type === "name") handleName();
+    if (scene.input_type === "name") handleName();
+    else handleFreeform();
   };
 
+  if (scene.phase === "confirmation") {
+    return (
+      <div data-testid="character-creation" className="flex flex-col items-center px-6 py-10 gap-6 max-w-2xl mx-auto">
+        <h2 className="text-lg font-semibold tracking-tight">Your Character</h2>
+        <div className="bg-card/80 border border-border/50 rounded-lg p-6 w-full max-w-lg space-y-1">
+          <div className="text-xs tracking-widest uppercase text-muted-foreground/60 mb-4">Character Sheet</div>
+          <div className="whitespace-pre-wrap text-sm leading-relaxed text-card-foreground font-sans">{scene.summary}</div>
+        </div>
+        <p className="text-base italic text-foreground/80 text-center max-w-prose">{scene.message}</p>
+        <div className="flex gap-3">
+          <button
+            onClick={handleConfirm}
+            className="inline-flex items-center justify-center rounded-lg text-sm font-semibold h-11 px-8 py-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            Confirm
+          </button>
+          <button
+            onClick={() => onRespond({ action: "back" })}
+            className="inline-flex items-center justify-center rounded-lg text-sm font-medium h-11 px-6 py-2 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div data-testid="character-creation" className="flex flex-col items-center p-6 gap-4">
-      <p className="text-sm text-muted-foreground">
-        Step {scene.scene_index + 1} of {scene.total_scenes}
-      </p>
+    <div data-testid="character-creation" className="flex flex-col items-center px-6 py-10 gap-6 max-w-2xl mx-auto">
+      {scene.scene_index != null && scene.total_scenes != null && (
+        <p className="text-xs tracking-widest uppercase text-muted-foreground/60">
+          Step {scene.scene_index + 1} of {scene.total_scenes}
+        </p>
+      )}
 
-      <p className="text-lg">{scene.narration}</p>
+      <p className="text-lg leading-relaxed italic text-foreground/90 max-w-prose text-center">{scene.prompt}</p>
 
-      {scene.input_type === "choice" && scene.choices.length > 0 && (
-        <div className="flex flex-col gap-2">
+      {scene.choices && scene.choices.length > 0 && (
+        <div className="flex flex-col gap-3 w-full max-w-lg">
           {scene.choices.map((choice, i) => (
-            <button key={i} onClick={() => handleChoice(i)} className="rounded-md border px-4 py-2">
-              {choice}
+            <button key={i} onClick={() => handleChoice(i)} className="group rounded-lg border border-border/50 bg-card/80 text-card-foreground px-5 py-4 text-left transition-all duration-200 hover:bg-accent/80 hover:border-foreground/20 hover:scale-[1.01] hover:shadow-lg hover:shadow-black/20">
+              <span className="font-semibold text-base tracking-tight">{choice.label}</span>
+              {choice.description && (
+                <span className="block text-sm text-muted-foreground mt-1 leading-snug">{choice.description}</span>
+              )}
             </button>
           ))}
         </div>
       )}
 
-      {(scene.input_type === "freeform" || scene.input_type === "name") && (
-        <form onSubmit={handleSubmit} className="flex gap-2 w-full max-w-md">
+      {(scene.allows_freeform || scene.input_type === "freeform" || scene.input_type === "name") && (
+        <form onSubmit={handleSubmit} className="flex gap-2 w-full max-w-lg">
           <input
             type="text"
             role="textbox"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            className="flex-1 rounded-md border px-3 py-2"
+            placeholder="Or tell her in your own words..."
+            className="flex-1 rounded-md border border-input bg-background text-sm px-3 py-2 placeholder:italic placeholder:text-muted-foreground/50"
           />
-          <button type="submit">Submit</button>
+          <button type="submit" className="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border/50">Submit</button>
         </form>
       )}
 
       {scene.input_type === "confirm" && (
-        <button onClick={handleConfirm} className="rounded-md border px-4 py-2">
+        <button onClick={handleConfirm} className="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90">
           Confirm
         </button>
       )}

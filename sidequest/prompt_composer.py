@@ -590,11 +590,20 @@ class GamePromptComposer:
         lore_enabled = self._lore_enabled(agent_name)
         lore_content = ""
         if lore_enabled and self._lore_retriever is not None:
-            fragments = self._lore_retriever.retrieve(
+            import inspect
+            result = self._lore_retriever.retrieve(
                 player_input=player_input,
                 game_state=game_state,
                 agent_name=agent_name,
             )
+            # Async retrievers (EmbeddingLoreRetriever) return coroutines;
+            # lore retrieval for those is handled by prompt_builder in async context.
+            # Only use sync retrievers (StaticLoreRetriever) here.
+            if inspect.isawaitable(result):
+                result.close()  # prevent "coroutine never awaited" warning
+                fragments = []
+            else:
+                fragments = result
             if fragments:
                 parts_lore: list[str] = []
                 if self._genre_pack is not None and self._genre_pack.lore.world_name:

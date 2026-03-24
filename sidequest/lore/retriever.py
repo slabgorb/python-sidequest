@@ -9,7 +9,7 @@ class LoreRetriever(ABC):
     """Abstract base class for lore retrieval."""
 
     @abstractmethod
-    def retrieve(
+    async def retrieve(
         self,
         player_input: str,
         game_state,  # GameState — unannotated to avoid inspect.get_annotations(eval_str=True) failure with TYPE_CHECKING guard
