@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-VALID_SOURCES = frozenset({"genre_pack", "lore_established", "npc", "quest"})
+VALID_SOURCES = frozenset({"genre_pack", "lore_established", "npc", "quest", "character_anchor"})
 
 
 @dataclass

@@ -8,6 +8,7 @@ import asyncio
 import concurrent.futures
 import logging
 import random
+import re
 from enum import Enum
 from typing import Any
 
@@ -26,6 +27,15 @@ _EFFECT_KEY_TO_HOOK_TYPE: dict[str, HookType] = {
     "goals": HookType.GOAL,
     "equipment_hints": HookType.POSSESSION,
 }
+
+# Maps mechanical_effects keys to lore anchor types.
+_ANCHOR_EFFECT_KEYS: dict[str, str] = {
+    "faction_anchor": "faction",
+    "npc_anchor": "npc_relationship",
+    "location_anchor": "location",
+}
+
+REQUIRED_ANCHOR_TYPES = frozenset({"faction", "npc_relationship", "location"})
 
 
 class CreationMode(str, Enum):
@@ -84,6 +94,8 @@ class CharacterBuilder:
         self.stats: dict[str, int] = {}
         self.hooks: list[NarrativeHook] = []
         self._scene_hook_counts: list[int] = []
+        self._lore_anchors: list[dict[str, str]] = []
+        self._scene_anchor_counts: list[int] = []
 
     @property
     def mode(self) -> CreationMode:
@@ -234,6 +246,12 @@ class CharacterBuilder:
             if hooks_to_remove > 0:
                 self.hooks = self.hooks[:-hooks_to_remove]
 
+        # Revert lore anchors from the reverted scene
+        if self._scene_anchor_counts:
+            anchors_to_remove = self._scene_anchor_counts.pop()
+            if anchors_to_remove > 0:
+                self._lore_anchors = self._lore_anchors[:-anchors_to_remove]
+
         # Pop the last accumulated entry — could be a choice or freeform
         # We track which type was used per scene via _scene_input_types
         if self._scene_input_types and self._scene_input_types[-1] == "freeform":
@@ -281,6 +299,9 @@ class CharacterBuilder:
         self.choices_made.append(effects)
         self._scene_input_types.append("choice")
         self._extract_hooks(choice.description, scene.id, effects)
+        self._scene_anchor_counts.append(
+            self._extract_scene_anchors(scene.id, effects)
+        )
 
         if scene.hook_prompt:
             self.state = BuilderState.AWAITING_FOLLOWUP
@@ -317,6 +338,11 @@ class CharacterBuilder:
             self._scene_hook_counts.append(1)
         else:
             self._scene_hook_counts.append(0)
+
+        # Extract lore anchors from freeform text
+        text_anchors = self._extract_anchors_from_text(text, scene.id)
+        self._lore_anchors.extend(text_anchors)
+        self._scene_anchor_counts.append(len(text_anchors))
 
         if scene.hook_prompt:
             self.state = BuilderState.AWAITING_FOLLOWUP
@@ -415,7 +441,10 @@ class CharacterBuilder:
 
     def build(self) -> Character:
         """Produce a validated Character from accumulated choices."""
-        if self.state not in (BuilderState.CONFIRMATION, BuilderState.COMPLETE):
+        if self._mode in (CreationMode.GUIDED, CreationMode.FREEFORM):
+            if self.state == BuilderState.IDLE:
+                raise BuilderIncompleteError("Must start creation before building.")
+        elif self.state not in (BuilderState.CONFIRMATION, BuilderState.COMPLETE):
             raise BuilderIncompleteError("Must complete all scenes before building.")
         if not self.name:
             raise BuilderIncompleteError("Character name is required.")
@@ -475,6 +504,10 @@ class CharacterBuilder:
                 )
                 final_hooks = list(self.hooks)
 
+        # Auto-fill missing lore anchors
+        anchors = self.get_lore_anchors()
+        self._auto_fill_anchors(anchors)
+
         # Compute HP from genre pack class_hp_bases
         base_hp = self.genre_pack.rules.class_hp_bases.get(
             char_class, self.genre_pack.rules.default_hp or 0
@@ -494,6 +527,7 @@ class CharacterBuilder:
             else "",
             inventory=inv,
             hooks=final_hooks,
+            lore_anchors=anchors,
         )
 
         from sidequest.game.progression import initialize_affinities, resolve_abilities
@@ -503,6 +537,149 @@ class CharacterBuilder:
 
         self.state = BuilderState.COMPLETE
         return character
+
+    # ------------------------------------------------------------------
+    # Lore anchor methods
+    # ------------------------------------------------------------------
+
+    def _extract_scene_anchors(
+        self, scene_id: str, effects: dict[str, Any]
+    ) -> int:
+        """Extract lore anchors from mechanical_effects. Returns count added."""
+        count = 0
+        for key, anchor_type in _ANCHOR_EFFECT_KEYS.items():
+            if key in effects:
+                self._lore_anchors.append(
+                    {
+                        "type": anchor_type,
+                        "name": effects[key],
+                        "source_scene": scene_id,
+                    }
+                )
+                count += 1
+        return count
+
+    @staticmethod
+    def _name_in_text(name: str, text: str) -> bool:
+        """Check if a known entity name appears in the text (fuzzy)."""
+        text_lower = text.lower()
+        name_lower = name.lower()
+        if name_lower in text_lower:
+            return True
+        # Strip articles/prepositions and check
+        core = re.sub(r"\b(the|a|an|of|in)\b", "", name_lower).strip()
+        core = re.sub(r"\s+", " ", core).strip()
+        if len(core) >= 3 and core in text_lower:
+            return True
+        # Check significant words (4+ chars, originally capitalized)
+        for word in name.split():
+            if len(word) >= 4 and word[0].isupper() and word.lower() in text_lower:
+                return True
+        return False
+
+    def _collect_known_entities(self) -> dict[str, list[str]]:
+        """Collect known entity names from genre pack for text matching."""
+        factions = [f.name for f in self.genre_pack.lore.factions]
+        npcs = [a.name for a in self.genre_pack.archetypes]
+        locations: list[str] = []
+
+        for scene in self.genre_pack.char_creation:
+            for choice in scene.choices:
+                effects = choice.mechanical_effects
+                if "faction_anchor" in effects:
+                    val = effects["faction_anchor"]
+                    if val not in factions:
+                        factions.append(val)
+                if "npc_anchor" in effects:
+                    val = effects["npc_anchor"]
+                    if val not in npcs:
+                        npcs.append(val)
+                if "location_anchor" in effects:
+                    val = effects["location_anchor"]
+                    if val not in locations:
+                        locations.append(val)
+
+        return {"faction": factions, "npc": npcs, "location": locations}
+
+    def _extract_anchors_from_text(
+        self, text: str, source: str
+    ) -> list[dict[str, str]]:
+        """Extract lore anchors from free text by matching known entities."""
+        known = self._collect_known_entities()
+        anchors: list[dict[str, str]] = []
+
+        for name in known["faction"]:
+            if self._name_in_text(name, text):
+                anchors.append(
+                    {"type": "faction", "name": name, "source_scene": source}
+                )
+
+        for name in known["npc"]:
+            if self._name_in_text(name, text):
+                anchors.append(
+                    {"type": "npc_relationship", "name": name, "source_scene": source}
+                )
+
+        for name in known["location"]:
+            if self._name_in_text(name, text):
+                anchors.append(
+                    {"type": "location", "name": name, "source_scene": source}
+                )
+
+        return anchors
+
+    def get_lore_anchors(self) -> list[dict[str, str]]:
+        """Return deduplicated lore anchors."""
+        seen: set[tuple[str, str]] = set()
+        result: list[dict[str, str]] = []
+        for anchor in self._lore_anchors:
+            key = (anchor["type"], anchor["name"])
+            if key not in seen:
+                seen.add(key)
+                result.append(anchor)
+        return result
+
+    def get_missing_anchors(self) -> list[str]:
+        """Return anchor types not yet present."""
+        present = {a["type"] for a in self.get_lore_anchors()}
+        return sorted(REQUIRED_ANCHOR_TYPES - present)
+
+    def _auto_fill_anchors(self, anchors: list[dict[str, str]]) -> None:
+        """Fill in missing anchors from genre pack data."""
+        present = {a["type"] for a in anchors}
+
+        if "faction" not in present:
+            if self.genre_pack.lore.factions:
+                name = self.genre_pack.lore.factions[0].name
+            else:
+                name = f"Unknown faction of {self.genre_pack.lore.world_name}"
+            anchors.append(
+                {"type": "faction", "name": name, "source_scene": "auto"}
+            )
+
+        if "npc_relationship" not in present:
+            if self.genre_pack.archetypes:
+                name = self.genre_pack.archetypes[0].name
+            else:
+                name = f"A mentor from {self.genre_pack.lore.world_name}"
+            anchors.append(
+                {"type": "npc_relationship", "name": name, "source_scene": "auto"}
+            )
+
+        if "location" not in present:
+            name = self.genre_pack.lore.world_name or "Unknown lands"
+            anchors.append(
+                {"type": "location", "name": name, "source_scene": "auto"}
+            )
+
+    def apply_guided_turn(self, text: str) -> None:
+        """Process a guided conversation turn, extracting lore anchors from text."""
+        if self.state == BuilderState.IDLE:
+            raise InvalidChoiceError("Cannot apply turns before starting.")
+
+        self.backstory_fragments.append(text)
+        anchors = self._extract_anchors_from_text(text, "guided")
+        self._lore_anchors.extend(anchors)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize builder state for session save."""
@@ -521,6 +698,8 @@ class CharacterBuilder:
             "stats": self.stats,
             "hooks": [h.model_dump() for h in self.hooks],
             "scene_hook_counts": self._scene_hook_counts,
+            "lore_anchors": self._lore_anchors,
+            "scene_anchor_counts": self._scene_anchor_counts,
         }
 
     @classmethod
@@ -545,4 +724,6 @@ class CharacterBuilder:
             NarrativeHook(**h) for h in data.get("hooks", [])
         ]
         builder._scene_hook_counts = data.get("scene_hook_counts", [])
+        builder._lore_anchors = data.get("lore_anchors", [])
+        builder._scene_anchor_counts = data.get("scene_anchor_counts", [])
         return builder
