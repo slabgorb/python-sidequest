@@ -106,14 +106,21 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
       <p className="text-lg leading-relaxed italic text-foreground/90 max-w-prose">{scene.prompt}</p>
 
       {scene.choices && scene.choices.length > 0 && (
-        <div className="flex flex-col gap-3 w-full max-w-lg">
+        <div className="flex flex-col gap-4 w-full max-w-prose">
           {scene.choices.map((choice, i) => (
-            <button key={i} onClick={() => handleChoice(i)} className="group rounded-lg border border-border/50 bg-card/80 text-card-foreground px-5 py-4 text-left transition-all duration-200 hover:bg-accent/80 hover:border-foreground/20 hover:scale-[1.01] hover:shadow-lg hover:shadow-black/20">
-              <span className="font-semibold text-base tracking-tight">{choice.label}</span>
+            <div
+              key={i}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleChoice(i)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleChoice(i); }}
+              className="cursor-pointer text-foreground/50 hover:text-foreground focus-visible:text-foreground focus-visible:outline-none py-1"
+            >
+              <span className="italic font-medium text-lg">{choice.label}</span>
               {choice.description && (
-                <span className="block text-sm text-muted-foreground mt-1 leading-snug">{choice.description}</span>
+                <span className="text-sm ml-1">— {choice.description}</span>
               )}
-            </button>
+            </div>
           ))}
         </div>
       )}

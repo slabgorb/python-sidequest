@@ -32,5 +32,31 @@ export function useGenreTheme(messages: GameMessage[]): void {
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = css;
+
+    // Bridge genre CSS variables to Tailwind design tokens.
+    // Genre CSS sets --text, --background, --surface, --accent, --primary, --secondary
+    // Tailwind reads --foreground, --background, --card, --accent, etc.
+    const root = document.documentElement;
+    const computed = getComputedStyle(root);
+    const bridge: Record<string, string> = {
+      "--foreground": computed.getPropertyValue("--text").trim(),
+      "--card-foreground": computed.getPropertyValue("--text").trim(),
+      "--popover-foreground": computed.getPropertyValue("--text").trim(),
+      "--card": computed.getPropertyValue("--surface").trim(),
+      "--popover": computed.getPropertyValue("--surface").trim(),
+      "--muted-foreground": computed.getPropertyValue("--text").trim(),
+    };
+    for (const [twVar, genreVal] of Object.entries(bridge)) {
+      if (genreVal) {
+        root.style.setProperty(twVar, genreVal);
+      }
+    }
+
+    // If genre sets a light background, remove dark class so Tailwind
+    // dark: variants don't fight the genre theme
+    const bg = computed.getPropertyValue("--background").trim();
+    if (bg) {
+      root.classList.remove("dark");
+    }
   }, [messages]);
 }
