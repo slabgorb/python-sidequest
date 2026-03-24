@@ -1687,3 +1687,8 @@ completed_stories:
     title: Session manager — load/save/switch games without server restart, genre pack swap at session boundary
     points: 5
     completed: '2026-03-24'
+  - id: 57-33
+    epic: ''
+    title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal from cached game state'
+    points: 3
+    completed: '2026-03-24'
