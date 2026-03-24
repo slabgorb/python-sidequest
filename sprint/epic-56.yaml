@@ -1,219 +1,221 @@
 id: '56'
 type: epic
 title: 'Scenario Packs: Repeatable Bottle Episodes'
-description: >-
-  Hidden-role scenario engine for 2-hour replayable sessions with cumulative
-  world memory. Closed settings with randomized role assignment (killer, rat,
-  impostor, saboteur), clue graphs (physical or behavioral), atmosphere
-  matrices, NPC depth layers that unlock across runs, and a pacing clock.
-  First scenario: pulp noir whodunit. Second: Reservoir Dogs rat hunt.
-  Engine is role-agnostic — content determines the variant.
+description: 'Hidden-role scenario engine for 2-hour replayable sessions with cumulative
+  world memory. Closed settings with randomized role assignment (killer, rat, impostor,
+  saboteur), clue graphs (physical or behavioral), atmosphere matrices, NPC depth
+  layers that unlock across runs, and a pacing clock. First scenario: pulp noir whodunit.
+  Second: Reservoir Dogs rat hunt. Engine is role-agnostic — content determines the
+  variant.'
 priority: p1
 status: backlog
 repos: sidequest
 stories:
-  - id: 56-1
-    title: ScenarioPack schema — assignment matrix, clue graph, atmosphere matrix, pacing clock models
-    description: >-
-      Pydantic models extending GenrePack. ScenarioPack adds: AssignmentMatrix
-      (suspects x roles x motives x methods), ClueGraph (DAG of evidence nodes
-      with discovery_method, visibility, implicates, red_herring), AtmosphereMatrix
-      (weather, time, concurrent events, NPC mood baselines), PacingClock
-      (act structure, scene budget, pressure event thresholds). ScenarioPackLoader
-      discovers and validates scenario packs from scenario_packs/ directory.
-    points: 3
-    priority: p1
-    status: done
-    repos: sidequest
-    completed: '2026-03-23'
-    type: feature
-  - id: 56-2
-    title: Assignment engine — randomize hidden role, motive, method, and atmosphere at session start
-    description: >-
-      Combinatorial selection from AssignmentMatrix at session init. Picks one
-      suspect as hidden role (killer/rat/impostor), assigns motive and method
-      from valid combinations, selects atmosphere seed (weather, time, NPC mood
-      baselines). Stores assignment in GameState (hidden from players). Seeds
-      NPC prompts with role-specific knowledge.
-    points: 3
-    priority: p1
-    status: done
-    started: '2026-03-24'
-    repos: sidequest
-    completed: '2026-03-24'
-    type: feature
-    branch: feat/56-2-assignment-engine
-  - id: 56-3
-    title: Guilt-aware NPC prompts — hidden role gets truth/cover/breaking-point, innocents get alibi/suspicion/secret
-    description: >-
-      NPC agent prompt injection based on assignment. Hidden-role NPC receives:
-      what they did (full truth), their cover story, what evidence breaks them.
-      Innocent NPCs receive: what they were actually doing (real reason they
-      look suspicious), who they suspect and why, what non-crime secret makes
-      them evasive. Behavioral clues supported for rat-hunt variants
-      (contradictions in testimony, who-knew-what-when).
-    points: 5
-    priority: p1
-    status: in_progress
-    started: '2026-03-24'
-    repos: sidequest
-    type: feature
-    branch: feat/56-3-guilt-aware-npc-prompts
-  - id: 56-4
-    title: Clue graph activation and evidence placement shuffle
-    description: >-
-      Assignment engine activates the correct evidence subgraph for the chosen
-      killer/rat and scatters red herring nodes from other suspects' paths.
-      Evidence placement shuffles across runs — same clues, different locations.
-      Supports both physical evidence (whodunit) and behavioral evidence
-      (rat hunt — contradictions in stories, who knew what when). World state
-      agent tracks discovered vs undiscovered clues.
-    points: 5
-    priority: p1
-    status: backlog
-    repos: sidequest
-    type: feature
-  - id: 56-5
-    title: Pacing clock — scene budget with act structure and pressure events
-    description: >-
-      Scene budget (12-15 scenes) instead of real-time timer. Three-act
-      structure: Discovery (30min), Investigation (60min), Confrontation (30min).
-      Trope engine fires pressure events when scenes remaining drops below
-      threshold (lights out, evidence disappears, NPC departs, cops closing in).
-      Ticking bomb is narrative, not mechanical.
-    points: 3
-    priority: p1
-    status: in_progress
-    started: '2026-03-24'
-    repos: sidequest
-    type: feature
-    branch: feat/56-5-pacing-clock
-  - id: 56-6
-    title: Cumulative memory layer — cross-session NPC enrichment via RAG
-    description: >-
-      After each run, key player-discovered details archived to session_archive.jsonl
-      in scenario pack cumulative/ directory. NPC depth layers (YAML-defined fact
-      tiers) unlock based on cumulative interrogation history. RAG retriever
-      surfaces prior-run discoveries into NPC prompts. Run 1 gets surface-level
-      NPCs; run 5 gets characters the player knows deeply. Narrator acknowledges
-      replay via atmosphere (deja vu feeling) without breaking fourth wall.
-    points: 5
-    priority: p1
-    status: in_progress
-    started: '2026-03-24'
-    repos: sidequest
-    type: feature
-    branch: feat/56-6-cumulative-memory-layer
-  - id: 56-7
-    title: Accusation mechanic — formal accusation with evidence evaluation and dramatic consequences
-    description: >-
-      Player formally accuses: who, why, how. System evaluates against assignment.
-      Correct: confrontation scene, confession, reveal trope fires. Wrong person:
-      accused rebuts with new information, real culprit relaxes, NPCs become less
-      cooperative. Right person wrong details: partial credit, case has holes,
-      more evidence needed. Clue gate requires minimum evidence threshold
-      (trope progression >= 0.6) before accusation is allowed.
-    points: 3
-    priority: p1
-    status: in_progress
-    started: '2026-03-24'
-    repos: sidequest
-    type: feature
-    branch: feat/56-7-accusation-mechanic
-  - id: 56-8
-    title: 'Scenario: Murder on the Midnight Express — first pulp noir whodunit'
-    description: >-
-      Content authoring for first scenario pack. 10 NPCs with full depth layers
-      (4 tiers each). Assignment matrix: 10 suspects x 5 motives x 4 methods x
-      3 opportunity windows. Atmosphere matrix: 3 weather variants, 2 time-of-day,
-      2 concurrent events. Complete clue graph with physical evidence nodes.
-      Inherits pulp_noir genre pack for tone, rules, art style. Conlang-compliant
-      NPC names.
-    points: 5
-    priority: p1
-    status: backlog
-    repos: sidequest
-    type: feature
-  - id: 56-9
-    title: 'Scenario: The Warehouse — Reservoir Dogs rat-hunt variant'
-    description: >-
-      Second scenario proving engine generality. Post-heist warehouse setting.
-      Hidden role is the rat (police informant), not a killer. Behavioral clue
-      graph — contradictions in testimony, who knew police response patterns.
-      Rat has sympathetic motive (leverage, family). Atmosphere matrix: wounded
-      member or not, police sirens proximity, paranoia level baseline. Proves
-      same engine handles deduction (whodunit) and social paranoia (rat hunt).
-    points: 5
-    priority: p2
-    status: backlog
-    repos: sidequest
-    type: feature
-  - id: 56-10
-    title: Session scoring — newspaper article writeup and detective rating
-    description: >-
-      Post-session summary framed as newspaper article. Rates investigation on
-      speed (scenes used), accuracy (false accusations), evidence completeness.
-      Feeds into cumulative memory — next run narrator knows prior detective
-      rating. Creates social sharing incentive for multiplayer.
-    points: 2
-    priority: p2
-    status: backlog
-    repos: sidequest
-    type: feature
-  - id: 56-11
-    title: Multiplayer hidden role — assign player as killer/rat via private perception
-    description: >-
-      In multiplayer, one player can be assigned the hidden role instead of an NPC.
-      Perception rewriter sends different narration to the hidden-role player.
-      Aside parameter lets hidden-role player send secret instructions to narrator.
-      Guest NPC system already supports this — wire scenario assignment into it.
-    points: 3
-    priority: p2
-    status: backlog
-    repos: sidequest
-    type: feature
-  - id: 56-12
-    title: BeliefState model — per-NPC knowledge bubble with initial beliefs YAML schema
-    points: 3
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 56-13
-    title: Perception layer — NpcPromptBuilder scoped to NPC beliefs, not global truth
-    points: 3
-    priority: p1
-    status: done
-    started: '2026-03-24'
-    repos: sidequest
-    workflow: tdd
-    completed: '2026-03-24'
-    branch: feat/56-13-perception-layer
-  - id: 56-14
-    title: Lie injection mechanic — player tells NPC X, credibility tracking, contradiction detection
-    points: 5
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 56-15
-    title: Autonomous NPC actions — beliefs trigger narrator-described NPC initiative between scenes
-    points: 5
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 56-16
-    title: Belief shift narrator cues — observable NPC behavior changes signal manipulation worked
-    points: 2
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 56-17
-    title: NPC gossip propagation — beliefs spread between NPCs at scene boundaries
-    points: 5
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
+- id: 56-1
+  title: ScenarioPack schema — assignment matrix, clue graph, atmosphere matrix, pacing
+    clock models
+  description: 'Pydantic models extending GenrePack. ScenarioPack adds: AssignmentMatrix
+    (suspects x roles x motives x methods), ClueGraph (DAG of evidence nodes with
+    discovery_method, visibility, implicates, red_herring), AtmosphereMatrix (weather,
+    time, concurrent events, NPC mood baselines), PacingClock (act structure, scene
+    budget, pressure event thresholds). ScenarioPackLoader discovers and validates
+    scenario packs from scenario_packs/ directory.'
+  points: 3
+  priority: p1
+  status: done
+  repos: sidequest
+  completed: '2026-03-23'
+  type: feature
+- id: 56-2
+  title: Assignment engine — randomize hidden role, motive, method, and atmosphere
+    at session start
+  description: Combinatorial selection from AssignmentMatrix at session init. Picks
+    one suspect as hidden role (killer/rat/impostor), assigns motive and method from
+    valid combinations, selects atmosphere seed (weather, time, NPC mood baselines).
+    Stores assignment in GameState (hidden from players). Seeds NPC prompts with role-specific
+    knowledge.
+  points: 3
+  priority: p1
+  status: done
+  started: '2026-03-24'
+  repos: sidequest
+  completed: '2026-03-24'
+  type: feature
+  branch: feat/56-2-assignment-engine
+- id: 56-3
+  title: Guilt-aware NPC prompts — hidden role gets truth/cover/breaking-point, innocents
+    get alibi/suspicion/secret
+  description: 'NPC agent prompt injection based on assignment. Hidden-role NPC receives:
+    what they did (full truth), their cover story, what evidence breaks them. Innocent
+    NPCs receive: what they were actually doing (real reason they look suspicious),
+    who they suspect and why, what non-crime secret makes them evasive. Behavioral
+    clues supported for rat-hunt variants (contradictions in testimony, who-knew-what-when).'
+  points: 5
+  priority: p1
+  status: done
+  started: '2026-03-24'
+  repos: sidequest
+  type: feature
+  branch: feat/56-3-guilt-aware-npc-prompts
+  completed: '2026-03-24'
+- id: 56-4
+  title: Clue graph activation and evidence placement shuffle
+  description: Assignment engine activates the correct evidence subgraph for the chosen
+    killer/rat and scatters red herring nodes from other suspects' paths. Evidence
+    placement shuffles across runs — same clues, different locations. Supports both
+    physical evidence (whodunit) and behavioral evidence (rat hunt — contradictions
+    in stories, who knew what when). World state agent tracks discovered vs undiscovered
+    clues.
+  points: 5
+  priority: p1
+  status: done
+  repos: sidequest
+  type: feature
+  completed: '2026-03-24'
+- id: 56-5
+  title: Pacing clock — scene budget with act structure and pressure events
+  description: 'Scene budget (12-15 scenes) instead of real-time timer. Three-act
+    structure: Discovery (30min), Investigation (60min), Confrontation (30min). Trope
+    engine fires pressure events when scenes remaining drops below threshold (lights
+    out, evidence disappears, NPC departs, cops closing in). Ticking bomb is narrative,
+    not mechanical.'
+  points: 3
+  priority: p1
+  status: done
+  started: '2026-03-24'
+  repos: sidequest
+  type: feature
+  branch: feat/56-5-pacing-clock
+  completed: '2026-03-24'
+- id: 56-6
+  title: Cumulative memory layer — cross-session NPC enrichment via RAG
+  description: After each run, key player-discovered details archived to session_archive.jsonl
+    in scenario pack cumulative/ directory. NPC depth layers (YAML-defined fact tiers)
+    unlock based on cumulative interrogation history. RAG retriever surfaces prior-run
+    discoveries into NPC prompts. Run 1 gets surface-level NPCs; run 5 gets characters
+    the player knows deeply. Narrator acknowledges replay via atmosphere (deja vu
+    feeling) without breaking fourth wall.
+  points: 5
+  priority: p1
+  status: done
+  started: '2026-03-24'
+  repos: sidequest
+  type: feature
+  branch: feat/56-6-cumulative-memory-layer
+  completed: '2026-03-24'
+- id: 56-7
+  title: Accusation mechanic — formal accusation with evidence evaluation and dramatic
+    consequences
+  description: 'Player formally accuses: who, why, how. System evaluates against assignment.
+    Correct: confrontation scene, confession, reveal trope fires. Wrong person: accused
+    rebuts with new information, real culprit relaxes, NPCs become less cooperative.
+    Right person wrong details: partial credit, case has holes, more evidence needed.
+    Clue gate requires minimum evidence threshold (trope progression >= 0.6) before
+    accusation is allowed.'
+  points: 3
+  priority: p1
+  status: done
+  started: '2026-03-24'
+  repos: sidequest
+  type: feature
+  branch: feat/56-7-accusation-mechanic
+  completed: '2026-03-24'
+- id: 56-8
+  title: 'Scenario: Murder on the Midnight Express — first pulp noir whodunit'
+  description: 'Content authoring for first scenario pack. 10 NPCs with full depth
+    layers (4 tiers each). Assignment matrix: 10 suspects x 5 motives x 4 methods
+    x 3 opportunity windows. Atmosphere matrix: 3 weather variants, 2 time-of-day,
+    2 concurrent events. Complete clue graph with physical evidence nodes. Inherits
+    pulp_noir genre pack for tone, rules, art style. Conlang-compliant NPC names.'
+  points: 5
+  priority: p1
+  status: done
+  repos: sidequest
+  type: feature
+  completed: '2026-03-24'
+- id: 56-9
+  title: 'Scenario: The Warehouse — Reservoir Dogs rat-hunt variant'
+  description: 'Second scenario proving engine generality. Post-heist warehouse setting.
+    Hidden role is the rat (police informant), not a killer. Behavioral clue graph
+    — contradictions in testimony, who knew police response patterns. Rat has sympathetic
+    motive (leverage, family). Atmosphere matrix: wounded member or not, police sirens
+    proximity, paranoia level baseline. Proves same engine handles deduction (whodunit)
+    and social paranoia (rat hunt).'
+  points: 5
+  priority: p2
+  status: backlog
+  repos: sidequest
+  type: feature
+- id: 56-10
+  title: Session scoring — newspaper article writeup and detective rating
+  description: Post-session summary framed as newspaper article. Rates investigation
+    on speed (scenes used), accuracy (false accusations), evidence completeness. Feeds
+    into cumulative memory — next run narrator knows prior detective rating. Creates
+    social sharing incentive for multiplayer.
+  points: 2
+  priority: p2
+  status: backlog
+  repos: sidequest
+  type: feature
+- id: 56-11
+  title: Multiplayer hidden role — assign player as killer/rat via private perception
+  description: In multiplayer, one player can be assigned the hidden role instead
+    of an NPC. Perception rewriter sends different narration to the hidden-role player.
+    Aside parameter lets hidden-role player send secret instructions to narrator.
+    Guest NPC system already supports this — wire scenario assignment into it.
+  points: 3
+  priority: p2
+  status: backlog
+  repos: sidequest
+  type: feature
+- id: 56-12
+  title: BeliefState model — per-NPC knowledge bubble with initial beliefs YAML schema
+  points: 3
+  priority: p1
+  status: done
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 56-13
+  title: Perception layer — NpcPromptBuilder scoped to NPC beliefs, not global truth
+  points: 3
+  priority: p1
+  status: done
+  started: '2026-03-24'
+  repos: sidequest
+  workflow: tdd
+  completed: '2026-03-24'
+  branch: feat/56-13-perception-layer
+- id: 56-14
+  title: Lie injection mechanic — player tells NPC X, credibility tracking, contradiction
+    detection
+  points: 5
+  priority: p1
+  status: done
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 56-15
+  title: Autonomous NPC actions — beliefs trigger narrator-described NPC initiative
+    between scenes
+  points: 5
+  priority: p1
+  status: done
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 56-16
+  title: Belief shift narrator cues — observable NPC behavior changes signal manipulation
+    worked
+  points: 2
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 56-17
+  title: NPC gossip propagation — beliefs spread between NPCs at scene boundaries
+  points: 5
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
