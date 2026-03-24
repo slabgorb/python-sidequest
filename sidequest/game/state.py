@@ -20,6 +20,7 @@ from sidequest.game.narrative_character import Relationship
 from sidequest.game.narrative_models import NarrativeEntry
 from sidequest.game.npc import NPCRegistry
 from sidequest.genre.models import AxisValue, InventoryPhilosophy
+from sidequest.scenario.belief import BeliefState
 from sidequest.scenario.engine import ScenarioAssignment
 
 _log = logging.getLogger(__name__)
@@ -97,6 +98,7 @@ class GameState(BaseModel):
         default_factory=lambda: InventoryPhilosophy(carry_limit=30)
     )
     scenario_assignment: ScenarioAssignment | None = None
+    npc_beliefs: dict[str, "BeliefState"] = Field(default_factory=dict)
     lore_worker: LoreIndexWorker | None = Field(default=None, exclude=True)
     on_message: Callable | None = Field(default=None, exclude=True)
 

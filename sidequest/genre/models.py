@@ -1131,12 +1131,28 @@ class NpcInnocentOverlay(BaseModel):
     secret: str
 
 
+class NpcInitialSuspicion(BaseModel):
+    """A suspicion entry in initial_beliefs YAML."""
+
+    target: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    basis: str
+
+
+class NpcInitialBeliefs(BaseModel):
+    """Initial beliefs loaded from NPC YAML — role-agnostic knowledge."""
+
+    facts: list[str] = Field(default_factory=list)
+    suspicions: list[NpcInitialSuspicion] = Field(default_factory=list)
+
+
 class ScenarioNpc(BaseModel):
     """An NPC with scenario-specific guilty/innocent overlays."""
 
     id: str
     archetype_ref: str
     name: str
+    initial_beliefs: NpcInitialBeliefs | None = None
     when_guilty: NpcRoleOverlay
     when_innocent: NpcInnocentOverlay
 
