@@ -1677,3 +1677,8 @@ completed_stories:
     title: Extract ScenarioInitializer — _init_scenario as standalone service, lazy on first scenario session
     points: 3
     completed: '2026-03-24'
+  - id: 57-14
+    epic: ''
+    title: Character creation flow — multi-step builder over WebSocket with genre-themed UI
+    points: 5
+    completed: '2026-03-24'
