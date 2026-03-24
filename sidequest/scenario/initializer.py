@@ -38,8 +38,8 @@ class ScenarioInitializer:
 
     def __init__(
         self,
-        genre_pack: Any | None = None,
-        state: Any | None = None,
+        genre_pack: Any | None = None,  # Any: accepts GenrePack or mock for DI
+        state: Any | None = None,  # Any: accepts GameState or mock for DI
         scenario_name: str | None = None,
         save_dir: Path | None = None,
     ) -> None:
@@ -50,7 +50,7 @@ class ScenarioInitializer:
 
         # Scenario state — populated by init()
         self._scenario_pack: ScenarioPack | None = None
-        self._scenario_assignment: Any | None = None
+        self._scenario_assignment: Any | None = None  # Any: ScenarioAssignment from engine
         self._placed_evidence: list = []
         self._pacing_runtime: PacingClockRuntime | None = None
         self._depth_tracker: DepthTracker | None = None
@@ -63,7 +63,9 @@ class ScenarioInitializer:
         if self._scenario_name is None or self._genre_pack is None:
             return
 
-        pack_name = getattr(self._genre_pack, "name", None)
+        pack_name = getattr(self._genre_pack, "name", None) or (
+            getattr(self._state, "genre_slug", None) if self._state else None
+        )
         if not pack_name:
             log.warning("SCENARIO: cannot load — no genre pack name")
             return

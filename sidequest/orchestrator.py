@@ -41,19 +41,7 @@ from typing import Any, TypedDict, TYPE_CHECKING
 
 from sidequest.renderer.null import NullRenderer
 
-from sidequest.agents.narrator import (
-    format_ability_failure_instructions,
-    format_character_context,
-    format_hooks_context,
-    format_topology_context,
-    format_trope_context,
-    format_wish_context,
-)
-from sidequest.agents.combat import format_combat_context
-from sidequest.agents.npc import format_npc_context
 from sidequest.agents.world_state import (
-    format_cartography_context,
-    format_world_state_context,
     validate_patch,
 )
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
@@ -75,16 +63,11 @@ from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import Achievement, AchievementTracker
-from sidequest.game.shopping import format_merchant_context
 from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import (
-    ProgressionEvent,
-    check_affinity_thresholds,
     generate_journey_summary,
-    update_abilities_on_tier_up,
 )
 from sidequest.game.session_stats import SessionStats
-from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
 from sidequest.slash_commands.tone import register_tone_command
 from sidequest.slash_commands.gm import register_gm_command
