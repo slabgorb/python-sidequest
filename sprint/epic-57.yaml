@@ -1,286 +1,319 @@
 id: '57'
 type: epic
 title: React Web Client
-description: Replace PySide6 desktop client with React web app. Local browser Whisper STT, server-side Kokoro TTS, Web Audio, browser-native WebRTC. Zero-install distribution via URL.
+description: Replace PySide6 desktop client with React web app. Local browser Whisper
+  STT, server-side Kokoro TTS, Web Audio, browser-native WebRTC. Zero-install distribution
+  via URL.
 priority: p1
 status: backlog
 repos: pennyfarthing
 stories:
-  - id: 57-1
-    title: React shell — Vite + React + TypeScript scaffold with WebSocket hook and ConnectScreen
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-    branch: feat/57-1-react-shell
-  - id: 57-2
-    title: NarrativeView — scrolling HTML narrative with inline images and narration chunks
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-3
-    title: InputBar — action text input with aside toggle and keyboard submit
-    points: 2
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-4
-    title: Genre CSS theming — load genre pack stylesheets as real CSS, CSS variable injection
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-5
-    title: Server TTS streaming — Kokoro synthesis on server, opus/PCM binary frames to client
-    points: 5
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-6
-    title: Web Audio engine — 3-channel mixer with crossfade, ducking, and volume controls
-    points: 3
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-7
-    title: TTS voice playback — receive VOICE_AUDIO frames, decode and play via Web Audio voice channel
-    points: 3
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-8
-    title: Music and SFX playback — AUDIO_CUE handling, static file fetch, mood crossfade
-    points: 3
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-9
-    title: Local browser Whisper STT — Transformers.js whisper-tiny.en with WebGPU, IndexedDB caching
-    points: 5
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-10
-    title: Push-to-talk with transcript preview — PTT key binding, local STT, preview overlay, confirm submit
-    points: 5
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-11
-    title: Static asset serving — server serves React build, genre pack CSS, fonts, images, audio
-    points: 2
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-12
-    title: WebRTC group voice — browser peer mesh, STUN/TURN, always-on group chat
-    points: 5
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-13
-    title: PTT mic muting — hold key cuts WebRTC track, routes to local STT, release unmutes
-    points: 3
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-14
-    title: Character creation flow — multi-step builder over WebSocket with genre-themed UI
-    points: 5
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-15
-    title: PartyPanel — character portraits, HP bars, status effects sidebar
-    points: 3
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-16
-    title: AudioStatus bar — now-playing track, volume sliders for music/SFX/voice
-    points: 2
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-17
-    title: Character sheet and inventory overlays — keyboard toggle, WebSocket state sync
-    points: 3
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-18
-    title: Map overlay — cartography display with fog of war, keyboard toggle
-    points: 3
-    priority: p3
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-19
-    title: Responsive layout — collapsible sidebar, mobile-friendly breakpoints
-    points: 3
-    priority: p3
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-20
-    title: Audio autoplay gate — click-to-enter splash screen, AudioContext resume on gesture
-    points: 1
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: trivial
-  - id: 57-21
-    title: Retire PySide6 client — remove sidequest/client/, update pyproject.toml deps
-    points: 2
-    priority: p3
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: trivial
-    completed: '2026-03-24'
-  - id: 57-22
-    title: Client state mirror — server piggybacks game state on messages, client caches in localStorage
-    points: 5
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-23
-    title: Client-side slash commands — /inventory /map /character /journal resolve from local cache, zero round-trip
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-24
-    title: Handout persistence — one-time asset delivery cached locally, viewable from journal anytime
-    points: 3
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-25
-    title: 'WIRING: Server dispatch routes VOICE_TEXT through TTS service, streams VOICE_AUDIO to client'
-    points: 3
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-26
-    title: 'WIRING: Server attaches state_delta to NARRATION and TURN_STATUS messages for client mirror'
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-27
-    title: 'WIRING: NarrativeView handles all server message types — NARRATION_CHUNK, IMAGE, COMBAT_EVENT, SESSION_EVENT'
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-28
-    title: 'WIRING: AudioEngine receives AUDIO_CUE from WebSocket hook and plays music/SFX from static URLs'
-    points: 2
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-29
-    title: 'WIRING: PTT flow end-to-end — key press → mic mute → record → local Whisper → preview → confirm → PLAYER_ACTION'
-    points: 3
-    priority: p1
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-30
-    title: 'WIRING: Genre theme loaded on SESSION_EVENT join — server sends theme URL, client injects stylesheet'
-    points: 2
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-  - id: 57-31
-    title: 'WIRING: Character creation over WebSocket — CHARACTER_CREATION messages drive React builder flow'
-    points: 3
-    priority: p2
-    status: done
-    assigned_to: claude
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-    branch: feat/57-31-character-creation-wiring
-    review_verdict: approved
-  - id: 57-32
-    title: 'WIRING: WebRTC signaling through game server — VOICE_SIGNAL relay between browser peers'
-    points: 2
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
-  - id: 57-33
-    title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal from cached game state'
-    points: 3
-    priority: p2
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
-    repos: pennyfarthing
-    workflow: tdd
-    completed: '2026-03-24'
-    branch: feat/57-33-state-mirror-wiring
-    review_verdict: approved
+- id: 57-1
+  title: "React shell \u2014 Vite + React + TypeScript scaffold with WebSocket hook\
+    \ and ConnectScreen"
+  points: 3
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+  branch: feat/57-1-react-shell
+- id: 57-2
+  title: "NarrativeView \u2014 scrolling HTML narrative with inline images and narration\
+    \ chunks"
+  points: 3
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-3
+  title: "InputBar \u2014 action text input with aside toggle and keyboard submit"
+  points: 2
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-4
+  title: "Genre CSS theming \u2014 load genre pack stylesheets as real CSS, CSS variable\
+    \ injection"
+  points: 3
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-5
+  title: "Server TTS streaming \u2014 Kokoro synthesis on server, opus/PCM binary\
+    \ frames to client"
+  points: 5
+  priority: p1
+  status: in_progress
+  repos: pennyfarthing
+  workflow: tdd
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  branch: feat/57-5-server-tts-streaming
+- id: 57-6
+  title: "Web Audio engine \u2014 3-channel mixer with crossfade, ducking, and volume\
+    \ controls"
+  points: 3
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-7
+  title: "TTS voice playback \u2014 receive VOICE_AUDIO frames, decode and play via\
+    \ Web Audio voice channel"
+  points: 3
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-8
+  title: "Music and SFX playback \u2014 AUDIO_CUE handling, static file fetch, mood\
+    \ crossfade"
+  points: 3
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-9
+  title: "Local browser Whisper STT \u2014 Transformers.js whisper-tiny.en with WebGPU,\
+    \ IndexedDB caching"
+  points: 5
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-10
+  title: "Push-to-talk with transcript preview \u2014 PTT key binding, local STT,\
+    \ preview overlay, confirm submit"
+  points: 5
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-11
+  title: "Static asset serving \u2014 server serves React build, genre pack CSS, fonts,\
+    \ images, audio"
+  points: 2
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-12
+  title: "WebRTC group voice \u2014 browser peer mesh, STUN/TURN, always-on group\
+    \ chat"
+  points: 5
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-13
+  title: "PTT mic muting \u2014 hold key cuts WebRTC track, routes to local STT, release\
+    \ unmutes"
+  points: 3
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-14
+  title: "Character creation flow \u2014 multi-step builder over WebSocket with genre-themed\
+    \ UI"
+  points: 5
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-15
+  title: "PartyPanel \u2014 character portraits, HP bars, status effects sidebar"
+  points: 3
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-16
+  title: "AudioStatus bar \u2014 now-playing track, volume sliders for music/SFX/voice"
+  points: 2
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-17
+  title: "Character sheet and inventory overlays \u2014 keyboard toggle, WebSocket\
+    \ state sync"
+  points: 3
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-18
+  title: "Map overlay \u2014 cartography display with fog of war, keyboard toggle"
+  points: 3
+  priority: p3
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-19
+  title: "Responsive layout \u2014 collapsible sidebar, mobile-friendly breakpoints"
+  points: 3
+  priority: p3
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-20
+  title: "Audio autoplay gate \u2014 click-to-enter splash screen, AudioContext resume\
+    \ on gesture"
+  points: 1
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: trivial
+- id: 57-21
+  title: "Retire PySide6 client \u2014 remove sidequest/client/, update pyproject.toml\
+    \ deps"
+  points: 2
+  priority: p3
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: trivial
+  completed: '2026-03-24'
+- id: 57-22
+  title: "Client state mirror \u2014 server piggybacks game state on messages, client\
+    \ caches in localStorage"
+  points: 5
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-23
+  title: "Client-side slash commands \u2014 /inventory /map /character /journal resolve\
+    \ from local cache, zero round-trip"
+  points: 3
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-24
+  title: "Handout persistence \u2014 one-time asset delivery cached locally, viewable\
+    \ from journal anytime"
+  points: 3
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-25
+  title: 'WIRING: Server dispatch routes VOICE_TEXT through TTS service, streams VOICE_AUDIO
+    to client'
+  points: 3
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-26
+  title: 'WIRING: Server attaches state_delta to NARRATION and TURN_STATUS messages
+    for client mirror'
+  points: 3
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-27
+  title: "WIRING: NarrativeView handles all server message types \u2014 NARRATION_CHUNK,\
+    \ IMAGE, COMBAT_EVENT, SESSION_EVENT"
+  points: 3
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-28
+  title: 'WIRING: AudioEngine receives AUDIO_CUE from WebSocket hook and plays music/SFX
+    from static URLs'
+  points: 2
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-29
+  title: "WIRING: PTT flow end-to-end \u2014 key press \u2192 mic mute \u2192 record\
+    \ \u2192 local Whisper \u2192 preview \u2192 confirm \u2192 PLAYER_ACTION"
+  points: 3
+  priority: p1
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-30
+  title: "WIRING: Genre theme loaded on SESSION_EVENT join \u2014 server sends theme\
+    \ URL, client injects stylesheet"
+  points: 2
+  priority: p1
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+- id: 57-31
+  title: "WIRING: Character creation over WebSocket \u2014 CHARACTER_CREATION messages\
+    \ drive React builder flow"
+  points: 3
+  priority: p2
+  status: done
+  assigned_to: claude
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+  branch: feat/57-31-character-creation-wiring
+  review_verdict: approved
+- id: 57-32
+  title: "WIRING: WebRTC signaling through game server \u2014 VOICE_SIGNAL relay between\
+    \ browser peers"
+  points: 2
+  priority: p2
+  status: backlog
+  repos: pennyfarthing
+  workflow: tdd
+- id: 57-33
+  title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal
+    from cached game state'
+  points: 3
+  priority: p2
+  status: done
+  assigned_to: keith.avery@1898andco.io
+  started: '2026-03-24'
+  repos: pennyfarthing
+  workflow: tdd
+  completed: '2026-03-24'
+  branch: feat/57-33-state-mirror-wiring
+  review_verdict: approved
