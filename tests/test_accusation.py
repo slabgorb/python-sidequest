@@ -12,9 +12,6 @@ import pytest
 
 # ── existing fixtures ────────────────────────────────────────────────
 from sidequest.genre.models import (
-    AssignmentMatrix,
-    AtmosphereMatrix,
-    AtmosphereVariant,
     ClueGraph,
     ClueNode,
     NpcRoleOverlay,
@@ -25,7 +22,7 @@ from sidequest.genre.models import (
     Suspect,
 )
 from sidequest.scenario.clue_activation import ClueGraphActivator, PlacedEvidence
-from sidequest.scenario.engine import AssignmentEngine, ScenarioAssignment
+from sidequest.scenario.engine import ScenarioAssignment
 from sidequest.scenario.pacing import PacingClockRuntime
 
 # ── module-under-test (does not exist yet → RED) ─────────────────────
