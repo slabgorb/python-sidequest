@@ -6,6 +6,7 @@ behavior without leaking information across role boundaries.
 
 from __future__ import annotations
 
+from sidequest.scenario.belief import BeliefState
 from sidequest.scenario.engine import ScenarioAssignment
 from sidequest.scenario.format_helpers import escape_xml
 
@@ -16,8 +17,13 @@ _INNOCENT_REQUIRED_KEYS = {"alibi", "suspicion_list", "evasion_secret"}
 class NpcPromptBuilder:
     """Build role-aware NPC prompts parameterized by scenario assignment."""
 
-    def __init__(self, assignment: ScenarioAssignment) -> None:
+    def __init__(
+        self,
+        assignment: ScenarioAssignment,
+        belief_state: BeliefState | None = None,
+    ) -> None:
         self.assignment = assignment
+        self.belief_state = belief_state
 
     # ------------------------------------------------------------------
     # Public API
@@ -74,6 +80,7 @@ class NpcPromptBuilder:
             f"{atmosphere}"
             f"{mood}"
             f"</context>\n"
+            f"{self._perceived_reality_block()}"
         )
 
     def build_innocent(self, *, npc: dict, innocence_context: dict) -> str:
@@ -125,11 +132,21 @@ class NpcPromptBuilder:
             f"{atmosphere}"
             f"{mood}"
             f"</context>\n"
+            f"{self._perceived_reality_block()}"
         )
 
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+
+    def _perceived_reality_block(self) -> str:
+        """Return <perceived-reality> block if belief_state is set."""
+        if self.belief_state is None:
+            return ""
+        rendered = self.belief_state.render_for_prompt()
+        if not rendered:
+            return ""
+        return f"\n<perceived-reality>\n{rendered}\n</perceived-reality>\n"
 
     def _mood_for(self, npc_id: str) -> str:
         """Return mood override line if one exists for this NPC."""
