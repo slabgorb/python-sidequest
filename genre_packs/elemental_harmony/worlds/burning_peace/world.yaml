@@ -10,6 +10,7 @@ description: >-
   ports. The spirit world, disturbed by the violence that birthed this
   peace, pushes closer than it has in centuries. Mount Kasai — the sacred
   volcano at the heart of the isles — has begun to rumble.
+starting_location: "Hakone posting station, along the Tōkaidō highway"
 axis_snapshot:
   balance: 0.3
   mysticism: 0.6

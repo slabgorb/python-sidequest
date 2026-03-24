@@ -19,7 +19,6 @@ function GameView({ messages, send, addMessage, disconnected }: {
   addMessage: (message: GameMessage) => void;
   disconnected: boolean;
 }) {
-  useGenreTheme(messages);
   useAudioCue(messages);
 
   const handleSend = useCallback(
@@ -53,6 +52,9 @@ function AppInner() {
   const [creationLoading, setCreationLoading] = useState(false);
   const [character, setCharacter] = useState<Record<string, unknown> | null>(null);
   const sessionPhaseRef = useRef<SessionPhase>("connect");
+
+  // Genre theme CSS must process in ALL phases, not just game view
+  useGenreTheme(messages);
 
   const handleMessage = useCallback((msg: GameMessage) => {
     if (msg.type === MessageType.SESSION_EVENT) {

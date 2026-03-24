@@ -509,12 +509,39 @@ class GameServer:
 
             state = self.orchestrator.state
 
-            if not state.genre_slug and self._genre_pack:
+            if not state.genre_slug:
                 state.genre_slug = self.genre
-                state.world_slug = self.world or ""
 
-            if not state.location and self._genre_pack:
-                state.location = getattr(self._genre_pack.rules, "default_location", "") or "the town square"
+            # World is REQUIRED — no silent fallbacks
+            if not state.world_slug:
+                if not self.world:
+                    from sidequest.genre.loader import GenrePackLoader
+                    available = GenrePackLoader().list_worlds(self.genre)
+                    raise RuntimeError(
+                        f"HARD ERROR: No world specified for genre '{self.genre}'. "
+                        f"Available worlds: {available}. "
+                        f"Pass --world <name> to select one."
+                    )
+                state.world_slug = self.world
+
+            if not state.location:
+                # Read starting_location from world.yaml
+                import yaml
+                world_yaml = Path("genre_packs") / self.genre / "worlds" / state.world_slug / "world.yaml"
+                if not world_yaml.exists():
+                    raise RuntimeError(
+                        f"HARD ERROR: world.yaml not found at {world_yaml}"
+                    )
+                with open(world_yaml) as f:
+                    world_data = yaml.safe_load(f)
+                default_loc = world_data.get("starting_location", "")
+                if not default_loc:
+                    raise RuntimeError(
+                        f"HARD ERROR: No starting_location in {world_yaml}. "
+                        f"Every world must define starting_location."
+                    )
+                state.location = default_loc
+                log.info("Starting location: %s (from %s)", default_loc, world_yaml)
 
             existing = [c for c in state.characters if c.player_name == name]
 
@@ -588,21 +615,24 @@ class GameServer:
     async def _send_theme_css(self, ws: web.WebSocketResponse) -> None:
         """Generate genre theme CSS and send it to the client."""
         if self._genre_pack is None:
+            log.warning("SKIP: _send_theme_css — no genre pack loaded")
             return
         theme = getattr(self._genre_pack, "theme", None)
         if theme is None:
+            log.warning("SKIP: _send_theme_css — genre pack has no 'theme' attribute")
             return
         try:
             from sidequest.ui.theme import generate_web_theme_css
 
             pack_dir = getattr(self._genre_pack, "pack_dir", None)
             css = generate_web_theme_css(theme, pack_dir=pack_dir)
+            log.info("THEME_CSS: sending %d chars of genre CSS to client", len(css))
             await self._send_ws(ws, MessageType.SESSION_EVENT, {
                 "event": "theme_css",
                 "css": css,
             })
         except Exception as exc:
-            log.warning("Failed to generate theme CSS: %s", exc)
+            log.warning("DEGRADED: _send_theme_css failed: %s", exc)
 
     async def _send_builder_scene(
         self, player_id: str, builder: Any, ws: web.WebSocketResponse,
@@ -642,7 +672,10 @@ class GameServer:
             "allows_freeform": scene.allows_freeform,
         }
         if scene.choices:
-            payload["choices"] = [c.label for c in scene.choices]
+            payload["choices"] = [
+                {"label": c.label, "description": getattr(c, "description", "")}
+                for c in scene.choices
+            ]
             # Structured choice data for richer rendering
             payload["choice_details"] = [
                 {"label": c.label, "description": getattr(c, "description", "")}
