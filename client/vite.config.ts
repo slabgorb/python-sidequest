@@ -12,6 +12,11 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    proxy: {
+      '/ws': { target: 'ws://localhost:8765', ws: true },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',
