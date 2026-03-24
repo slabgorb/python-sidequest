@@ -362,9 +362,10 @@ stories:
     title: Action preprocessor — haiku cleans speech input, reframes perspective per viewer
     points: 5
     priority: p1
-    status: in_progress
-    repos: pennyfarthing
-    workflow: tdd
+    status: done
     assigned_to: dev
     started: '2026-03-24'
+    repos: pennyfarthing
+    workflow: tdd
+    completed: '2026-03-24'
     branch: feat/57-37-action-preprocessor
