@@ -10,28 +10,28 @@ stories:
     title: WebRTC signaling server (relay SDP/ICE between clients)
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
   - id: 49-2
     title: aiortc peer mesh client (connect to all other players)
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
   - id: 49-3
     title: Walkie-talkie MicRouter (cut mic from group, route to STT on key hold)
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
   - id: 49-4
     title: STUN/TURN configuration for NAT traversal
     points: 2
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
 prd: sprint/planning/prd-custom-game-client.md

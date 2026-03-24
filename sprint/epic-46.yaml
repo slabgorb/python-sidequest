@@ -20,14 +20,14 @@ stories:
     title: Wire WhisperTranscriber for push-to-talk STT (CPU/CUDA/Metal)
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
   - id: 46-3
     title: Transcript display and verification UI
     points: 2
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
 prd: sprint/planning/prd-custom-game-client.md

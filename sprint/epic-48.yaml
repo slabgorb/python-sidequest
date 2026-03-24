@@ -10,21 +10,21 @@ stories:
     title: Windows PyInstaller build and CI pipeline
     points: 3
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
   - id: 48-2
     title: macOS PyInstaller build
     points: 2
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
   - id: 48-3
     title: First-run genre pack asset download over HTTP
     points: 2
     priority: p1
-    status: backlog
+    status: canceled
     repos: sidequest
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
