@@ -289,7 +289,7 @@ describe("VoiceQueue", () => {
   it("does not start segment N+1 until segment N finishes", async () => {
     const order: string[] = [];
 
-    const slowPlayFn = vi.fn(async (_data: ArrayBuffer) => {
+    const slowPlayFn = vi.fn(async () => {
       order.push("start");
       await new Promise((resolve) => setTimeout(resolve, 50));
       order.push("end");
