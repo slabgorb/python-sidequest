@@ -2198,3 +2198,8 @@ completed_stories:
     title: Clue graph activation and evidence placement shuffle
     points: 5
     completed: '2026-03-24'
+  - id: 56-5
+    epic: ''
+    title: Pacing clock — scene budget with act structure and pressure events
+    points: 3
+    completed: '2026-03-24'
