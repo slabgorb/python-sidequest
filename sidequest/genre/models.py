@@ -827,6 +827,7 @@ class NamingSlot(BaseModel):
 
     corpora: list[CorpusRef] = []
     word_list: list[str] = []
+    names_file: str = ""
     lookback: int = 2
     reject_files: list[str] = []
 

@@ -174,6 +174,22 @@ def build_from_culture(
     for slot_name, slot_config in culture.slots.items():
         chain: MarkovChain | None = None
 
+        # Load names from file if specified (one name per line)
+        names_file = getattr(slot_config, "names_file", "")
+        if names_file:
+            names_path = corpus_dir.parent / "names" / names_file
+            if names_path.exists():
+                file_names = [
+                    line.strip()
+                    for line in names_path.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                slot_config.word_list = file_names
+            else:
+                raise FileNotFoundError(
+                    f"Names file '{names_file}' not found at {names_path}"
+                )
+
         if slot_config.corpora:
             # Build a blended chain: train all corpora into one chain.
             # Weight controls how many times we train the corpus (more weight = more

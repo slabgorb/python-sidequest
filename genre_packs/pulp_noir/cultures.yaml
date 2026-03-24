@@ -1,25 +1,13 @@
-# TODO: Pulp Noir is real-world adjacent. Names and places should come from
-# reality, not procedural generation. This file is a placeholder — the naming
-# system needs to be made optional for genres where real geography and real
-# names are the correct answer. A narrator that knows 1920s Paris should use
-# real arrondissements, real streets, real period-appropriate names.
-#
-# The cultures below exist only as fallback structure. Do not use Markov
-# generation for place names in this genre — use the real ones.
+# Pulp Noir uses real-world names from the 1900-1930 era.
+# Name lists in names/ directory — no Markov generation for this genre.
 
 - name: Anglo-American
   description: "English-speaking world — American, British, Irish, Australian. The lingua franca of the pulp era."
   slots:
     given_name:
-      corpora:
-        - corpus: english.txt
-          weight: 1.0
-      lookback: 3
+      names_file: english_female.txt
     family_name:
-      corpora:
-        - corpus: english.txt
-          weight: 1.0
-      lookback: 3
+      names_file: english_family.txt
     title:
       word_list: [Mr., Mrs., Miss, Dr., Professor, Captain, Sergeant, Detective, Inspector, Agent, Colonel, Reverend]
     place_noun:
@@ -39,23 +27,9 @@
   description: "French, German, Italian, Spanish — the great powers and their citizens caught between wars."
   slots:
     given_name:
-      corpora:
-        - corpus: french.txt
-          weight: 0.5
-        - corpus: german.txt
-          weight: 0.3
-        - corpus: italian.txt
-          weight: 0.2
-      lookback: 3
+      names_file: french_female.txt
     family_name:
-      corpora:
-        - corpus: french.txt
-          weight: 0.5
-        - corpus: german.txt
-          weight: 0.3
-        - corpus: italian.txt
-          weight: 0.2
-      lookback: 3
+      names_file: french_family.txt
     title:
       word_list: [Monsieur, Madame, Mademoiselle, Herr, Frau, Signore, Signora, Professeur, Doktor, Comte, Baron]
     place_noun:
@@ -75,23 +49,9 @@
   description: "Russian, Polish, Hungarian — emigres, spies, and revolutionaries displaced by war and upheaval."
   slots:
     given_name:
-      corpora:
-        - corpus: polish.txt
-          weight: 0.5
-        - corpus: hungarian.txt
-          weight: 0.3
-        - corpus: russian.txt
-          weight: 0.2
-      lookback: 3
+      names_file: polish_female.txt
     family_name:
-      corpora:
-        - corpus: polish.txt
-          weight: 0.5
-        - corpus: hungarian.txt
-          weight: 0.3
-        - corpus: russian.txt
-          weight: 0.2
-      lookback: 3
+      names_file: polish_family.txt
     title:
       word_list: [Pan, Pani, Comrade, Count, Countess, Doctor, Professor, Colonel, General]
     place_noun:
@@ -106,24 +66,12 @@
     - "{place_noun} {family_name}"
 
 - name: Colonial Cosmopolitan
-  description: "People from colonized regions living in European capitals — North African, Middle Eastern, Southeast Asian, Caribbean. The empire's subjects in the empire's cities."
+  description: "People from colonized regions living in European capitals — North African, Middle Eastern, Southeast Asian, Caribbean."
   slots:
     given_name:
-      corpora:
-        - corpus: arabic.txt
-          weight: 0.5
-        - corpus: french.txt
-          weight: 0.3
-        - corpus: spanish.txt
-          weight: 0.2
-      lookback: 3
+      names_file: arabic_female.txt
     family_name:
-      corpora:
-        - corpus: arabic.txt
-          weight: 0.6
-        - corpus: french.txt
-          weight: 0.4
-      lookback: 3
+      names_file: arabic_family.txt
     title:
       word_list: [Monsieur, Madame, Haji, Sheikh, Doctor]
     place_noun:
