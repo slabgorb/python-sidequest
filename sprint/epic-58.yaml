@@ -10,9 +10,12 @@ stories:
     title: Extract ClaudeAgent to sidequest/agents/claude_agent.py — standalone subprocess wrapper
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: pennyfarthing
     workflow: trivial
+    completed: '2026-03-24'
   - id: 58-2
     title: Lazy genre binding — Orchestrator constructor genre-agnostic, genre resolved at session start
     points: 5

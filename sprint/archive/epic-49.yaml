@@ -3,7 +3,7 @@ type: epic
 title: 'Custom Client: Voice Chat & Walkie-Talkie'
 description: WebRTC peer mesh for always-on group voice, signaling server, walkie-talkie MicRouter (hold key cuts mic from group, routes to STT), STUN/TURN config.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 49-1
@@ -36,3 +36,4 @@ stories:
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
+completed: '2026-03-24'

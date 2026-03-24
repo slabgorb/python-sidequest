@@ -3,7 +3,7 @@ type: epic
 title: 'Custom Client: Voice Input'
 description: Local mic capture, push-to-talk key binding, Whisper STT integration, transcript display. Game actions via voice.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 46-1
@@ -32,3 +32,4 @@ stories:
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
+completed: '2026-03-24'

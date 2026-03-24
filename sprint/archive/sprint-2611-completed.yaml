@@ -33,6 +33,9 @@ completed_epics:
   - '30'
   - '33'
   - '35'
+  - '46'
+  - '48'
+  - '49'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1558,4 +1561,59 @@ completed_stories:
     epic: ''
     title: Autonomous NPC actions — beliefs trigger narrator-described NPC initiative between scenes
     points: 5
+    completed: '2026-03-24'
+  - id: 58-1
+    epic: ''
+    title: Extract ClaudeAgent to sidequest/agents/claude_agent.py — standalone subprocess wrapper
+    points: 2
+    completed: '2026-03-24'
+  - id: 46-1
+    epic: '46'
+    title: Local mic capture via sounddevice with push-to-talk key binding
+    points: 2
+    completed: '2026-03-23'
+  - id: 46-2
+    epic: '46'
+    title: Wire WhisperTranscriber for push-to-talk STT (CPU/CUDA/Metal)
+    points: 3
+    completed: '2026-03-24'
+  - id: 46-3
+    epic: '46'
+    title: Transcript display and verification UI
+    points: 2
+    completed: '2026-03-24'
+  - id: 48-1
+    epic: '48'
+    title: Windows PyInstaller build and CI pipeline
+    points: 3
+    completed: '2026-03-24'
+  - id: 48-2
+    epic: '48'
+    title: macOS PyInstaller build
+    points: 2
+    completed: '2026-03-24'
+  - id: 48-3
+    epic: '48'
+    title: First-run genre pack asset download over HTTP
+    points: 2
+    completed: '2026-03-24'
+  - id: 49-1
+    epic: '49'
+    title: WebRTC signaling server (relay SDP/ICE between clients)
+    points: 3
+    completed: '2026-03-24'
+  - id: 49-2
+    epic: '49'
+    title: aiortc peer mesh client (connect to all other players)
+    points: 3
+    completed: '2026-03-24'
+  - id: 49-3
+    epic: '49'
+    title: Walkie-talkie MicRouter (cut mic from group, route to STT on key hold)
+    points: 3
+    completed: '2026-03-24'
+  - id: 49-4
+    epic: '49'
+    title: STUN/TURN configuration for NAT traversal
+    points: 2
     completed: '2026-03-24'

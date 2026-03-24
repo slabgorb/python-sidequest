@@ -3,7 +3,7 @@ type: epic
 title: 'Custom Client: Cross-Platform & Distribution'
 description: PyInstaller builds for macOS and Windows. First-run genre pack asset download. Whisper model management across platforms.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 48-1
@@ -29,3 +29,4 @@ stories:
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
+completed: '2026-03-24'
