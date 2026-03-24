@@ -10,15 +10,13 @@ Acceptance criteria:
   AC4: app.py handles NarrationSegment with audience=SPECIFIC_PLAYER via append_whisper
 """
 
-import sys
 import time
 from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtWidgets import QApplication
 
-# Ensure QApplication singleton exists for all tests
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 def _run_js(page, script, *, timeout=3.0):
@@ -27,7 +25,7 @@ def _run_js(page, script, *, timeout=3.0):
     page.runJavaScript(script, lambda val: result.append(val))
     deadline = time.monotonic() + timeout
     while not result and time.monotonic() < deadline:
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
     if not result:
         raise TimeoutError(f"JavaScript did not return within {timeout}s: {script!r}")
     return result[0]
@@ -39,7 +37,7 @@ def _wait_for_load(view, *, timeout=5.0):
     view.loadFinished.connect(lambda ok: loaded.append(ok))
     deadline = time.monotonic() + timeout
     while not loaded and time.monotonic() < deadline:
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
     if not loaded:
         raise TimeoutError("QWebEngineView did not finish loading")
     assert loaded[0], "QWebEngineView load failed"
@@ -72,7 +70,7 @@ class TestAppendWhisperMethod:
         _wait_for_load(view)
         # Should not raise
         view.append_whisper("You hear a faint voice...", "player-123")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         view.close()
 
     @pytest.fixture
@@ -87,9 +85,9 @@ class TestAppendWhisperMethod:
     def test_append_whisper_adds_block_to_dom(self, view):
         """append_whisper adds an element to the #narrative container."""
         view.append_whisper("A secret whispered in your ear.", "player-abc")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -100,9 +98,9 @@ class TestAppendWhisperMethod:
     def test_append_whisper_contains_text(self, view):
         """The whisper block contains the provided text."""
         view.append_whisper("Only you can see this message.", "player-xyz")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         text = _run_js(
             view.page(),
@@ -131,9 +129,9 @@ class TestWhisperBlockStyling:
     def test_whisper_block_has_css_class(self, view):
         """append_whisper creates an element with class 'whisper-block'."""
         view.append_whisper("Secret information.", "player-1")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -144,9 +142,9 @@ class TestWhisperBlockStyling:
     def test_whisper_block_has_italic_text(self, view):
         """Whisper blocks render with italic font style."""
         view.append_whisper("A quiet murmur.", "player-1")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         style = _run_js(
             view.page(),
@@ -157,9 +155,9 @@ class TestWhisperBlockStyling:
     def test_whisper_block_has_left_border(self, view):
         """Whisper blocks have a visible left border for accent indication."""
         view.append_whisper("Whispered words.", "player-1")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         border = _run_js(
             view.page(),
@@ -178,9 +176,9 @@ class TestWhisperBlockStyling:
     def test_whisper_block_background_differs_from_body(self, view):
         """Whisper blocks have a background color distinct from the page body."""
         view.append_whisper("Hidden narration.", "player-1")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         body_bg = _run_js(
             view.page(),
@@ -198,9 +196,9 @@ class TestWhisperBlockStyling:
         """Multiple append_whisper calls each produce a whisper-block."""
         view.append_whisper("First secret.", "player-1")
         view.append_whisper("Second secret.", "player-1")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.2)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         count = _run_js(
             view.page(),
@@ -376,9 +374,9 @@ class TestWhisperEscaping:
     def test_whisper_escapes_html_tags(self, view):
         """Script tags in whisper text are escaped, not executed."""
         view.append_whisper("<script>alert('xss')</script>", "player-1")
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
         time.sleep(0.1)
-        _qapp.processEvents()
+        QApplication.instance().processEvents()
 
         # The script tag should appear as text, not as an actual script element
         has_script = _run_js(

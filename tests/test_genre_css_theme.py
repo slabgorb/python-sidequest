@@ -12,13 +12,11 @@ Acceptance criteria:
   AC6: Extra fields (web_font_family) included in CSS output
 """
 
-import sys
-
-from PySide6.QtWidgets import QApplication
+import pytest
 
 from sidequest.genre.models import GenreTheme
 
-_qapp = QApplication.instance() or QApplication(sys.argv)
+pytestmark = pytest.mark.usefixtures("qapp")
 
 
 # ---------------------------------------------------------------------------

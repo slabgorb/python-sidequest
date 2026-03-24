@@ -17,6 +17,22 @@ os.environ["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
 # Suppress QtWebEngine GPU process spawning (NarrativeView uses QWebEngineView)
 os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--disable-gpu --no-sandbox --single-process"
 
+import pytest as _pytest
+
+
+@_pytest.fixture(scope="session")
+def qapp():
+    """Session-scoped QApplication singleton — created once with offscreen platform.
+
+    Must be requested (directly or via usefixtures) by any test that needs Qt widgets.
+    The env vars above ensure offscreen rendering and no Dock icon.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+
 import sqlite3 as _sqlite3
 
 import sqlite_vec as _sqlite_vec
