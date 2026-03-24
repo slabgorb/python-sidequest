@@ -383,6 +383,9 @@ class GameServer:
             return
 
         is_slash_command = action.strip().startswith("/")
+        # Pre-set render flag so orchestrator's _bg_render skips — server handles renders
+        if self.orchestrator is not None:
+            self.orchestrator._server_submitted_render = True
         try:
             # Stream narrator response chunk-by-chunk
             seq = 0
