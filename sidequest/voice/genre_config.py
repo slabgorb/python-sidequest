@@ -17,7 +17,7 @@ class VoiceRoleAssignment(BaseModel):
     model: str | None = None
     pitch: float = 1.0
     rate: float = 1.0
-    effects: list[str] = []
+    effects: list[str | dict] = []
 
     def to_voice_preset(self, name: str) -> VoicePreset:
         """Convert to a VoicePreset."""

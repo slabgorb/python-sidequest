@@ -78,7 +78,21 @@ export function useGameSocket({
   }, [cleanup]);
 
   const send = useCallback((message: GameMessage) => {
-    wsRef.current?.send(JSON.stringify(message));
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(message));
+    } else {
+      // Queue the message and send when socket opens
+      const check = setInterval(() => {
+        const w = wsRef.current;
+        if (w && w.readyState === WebSocket.OPEN) {
+          clearInterval(check);
+          w.send(JSON.stringify(message));
+        }
+      }, 50);
+      // Give up after 5 seconds
+      setTimeout(() => clearInterval(check), 5000);
+    }
   }, []);
 
   return { connect, disconnect, send, readyState, error };

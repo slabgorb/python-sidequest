@@ -25,7 +25,7 @@ class VoicePreset(BaseModel):
     name: str
     pitch: float = 1.0
     rate: float = 1.0
-    effects: list[str] = []
+    effects: list[str | dict] = []
     model: str | None = None
     voice_id: int | None = None
 
