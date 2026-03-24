@@ -2203,3 +2203,8 @@ completed_stories:
     title: Pacing clock — scene budget with act structure and pressure events
     points: 3
     completed: '2026-03-24'
+  - id: 56-6
+    epic: ''
+    title: Cumulative memory layer — cross-session NPC enrichment via RAG
+    points: 5
+    completed: '2026-03-24'

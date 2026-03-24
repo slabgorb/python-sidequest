@@ -99,9 +99,11 @@ stories:
       replay via atmosphere (deja vu feeling) without breaking fourth wall.
     points: 5
     priority: p1
-    status: backlog
+    status: in-progress
+    started: '2026-03-24'
     repos: sidequest
     type: feature
+    branch: feat/56-6-cumulative-memory-layer
   - id: 56-7
     title: Accusation mechanic — formal accusation with evidence evaluation and dramatic consequences
     description: >-
