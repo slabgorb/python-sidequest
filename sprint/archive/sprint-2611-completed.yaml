@@ -2208,3 +2208,8 @@ completed_stories:
     title: Cumulative memory layer — cross-session NPC enrichment via RAG
     points: 5
     completed: '2026-03-24'
+  - id: 56-7
+    epic: ''
+    title: Accusation mechanic — formal accusation with evidence evaluation and dramatic consequences
+    points: 3
+    completed: '2026-03-24'

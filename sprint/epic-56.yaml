@@ -115,9 +115,11 @@ stories:
       (trope progression >= 0.6) before accusation is allowed.
     points: 3
     priority: p1
-    status: backlog
+    status: in-progress
+    started: '2026-03-24'
     repos: sidequest
     type: feature
+    branch: feat/56-7-accusation-mechanic
   - id: 56-8
     title: 'Scenario: Murder on the Midnight Express — first pulp noir whodunit'
     description: >-
