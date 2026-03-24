@@ -243,6 +243,15 @@ class GameServer:
 
         app.on_startup.append(_add_audio_route)
 
+        # Static asset serving: client build + genre images + SPA fallback
+        from sidequest.server.static import setup_static_routes
+
+        client_dir = Path("client/dist")
+        genre_packs_dir = Path("genre_packs")
+        if client_dir.is_dir():
+            setup_static_routes(app, client_dir=client_dir, genre_packs_dir=genre_packs_dir)
+            log.info("Static asset serving enabled (client=%s)", client_dir)
+
         return app
 
     async def handle_ws(self, request: web.Request) -> web.WebSocketResponse:

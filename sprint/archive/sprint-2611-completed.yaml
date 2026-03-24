@@ -1647,3 +1647,8 @@ completed_stories:
     title: Extract PromptBuilder — move _build_agent_context and scenario injection to dedicated class
     points: 5
     completed: '2026-03-24'
+  - id: 57-11
+    epic: ''
+    title: Static asset serving — server serves React build, genre pack CSS, fonts, images, audio
+    points: 2
+    completed: '2026-03-24'

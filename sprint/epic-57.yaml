@@ -93,11 +93,12 @@ stories:
     title: Static asset serving — server serves React build, genre pack CSS, fonts, images, audio
     points: 2
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-12
     title: WebRTC group voice — browser peer mesh, STUN/TURN, always-on group chat
     points: 5
