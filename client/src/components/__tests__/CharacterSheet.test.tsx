@@ -28,7 +28,7 @@ describe('CharacterSheet', () => {
     render(<CharacterSheet data={BASE_DATA} />);
     for (const [stat, value] of Object.entries(BASE_DATA.stats)) {
       expect(screen.getByText(new RegExp(stat, 'i'))).toBeInTheDocument();
-      expect(screen.getByText(new RegExp(String(value)))).toBeInTheDocument();
+      expect(screen.getByText(String(value))).toBeInTheDocument();
     }
   });
 
