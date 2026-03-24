@@ -167,7 +167,9 @@ stories:
     title: "Map overlay — cartography display with fog of war, keyboard toggle"
     points: 3
     priority: p3
-    status: backlog
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
   - id: 57-19
