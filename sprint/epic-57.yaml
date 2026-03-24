@@ -343,15 +343,17 @@ stories:
     title: Combat agent wiring — real dice rolls from rules.py, CombatPatch state updates
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
     depends_on: 57-34
+    completed: '2026-03-24'
   - id: 57-36
     title: Combat exit and HP sync — end combat, persist HP changes, narrator summary
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
     depends_on: 57-34
+    completed: '2026-03-24'
