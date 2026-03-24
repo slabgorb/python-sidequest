@@ -41,19 +41,7 @@ from typing import Any, TypedDict, TYPE_CHECKING
 
 from sidequest.renderer.null import NullRenderer
 
-from sidequest.agents.narrator import (
-    format_ability_failure_instructions,
-    format_character_context,
-    format_hooks_context,
-    format_topology_context,
-    format_trope_context,
-    format_wish_context,
-)
-from sidequest.agents.combat import format_combat_context
-from sidequest.agents.npc import format_npc_context
 from sidequest.agents.world_state import (
-    format_cartography_context,
-    format_world_state_context,
     validate_patch,
 )
 from sidequest.agents.intent_router import IntentRoute, IntentRouter, _fallback_route
@@ -75,16 +63,11 @@ from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import Achievement, AchievementTracker
-from sidequest.game.shopping import format_merchant_context
 from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import (
-    ProgressionEvent,
-    check_affinity_thresholds,
     generate_journey_summary,
-    update_abilities_on_tier_up,
 )
 from sidequest.game.session_stats import SessionStats
-from sidequest.genre.axes import format_tone_context
 from sidequest.renderer.beat_filter import should_generate
 from sidequest.slash_commands.tone import register_tone_command
 from sidequest.slash_commands.gm import register_gm_command
@@ -97,6 +80,7 @@ from collections.abc import Awaitable, Callable
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
     from sidequest.genre.models import GenrePack, GenreTheme, IntentRoutingConfig
+    from sidequest.scenario.initializer import ScenarioInitializer
 
 
 @dataclass
@@ -261,6 +245,7 @@ class Orchestrator:
 
         # Scenario pack state (whodunit/rat-hunt bottle episodes)
         self._scenario_name = scenario_name
+        self._scenario_initializer: ScenarioInitializer | None = None
         self._scenario_pack = None
         self._scenario_assignment = None
         self._placed_evidence: list = []
@@ -926,93 +911,25 @@ class Orchestrator:
 
     async def _init_scenario(self) -> None:
         """Initialize scenario pack: load YAML, assign roles, activate clues, start pacing."""
-        if self._scenario_name is None or self.genre_pack is None:
-            return
+        from sidequest.scenario.initializer import ScenarioInitializer
 
-        pack_name = getattr(self.genre_pack, "name", None) or self.state.genre_slug
-        if not pack_name:
-            log.warning("SCENARIO: cannot load — no genre pack name")
-            return
+        self._scenario_initializer = ScenarioInitializer(
+            genre_pack=self.genre_pack,
+            state=self.state,
+            scenario_name=self._scenario_name,
+            save_dir=self.save_dir,
+        )
+        await self._scenario_initializer.init()
 
-        try:
-            from sidequest.genre.loader import GenrePackLoader
-            from sidequest.scenario.engine import AssignmentEngine
-            from sidequest.scenario.clue_activation import ClueGraphActivator
-            from sidequest.scenario.pacing import PacingClockRuntime
-            from sidequest.scenario.npc_prompts import NpcPromptBuilder
-            from sidequest.game.depth_tracker import DepthTracker
-
-            loader = GenrePackLoader()
-            self._scenario_pack = loader.load_scenario(pack_name, self._scenario_name)
-            log.info("SCENARIO: loaded '%s' from genre '%s'", self._scenario_name, pack_name)
-
-            # Assign roles (killer, motive, method, atmosphere)
-            engine = AssignmentEngine(
-                self._scenario_pack.assignment_matrix,
-                self._scenario_pack.atmosphere,
-            )
-            self._scenario_assignment = engine.assign()
-            log.info("SCENARIO: assignment — suspect=%s motive=%s method=%s",
-                     self._scenario_assignment.suspect_id,
-                     self._scenario_assignment.motive,
-                     self._scenario_assignment.method)
-
-            # Store assignment on game state for save/load
-            self.state.scenario_assignment = self._scenario_assignment.model_dump()
-
-            # Activate clue graph — scatter evidence based on assignment
-            activator = ClueGraphActivator(
-                self._scenario_pack.clue_graph, self._scenario_assignment
-            )
-            self._placed_evidence = activator.activate()
-            log.info("SCENARIO: %d evidence nodes placed (%d red herrings)",
-                     len(self._placed_evidence),
-                     sum(1 for e in self._placed_evidence if e.is_red_herring))
-
-            # Start pacing clock
-            self._pacing_runtime = PacingClockRuntime(self._scenario_pack.pacing)
-            log.info("SCENARIO: pacing clock started — %d scene budget, %d acts",
-                     self._scenario_pack.pacing.scene_budget,
-                     len(self._scenario_pack.pacing.acts))
-
-            # Load or create depth tracker for cumulative NPC memory
-            cumulative_dir = self.save_dir / "cumulative" if self.save_dir else None
-            if cumulative_dir and (cumulative_dir / "depth_unlocks.yaml").exists():
-                self._depth_tracker = DepthTracker.load(cumulative_dir / "depth_unlocks.yaml")
-                log.info("SCENARIO: loaded depth tracker with %d NPCs tracked",
-                         len(self._depth_tracker.all_depths()))
-            else:
-                self._depth_tracker = DepthTracker()
-
-            # Build NPC prompt helper
-            self._npc_prompt_builder = NpcPromptBuilder(self._scenario_assignment)
-
-            # NPC autonomous action evaluator
-            from sidequest.scenario.npc_actions import NpcActionEvaluator
-            self._npc_action_evaluator = NpcActionEvaluator()
-
-            # Initialize NPC belief states from scenario
-            from sidequest.scenario.belief import BeliefState, Suspicion
-            for snpc in self._scenario_pack.npcs:
-                if snpc.initial_beliefs:
-                    suspicions = [
-                        Suspicion(target_npc_id=s.target, confidence=s.confidence, basis=s.basis)
-                        for s in snpc.initial_beliefs.suspicions
-                    ]
-                    self._npc_beliefs[snpc.id] = BeliefState(
-                        facts=list(snpc.initial_beliefs.facts),
-                        suspicions=suspicions,
-                    )
-                else:
-                    self._npc_beliefs[snpc.id] = BeliefState()
-
-            log.info("SCENARIO: ready — %s is the guilty party, %d NPCs with beliefs",
-                     self._scenario_assignment.suspect_id, len(self._npc_beliefs))
-
-        except Exception as exc:
-            log.error("SCENARIO: initialization failed: %s", exc, exc_info=True)
-            self._scenario_pack = None
-            self._scenario_assignment = None
+        # Backward-compat: mirror scenario state onto Orchestrator attributes
+        self._scenario_pack = self._scenario_initializer.scenario_pack
+        self._scenario_assignment = self._scenario_initializer.scenario_assignment
+        self._placed_evidence = self._scenario_initializer.placed_evidence
+        self._pacing_runtime = self._scenario_initializer.pacing_runtime
+        self._depth_tracker = self._scenario_initializer.depth_tracker
+        self._npc_prompt_builder = self._scenario_initializer.npc_prompt_builder
+        self._npc_action_evaluator = self._scenario_initializer.npc_action_evaluator
+        self._npc_beliefs = self._scenario_initializer.npc_beliefs
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
