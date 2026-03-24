@@ -157,6 +157,16 @@ class GameServer:
             # Match by subject prefix — links placeholder to render result
             subject_key = (description or "")[:40]
             render_id = self._render_id_by_subject.pop(subject_key, "")
+            if not render_id:
+                # Fuzzy match — try all registered subjects
+                for reg_key, reg_id in list(self._render_id_by_subject.items()):
+                    if reg_key in subject_key or subject_key in reg_key:
+                        render_id = self._render_id_by_subject.pop(reg_key, "")
+                        log.info("render_id fuzzy matched: %r → %r → %s", subject_key, reg_key, render_id)
+                        break
+        log.info("IMAGE render_id=%s, description=%r, registered=%s",
+                 render_id or "NONE", description[:60],
+                 list(self._render_id_by_subject.keys()))
 
         await self.broadcast(MessageType.IMAGE, {
             "url": url,
