@@ -11,20 +11,16 @@ stories:
     title: Add test coverage for document renderer
     points: 3
     priority: p2
-    status: done
+    status: in_review
     assigned_to: Captain Carrot Ironfoundersson
     repos: pennyfarthing
     workflow: tdd
-    completed: '2026-03-22'
     type: chore
     branch: feat/36-1-doc-renderer-tests
   - id: 36-2
     title: Wire document renderer into game loop — trigger on in-game document events
     points: 3
     priority: p2
-    status: in_review
-    assigned_to: Captain Carrot Ironfoundersson
-    started: 2026-03-22
+    status: backlog
     repos: pennyfarthing
     workflow: tdd
-    branch: feat/36-2-doc-renderer-game-loop
