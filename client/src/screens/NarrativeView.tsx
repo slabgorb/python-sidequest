@@ -7,11 +7,12 @@ export interface NarrativeViewProps {
 }
 
 interface NarrativeSegment {
-  kind: "text" | "image" | "separator";
+  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error";
   html?: string;
   url?: string;
   alt?: string;
   caption?: string;
+  text?: string;
 }
 
 function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
@@ -50,6 +51,47 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
           caption: msg.payload.caption as string | undefined,
         });
         break;
+      case MessageType.SESSION_EVENT: {
+        flushChunks();
+        const event = msg.payload.event as string;
+        const playerName = msg.payload.player_name as string;
+        const label =
+          event === "join"
+            ? `${playerName} joined the session`
+            : event === "leave"
+              ? `${playerName} left the session`
+              : `${playerName}: ${event}`;
+        segments.push({ kind: "system", text: label });
+        break;
+      }
+      case MessageType.TURN_STATUS: {
+        flushChunks();
+        const name = msg.payload.player_name as string;
+        const status = msg.payload.status as string;
+        segments.push({
+          kind: "turn-status",
+          text: status === "active" ? `${name}'s turn` : `${name}: ${status}`,
+        });
+        break;
+      }
+      case MessageType.ERROR:
+        flushChunks();
+        segments.push({
+          kind: "error",
+          text: msg.payload.message as string,
+        });
+        break;
+      case MessageType.CHARACTER_SHEET: {
+        flushChunks();
+        const charName = msg.payload.name as string;
+        const charClass = msg.payload.class as string | undefined;
+        const level = msg.payload.level as number | undefined;
+        const parts = [charName, charClass, level != null ? `Lv ${level}` : null]
+          .filter(Boolean)
+          .join(" — ");
+        segments.push({ kind: "system", text: parts });
+        break;
+      }
       default:
         break;
     }
@@ -120,6 +162,36 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
                 data-testid="segment-separator"
                 className="border-border my-4"
               />
+            );
+          case "system":
+            return (
+              <div
+                key={i}
+                data-testid="system-message"
+                className="text-sm text-muted-foreground italic py-1"
+              >
+                {seg.text}
+              </div>
+            );
+          case "turn-status":
+            return (
+              <div
+                key={i}
+                data-testid="turn-status"
+                className="text-sm font-semibold text-accent-foreground py-1"
+              >
+                {seg.text}
+              </div>
+            );
+          case "error":
+            return (
+              <div
+                key={i}
+                role="alert"
+                className="text-sm text-destructive bg-destructive/10 rounded p-2"
+              >
+                {seg.text}
+              </div>
             );
         }
       })}
