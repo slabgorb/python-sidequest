@@ -16,8 +16,6 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import pytest
-
 from sidequest.scenario.belief import (
     BeliefState,
     Claim,
