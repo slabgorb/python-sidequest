@@ -271,12 +271,23 @@ class NpcArchetype(BaseModel):
         return NPC(**data)
 
 
+class ChoicePreview(BaseModel):
+    """Mechanical transparency preview for a character creation choice."""
+
+    model_config = ConfigDict(extra="allow")
+
+    archetype: str
+    stat_tendency: str = ""
+    key_abilities: list[str] = Field(default_factory=list)
+
+
 class CharCreationChoice(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     label: str
     description: str
     mechanical_effects: dict[str, Any] = {}
+    preview: ChoicePreview | None = None
 
 
 class CharCreationScene(BaseModel):
