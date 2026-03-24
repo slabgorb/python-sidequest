@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ConnectScreen } from "@/screens/ConnectScreen";
 import { NarrativeView } from "@/screens/NarrativeView";
 import InputBar from "@/components/InputBar";
@@ -9,8 +9,6 @@ import { useGameSocket } from "@/hooks/useGameSocket";
 import { useGenreTheme } from "@/hooks/useGenreTheme";
 import { useAudioCue } from "@/hooks/useAudioCue";
 import { MessageType, type GameMessage } from "@/types/protocol";
-
-const GENRES = ["low_fantasy", "road_warrior", "elemental_harmony"];
 
 type SessionPhase = "connect" | "creation" | "game";
 
@@ -52,7 +50,16 @@ function AppInner() {
   const [creationScene, setCreationScene] = useState<CreationScene | null>(null);
   const [creationLoading, setCreationLoading] = useState(false);
   const [character, setCharacter] = useState<Record<string, unknown> | null>(null);
+  const [genres, setGenres] = useState<string[]>([]);
   const sessionPhaseRef = useRef<SessionPhase>("connect");
+
+  // Fetch available genres from the server — never hardcode
+  useEffect(() => {
+    fetch("/api/genres")
+      .then((res) => res.json())
+      .then((data) => setGenres(Object.keys(data).sort()))
+      .catch(() => setGenres([]));
+  }, []);
 
   // Genre theme CSS must process in ALL phases, not just game view
   useGenreTheme(messages);
@@ -147,7 +154,7 @@ function AppInner() {
           <ErrorBoundary name="Connect">
             <ConnectScreen
               onConnect={handleConnect}
-              genres={GENRES}
+              genres={genres}
               isConnecting={isConnecting}
               error={socketError}
             />

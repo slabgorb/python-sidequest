@@ -3,7 +3,7 @@ type: epic
 title: Render Pipeline Fixes
 description: Art routing, beat filter, and image timing bugs from Discord debug session. Genre art style bias, TEXT_OVERLAY missing, renders too aggressive and mis-timed.
 priority: p1
-status: done
+status: backlog
 repos: sidequest
 stories:
   - id: 38-1
@@ -63,64 +63,18 @@ stories:
     title: Tactical map quality — clearer position labels, readable layouts, legend
     points: 3
     priority: p3
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-24'
+    status: backlog
     repos: sidequest
     workflow: tdd
-    completed: '2026-03-24'
     type: bug
-    review_verdict: approved
   - id: 38-7
     title: Visual map rendering — fog of war PNG tier, world slug cartography
     points: 3
     priority: p2
     status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-22'
     repos: sidequest
     workflow: tdd
     completed: '2026-03-22'
-  - id: 38-8
-    title: Scene interpreter must distill visual descriptions, not pass narrative text as render prompts
-    points: 3
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-23'
-    repos: sidequest
-    workflow: tdd
-    completed: '2026-03-23'
-    type: bug
-    branch: feat/38-8-scene-interpreter-distill
-  - id: 38-9
-    title: Flip render priority to Flux-first for all tiers
-    points: 3
-    priority: p1
-    status: done
-    repos: sidequest
-    workflow: tdd
-    completed: '2026-03-23'
-  - id: 38-10
-    title: Fix streaming narration — add --verbose flag and update stream-json event parsing
-    points: 2
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-23'
-    repos: sidequest
-    workflow: tdd
-    completed: '2026-03-23'
-    type: bug
-    branch: feat/38-10-fix-streaming-narration
-  - id: 38-11
-    title: Flux dual encoder prompt split — CLIP style, T5 content
-    points: 2
-    priority: p1
-    status: done
-    assigned_to: keith.avery@1898andco.io
-    started: '2026-03-23'
-    repos: pennyfarthing
-    workflow: trivial
-    completed: '2026-03-23'
-    branch: feat/38-11-flux-dual-encoder-prompt-split
-    review_verdict: approved
-completed: '2026-03-24'
+    branch: feat/38-7-visual-map-rendering
