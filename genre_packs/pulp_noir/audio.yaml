@@ -1,6 +1,6 @@
 mood_tracks:
   exploration:
-    - path: audio/music/exploration.ogg
+    - path: audio/music/exploration_full.ogg
       title: "Night Walk"
       bpm: 85
     # Public domain 1920s jazz — real period recordings
@@ -20,15 +20,15 @@ mood_tracks:
       title: "Helen Gone"
       bpm: 85
   combat:
-    - path: audio/music/combat.ogg
+    - path: audio/music/combat_full.ogg
       title: "Brass and Blood"
       bpm: 145
   tension:
-    - path: audio/music/tension.ogg
+    - path: audio/music/tension_full.ogg
       title: "The Envelope"
       bpm: 65
   rest:
-    - path: audio/music/rest.ogg
+    - path: audio/music/rest_full.ogg
       title: "Last Call"
       bpm: 60
     # Public domain 1920s jazz
@@ -43,7 +43,7 @@ mood_tracks:
       bpm: 70
   # tavern alias — maps core interpreter keywords to speakeasy jazz
   tavern: &speakeasy_tracks
-    - path: audio/music/speakeasy.ogg
+    - path: audio/music/speakeasy_full.ogg
       title: "The Joint"
       bpm: 120
     - path: audio/jazz_pd/Bashful Baby.ogg
@@ -68,7 +68,7 @@ mood_tracks:
       title: "There'll Be Some Changes Made"
       bpm: 120
   speakeasy:
-    - path: audio/music/speakeasy.ogg
+    - path: audio/music/speakeasy_full.ogg
       title: "The Joint"
       bpm: 120
     # Public domain 1920s jazz — real period recordings (see audio/jazz_pd/LICENSE.md)
@@ -94,11 +94,11 @@ mood_tracks:
       title: "There'll Be Some Changes Made"
       bpm: 120
   intrigue:
-    - path: audio/music/intrigue.ogg
+    - path: audio/music/intrigue_full.ogg
       title: "Shadows on the Wall"
       bpm: 75
   chase:
-    - path: audio/music/chase.ogg
+    - path: audio/music/chase_full.ogg
       title: "Cobblestones"
       bpm: 155
     # Public domain 1920s jazz — uptempo

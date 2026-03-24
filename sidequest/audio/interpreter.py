@@ -59,6 +59,12 @@ _MOOD_KEYWORDS: dict[MoodCategory, tuple[list[str], float]] = {
             "glass",
             "barman",
             "bartender",
+            "trumpet",
+            "saxophone",
+            "singer",
+            "band",
+            "trio",
+            "music",
         ],
         0.4,
     ),
@@ -246,7 +252,7 @@ class AudioInterpreter:
                 best_mood = mood
                 best_intensity = base_intensity
 
-        if best_mood is not None and best_score >= 2:
+        if best_mood is not None and best_score >= 1:
             intensity = best_intensity
             # Boost intensity for dramatic words
             boost = sum(

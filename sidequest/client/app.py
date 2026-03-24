@@ -247,8 +247,8 @@ class SidequestClientApp(QMainWindow):
         if message:
             self.narrative_view.append_html(f"<p><i>{message}</i></p>")
 
-        # Unlock input after ready/greeting events
-        if event == "ready":
+        # Unlock input after session events that signal "you can act now"
+        if event in ("ready", "connected"):
             self.input_bar.on_narration_received()
 
     def _on_character_creation(self, payload: dict) -> None:
