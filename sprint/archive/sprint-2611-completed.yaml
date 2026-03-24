@@ -2151,3 +2151,8 @@ completed_stories:
     title: Lore hook weaving — minimum anchors for all creation modes
     points: 3
     completed: '2026-03-23'
+  - id: 18-12
+    epic: ''
+    title: Freeform creation agent — map player concepts to mechanics and lore
+    points: 5
+    completed: '2026-03-24'
