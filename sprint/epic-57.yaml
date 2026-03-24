@@ -153,3 +153,24 @@ stories:
     status: backlog
     repos: pennyfarthing
     workflow: trivial
+  - id: 57-22
+    title: Client state mirror — server piggybacks game state on messages, client caches in localStorage
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-23
+    title: Client-side slash commands — /inventory /map /character /journal resolve from local cache, zero round-trip
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-24
+    title: Handout persistence — one-time asset delivery cached locally, viewable from journal anytime
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
