@@ -1023,37 +1023,9 @@ class Orchestrator:
             self.quiet_turn_count = 0
 
     def _build_pacing_hint(self) -> str | None:
-        """Build a pacing hint when quiet turns reach the threshold.
-
-        Prefers trope-driven escalation over generic hooks.
-        """
-        if self.quiet_turn_count < self.pacing_threshold:
-            return None
-
-        # Check for active/progressing tropes
-        active_tropes = self.state.get_active_tropes()
-        if active_tropes and self.genre_pack is not None:
-            # Match active trope states to their definitions for narrative_hints
-            trope_defs = {t.id: t for t in self.genre_pack.tropes}
-            matched = []
-            for ts in active_tropes:
-                td = trope_defs.get(ts.trope_definition_id)
-                if td is not None and td.narrative_hints:
-                    matched.append((td.tension_level, td))
-            if matched:
-                matched.sort(key=lambda x: x[0], reverse=True)
-                best = matched[0][1]
-                hints = "; ".join(best.narrative_hints)
-                return (
-                    f"[PACING] {self.quiet_turn_count} quiet turns detected. "
-                    f"Escalate tension using the active trope '{best.name}': {hints}"
-                )
-
-        # Generic fallback
-        return (
-            f"[PACING] {self.quiet_turn_count} quiet turns detected. "
-            f"Introduce a complication, threat, or hook to escalate tension and re-engage the player."
-        )
+        """Backward-compat shim — delegates to PromptBuilder._build_pacing_hint."""
+        self._sync_prompt_builder_state()
+        return self.prompt_builder._build_pacing_hint()
 
     def _build_drama_pacing_hint(self) -> str | None:
         """Build a drama-weight pacing hint from current combat state.
@@ -1070,7 +1042,11 @@ class Orchestrator:
         return drama_weight_to_pacing_hint(self.state.combat.drama_weight)
 
     def _resolve_active_character_index(self, player_id: str | None) -> int:
-        """Resolve the active character index from player_id."""
+        """Resolve the active character index from player_id.
+
+        NOTE: Duplicated in PromptBuilder._resolve_active_character_index (58-3).
+        Both must stay in sync until callers outside context-building are migrated.
+        """
         if player_id is not None and self.state.characters:
             for i, c in enumerate(self.state.characters):
                 if getattr(c, "player_name", None) == player_id:
