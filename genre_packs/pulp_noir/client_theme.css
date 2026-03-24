@@ -1,5 +1,11 @@
 /* Pulp Noir — aged paper texture overlay + typographic refinements */
 
+@font-face {
+  font-family: 'Limelight';
+  src: url('/genre/assets/fonts/Limelight-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+
 /* Paper texture via SVG noise filter — seamless, no external image needed */
 body::before {
   content: '';
@@ -42,8 +48,8 @@ body::before {
 .pull-quote {
   border-left-color: var(--accent);
   color: var(--accent);
-  font-family: 'Lora', Georgia, serif;
-  font-style: italic;
+  font-family: 'Limelight', 'Lora', serif;
+  font-style: normal;
 }
 
 /* Session opener — aged manuscript feel */

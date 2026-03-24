@@ -1,5 +1,12 @@
 /* Elemental Harmony — misty scroll, shrine lantern light, brushstroke ink */
 
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('/genre/assets/fonts/PlayfairDisplay-Italic.woff2') format('woff2');
+  font-style: italic;
+  font-display: swap;
+}
+
 body::before {
   content: '';
   position: fixed;
@@ -34,9 +41,9 @@ body::before {
 .pull-quote {
   border-left: 3px solid var(--accent);
   color: var(--primary);
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Playfair Display', 'Cormorant Garamond', serif;
   font-style: italic;
-  font-size: 1.15em;
+  font-size: 1.2em;
 }
 
 .session-opener {

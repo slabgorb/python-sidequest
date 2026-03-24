@@ -1,5 +1,11 @@
 /* Low Fantasy — weathered parchment, candlelight, ink-stained manuscript */
 
+@font-face {
+  font-family: 'MedievalSharp';
+  src: url('/genre/assets/fonts/MedievalSharp-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+
 body::before {
   content: '';
   position: fixed;
@@ -34,8 +40,9 @@ body::before {
 .pull-quote {
   border-left: 3px solid var(--accent);
   color: var(--primary);
-  font-family: 'EB Garamond', Georgia, serif;
-  font-style: italic;
+  font-family: 'MedievalSharp', 'EB Garamond', serif;
+  font-style: normal;
+  font-size: 1.15em;
   opacity: 0.85;
 }
 
