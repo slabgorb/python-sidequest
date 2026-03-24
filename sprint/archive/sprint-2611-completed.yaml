@@ -1622,3 +1622,8 @@ completed_stories:
     title: Lazy genre binding — Orchestrator constructor genre-agnostic, genre resolved at session start
     points: 5
     completed: '2026-03-24'
+  - id: 57-1
+    epic: ''
+    title: React shell — Vite + React + TypeScript scaffold with WebSocket hook and ConnectScreen
+    points: 3
+    completed: '2026-03-24'
