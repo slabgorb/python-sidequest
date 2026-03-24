@@ -6,9 +6,12 @@ voice blending, and prosody-preserving synthesis.
 
 from __future__ import annotations
 
+import logging
 import re
+import struct
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 from sidequest.voice.errors import ModelLoadError, SynthesisFailedError, VoicePresetError
 from sidequest.voice.protocol import (
@@ -18,8 +21,27 @@ from sidequest.voice.protocol import (
     VoicePreset,
 )
 
-# 54 built-in Kokoro voices (indices 0-53)
-KOKORO_VOICES = [f"kokoro_voice_{i}" for i in range(54)]
+log = logging.getLogger(__name__)
+
+# Default model/voices paths (downloaded from github.com/thewh1teagle/kokoro-onnx)
+_DEFAULT_CACHE_DIR = Path.home() / ".sidequest" / "models" / "kokoro"
+_DEFAULT_MODEL_FILE = "kokoro-v1.0.onnx"
+_DEFAULT_VOICES_FILE = "voices-v1.0.bin"
+
+# 54 built-in Kokoro voices — static defaults, refreshed on model load
+KOKORO_VOICES = [
+    "af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica",
+    "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah",
+    "af_sky", "am_adam", "am_echo", "am_eric", "am_fenrir",
+    "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa",
+    "bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel",
+    "bm_fable", "bm_george", "bm_lewis", "ef_dora", "em_alex",
+    "em_santa", "ff_siwis", "hf_alpha", "hf_beta", "hm_omega",
+    "hm_psi", "if_sara", "im_nicola", "jf_alpha", "jf_gongitsune",
+    "jf_nezumi", "jf_tebukuro", "jm_kumo", "pf_dora", "pm_alex",
+    "pm_santa", "zf_xiaobei", "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi",
+    "zm_yunjian", "zm_yunxi", "zm_yunxia", "zm_yunyang",
+]
 
 DEFAULT_MODEL = "kokoro-v1_0"
 DEFAULT_VOICE_ID = 0
@@ -196,18 +218,102 @@ class KokoroEngine(SynthesisEngine):
 
     # -- Internal (overridden in tests via patch) ----------------------------
 
+    _tts: Any = None  # kokoro_onnx.Kokoro instance
+    _voice_names: list[str] = []
+
     def _load_model(self) -> None:
-        """Load Kokoro model weights. Patched in tests."""
-        pass
+        """Load Kokoro ONNX model and voices. Patched in tests."""
+        try:
+            from kokoro_onnx import Kokoro as KokoroOnnx
+        except ImportError as exc:
+            raise ModelLoadError(
+                "kokoro-onnx not installed: uv pip install kokoro-tts"
+            ) from exc
+
+        model_path = _DEFAULT_CACHE_DIR / _DEFAULT_MODEL_FILE
+        voices_path = _DEFAULT_CACHE_DIR / _DEFAULT_VOICES_FILE
+
+        if not model_path.exists():
+            raise ModelLoadError(
+                f"Kokoro model not found at {model_path}. "
+                f"Download from github.com/thewh1teagle/kokoro-onnx/releases"
+            )
+        if not voices_path.exists():
+            raise ModelLoadError(
+                f"Kokoro voices not found at {voices_path}. "
+                f"Download from github.com/thewh1teagle/kokoro-onnx/releases"
+            )
+
+        self._tts = KokoroOnnx(str(model_path), str(voices_path))
+        self._voice_names = self._tts.get_voices()
+        KOKORO_VOICES.clear()
+        KOKORO_VOICES.extend(self._voice_names)
+        log.info("Kokoro loaded: %d voices, model=%s", len(self._voice_names), model_path.name)
+
+    def _voice_name_for_id(self, voice_id: int) -> str:
+        """Map numeric voice_id to Kokoro voice name."""
+        if self._voice_names and 0 <= voice_id < len(self._voice_names):
+            return self._voice_names[voice_id]
+        # Fallback to first voice
+        return self._voice_names[0] if self._voice_names else "af_bella"
+
+    @staticmethod
+    def _float32_to_s16le(samples: Any) -> bytes:
+        """Convert float32 numpy array to signed 16-bit little-endian PCM bytes."""
+        import numpy as np
+
+        clamped = np.clip(samples, -1.0, 1.0)
+        int16_data = (clamped * 32767).astype(np.int16)
+        return int16_data.tobytes()
 
     def _synthesize_raw(
         self, text: str, *, voice_id: int, speed: float = 1.0
     ) -> bytes:
         """Run Kokoro synthesis and return raw PCM s16le bytes. Patched in tests."""
-        return b""
+        if self._tts is None:
+            return b""
+
+        voice_name = self._voice_name_for_id(voice_id)
+        # Detect language from voice name prefix (ff_=French, bf_=British, etc.)
+        lang = self._detect_lang(voice_name)
+
+        try:
+            samples, _sr = self._tts.create(text, voice=voice_name, speed=speed, lang=lang)
+            return self._float32_to_s16le(samples)
+        except Exception as exc:
+            raise SynthesisFailedError(f"Kokoro synthesis failed: {exc}") from exc
 
     def _synthesize_raw_chunks(
         self, text: str, *, voice_id: int, speed: float = 1.0
     ) -> list[bytes]:
         """Run Kokoro synthesis and return list of PCM chunks. Patched in tests."""
-        return [self._synthesize_raw(text, voice_id=voice_id, speed=speed)]
+        # For now, batch synthesis returns a single chunk.
+        # Streaming via create_stream() is async and would need different wiring.
+        raw = self._synthesize_raw(text, voice_id=voice_id, speed=speed)
+        return [raw] if raw else []
+
+    @staticmethod
+    def _detect_lang(voice_name: str) -> str:
+        """Detect language from Kokoro voice name prefix."""
+        prefix = voice_name.split("_")[0] if "_" in voice_name else ""
+        lang_map = {
+            "af": "en-us",  # American female
+            "am": "en-us",  # American male
+            "bf": "en-gb",  # British female
+            "bm": "en-gb",  # British male
+            "ef": "en-us",  # (English female)
+            "em": "en-us",  # (English male)
+            "ff": "fr-fr",  # French female
+            "fm": "fr-fr",  # French male
+            "if": "it",     # Italian female
+            "im": "it",     # Italian male
+            "jf": "ja",     # Japanese female
+            "jm": "ja",     # Japanese male
+            "pf": "en-us",  # (Piper female, fallback)
+            "pm": "en-us",  # (Piper male, fallback)
+            "hf": "cmn",    # (Hindi/Chinese female)
+            "hm": "cmn",    # (Hindi/Chinese male)
+            "zf": "cmn",    # Chinese female
+            "zm": "cmn",    # Chinese male
+        }
+        return lang_map.get(prefix, "en-us")
