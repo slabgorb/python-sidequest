@@ -19,6 +19,7 @@ _BASE_HTML = """\
          color: #e0d8c8; background: #1a1a2e; line-height: 1.6; }
   .narration-block { margin-bottom: 16px; }
   .narration-block p { margin: 0 0 8px 0; }
+  .narration-block pre { white-space: pre-wrap; word-wrap: break-word; overflow-x: hidden; clear: both; font-size: 0.85em; line-height: 1.5; margin: 0; padding: 8px 0; }
   .image-block { margin-bottom: 12px; }
   .scene-image { max-width: 45%; max-height: 300px; border-radius: 4px; object-fit: cover; }
   .scene-image.float-left { float: left; margin: 0 16px 12px 0; }
