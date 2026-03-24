@@ -63,9 +63,10 @@ stories:
     title: "Web Audio engine — 3-channel mixer with crossfade, ducking, and volume controls"
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-7
     title: "TTS voice playback — receive VOICE_AUDIO frames, decode and play via Web Audio voice channel"
     points: 3
@@ -79,9 +80,12 @@ stories:
     title: "Music and SFX playback — AUDIO_CUE handling, static file fetch, mood crossfade"
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
     repos: pennyfarthing
     workflow: tdd
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
+    branch: feat/57-8-music-sfx-playback
   - id: 57-9
     title: "Local browser Whisper STT — Transformers.js whisper-tiny.en with WebGPU, IndexedDB caching"
     points: 5
