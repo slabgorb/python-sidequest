@@ -247,9 +247,10 @@ stories:
     title: 'WIRING: Server dispatch routes VOICE_TEXT through TTS service, streams VOICE_AUDIO to client'
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-26
     title: 'WIRING: Server attaches state_delta to NARRATION and TURN_STATUS messages for client mirror'
     points: 3
