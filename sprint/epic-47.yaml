@@ -10,15 +10,21 @@ stories:
     title: Aside parameter on TurnManager.submit() and MessageComposer PRIVATE NOTES section
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: sidequest
+    completed: '2026-03-24'
     type: feature
   - id: 47-2
     title: Note-to-Narrator input UI (Shift+Enter expand)
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: sidequest
+    completed: '2026-03-24'
     type: feature
 prd: sprint/planning/prd-custom-game-client.md
 adr: docs/adr-custom-game-client.md
