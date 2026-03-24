@@ -15,13 +15,14 @@ workflow: "tdd"
 
 ## Workflow Tracking
 **Workflow:** tdd
-**Phase:** setup
-**Phase Started:** 2026-03-24 14:00 UTC
+**Phase:** red
+**Phase Started:** 2026-03-24T23:27:57Z 14:00 UTC
 
 ### Phase History
 | Phase | Started | Ended | Duration |
 |-------|---------|-------|----------|
-| setup | 2026-03-24 14:00 | - | - |
+| setup | 2026-03-24 14:00 | 2026-03-24T23:27:57Z | 9h 27m |
+| red | 2026-03-24T23:27:57Z | - | - |
 
 ## Story Context
 
@@ -84,6 +85,39 @@ Three outputs from one call:
 ### Wiring Point
 - Called via `claude -p` (haiku model) subprocess before orchestrator routing
 - Integrated into server action handler in app.py
+
+## Sm Assessment
+
+**Setup Complete:** Yes
+**Session File:** .session/57-37-session.md
+**Branch:** feat/57-37-action-preprocessor
+**Workflow:** tdd (phased)
+**Jira:** Skipped (personal project)
+**Context:** sprint/context/57-37-context.md (comprehensive spec)
+
+**Handoff:** To Igor (TEA) for red phase — write failing tests.
+
+## Tea Assessment
+
+**Tests Written:** 18 tests across 9 test classes
+**Test File:** `tests/test_action_preprocessor.py`
+**State:** RED (ModuleNotFoundError — implementation doesn't exist yet)
+
+**Test Coverage by AC:**
+- AC-1 (output contract): 3 tests — three fields, named starts with name, you starts with You
+- AC-2 (disfluency removal): 1 test — common fillers absent from output
+- AC-3 (perspective reframing): 2 tests — 1st→2nd person, 1st→3rd person
+- AC-4 (dialogue preservation): 2 tests — verbatim words, framing verb cleaned
+- AC-5 (no embellishment): 2 tests — length check (2x), no added adverbs
+- AC-7 (SOUL agency): 1 test — no attributed emotions in output
+- AC-9 (ambiguous boundaries): 1 test — doesn't crash on unclear speech/action
+- AC-10 (fire-and-forget): 1 test — returns concrete object, no confirm step
+- Edge cases: 3 tests — invalid JSON, missing keys, exception fallback
+- Prompt: 3 tests — includes name, raw transcript, requests JSON
+
+**Module to implement:** `sidequest.action_preprocessor` with `ActionPreprocessor` class and `PreprocessedAction` dataclass.
+
+**Handoff:** To Ponder Stibbons (Dev) for green phase.
 
 ## Delivery Findings
 
