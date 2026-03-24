@@ -1779,3 +1779,8 @@ completed_stories:
     title: "Music and SFX playback — AUDIO_CUE handling, static file fetch, mood crossfade"
     points: 3
     completed: '2026-03-24'
+  - id: 57-9
+    epic: ''
+    title: "Local browser Whisper STT — Transformers.js whisper-tiny.en with WebGPU, IndexedDB caching"
+    points: 5
+    completed: '2026-03-24'
