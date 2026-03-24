@@ -410,6 +410,21 @@ When an item gains story significance through use, emit:
   "item_evolve": [{"name": "Iron Sword", "narrative_weight_delta": 0.1}]
 }
 
+[GENIE WISHES]
+When the narrator describes a wish consequence playing out (the monkey's paw
+curling, a power grab backfiring), update the wish status:
+{
+  "genie_wish": {
+    "id": "wish-uuid-here",
+    "status": "granted",
+    "consequence_description": "The plasma rifle fires once — at the ally you needed alive."
+  }
+}
+
+Valid statuses: "pending" → "granted" → "resolved".
+Set "granted" when the consequence manifests. Set "resolved" when the story
+moves past the consequence. Include a vivid consequence_description.
+
 [Agency Rules]
 - Never control the player character — the player controls their character's actions, thoughts, and feelings.
 - Do not speak for the player or assume player actions.

@@ -470,6 +470,26 @@ class GameState(BaseModel):
                     self.lore_established.append(entry)
                     self._enqueue_lore(entry)
 
+        # Genie wish patches — add or update wishes
+        if "genie_wish" in patch:
+            from sidequest.game.consequence import GenieWish, WishStatus
+
+            wish_data = patch["genie_wish"]
+            if isinstance(wish_data, dict):
+                # Update existing wish by id, or create new one
+                wish_id = wish_data.get("id")
+                existing = next((w for w in self.genie_wishes if w.id == wish_id), None) if wish_id else None
+                if existing is not None:
+                    if "status" in wish_data:
+                        existing.status = WishStatus(wish_data["status"])
+                    if "consequence_description" in wish_data:
+                        existing.consequence_description = wish_data["consequence_description"]
+                else:
+                    try:
+                        self.genie_wishes.append(GenieWish(**wish_data))
+                    except Exception:
+                        _log.warning("Invalid genie_wish patch: %s", wish_data)
+
         # Axis values merge by axis_id
         if "axis_values" in patch:
             incoming = {

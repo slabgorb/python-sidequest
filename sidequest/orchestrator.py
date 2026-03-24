@@ -479,6 +479,11 @@ class Orchestrator:
         self._continuity_validator = NarratorStateValidator()
         self._continuity_corrections: str = ""
 
+        # Genie wish consequence engine: detects power grabs, applies monkey's paw
+        from sidequest.game.consequence import WishConsequenceEngine
+
+        self._wish_engine = WishConsequenceEngine()
+
         # Active trope system: track turn count and pending escalation beats
         self._narrative_log_hwm: int = len(state.narrative_log)
         self.turn_count: int = 0
@@ -1110,6 +1115,14 @@ class Orchestrator:
         char = self.state.characters[active_idx] if self.state.characters else None
 
         if agent_name == "narrator" and char is not None:
+            # Power-grab detection: evaluate player input for monkey's paw wishes
+            wish = self._wish_engine.evaluate(
+                player_name=char.name, action_text=player_input,
+            )
+            if wish is not None:
+                self.state.genie_wishes.append(wish)
+                log.info("Power grab detected: %s → %s", wish.wish_text, wish.consequence_category)
+
             # --- PRIMACY: Active character (who the narrator is talking to) ---
             # Inject continuity corrections from previous turn (if any)
             corrections_block = ""
@@ -1186,7 +1199,7 @@ class Orchestrator:
             others_block = "\n\n".join(other_blocks) if other_blocks else ""
 
             # Wish context: active genie wishes the narrator should account for
-            wishes = getattr(self.state, "wishes", [])
+            wishes = self.state.genie_wishes
             if wishes:
                 wish_ctx = format_wish_context(wishes)
                 if wish_ctx:
