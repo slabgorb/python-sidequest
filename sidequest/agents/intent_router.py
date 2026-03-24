@@ -6,6 +6,7 @@ Story E1-6: Replaces keyword-based routing with LLM classification.
 from __future__ import annotations
 
 import json
+import re
 from enum import Enum
 
 from pydantic import BaseModel, field_validator
@@ -23,6 +24,7 @@ class Intent(str, Enum):
     INVENTORY = "inventory"
     WORLD_QUERY = "world_query"
     META = "meta"
+    TELL_NPC = "tell_npc"
 
 
 VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state"}
@@ -35,6 +37,7 @@ DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.INVENTORY: "world_state",
     Intent.WORLD_QUERY: "world_state",
     Intent.META: "narrator",
+    Intent.TELL_NPC: "npc",
 }
 
 
@@ -86,9 +89,27 @@ class IntentRouter:
     def __init__(self, *, llm_enabled: bool = False) -> None:
         self.llm_enabled = llm_enabled
 
-    def classify(self, player_input: str, game_state: GameState) -> IntentRoute:
+    def classify(self, player_input: str, game_state: GameState | None = None) -> IntentRoute:
+        # Check tell/say patterns first
+        tell_match = re.match(
+            r"^tell\s+(\w+)\s+that\s+(.+)$", player_input, re.IGNORECASE
+        )
+        say_match = re.match(
+            r"^say\s+to\s+(\w+)\s+(.+)$", player_input, re.IGNORECASE
+        )
+        match = tell_match or say_match
+        if match:
+            target_npc = match.group(1)
+            return IntentRoute(
+                intent=Intent.TELL_NPC,
+                agents=["npc"],
+                confidence=0.9,
+                reasoning=f"Tell NPC pattern: telling {target_npc}",
+                target_npc=target_npc,
+            )
+
         # If already in combat, route to combat agent
-        if game_state.combat and game_state.combat.in_combat:
+        if game_state is not None and game_state.combat and game_state.combat.in_combat:
             return IntentRoute(
                 intent=Intent.COMBAT,
                 agents=["combat"],
@@ -120,11 +141,15 @@ class IntentRouter:
             )
 
         # Identify target NPC from player input
-        target_npc = self._extract_target_npc(player_input, game_state)
+        target_npc = (
+            self._extract_target_npc(player_input, game_state)
+            if game_state is not None
+            else None
+        )
 
         # Fall through to LLM classification (or fallback)
         try:
-            prompt = self.build_classification_prompt(player_input, game_state)
+            prompt = self.build_classification_prompt(player_input, game_state)  # type: ignore[arg-type]
             raw = self._call_llm(prompt)
             route = self._parse_response(raw)
         except Exception:

@@ -7,6 +7,31 @@ from pydantic import BaseModel, Field
 from sidequest.genre.models import ScenarioNpc
 from sidequest.scenario.format_helpers import escape_xml
 
+# --- Credibility constants ---------------------------------------------------
+_DEFAULT_CREDIBILITY = 0.5
+_CONTRADICTION_PENALTY = 0.15
+_REINFORCEMENT_BONUS = 0.05
+_SUSPICION_BOOST = 0.1
+
+_STOP_WORDS = frozenset({
+    "the", "was", "were", "are", "his", "her", "its", "our", "you",
+    "for", "and", "but", "not", "all", "can", "did", "get", "got",
+    "she", "him", "who", "how", "may", "too", "any", "own", "had",
+    "has", "have", "been", "saw", "see", "also", "very", "just",
+    "than", "them", "then", "that", "this", "from", "with", "into",
+    "some", "like", "here", "what", "when", "where", "which", "about",
+    "would", "could", "should", "after", "before", "being", "other",
+    "there", "their",
+})
+
+
+def _significant_words(text: str) -> set[str]:
+    """Extract significant words (len >= 3, not stop words) from text."""
+    return {
+        w for w in text.lower().split()
+        if len(w) >= 3 and w not in _STOP_WORDS
+    }
+
 
 class Claim(BaseModel):
     """A statement made by a player (or another NPC) to this NPC."""
@@ -50,6 +75,83 @@ class BeliefState(BaseModel):
     player_claims: list[Claim] = Field(default_factory=list)
     contradictions: list[Contradiction] = Field(default_factory=list)
     credibility: dict[str, float] = Field(default_factory=dict)
+
+    def receive_claim(
+        self,
+        source: str,
+        content: str,
+        scene_number: int,
+    ) -> Claim:
+        """Process an incoming claim from a player or NPC."""
+        claim = Claim(
+            source=source,
+            content=content,
+            scene_number=scene_number,
+            believed=True,
+        )
+
+        # Detect contradictions against known facts
+        new_contradictions = self._detect_contradictions(claim)
+        if new_contradictions:
+            claim.believed = False
+            self.contradictions.extend(new_contradictions)
+
+        # Check suspicion reinforcement (only if not contradicted)
+        reinforced = (
+            self._check_suspicion_reinforcement(claim)
+            if not new_contradictions
+            else False
+        )
+
+        # Update credibility
+        if source not in self.credibility:
+            self.credibility[source] = _DEFAULT_CREDIBILITY
+        if new_contradictions:
+            self.credibility[source] -= _CONTRADICTION_PENALTY * len(new_contradictions)
+        if reinforced:
+            self.credibility[source] += _REINFORCEMENT_BONUS
+        self.credibility[source] = max(0.0, min(1.0, self.credibility[source]))
+
+        self.player_claims.append(claim)
+        return claim
+
+    def _detect_contradictions(self, claim: Claim) -> list[Contradiction]:
+        """Heuristic contradiction detection via keyword/entity matching."""
+        contradictions: list[Contradiction] = []
+        claim_sig = _significant_words(claim.content)
+        if not claim_sig:
+            return contradictions
+
+        for fact in self.facts:
+            fact_sig = _significant_words(fact)
+            # Require at least 2 shared significant words (entity overlap)
+            shared = claim_sig & fact_sig
+            if len(shared) < 2:
+                continue
+            # Both sides must have unique words (saying different things)
+            fact_only = fact_sig - claim_sig
+            claim_only = claim_sig - fact_sig
+            if fact_only and claim_only:
+                contradictions.append(
+                    Contradiction(
+                        claim_content=claim.content,
+                        contradicts=fact,
+                        detected_at_scene=claim.scene_number,
+                    )
+                )
+        return contradictions
+
+    def _check_suspicion_reinforcement(self, claim: Claim) -> bool:
+        """Check if claim mentions a suspected NPC and boost confidence."""
+        claim_words = set(claim.content.lower().split())
+        reinforced = False
+        for suspicion in self.suspicions:
+            # Extract name segments from npc_id (e.g. "suspect_lucienne" → ["suspect", "lucienne"])
+            segments = suspicion.target_npc_id.lower().split("_")
+            if any(seg in claim_words for seg in segments if len(seg) >= 4):
+                suspicion.confidence = min(1.0, suspicion.confidence + _SUSPICION_BOOST)
+                reinforced = True
+        return reinforced
 
     def render_for_prompt(self) -> str:
         """Render this belief state as prompt text for NPC injection."""
