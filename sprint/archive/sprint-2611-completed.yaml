@@ -2146,3 +2146,8 @@ completed_stories:
     title: Quick Start previews — mechanical transparency for menu choices
     points: 3
     completed: '2026-03-23'
+  - id: 18-14
+    epic: ''
+    title: Lore hook weaving — minimum anchors for all creation modes
+    points: 3
+    completed: '2026-03-23'
