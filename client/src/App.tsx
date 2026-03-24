@@ -3,6 +3,7 @@ import { ConnectScreen } from "@/screens/ConnectScreen";
 import { NarrativeView } from "@/screens/NarrativeView";
 import InputBar from "@/components/InputBar";
 import { CharacterCreation, type CreationScene } from "@/components/CharacterCreation/CharacterCreation";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { useGameSocket } from "@/hooks/useGameSocket";
 import { useGenreTheme } from "@/hooks/useGenreTheme";
@@ -143,27 +144,33 @@ function AppInner() {
       )}
       <main className="flex flex-col flex-1 min-h-0">
         {sessionPhase === "connect" && (
-          <ConnectScreen
-            onConnect={handleConnect}
-            genres={GENRES}
-            isConnecting={isConnecting}
-            error={socketError}
-          />
+          <ErrorBoundary name="Connect">
+            <ConnectScreen
+              onConnect={handleConnect}
+              genres={GENRES}
+              isConnecting={isConnecting}
+              error={socketError}
+            />
+          </ErrorBoundary>
         )}
         {sessionPhase === "creation" && (
-          <CharacterCreation
-            scene={creationScene}
-            loading={creationLoading}
-            onRespond={handleCreationRespond}
-          />
+          <ErrorBoundary name="Character Creation">
+            <CharacterCreation
+              scene={creationScene}
+              loading={creationLoading}
+              onRespond={handleCreationRespond}
+            />
+          </ErrorBoundary>
         )}
         {sessionPhase === "game" && (
-          <GameView
-            messages={gameMessages}
-            send={send}
-            addMessage={(msg) => setMessages((prev) => [...prev, msg])}
-            disconnected={readyState !== WebSocket.OPEN}
-          />
+          <ErrorBoundary name="Game">
+            <GameView
+              messages={gameMessages}
+              send={send}
+              addMessage={(msg) => setMessages((prev) => [...prev, msg])}
+              disconnected={readyState !== WebSocket.OPEN}
+            />
+          </ErrorBoundary>
         )}
       </main>
     </div>
