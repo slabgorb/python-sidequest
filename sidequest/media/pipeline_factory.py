@@ -47,6 +47,9 @@ class MediaPipelineFactory:
         self.audio_queue: AudioQueue | None = None
         self.effects_library: EffectsPresetLibrary | None = None
 
+        # Tracks whether audio was configured (True even if mixer init fails)
+        self.audio_was_configured: bool = False
+
         # Voice pipeline components
         self.voice_router: VoiceRouter | None = None
         self.voice_registry: VoicePresetRegistry | None = None
@@ -61,6 +64,8 @@ class MediaPipelineFactory:
             and self._audio_base_path is not None
             and (audio_config.mood_tracks or audio_config.sfx_library)
         )
+
+        self.audio_was_configured = has_audio
 
         if not has_audio:
             self.audio_mixer = None

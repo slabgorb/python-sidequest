@@ -455,7 +455,7 @@ class Orchestrator:
         self.music_director = self._media_factory.music_director
         self.audio_queue = self._media_factory.audio_queue
         self.effects_library = self._media_factory.effects_library
-        self._audio_was_configured = self.audio_mixer is not None
+        self._audio_was_configured = self._media_factory.audio_was_configured
         self.voice_router = self._media_factory.voice_router
         self.voice_registry = self._media_factory.voice_registry
         self._synthesis_stream = self._media_factory._synthesis_stream
@@ -519,6 +519,7 @@ class Orchestrator:
         prev = getattr(self, '_voice_adapter', None)
         self._voice_adapter = adapter
         # Late wiring: adapter set after construction → activate pipeline
+        # TODO(58-7): voice_adapter setter should use factory instead of _init_voice_pipeline
         if adapter is not None and prev is None:
             self._init_voice_pipeline(self.genre_pack)
         # Update audio queue's voice backend when a Discord voice adapter is wired in.
