@@ -75,9 +75,10 @@ class AudioMixer:
             name: None for name in CHANNEL_NAMES
         }
 
-        # Extra channel for the outgoing track during crossfade
-        self._mixer.set_num_channels(max(len(CHANNEL_NAMES) + 1, 4))
+        # Extra channels: fade overlap + dedicated TTS
+        self._mixer.set_num_channels(max(len(CHANNEL_NAMES) + 2, 5))
         self._fade_channel = self._mixer.Channel(_FADE_CHANNEL_IDX)
+        self.tts_channel = self._mixer.Channel(_FADE_CHANNEL_IDX + 1)
 
         # Background timer for auto-advancing fades
         self._fade_timer: threading.Timer | None = None

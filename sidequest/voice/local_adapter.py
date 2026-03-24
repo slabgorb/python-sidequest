@@ -169,10 +169,9 @@ class LocalVoiceAdapter:
 
         try:
             sound = pygame.mixer.Sound(wav_buf)
-            # Play on a free channel; don't interrupt music
-            channel = pygame.mixer.find_channel()
-            if channel is not None:
-                channel.play(sound)
+            # Play on dedicated TTS channel — never steal from music/sfx
+            tts_ch = pygame.mixer.Channel(4)  # Reserved TTS channel
+            tts_ch.play(sound)
                 # Playback duration tracked for non-blocking wait in stream_voice
                 self._last_segment_duration_s = num_samples / (sample_rate * channels)
         except Exception:
