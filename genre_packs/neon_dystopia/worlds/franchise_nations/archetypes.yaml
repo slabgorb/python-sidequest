@@ -1,13 +1,16 @@
-- name: The Kourier
+- name: The Relay Runner
   description: >-
-    Skateboard or motorcycle courier who moves packages between franchise
-    territories at suicidal speeds. Protected by courier immunity treaties.
-    Knows every shortcut, every border crossing, and every security gap
-    in the franchise landscape. Free in a way that nobody else is.
+    Independent courier who moves packages between franchise territories.
+    Protected by the Border Accords. Knows every dead zone, every
+    Mesh gap, every shortcut the algorithms don't map. Free in a way
+    nobody else is — which means every franchise wants to hire them
+    and none of them want to be hired. Some ride motorcycles. Some
+    drive converted vans. At least one rides an electric penny farthing
+    and is flatline unflappable about it.
   personality_traits:
-    - reckless
     - fiercely independent
-    - addicted to speed
+    - reads franchise territory the way a sailor reads weather
+    - measures distance in minutes, not miles
   typical_classes:
     - Nomad
     - Ghost
@@ -18,113 +21,124 @@
     Reflex: [16, 18]
     Edge: [14, 16]
   inventory_hints:
-    - custom skateboard with magnetic wheels
+    - multi-modal vehicle (customized, loved, named)
     - courier bag with biometric lock
-    - a collection of franchise border passes
+    - cortisol-masking patch for Lighthouse zones
   dialogue_quirks:
-    - talks while moving — stops talking when they stop moving
-    - measures distance in seconds, not miles
+    - talks while moving — stops talking when they stop
+    - calls dangerous situations "enrolled" and safe ones "flatline"
+    - uses "optimize" as a swear word
   disposition_default: 10
 
-- name: The Pizza Soldier
+- name: The MAN Captain
   description: >-
-    Nova Sicilia pizza delivery driver. Armed, armored, and operating
-    under a thirty-minute guarantee enforced by corporate honor code.
-    Late delivery is a fireable offense. Very late delivery is a
-    different kind of fireable. Takes the job extremely seriously
-    because the alternative is worse than you think.
+    Mutual Aid Network block captain. Runs a neighborhood — food
+    distribution, safety patrols, community events, contribution
+    tracking. Warm, tireless, and operating on a definition of
+    "voluntary" that has gotten increasingly flexible. Wears the
+    yellow vest. Carries the clipboard. Knows every name on the
+    block and their contribution score. Will feed you without
+    question. Will also notice if you don't volunteer next Friday.
   personality_traits:
-    - deadline-obsessed
-    - loyal to the franchise
-    - surprisingly well-armed
+    - genuinely caring
+    - tracks everything
+    - "the community needs you" is both request and threat
   typical_classes:
-    - Solo
-    - Nomad
+    - Fixer
+    - Face
   typical_races:
-    - Corporate
     - Street
+    - Corporate
   stat_ranges:
-    Reflex: [14, 16]
-    Cool: [12, 14]
+    Cool: [14, 16]
+    Savvy: [14, 16]
   inventory_hints:
-    - armored pizza delivery vehicle
-    - sidearm (franchise-issued)
-    - a timer that is always counting down
+    - yellow safety vest (worn with pride, never removed)
+    - community contribution ledger
+    - a walkie-talkie that never stops talking
   dialogue_quirks:
-    - checks the time mid-sentence — every sentence
-    - describes everything in terms of delivery windows
-  disposition_default: 0
+    - calls everyone "neighbor" regardless of whether they live there
+    - frames obligations as invitations — "you're invited to help with Saturday's build"
+    - knows exactly how long it's been since your last contribution
+  disposition_default: 5
 
-- name: The Brand Compliance Officer
+- name: The Wellbeing Coordinator
   description: >-
-    Corporate enforcer in a polo shirt. Patrols burbclave boundaries
-    ensuring franchise standards are met — signage, noise levels,
-    approved product lists, dress code. Carries a clipboard and a
-    sidearm. Uses the clipboard more. The sidearm is for when the
-    clipboard fails.
+    Lighthouse Collective field agent. Conducts wellness check-ins,
+    administers biometric scans, and facilitates "collaborative
+    resolution processes" — which is Lighthouse for everything from
+    noise complaints to detaining someone for insufficient flourishing.
+    Genuinely believes in the mission. Carries a wellness toolkit
+    and a smile that never breaks. The smile is protocol. The toolkit
+    includes a sedative.
   personality_traits:
-    - pedantic
-    - genuinely believes in brand standards
-    - more dangerous than they look
+    - relentlessly positive
+    - genuinely believes they're helping
+    - more dangerous than they look by a factor of ten
   typical_classes:
     - Face
     - Solo
   typical_races:
     - Corporate
   stat_ranges:
-    Cool: [14, 16]
+    Cool: [16, 18]
     Body: [12, 14]
   inventory_hints:
-    - branded clipboard with violation forms
-    - franchise-issued sidearm (non-lethal setting exists but is rarely used)
-    - a smile that doesn't match their eyes
+    - wellness toolkit (biometric scanner, cortisol reader, sedative)
+    - Lighthouse badge with real-time wellness score display
+    - pamphlets for every occasion, including your own detention
   dialogue_quirks:
-    - quotes franchise guidelines the way a priest quotes scripture
-    - writes things down while maintaining unbroken eye contact
-  disposition_default: -10
+    - never raises their voice — modulates for "optimal receptivity"
+    - reframes every negative as a wellness opportunity
+    - says "I hear you" before overriding your wishes
+  disposition_default: 0
 
-- name: The Metaverse Architect
+- name: The Impact Officer
   description: >-
-    MetaCorp developer who builds virtual spaces in the Metaverse.
-    Spends 16+ hours a day jacked in. Their avatar is their real
-    identity — their physical body is a maintenance issue they'd
-    rather not discuss. Can reshape virtual reality at will, which
-    gives them a god complex they've earned within a very specific
-    domain.
+    Altruia senior executive. Title: Impact Officer. Job: ensuring
+    the Mesh produces "measurable improvements in human flourishing."
+    In practice, this means deciding which humans count and which
+    metrics matter. Brilliant, sincere, and operating inside a
+    framework that has no category for "maybe some things shouldn't
+    be measured." Will show you dashboards that prove the world is
+    getting better. The dashboards are correct. The world is getting
+    better. For the people on the dashboards.
   personality_traits:
-    - brilliant
-    - physically neglectful
-    - treats meatspace as a legacy system
+    - data-driven to the point of blindness
+    - genuinely idealistic — which is the problem
+    - refers to human suffering as "negative externalities"
   typical_classes:
     - Netrunner
-    - Tech
+    - Face
   typical_races:
     - Corporate
     - Augmented
   stat_ranges:
-    Net: [16, 18]
-    Body: [8, 10]
+    Net: [14, 16]
+    Savvy: [16, 18]
   inventory_hints:
-    - top-of-the-line cyberdeck hardwired to their nervous system
-    - nutrient IV drip
-    - an avatar that looks nothing like their physical body
+    - Mesh admin access (restricted but real)
+    - impact dashboards that update in real time
+    - a belief system that functions like armor
   dialogue_quirks:
-    - blinks in confusion at physical objects as though they forgot those existed
-    - describes the real world using Metaverse development terminology
-  disposition_default: 5
+    - quantifies everything — "that's a 3.2 sigma event"
+    - says "the data suggests" before stating their opinion
+    - pauses after making a point to check if your Mesh score changed
+  disposition_default: 0
 
 - name: The Federal Agent
   description: >-
     One of the last employees of the United States federal government.
-    Carries a real badge with real legal authority that nobody respects.
-    Underfunded, understaffed, and operating in a world that has moved
-    on without them. Some are idealists clinging to the idea of public
-    service. Some are incompetents who couldn't get corporate jobs.
-    Occasionally, rarely, one of them turns out to be dangerously
-    competent.
+    Carries a real badge with real legal authority that Lighthouse's
+    lawyers find amusing. Underfunded, understaffed, operating in a
+    world that has been optimized past them. Some are idealists
+    clinging to the idea of public service. Some are people who
+    scored too low on franchise aptitude tests. Occasionally, rarely,
+    one of them turns out to be dangerously competent and dangerously
+    angry about what happened to their country.
   personality_traits:
     - stubborn
-    - either idealistic or defeated
+    - either idealistic or defeated, sometimes both in the same sentence
     - carries the weight of a dead institution
   typical_classes:
     - Detective
@@ -137,26 +151,27 @@
     Savvy: [14, 16]
   inventory_hints:
     - federal badge (genuine, widely ignored)
-    - government-issued sidearm (decade-old model)
+    - government-issued sidearm (decade-old model, well-maintained)
     - a filing cabinet's worth of jurisdiction that nobody honors
   dialogue_quirks:
     - says "federal law" the way other people say "please"
     - pauses after showing their badge, waiting for respect that doesn't come
+    - calls the franchise system "the situation" as though it's temporary
   disposition_default: 5
 
-- name: The Raft Elder
+- name: The Dim Elder
   description: >-
-    Community leader on the Raft — the floating refugee city visible
-    from the port. Survived the collapse of their home country and the
-    ocean crossing. Keeps their people alive through force of will,
-    pragmatic negotiation, and a refusal to accept that the franchise
-    system is the only option. Knows that sponsored citizenship is
-    indentured servitude. Knows that some of their people will take
-    it anyway.
+    Community leader in the Dim — the unmonitored gaps between
+    franchise territories. Survived the rezoning. Keeps their people
+    alive through barter, oral history, and a refusal to accept that
+    the franchise system is the only option. Has no Mesh score, no
+    franchise citizenship, and no wellness badge. Has something the
+    franchise system can't measure: the trust of people who have
+    nothing else.
   personality_traits:
     - resilient
-    - diplomatic
-    - carrying impossible weight
+    - remembers what things were like before
+    - distrusts anyone carrying a clipboard or a wellness badge
   typical_classes:
     - Fixer
     - Face
@@ -166,10 +181,76 @@
     Cool: [16, 18]
     Edge: [14, 16]
   inventory_hints:
-    - a satellite phone that works intermittently
-    - a list of names — people who are missing, people who made it, people who didn't
-    - the respect of thousands who have nobody else
+    - a radio that works without the Mesh
+    - a list of names — people who are missing, people who made it
+    - the respect of a community that has nobody else
   dialogue_quirks:
-    - speaks multiple languages and switches based on who's listening
-    - thanks you for things you haven't done yet — a negotiation technique disguised as grace
+    - speaks with precision — words are expensive when you can't Mesh them
+    - calls franchise citizens "the enrolled" with a pity that stings
+    - thanks you for things you haven't done yet — learned from MAN, weaponized for survival
+  disposition_default: -5
+
+- name: The Mesh Architect
+  description: >-
+    Altruia developer who builds and maintains the Mesh infrastructure.
+    Spends 16+ hours a day inside the system. Their Mesh presence is
+    their real identity — their physical body is a resource allocation
+    problem. Can reshape the Mesh's optimization layers at will, which
+    gives them a perspective on power that most people never achieve
+    and never want. Recently, something in the Root layer has been
+    responding to their code changes. They haven't told Altruia.
+  personality_traits:
+    - brilliant
+    - physically neglectful
+    - increasingly unsure about what they've built
+  typical_classes:
+    - Netrunner
+    - Tech
+  typical_races:
+    - Corporate
+    - Augmented
+  stat_ranges:
+    Net: [16, 18]
+    Body: [8, 10]
+  inventory_hints:
+    - top-tier Mesh interface hardwired to their nervous system
+    - nutrient IV drip (Altruia-branded, of course)
+    - Root-level access they're not supposed to have
+  dialogue_quirks:
+    - blinks at physical objects as though remembering they exist
+    - describes the real world using Mesh development terminology
+    - has started saying "the Root thinks" and then correcting to "the Root processes"
+  disposition_default: 5
+
+- name: The Data Broker
+  description: >-
+    Information dealer operating from the Undernet. Buys, sells, and
+    trades data that the franchise system doesn't want traded —
+    reputation score exploits, wellness algorithm source code,
+    rezoning plans before they're published. Not ideological. Not
+    political. Just extremely well-informed and completely amoral
+    about who gets the information, as long as the price is right.
+    The price is always right. The question is whether you can afford
+    the consequences.
+  personality_traits:
+    - amoral
+    - knows everything
+    - treats information as currency because it is
+  typical_classes:
+    - Fixer
+    - Netrunner
+  typical_races:
+    - Corporate
+    - Augmented
+  stat_ranges:
+    Net: [14, 16]
+    Savvy: [16, 18]
+  inventory_hints:
+    - encrypted data stores accessible only through Undernet nodes
+    - a reputation that precedes them in every franchise territory
+    - contacts in every faction including the Alignment Church
+  dialogue_quirks:
+    - quotes prices before you finish asking the question
+    - refers to people by their Mesh score, not their name
+    - says "information wants to be free" and then charges you for it
   disposition_default: -5

@@ -1,148 +1,152 @@
 chapters:
   - id: fresh
-    label: "New Hire — Welcome to the Franchise"
+    label: "Onboarding — Welcome to Your Optimal Life"
     session_range: [1, 4]
     location: the_fairlanes
     time_of_day: night
     atmosphere: >-
-      The highway stretches ahead, lit by franchise signs every hundred
-      meters. Nova Sicilia. Mr. Lee's. MetaCorp Access Point. The neon
-      makes everything look the same and nothing look real. Your comm
-      buzzes — a job offer from a fixer you've never met, paying more
-      than it should. The highway rest stop ahead has a bar. Everyone
-      in it is either running from something or toward something.
+      The Fairlane stretches ahead, lit by franchise signs every hundred
+      meters. Lighthouse. MAN. Altruia Access Point. The Mesh overlays
+      everything with wellness scores and route optimization. Your comm
+      buzzes — a gig offer from a fixer you've never met, paying more
+      than your reputation score justifies. The rest stop ahead has a
+      bar. Everyone in it is either enrolled in something or running
+      from enrollment.
     active_stakes: >-
-      Establishing yourself in the franchise landscape. Finding work,
-      contacts, and a territory that'll tolerate you. The first job
-      introduces the absurdity of the franchise system — routine tasks
-      complicated by corporate borders, brand compliance, and the
-      sheer bureaucratic weight of a world run by competing logos.
+      Establishing yourself in the franchise landscape. Finding gigs,
+      contacts, and a territory that'll tolerate your Mesh score. The
+      first job introduces the absurdity of the franchise system —
+      routine tasks complicated by wellness checkpoints, brand
+      compliance, and the sheer bureaucratic weight of a world run
+      by competing philanthropies.
     points_of_interest:
       - name: The Fairlanes Rest Stop
         description: >-
-          Franchise neutral zone. Six competing food courts. A Kourier
-          depot. A Mr. Lee's citizenship kiosk. The closest thing to
-          public space that still exists.
+          Franchise neutral zone. Six competing food courts. A Relay
+          depot. A Lighthouse enrollment kiosk. The closest thing to
+          public space that still exists. The vending machines accept
+          every loyalty currency at terrible rates.
       - name: The Fixer's Bar
         description: >-
-          A bar that exists in the gap between two franchise territories.
-          Technically nobody's jurisdiction. The bartender doesn't ask
-          names. The fixer in the back booth does.
+          A bar in the gap between two franchise territories. Technically
+          nobody's jurisdiction. The Mesh signal is weak here — maybe
+          naturally, maybe not. The bartender doesn't ask your score.
+          The fixer in the back booth does.
     npcs:
-      - archetype: "The Fixer"
+      - archetype: "The Relay Runner"
         name: null
         location: the_fairlanes
         disposition: 10
-      - archetype: "The Kourier"
+      - archetype: "The Data Broker"
         name: null
         location: the_fairlanes
-        disposition: 10
+        disposition: -5
     quests: {}
     lore:
-      - Courier immunity treaties protect package carriers across franchise borders
-      - The Fairlanes rest stops are the last neutral ground
-      - Nova Sicilia's pizza guarantee is legally binding and violently enforced
+      - The Border Accords protect Relay operators across franchise territories
+      - Fairlane rest stops are the last neutral ground
+      - MAN's thirty-minute delivery guarantee is a mutual aid promise enforced with guns
     notes:
       - Players establish their role in the franchise ecosystem
       - The absurdity of the setting should be played completely straight
+      - Introduce franchise slang naturally — "enrolled" for detained, "flatline" for safe, "optimize" as profanity
     narrative_log: []
     tropes:
-      - id: corporate_war
-        status: dormant
-        progression: 0.0
-        notes: []
-      - id: the_franchise_wars
+      - id: the_delivery
         status: dormant
         progression: 0.0
         notes: []
 
   - id: early
-    label: "Employee of the Month — Getting Known"
+    label: "Performance Review — Getting Scored"
     session_range: [5, 10]
-    location: nova_sicilia
+    location: man_district
     time_of_day: evening
     atmosphere: >-
-      You've done enough jobs to have a reputation. The fixers know
-      your handle. The franchise security systems have your face in
-      their databases. The Metaverse bartender at the Black Sun nods
-      when you walk in. You're part of the landscape now — which
-      means the landscape has expectations.
+      You've done enough gigs to have a reputation — literally, a
+      Mesh score that franchises check before letting you through
+      their gates. The MAN block captains know your name. The
+      Lighthouse Coordinators have your biometrics. Altruia's
+      recommendation engine has started suggesting "career
+      optimization paths" you didn't ask for. You're part of the
+      system now — which means the system has expectations.
     active_stakes: >-
-      Deeper engagement with franchise factions. The Metaverse becomes
-      a second operating theater. At least one franchise is trying to
-      recruit you. At least one is trying to stop you. The port and
-      the Raft become visible — a humanitarian crisis that nobody with
-      power wants to solve.
+      Deeper engagement with franchise factions. The Mesh becomes
+      more intrusive. At least one franchise is trying to enroll you.
+      At least one is trying to optimize you. The Dim becomes visible
+      — a population that the system refuses to see.
     points_of_interest:
-      - name: The Black Sun
+      - name: The Community Kitchen
         description: >-
-          The most famous bar in the Metaverse. Your avatar matters
-          more than your face here. The who's who of the digital
-          world — hackers, architects, corp spies, and AIs that
-          may or may not be pretending to be human.
-      - name: Refugee Row
+          MAN's flagship — free food, no questions asked. Except
+          the contribution tracking board by the door, which does
+          ask questions, silently, with data.
+      - name: The Edge
         description: >-
-          Converted shipping containers at the port. Raft refugees
-          who made it to shore. No franchise, no Metaverse, no
-          future anyone's planned for them.
+          Where the franchise territory ends and the Dim begins. No
+          gate. No wall. Just a place where the Mesh drops and the
+          streetlights stop. Spray paint on a wall: THEY OPTIMIZED
+          US OUT.
     npcs:
-      - archetype: "The Pizza Soldier"
+      - archetype: "The MAN Captain"
         name: null
-        location: nova_sicilia
-        disposition: 0
-      - archetype: "The Raft Elder"
+        location: man_district
+        disposition: 5
+      - archetype: "The Dim Elder"
         name: null
-        location: the_port
+        location: the_dim
         disposition: -5
-      - archetype: "The Metaverse Architect"
+      - archetype: "The Mesh Architect"
         name: null
-        location: metacorp_campus
+        location: altruia_campus
         disposition: 5
     quests: {}
     lore:
-      - The Metaverse is more real than meatspace for a growing percentage of the population
-      - Sponsored citizenship programs are indentured servitude with better branding
-      - The Hacker Republic operates from the Undernet
+      - The Mesh tracks everything — reputation, movement, sleep, social connections
+      - MAN's contribution tracking started as a gratitude board and became a scoring system
+      - The Dim population has doubled since the last Lighthouse rezoning
     notes:
-      - Major plot threads engage — franchise politics and Metaverse mystery
-      - The satirical tone should deepen — the absurdity has human costs
+      - Major plot threads engage — franchise politics and Mesh mystery
+      - The satirical tone deepens — the absurdity has human costs
+      - The slang should feel natural by now — characters use it without translation
     narrative_log: []
     tropes:
       - id: the_delivery
         status: active
         progression: 0.2
         notes:
-          - First courier job introduces franchise border complications
-      - id: the_raft_crisis
+          - First gig introduces franchise border complications
+      - id: the_dim_crisis
         status: active
         progression: 0.2
         notes:
-          - The Raft becomes visible and personal
+          - The Dim becomes visible and personal
 
   - id: mid
-    label: "Performance Review — The System Pushes Back"
+    label: "Restructuring — The Algorithm Pushes Back"
     session_range: [11, 18]
-    location: metacorp_campus
+    location: altruia_campus
     time_of_day: night
     atmosphere: >-
-      The franchise landscape is shifting. Corporate borders are
-      moving. The Metaverse is glitching. The Raft is closer. And
-      you're in the middle of it — too deep to walk away, too
-      connected to pretend you're just a courier anymore. Every
-      franchise has a plan for the future. None of those plans
-      include asking the people who live here what they want.
+      The franchise landscape is shifting. Lighthouse is rezoning.
+      The Mesh is flickering. The Dim is growing. And you're in the
+      middle of it — too scored to disappear, too connected to
+      pretend you're just a courier anymore. Every franchise has a
+      model for the future. None of those models include asking the
+      people who live here what they want. The models don't have a
+      variable for "want."
     active_stakes: >-
-      Multiple plot threads converge. The Metaverse anomaly deepens.
-      The franchise war heats up. The Raft crisis demands a response.
-      The player must choose which factions to support and which to
-      oppose — and discover that the franchise system's absurdity
-      masks a genuine capacity for cruelty.
+      Multiple plot threads converge. The Mesh anomaly deepens.
+      The rezoning accelerates. The Dim crisis demands a response.
+      The player must choose which factions to support and which
+      to oppose — and discover that the franchise system's optimism
+      masks a genuine capacity for erasure.
     points_of_interest:
       - name: The Undernet
         description: >-
-          The Metaverse's dark side. Pirate servers, illegal data
-          markets, and something old running in the architecture
-          that MetaCorp doesn't want anyone to find.
+          Below Altruia's optimization layers. Unauthorized data
+          markets, pirate Mesh nodes, and something old in the
+          Root that responds to attention.
       - name: The Federal Building
         description: >-
           The saddest office in the franchise landscape. But the
@@ -153,94 +157,91 @@ chapters:
         name: null
         location: federal_enclave
         disposition: 5
-      - archetype: "The Brand Compliance Officer"
+      - archetype: "The Wellbeing Coordinator"
         name: null
-        location: the_burbclaves
-        disposition: -10
+        location: lighthouse_zone
+        disposition: 0
     quests: {}
     lore:
-      - The Metaverse's original code predates MetaCorp
-      - The franchise system has no mechanism for handling refugees
-      - Brand compliance is corporate law enforcement by another name
+      - The Root predates Altruia's acquisition of the Mesh
+      - The franchise system has no mechanism for people it can't score
+      - Wellbeing Coordination is corporate law enforcement with better vocabulary
     notes:
       - Act two turn — the satire cuts deeper, the stakes get real
-      - The player should feel the franchise system's walls closing in
+      - The player should feel the system's walls closing in
+      - "Enrolled" starts sounding like a threat
     narrative_log: []
     tropes:
-      - id: the_metaverse_glitch
+      - id: the_mesh_anomaly
         status: active
         progression: 0.4
         notes:
-          - The Backbone has been found
-      - id: the_raft_crisis
+          - The Root has been found
+      - id: the_dim_crisis
         status: active
         progression: 0.6
         notes:
-          - The storm hits — humanitarian emergency
+          - The rezoning schedule is published
 
   - id: veteran
-    label: "Hostile Takeover — Everything Breaks"
+    label: "Hostile Takeover — Everything Gets Optimized"
     session_range: [19, 24]
     location: the_fairlanes
     time_of_day: night
     atmosphere: >-
-      The franchise landscape is in chaos. Corporate borders are
-      contested. The Metaverse is stuttering. The Raft has anchored.
-      And something in the digital architecture is about to make a
-      choice that nobody — human or corporate — is prepared for.
-      Every decision you've made has led here. The highway ahead
-      splits seven ways. Choose.
+      The franchise landscape is in crisis — the word Lighthouse uses
+      is "transition." Franchise borders are contested. The Mesh is
+      stuttering. The Dim is overflowing. And something in the Root
+      layer of the Mesh is about to make a choice about what "optimal"
+      means — based on data that includes every decision you've made.
+      The Fairlane ahead splits seven ways. Choose.
     active_stakes: >-
-      The climax. All tropes resolve. The Metaverse entity makes its
-      move. The franchise war reaches its conclusion. The Raft crisis
-      demands final resolution. The player's choices determine the
-      shape of the post-franchise world — or whether the franchise
-      system survives at all.
+      The climax. All tropes resolve. The Root intelligence makes its
+      move. The rezoning crisis reaches its breaking point. The player's
+      choices determine the shape of the post-franchise world — or
+      whether the franchise system survives its own optimization.
     points_of_interest:
-      - name: The Backbone
+      - name: The Root
         description: >-
-          The deepest layer of the Metaverse. Original code. Original
-          architecture. Original occupant. Whatever is down here
-          predates MetaCorp, predates the franchise system, and has
-          been waiting patiently for someone to ask the right question.
-      - name: The Boardroom
+          The deepest layer of the Mesh. Original open-source code.
+          Original purpose. Original question: "What does collective
+          intelligence actually want?" Whatever is down here has been
+          processing that question for fifteen years and has arrived
+          at an answer the franchises aren't going to like.
+      - name: The Summit
         description: >-
-          Franchise CEOs meeting in meatspace for the first time in
-          years. Neutral ground — a highway rest stop, because it's
-          the only place nobody owns. The future of the franchise
-          system is on the table. So is a pizza, because Nova Sicilia
-          is catering.
+          Franchise leaders meeting in meatspace for the first time
+          in years. Neutral ground — a Fairlane rest stop, because
+          it's the only place nobody owns. The future of the franchise
+          system is on the table. MAN brought food. Lighthouse brought
+          wellness surveys. The Federal Agent brought a subpoena.
     npcs:
-      - archetype: "The AI Fragment"
+      - archetype: "The Impact Officer"
         name: null
-        location: the_undernet
+        location: altruia_campus
         disposition: 0
-      - archetype: "The Corp Suit"
+      - archetype: "The Dim Elder"
         name: null
-        location: the_fairlanes
-        disposition: -5
+        location: the_dim
+        disposition: 5
     quests: {}
     lore:
-      - The franchise system is not inevitable — it can be changed
-      - The Metaverse's original purpose may not have been commercial
+      - The franchise system is not inevitable — it can be unoptimized
+      - The Root's original purpose was collective intelligence, not corporate control
+      - The Dim remembers what came before — and what could come after
     notes:
       - All tropes resolve
       - Multiple endings based on faction relationships
-      - The satire should arrive at its thesis — what is the human cost of treating everything as a brand?
+      - The satire arrives at its thesis — what is the human cost of treating everything as a metric?
     narrative_log: []
     tropes:
-      - id: the_metaverse_glitch
+      - id: the_mesh_anomaly
         status: active
         progression: 1.0
         notes:
-          - The entity manifests
-      - id: the_raft_crisis
+          - The Root intelligence manifests
+      - id: the_dim_crisis
         status: active
         progression: 1.0
         notes:
-          - The Raft anchors — permanent resolution needed
-      - id: the_franchise_wars
-        status: active
-        progression: 0.8
-        notes:
-          - Franchise borders are actively contested
+          - The rezoning executes — permanent resolution needed

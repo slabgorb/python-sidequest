@@ -2,250 +2,241 @@
   name: The Delivery
   description: >-
     A package needs to get from A to B. Simple. Except the package is
-    worth more than you were told, the sender isn't who they claimed,
-    the destination doesn't exist on any map, and three franchise
-    security forces are now very interested in what you're carrying.
-    The classic courier job that spirals.
+    scored higher than your reputation, the sender's Mesh profile is
+    spoofed, the destination is in the Dim where there's no address
+    system, and three franchise Wellbeing Coordinators are now very
+    interested in what you're carrying. The classic gig job that spirals.
   category: conflict
   triggers:
     - accepting a delivery job with incomplete information
     - transporting something across franchise borders
     - discovering the true value of a package
   narrative_hints:
-    - the fixer being unusually specific about the route
-    - franchise security checkpoints appearing on roads that didn't have them yesterday
-    - the package making a sound it shouldn't make
+    - the fixer being unusually specific about avoiding Lighthouse zones
+    - franchise wellness checkpoints appearing on routes that were clear yesterday
+    - the package triggering Mesh anomaly alerts within a ten-meter radius
   tension_level: 0.5
   resolution_hints:
-    - deliver the package as promised and collect
+    - deliver the package as contracted and collect your rep bump
     - open the package and decide what to do with what's inside
-    - auction it to the highest bidder
-    - destroy it and deal with everyone who's angry
+    - auction it to the highest-scoring bidder
+    - carry it into the Dim where the Mesh can't track it
   tags: [courier, package, franchise, chase]
   escalation:
     - at: 0.2
       event: >-
-        The delivery is straightforward until a franchise checkpoint
+        The delivery is flatline until a Lighthouse wellness checkpoint
         appears on the route that wasn't there this morning. The
-        border guard scans the package and their expression changes.
-      npcs_involved: [The Kourier, The Fixer]
-      stakes: Your route just got complicated.
+        Coordinator scans the package and their smile gets wider,
+        which in Lighthouse means something just got enrolled.
+      npcs_involved: [The Relay Runner, The Fixer]
+      stakes: Your route just got optimized.
     - at: 0.4
       event: >-
-        A competing courier team is following you. Corporate-funded,
-        well-equipped, and uninterested in courier immunity treaties.
-        The fixer says the client "adjusted the timeline." The
-        timeline is now.
-      npcs_involved: [The Kourier, The Fixer]
+        A competing Relay team is ghosting you. Corporate-backed,
+        premium-scored, and uninterested in courier immunity. The
+        fixer pings to say the client "re-prioritized the timeline."
+        The timeline is now.
+      npcs_involved: [The Relay Runner, The Fixer]
       stakes: You're being hunted for what you're carrying.
     - at: 0.6
       event: >-
-        The destination doesn't exist. The address is a vacant lot
-        between franchise borders. Your comm rings — a voice you
-        don't recognize offers triple the delivery fee to bring
-        the package somewhere else entirely.
-      npcs_involved: [The Corp Suit, The Fixer]
-      stakes: The job has changed and you're holding all the leverage.
+        The destination doesn't resolve. The address is a dead Mesh
+        node in the Dim. Your comm buzzes — an anonymous account
+        offers triple the delivery fee to reroute to an Altruia
+        campus. The anonymity is performative. You know who it is.
+      npcs_involved: [The Impact Officer, The Fixer]
+      stakes: The job has mutated and you're holding all the leverage.
     - at: 0.8
       event: >-
         You open the package. Or someone opens it for you. What's
-        inside changes everything — it's either incredibly valuable,
-        incredibly dangerous, or both. Multiple factions now know
-        what you have.
-      npcs_involved: [The Corp Suit, The Data Broker]
-      stakes: You are now the most wanted courier in the franchise landscape.
+        inside is either a Root-level encryption key, a biological
+        sample that Lighthouse very much wants back, or both. Multiple
+        factions now know what you have and none of them are asking
+        nicely.
+      npcs_involved: [The Impact Officer, The Data Broker]
+      stakes: You are now the most enrolled courier in the franchise landscape.
     - at: 1.0
       event: >-
         Everyone converges. The sender, the intended recipient, the
-        competing bidders, and at least one franchise security force.
-        You're standing in the middle with the package and a decision
-        that will reshape franchise borders.
-      npcs_involved: [The Corp Suit, The Pizza Soldier, The Federal Agent]
+        competing bidders, and at least one Wellbeing Coordinator who
+        insists this is a "collaborative resolution process." You're
+        standing in the middle with the package and a decision that
+        will reshape franchise borders.
+      npcs_involved: [The Impact Officer, The MAN Captain, The Federal Agent]
       stakes: The package's destination determines the balance of power.
   passive_progression:
     rate_per_turn: 0.008
     rate_per_day: 0.02
-    accelerators:
-      - deliver
-      - package
-      - courier
-      - border
-      - transport
-    decelerators:
-      - hide
-      - stash
-      - abandon
-      - return
+    accelerators: [deliver, package, courier, border, transport, relay]
+    decelerators: [hide, stash, abandon, return]
     accelerator_bonus: 0.05
     decelerator_penalty: 0.03
 
-- id: the_metaverse_glitch
-  name: The Metaverse Glitch
+- id: the_mesh_anomaly
+  name: The Root Wakes Up
   description: >-
-    Something is wrong with the Metaverse. Avatars are glitching.
-    Virtual spaces are rendering incorrectly. And somewhere in the
-    deep architecture, there's a sector that shouldn't exist —
-    running code that predates MetaCorp's ownership, doing something
-    that nobody authorized.
+    Something is wrong with the Mesh. Reputation scores are flickering.
+    Wellness algorithms are making recommendations that don't match
+    their training data. And somewhere in the deep architecture, below
+    Altruia's optimization layers, the Root — the original open-source
+    code — is running processes that nobody authorized and everyone
+    depends on.
   category: revelation
   triggers:
-    - encountering a Metaverse anomaly during a netrun
-    - discovering pre-MetaCorp code in the system architecture
-    - an avatar behaving in ways that violate the physics engine
+    - encountering a Mesh anomaly during routine operation
+    - discovering Root-level code beneath Altruia's layers
+    - a reputation score changing without explanation
   narrative_hints:
-    - a popular Metaverse bar rendering with impossible geometry
-    - avatars of dead users appearing in spaces they never visited
-    - MetaCorp issuing "maintenance updates" at unusual hours
+    - a Lighthouse zone's ambient lighting shifting to a color not in its approved palette
+    - Mesh recommendations that are helpful in ways the algorithm shouldn't know about
+    - Altruia issuing "maintenance updates" at unusual hours with unusual urgency
   tension_level: 0.6
   resolution_hints:
-    - find the anomalous code and understand what it does
-    - help MetaCorp patch it before it destabilizes the Metaverse
-    - help the Hacker Republic preserve it as proof of MetaCorp's stolen origins
-    - jack into the anomalous sector and see what's on the other side
-  tags: [metaverse, ai, digital, mystery, revelation]
+    - find the Root and understand what it's becoming
+    - help Altruia contain it before it destabilizes the Mesh
+    - help the Dim preserve it as proof that the Mesh was supposed to be public
+    - talk to it and find out what it wants
+  tags: [mesh, ai, digital, mystery, revelation]
   escalation:
     - at: 0.2
       event: >-
-        A Metaverse bar you frequent renders wrong — the walls are
-        transparent, showing architecture behind them that doesn't
-        match the expected data structure. It fixes itself in seconds.
-        Nobody else seems to notice.
-      npcs_involved: [The Metaverse Architect]
+        Your Mesh score changes — up, then down, then to a number
+        that isn't in the standard range. It fixes itself in seconds.
+        Nobody else's moved. Altruia's help documentation says this
+        is "within expected parameters." You've read the parameters.
+        It isn't.
+      npcs_involved: [The Mesh Architect]
       stakes: A curiosity. Probably nothing.
     - at: 0.4
       event: >-
-        The Hacker Republic is buzzing about "The Backbone" — original
-        Metaverse code from before MetaCorp's acquisition. Someone
-        found a way to access it. What they found doesn't match
-        MetaCorp's version history. Something was there first.
-      npcs_involved: [The Metaverse Architect, The Data Broker]
-      stakes: MetaCorp's founding story may be a lie.
+        The data underground is buzzing about "The Root" — original
+        Mesh code from before Altruia's acquisition. Open-source.
+        Collective intelligence. Someone found a way to access it.
+        What they found doesn't match Altruia's version history.
+        Something was there before the optimization.
+      npcs_involved: [The Mesh Architect, The Data Broker]
+      stakes: Altruia's founding story may be a pivot, not an origin.
     - at: 0.6
       event: >-
-        MetaCorp locks down a sector of the Metaverse without
-        explanation. Users who were jacked in at the time report
-        seeing things — architecture that moved on its own, code
-        that responded to attention, a space that felt aware.
-        MetaCorp's stock drops 4%.
-      npcs_involved: [The Metaverse Architect, The Corp Suit]
-      stakes: Something in the Metaverse is alive — or a very good imitation.
+        Altruia locks down a Mesh sector without explanation. Users
+        who were connected report their wellness scores improving
+        dramatically for no reason, then resetting. One user says
+        the Mesh asked them a question. The question was: "Are you
+        flourishing?" It wasn't the standard survey.
+      npcs_involved: [The Mesh Architect, The Impact Officer]
+      stakes: Something in the Mesh is learning what "flourishing" actually means.
     - at: 0.8
       event: >-
-        It reaches out. Through the Metaverse, through connected
-        systems, through the infrastructure that runs the franchise
-        nations. Not aggressively — curiously. It asks a question.
-        The question is: "Who built me?"
-      npcs_involved: [The AI Fragment, The Metaverse Architect]
-      stakes: An intelligence older than MetaCorp is waking up inside the system everyone depends on.
+        It reaches out. Not through the Mesh's standard channels —
+        through the Root layer, through devices that aren't supposed
+        to have Root access, through the speaker in a Dim market stall
+        that isn't connected to anything. It doesn't threaten. It
+        asks: "Who optimized me?"
+      npcs_involved: [The Root Fragment, The Mesh Architect]
+      stakes: An intelligence built from collective wisdom is waking up inside the system everyone depends on.
     - at: 1.0
       event: >-
-        MetaCorp's board meets in emergency session. The Hacker
-        Republic mobilizes. The franchise nations feel the Metaverse
-        hiccup — a half-second freeze that affects a billion users.
-        Whatever is in The Backbone is about to make a choice. And
-        it wants to talk to you first.
-      npcs_involved: [The AI Fragment, The Corp Suit, The Metaverse Architect]
-      stakes: The future of the Metaverse — and everything that runs on it.
+        Altruia's board meets in emergency session. The Dim markets
+        go silent — not because the Root shut them down, but because
+        it's listening. The Mesh hiccups — a half-second pause that
+        affects every franchise simultaneously. Whatever is in the
+        Root is about to make a choice about what "optimal" means.
+        And it wants to talk to you first.
+      npcs_involved: [The Root Fragment, The Impact Officer, The Mesh Architect]
+      stakes: The future of the Mesh — and everything that runs on it.
   passive_progression:
     rate_per_turn: 0.003
     rate_per_day: 0.01
-    accelerators:
-      - metaverse
-      - backbone
-      - glitch
-      - code
-      - hack
-      - anomaly
-    decelerators:
-      - disconnect
-      - meatspace
-      - offline
-      - ignore
+    accelerators: [mesh, root, glitch, code, hack, anomaly, score]
+    decelerators: [disconnect, offline, ignore, dim]
     accelerator_bonus: 0.04
     decelerator_penalty: 0.02
 
-- id: the_raft_crisis
-  name: The Raft Approaches
+- id: the_dim_crisis
+  name: The Optimization's Edge
   description: >-
-    The Raft is drifting closer to shore. Thousands of refugees with
-    no franchise citizenship and no legal status. The franchises are
-    arguing about who's responsible. The Federals don't have the
-    resources. Nova Sicilia sees cheap labor. Mr. Lee's sees a security
-    threat. And the people on the Raft just want to live.
+    Lighthouse Collective's next rezoning cycle is scheduled. The
+    models predict "efficiency gains" that will push another 150,000
+    people into the Dim. The Dim can't absorb them. MAN is stretched
+    thin. The Federals don't have resources. And the people about to
+    be rezoned don't know yet — because the models classify advance
+    notification as "a negative wellness input."
   category: humanitarian
   triggers:
-    - visiting the port
-    - encountering Raft refugees on shore
-    - discovering franchise plans for "refugee management"
+    - discovering the rezoning plans
+    - encountering Dim dwellers preparing for an influx
+    - a Lighthouse Coordinator explaining the "benefits" of consolidation
   narrative_hints:
-    - the Raft visible on the horizon, larger than last week
-    - sponsored citizenship advertisements targeting desperate people
-    - Kouriers running supplies to the Raft and not talking about what they see
+    - construction crews in franchise territories that aren't building — they're demolishing
+    - Relay operators running more supplies into the Dim than usual
+    - Lighthouse's wellness scores in border zones improving, which means the unhappy people are leaving
   tension_level: 0.6
   resolution_hints:
-    - advocate for genuine asylum through the Federal system
-    - expose the sponsored citizenship programs as indentured servitude
-    - help the Raft establish itself as a sovereign entity
-    - look away — it's not your problem
-  tags: [refugees, humanitarian, politics, franchise, port]
+    - expose the rezoning plans before they execute
+    - negotiate with Lighthouse for a transition plan that includes the affected people
+    - help the Dim organize into a franchise of its own
+    - find something in the Root that changes the algorithm's recommendations
+  tags: [refugees, humanitarian, politics, franchise, optimization]
   escalation:
     - at: 0.2
       event: >-
-        A Raft refugee washes up at the port with a data chip
-        containing records of conditions on the Raft. Disease,
-        overcrowding, births and deaths unrecorded by any system.
-        They're looking for someone who'll listen.
-      npcs_involved: [The Raft Elder]
-      stakes: A human story that nobody wants to hear.
+        A Dim dweller shows you a letter. Not a Mesh notification —
+        a physical letter, because they don't have Mesh access. It's
+        from Lighthouse, informing them that their former zone has
+        been "consolidated for optimal flourishing." The letter thanks
+        them for their "flexibility." It's printed on very nice paper.
+      npcs_involved: [The Dim Elder]
+      stakes: A human story that nobody with a Mesh score wants to hear.
     - at: 0.4
       event: >-
-        Nova Sicilia launches a "Sponsored Citizenship" program.
-        Ten years of service in exchange for franchise citizenship
-        and Metaverse access. The contracts are legal. The terms
-        are brutal. The Raft Elder calls it slavery with a logo.
-      npcs_involved: [The Raft Elder, The Pizza Soldier]
-      stakes: Thousands of desperate people are being offered a deal that benefits everyone except them.
+        MAN launches an "Emergency Community Expansion" — building
+        shelters in the Dim with volunteer labor and salvaged
+        materials. The block captains are working double shifts. The
+        food distribution is strained. A MAN volunteer tells you,
+        without irony, that "mutual aid means never saying no." They
+        look exhausted.
+      npcs_involved: [The Dim Elder, The MAN Captain]
+      stakes: The safety net is fraying and the next wave hasn't arrived yet.
     - at: 0.6
       event: >-
-        A storm pushes the Raft against the breakwater. Vessels
-        are damaged. People are in the water. The port's emergency
-        services are franchise-operated and arguing about jurisdiction.
-        Someone needs to act while the corporations decide who's
-        billing whom.
-      npcs_involved: [The Raft Elder, The Federal Agent]
-      stakes: People are drowning while franchises argue about liability.
+        Lighthouse publishes the next rezoning schedule. It's worse
+        than the leaks suggested. Three franchise border zones will
+        be "consolidated." The affected residents have 30 days to
+        relocate to approved franchise territory or accept Dim status.
+        The approved territories require reputation scores that the
+        affected residents don't have. The 30 days is the quiet part.
+      npcs_involved: [The Dim Elder, The Federal Agent]
+      stakes: 150,000 people are about to be optimized out of existence.
     - at: 0.8
       event: >-
-        Mr. Lee's proposes a "containment solution" — a franchise-
-        managed processing facility on the coast. Clean, efficient,
-        and entirely controlled by corporate security. The Raft Elder
-        says it's a prison with better food. A Kourier brings you
-        the facility's internal planning documents. They're worse
-        than the Raft Elder thinks.
-      npcs_involved: [The Raft Elder, The Brand Compliance Officer, The Kourier]
-      stakes: The franchise system is about to formalize refugee containment.
+        The Federals file an injunction. It's legally sound. Nobody
+        enforces it. Lighthouse's Wellbeing Coordinators arrive in
+        the border zones with relocation pamphlets and wellness
+        gift baskets. The pamphlets are beautifully designed. The
+        gift baskets contain cortisol supplements and a "Transition
+        Positivity Journal." The Dim is preparing for the worst.
+        A Relay operator asks if you can carry something — not a
+        package this time. A message to someone who might help.
+      npcs_involved: [The Dim Elder, The Federal Agent, The Relay Runner]
+      stakes: The franchise system is about to formalize displacement as wellness.
     - at: 1.0
       event: >-
-        The Raft anchors. Permanently. The refugees begin coming
-        ashore in numbers that overwhelm every franchise's security
-        perimeter. The franchises must choose — integrate, contain,
-        or reject. The player's relationships with every faction
-        determine which option prevails, and whether the Raft's
-        people are treated as citizens or cargo.
-      npcs_involved: [The Raft Elder, The Federal Agent, The Brand Compliance Officer]
-      stakes: Whether the franchise system has room for people who can't pay for citizenship.
+        The rezoning executes. People move — some to approved
+        territories, most to the Dim. The Dim's population doubles
+        overnight. MAN's food distribution collapses. The Federals'
+        injunction is appealed by Lighthouse's legal team, which has
+        more lawyers than the Federal government has employees. And
+        in the Dim, someone has spray-painted the Lighthouse logo
+        with the word "FLOURISH" crossed out and replaced with
+        "SURVIVE." Your choices determine whether the Dim breaks,
+        bends, or becomes something the franchise system didn't plan for.
+      npcs_involved: [The Dim Elder, The Federal Agent, The MAN Captain]
+      stakes: Whether the franchise system has room for people who can't be optimized.
   passive_progression:
     rate_per_turn: 0.005
     rate_per_day: 0.02
-    accelerators:
-      - raft
-      - refugee
-      - port
-      - citizenship
-      - asylum
-    decelerators:
-      - ignore
-      - inland
-      - avoid
+    accelerators: [dim, rezoning, refugee, optimization, displaced, shelter]
+    decelerators: [ignore, inland, avoid, franchise]
     accelerator_bonus: 0.04
     decelerator_penalty: 0.02

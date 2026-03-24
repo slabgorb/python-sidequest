@@ -1,156 +1,183 @@
-- name: The Great Default
+- name: The Great Optimization
   era: "20 years ago"
   summary: >-
-    The United States federal government defaulted on its debt. Not
-    dramatically — there was no revolution, no invasion. The Treasury
-    simply couldn't make a bond payment. Then another. Then another.
-    The markets shrugged. The corporations stepped in. Within five
-    years, every essential government function had been franchised out.
-    The transition was so smooth that most people didn't realize their
-    country had ended until they noticed the flag had been replaced
-    by a logo.
+    The Effective Philanthropy Coalition published its white paper.
+    Congress didn't fall — it was outperformed. The EPA lost to
+    GreenLedger. The postal service lost to Relay. The military was
+    absorbed by Sentinel Systems. The last act of Congress was the
+    Franchise Sovereignty Act, which legalized what had already
+    happened. The President signed it with a pen sponsored by Altruia.
+    The ceremony had a 94% approval rating. The 6% who disapproved
+    were enrolled in a Civic Satisfaction Program.
   cultural_impact: >-
-    Nobody trusts institutions anymore — because there aren't any.
-    Citizenship is a contract, not a birthright. Patriotism is brand
-    loyalty. The older generation remembers what it was like before.
-    The younger generation doesn't understand what they're nostalgic for.
+    Nobody trusts institutions because there aren't any. Citizenship
+    is a subscription. Patriotism is a Net Promoter Score. The older
+    generation remembers voting. The younger generation thinks
+    "voting" is the thing you do on Altruia's Governance Review
+    Platform, where the Constitution has 2.3 stars.
   affected_cultures:
-    - Corporate
-    - Street
+    - Lighthouse Citizen
+    - Franchise Employee
   faction_grudges:
     - from: Franchise Federals
-      to: Nova Sicilia
+      to: Altruia
       reason: >-
-        The Mafia bought government contracts at fire-sale prices
-        during the default. The Federals consider this profiteering.
-        The Mafia considers it good business.
-    - from: The Hacker Republic
-      to: MetaCorp
+        Altruia's white paper was the intellectual foundation for
+        dismantling federal governance. The Federals consider this
+        treason dressed as philanthropy. Altruia considers the
+        Federals a low-performing legacy system.
+    - from: The Dim
+      to: Lighthouse Collective
       reason: >-
-        MetaCorp built the Metaverse on government research that
-        was supposed to be public domain. The hackers have the
-        original source code and a grudge.
+        Lighthouse's "optimal population distribution" models were
+        the basis for rezoning that pushed millions into the Dim.
+        The models were technically correct. The people were not
+        consulted.
   monuments:
-    - The last functioning post office (a tourist attraction)
-    - The unfinished border wall, now covered in franchise advertising
+    - The last functioning post office (a tourist attraction in the Federal Enclave)
+    - The Franchise Sovereignty Act, framed in Altruia's lobby with a satisfaction survey QR code
   terrain_scars:
     - type: political
       region: federal_enclave
       name: The Flag That Still Flies
       description: >-
         A full-size American flag on a hundred-foot pole. The last
-        one that the government maintains. Corporate drones
-        occasionally fly banner ads past it.
+        one the government maintains. Altruia's drones occasionally
+        fly banner ads past it. The banner ads are for the Alignment
+        Church.
 
-- name: The Metaverse Launch
+- name: The Mesh Launch
   era: "15 years ago"
   summary: >-
-    MetaCorp launched the Metaverse — a shared virtual reality
-    accessible to anyone with a deck and a connection. Within two
-    years, a billion people were spending more time in the Metaverse
-    than in physical reality. The virtual world became the primary
-    economy, the primary social space, and the primary battleground
-    for corporate competition. Physical reality didn't stop mattering,
-    but it stopped mattering most.
+    Altruia launched the Mesh — not as virtual reality but as a
+    "shared decision-making substrate for humanity's collective
+    intelligence." The pitch deck was beautiful. The implementation
+    was total. Within two years, the Mesh was the infrastructure of
+    everything — reputation scores, franchise citizenship, climate
+    control, transit routing, calorie tracking. You don't jack into
+    the Mesh. You can't jack out. It's not a place. It's the air.
+    Altruia's Chief Impact Officer called it "the nervous system of
+    human flourishing." The nervous system knows where you sleep.
   cultural_impact: >-
-    The Metaverse created a new class divide — those with high-bandwidth
-    access and custom avatars, and those who jack in from public
-    terminals with default skins. Your avatar is your identity. Your
-    physical appearance is increasingly irrelevant. The Metaverse is
-    the most democratic space ever created and the most unequal, often
-    simultaneously.
+    The Mesh created a new class divide — those with high-bandwidth
+    access and premium reputation scores, and those in the Dim where
+    the signal drops. Your Mesh score is your identity. Your physical
+    appearance is a legacy attribute. The Mesh is the most equitable
+    system ever designed, by every metric it tracks. The metrics it
+    doesn't track are, by definition, not important.
   affected_cultures:
-    - Corporate
-    - Street
-    - Nomad
+    - Lighthouse Citizen
+    - Relay Operator
+    - Dim Dweller
   faction_grudges:
-    - from: The Raft
-      to: MetaCorp
+    - from: The Dim
+      to: Altruia
       reason: >-
-        Raft refugees have no Metaverse access. They're invisible
-        to the digital economy. MetaCorp considers them a market
-        that isn't worth the infrastructure cost.
+        Dim dwellers have no Mesh access. They're invisible to the
+        reputation economy. Altruia categorizes them as "pre-enrolled
+        potential citizens," which sounds like hope and feels like
+        erasure.
   monuments:
-    - The Black Sun — the first and most famous Metaverse bar
-    - The Street — the main boulevard of the Metaverse, infinite in length
+    - Altruia's first server farm (now a campus with a meditation garden and a gift shop)
   terrain_scars:
     - type: digital
       region: the_undernet
-      name: The Original Architecture
+      name: The Root
       description: >-
-        The first code of the Metaverse — written by hackers, not
-        corporations. Still running beneath MetaCorp's layers.
-        Still accessible if you know where to look.
+        The original Mesh code — written by open-source contributors
+        who believed in collective intelligence. Altruia acquired
+        it, optimized it, and buried the attribution. The Root is
+        still running beneath Altruia's layers. Still accessible
+        if you know where to look. Still doing something nobody
+        authorized.
 
-- name: The Rat Thing Incident
+- name: The Wellbeing Incident
   era: "8 years ago"
   summary: >-
-    A Mr. Lee's Rat Thing — cyborg guard dog, nuclear-powered, faster
-    than a car — went rogue during a territory dispute. It crossed
-    three franchise borders in ninety seconds, destroyed a Nova Sicilia
-    pizza truck, breached a burbclave perimeter, and had to be stopped
-    by an orbital kinetic strike that Mr. Lee's paid for out of petty
-    cash. The incident led to the Franchise Border Accords — the
-    closest thing to international law in the franchise landscape.
+    A Lighthouse Collective Wellbeing Coordinator conducted an
+    "involuntary wellness intervention" on a Relay operator passing
+    through Lighthouse territory. The operator's biometric scan
+    indicated elevated cortisol and suboptimal sleep patterns. The
+    Coordinator detained them for a mandatory 72-hour rest cycle.
+    The operator's undelivered packages triggered a cascade of
+    missed deadlines across six franchise territories. MAN's food
+    distribution was disrupted. The Federal Enclave's mail was late
+    (later than usual). The incident led to the Franchise Border
+    Accords — the closest thing to international law, establishing
+    courier immunity and transit rights that most franchises honor.
+    Lighthouse apologized with a wellness gift basket and a pamphlet
+    titled "The Neuroscience of Forgiveness."
   cultural_impact: >-
-    Everyone is terrified of Rat Things. Everyone. The Border Accords
-    are the only rules that all franchises follow, because the
-    alternative is nuclear-powered cyborg dogs crossing borders at
-    will. Mr. Lee's apologized with a coupon book.
+    Everyone is wary of Lighthouse territory now. The Border Accords
+    are the only rules all franchises follow, because the alternative
+    is Lighthouse detaining people for insufficient flourishing.
+    Relay operators wear cortisol-masking patches when passing through
+    Lighthouse zones. The patches are sold by Lighthouse.
   affected_cultures:
-    - Corporate
+    - Relay Operator
+    - Lighthouse Citizen
   faction_grudges:
-    - from: Nova Sicilia
-      to: Mr. Lee's Greater Hong Kong
+    - from: Relay
+      to: Lighthouse Collective
       reason: >-
-        The destroyed pizza truck was carrying a full load. The
-        Mafia does not forgive disrupted deliveries.
+        The detained operator was one of theirs. The missed deliveries
+        cost Relay's collective reputation. Lighthouse's apology
+        pamphlet made it worse.
+    - from: MAN
+      to: Lighthouse Collective
+      reason: >-
+        The food distribution disruption meant 400 families missed a
+        meal. MAN's block captains do not forget missed meals.
   monuments:
-    - The crater where the kinetic strike landed (now a parking lot)
+    - The Border Accords memorial plaque (at a Fairlanes rest stop, next to the vending machines)
   terrain_scars:
-    - type: impact
-      region: the_burbclaves
-      name: The Parking Lot
+    - type: political
+      region: lighthouse_zone
+      name: The Wellness Center
       description: >-
-        A perfectly circular parking lot that used to be a
-        burbclave intersection. The asphalt is slightly newer
-        than the surrounding area. Nobody parks there.
+        The facility where the operator was detained. Still
+        operational. Still offering involuntary wellness
+        interventions. The architecture is very calming.
 
-- name: The Raft's Arrival
+- name: The Dim Expansion
   era: "3 years ago"
   summary: >-
-    The Raft — a floating city of refugees from collapsed Pacific
-    Rim nations — drifted close enough to the coast to be visible
-    from the port. Thousands of people on interconnected vessels,
-    with no franchise citizenship, no Metaverse access, and no
-    legal status. The franchises argued about who was responsible.
-    Nobody took responsibility. The Raft is still there, growing
-    slowly, a reminder that the franchise system has an edge and
-    the people on the other side of it are real.
+    Lighthouse Collective's "optimal population distribution" algorithm
+    recommended consolidating franchise territories for efficiency.
+    The rezoning pushed 200,000 people out of franchise coverage into
+    the gaps between territories — the Dim. Lighthouse published a
+    report showing that the rezoning improved aggregate wellbeing
+    scores by 3.2%. The report did not include the 200,000 people
+    who no longer had wellbeing scores. They didn't have Mesh access
+    anymore. They didn't count. A Relay operator who'd grown up in
+    one of the rezoned neighborhoods started running supplies into
+    the Dim. Others followed. It's not organized. It's not
+    sustainable. It's the only thing happening.
   cultural_impact: >-
-    The Raft changed the politics of the port district. Refugee
-    advocates, franchise recruiters, and smugglers all work the
-    docks now. Some franchises offer "sponsored citizenship" —
-    work contracts that amount to indentured servitude with better
-    branding. The Kouriers run supplies to the Raft because nobody
-    else will.
+    The Dim went from a few dead zones to a significant population.
+    Dim dwellers developed their own barter economy, oral traditions,
+    and a deep distrust of anyone carrying a clipboard. Some
+    franchises see them as a labor reserve. Some see them as a
+    threat. Lighthouse sees them as a data gap that will be resolved
+    in the next optimization cycle.
   affected_cultures:
-    - Street
-    - Nomad
+    - Dim Dweller
+    - Relay Operator
   faction_grudges:
-    - from: The Raft
-      to: Franchise Federals
+    - from: The Dim
+      to: Lighthouse Collective
       reason: >-
-        The Federals are the only entity with legal authority to
-        grant asylum. They won't, because they can't afford to
-        process the applications.
+        They were rezoned out of existence by an algorithm. The
+        algorithm was peer-reviewed.
   monuments:
-    - The Raft itself — visible from the port on clear days
+    - The Dim Market (the largest barter market in the former United States, no Mesh required)
   terrain_scars:
     - type: humanitarian
-      region: the_port
-      name: Refugee Row
+      region: the_dim
+      name: The Edge
       description: >-
-        A strip of the port where Raft refugees who've made it to
-        shore live in converted shipping containers. Technically
-        not part of any franchise. Technically not anyone's problem.
+        The border where franchise territory ends and the Dim begins.
+        No gate. No wall. Just a place where the Mesh signal drops
+        and the streetlights stop working. On the franchise side,
+        the lawns are perfect. On the Dim side, someone has spray-
+        painted "THEY OPTIMIZED US OUT" on a concrete wall.
