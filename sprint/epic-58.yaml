@@ -53,9 +53,13 @@ stories:
     title: Extract MediaPipelineFactory — _init_audio_pipeline and _init_voice_pipeline as lazy factories
     points: 3
     priority: p1
-    status: backlog
-    repos: pennyfarthing
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
+    repos: sidequest
     workflow: tdd
+    completed: '2026-03-24'
+    branch: feat/58-5-extract-media-pipeline-factory
   - id: 58-6
     title: Extract ScenarioInitializer — _init_scenario as standalone service, lazy on first scenario session
     points: 3
