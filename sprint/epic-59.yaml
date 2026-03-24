@@ -1,0 +1,106 @@
+id: '59'
+type: epic
+title: Cinematic Chase Engine
+description: 'First-class chase system: beat engine, multi-actor crews, rig-as-armor damage model, terrain escalation, attrition narrative. Genre-agnostic foundation, Road Warrior is the proving ground. NBA Thriller Chase lead system + AI cinematic narrator.'
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 59-1
+    title: Chase beat engine — narrative sequence with decision points
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-2
+    title: Chase cinematography — narrator rendering modes for chase beats
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-3
+    title: Multi-actor beats — crew actions within narrative flow
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-4
+    title: Chase modes — foot/mounted/vehicular
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-5
+    title: Rig-as-character — vehicle stats feed narrative stakes
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-6
+    title: Boarding and inter-vehicle action
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-7
+    title: Damage cascade as narrative escalation
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-8
+    title: Terrain-as-narrator — environment generates dramatic beats
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-9
+    title: Beat vocabulary per genre — cinematic flavor library
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+  - id: 59-10
+    title: Consequence narrative — chase aftermath as story beat
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-11
+    title: Convoy set pieces — multi-vehicle narrative sequences
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-12
+    title: Pacing integration — chase tempo talks to scene weight system
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-13
+    title: Attrition narrative — progressive loss during extended chases
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 59-14
+    title: Environmental escalation — terrain as rising threat
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
