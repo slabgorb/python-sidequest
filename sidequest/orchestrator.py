@@ -1395,7 +1395,12 @@ class Orchestrator:
         )
 
         prompt = "\n".join(parts)
+        log.info("[GREETING] calling narrator (system_prompt=%d chars, prompt=%d chars)...",
+                 len(self.sessions["narrator"].system_prompt), len(prompt))
+        import time as _time
+        _t0 = _time.monotonic()
         response = await self.sessions["narrator"].send(prompt)
+        log.info("[GREETING] narrator responded (%.1fs, %d chars)", _time.monotonic() - _t0, len(response))
 
         # Prepend session opener if available
         opener = self.get_session_opener_text()
@@ -1576,39 +1581,60 @@ class Orchestrator:
             yield cached
             return
 
+        import time as _time
+
+        log.info("[STREAM] routing input: %r", player_input[:80])
+        t0 = _time.monotonic()
         route = self._route(player_input)
         agent_name = route.primary_agent
         session = self.sessions[agent_name]
+        log.info("[STREAM] routed to %s (%.0fms)", agent_name, (_time.monotonic() - t0) * 1000)
 
         # Refresh system prompt per-turn via composer (fresh lore, tropes, state)
+        t1 = _time.monotonic()
         active_idx = self._resolve_active_character_index(player_id)
+        log.info("[STREAM] composing system prompt for %s...", agent_name)
         session.system_prompt = self.composer.compose_system_prompt(
             agent_name, self.state,
             active_character_index=active_idx,
             player_input=player_input,
         )
+        log.info("[STREAM] system prompt composed (%.0fms, %d chars)", (_time.monotonic() - t1) * 1000, len(session.system_prompt))
 
+        t2 = _time.monotonic()
+        log.info("[STREAM] building agent context...")
         context = self._build_agent_context(agent_name, player_input, player_id)
         if agent_name == "narrator":
             context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
+        log.info("[STREAM] context built (%.0fms, %d chars)", (_time.monotonic() - t2) * 1000, len(context))
 
         # Stream chunks from the agent, buffering the full response
+        log.info("[STREAM] calling claude -p for %s...", agent_name)
+        t3 = _time.monotonic()
         full_parts: list[str] = []
+        chunk_count = 0
         async for chunk in session.send_streaming(context):
             full_parts.append(chunk)
+            chunk_count += 1
+            if chunk_count == 1:
+                log.info("[STREAM] first chunk received (%.1fs)", _time.monotonic() - t3)
             yield chunk
 
         response = "".join(full_parts)
+        log.info("[STREAM] streaming complete: %d chunks, %d chars (%.1fs total)", chunk_count, len(response), _time.monotonic() - t3)
 
         # Continuity check: detect narrator drift for correction on next turn
         if agent_name == "narrator":
             try:
+                t4 = _time.monotonic()
                 result = self._continuity_validator.validate(response, self.state)
                 self._continuity_corrections = result.format_corrections()
+                log.info("[STREAM] continuity check (%.0fms)", (_time.monotonic() - t4) * 1000)
             except Exception:
                 log.warning("Continuity validation failed — skipping")
 
         # Fire background pipelines with the complete response
+        log.info("[STREAM] firing background pipelines...")
         if self.sync_pipeline:
             try:
                 await self._bg_state_update(player_input, response)
@@ -1880,11 +1906,16 @@ class Orchestrator:
 
     async def _bg_state_update(self, player_input: str, response: str) -> None:
         """Background: world_state agent update, sync, auto-save, passive trope tick."""
+        import time as _time
+
         try:
+            t0 = _time.monotonic()
+            log.info("[BG_STATE] composing world_state system prompt...")
             # Refresh world_state system prompt per-turn
             self.sessions["world_state"].system_prompt = self.composer.compose_system_prompt(
                 "world_state", self.state, player_input=player_input,
             )
+            log.info("[BG_STATE] system prompt composed (%.0fms)", (_time.monotonic() - t0) * 1000)
 
             # Build context matching _build_agent_context("world_state")
             state_block = format_world_state_context(self.state)
@@ -1893,13 +1924,17 @@ class Orchestrator:
                 if carto_block:
                     state_block = state_block + "\n" + carto_block
 
+            log.info("[BG_STATE] calling claude -p for world_state (%d char context)...", len(state_block))
+            t1 = _time.monotonic()
             state_update = await self.sessions["world_state"].send(
                 f"{state_block}\n\n"
                 f"Given this player action and Narrator response, output ONLY a JSON "
                 f"patch to the game state. Action: {player_input} | "
                 f"Response: {response}"
             )
+            log.info("[BG_STATE] world_state responded (%.1fs, %d chars)", _time.monotonic() - t1, len(state_update))
             patch_ok = self._apply_state_update(state_update)
+            log.info("[BG_STATE] patch applied: %s", "OK" if patch_ok else "FAILED")
 
             # When patch fails, preserve current location — don't guess from regex
             if not patch_ok:

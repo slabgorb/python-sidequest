@@ -233,6 +233,10 @@ class SidequestClientApp(QMainWindow):
         if message:
             self.narrative_view.append_html(f"<p><i>{message}</i></p>")
 
+        # Unlock input after ready/greeting events
+        if event == "ready":
+            self.input_bar.on_narration_received()
+
     def _on_character_creation(self, payload: dict) -> None:
         """Handle character creation prompts — display scenes and accept input."""
         phase = payload.get("phase", "")
