@@ -20,12 +20,17 @@ class LocalAudioClient:
         self._audio_dir: Path | None = None
         self._current_mood: str | None = None
         self._tts_volume: float = 1.0
+        self._coordinator: Any = None
 
     async def handle_voice_text(self, payload: dict) -> None:
         """Synthesize and play voice segments from a VOICE_TEXT payload."""
         if not self._adapter.is_connected:
             log.warning("TTS unavailable — skipping voice playback")
             return
+
+        # Duck music while TTS is streaming
+        if self._coordinator is not None:
+            self._coordinator.on_tts_state_changed("streaming")
 
         try:
             segments = payload.get("segments", [])
@@ -53,6 +58,10 @@ class LocalAudioClient:
                 await self._adapter.stream_voice(_gen())
         except Exception as exc:
             log.warning("Voice playback failed: %s", exc)
+        finally:
+            # Unduck music after TTS finishes (or fails)
+            if self._coordinator is not None:
+                self._coordinator.on_tts_state_changed("idle")
 
     def set_server_url(self, url: str) -> None:
         """Set the server base URL for fetching audio files over HTTP."""

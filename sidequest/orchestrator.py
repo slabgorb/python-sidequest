@@ -220,34 +220,18 @@ class ClaudeAgent:
     # -- Headless mode --------------------------------------------------------
 
     async def _send_headless(self, message: str) -> str:
-        if self._send_count == 0:
-            cmd = [
-                "claude",
-                "--setting-sources", "user",
-                "-p",
-                message,
-                "--system-prompt",
-                self.system_prompt,
-                "--session-id",
-                self.session_id,
-                "--output-format",
-                "json",
-                "--permission-mode",
-                "bypassPermissions",
-            ]
-        else:
-            cmd = [
-                "claude",
-                "--setting-sources", "user",
-                "-p",
-                message,
-                "--resume",
-                self.session_id,
-                "--output-format",
-                "json",
-                "--permission-mode",
-                "bypassPermissions",
-            ]
+        cmd = [
+            "claude",
+            "--setting-sources", "user",
+            "-p",
+            message,
+            "--system-prompt",
+            self.system_prompt,
+            "--output-format",
+            "json",
+            "--permission-mode",
+            "bypassPermissions",
+        ]
         if self.model:
             cmd.extend(["--model", self.model])
 
@@ -263,16 +247,6 @@ class ClaudeAgent:
 
         if proc.returncode != 0:
             err_text = stderr.decode()
-            # Stale session ID — reset and retry with a fresh session
-            if "No conversation found" in err_text and self._send_count > 0:
-                log.warning(
-                    "Agent '%s' session %s is stale — resetting to fresh session",
-                    self.name,
-                    self.session_id,
-                )
-                self.session_id = str(uuid.uuid4())
-                self._send_count = 0
-                return await self._send_headless(message)
             raise AgentError(
                 f"Agent '{self.name}' failed (exit {proc.returncode}): {err_text}"
             )
@@ -337,36 +311,19 @@ class ClaudeAgent:
 
     async def send_streaming(self, message: str) -> AsyncIterator[str]:
         """Send a message and yield response chunks as they arrive via stream-json."""
-        if self._send_count == 0:
-            cmd = [
-                "claude",
-                "--setting-sources", "user",
-                "-p",
-                message,
-                "--system-prompt",
-                self.system_prompt,
-                "--session-id",
-                self.session_id,
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                "--permission-mode",
-                "bypassPermissions",
-            ]
-        else:
-            cmd = [
-                "claude",
-                "--setting-sources", "user",
-                "-p",
-                message,
-                "--resume",
-                self.session_id,
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                "--permission-mode",
-                "bypassPermissions",
-            ]
+        cmd = [
+            "claude",
+            "--setting-sources", "user",
+            "-p",
+            message,
+            "--system-prompt",
+            self.system_prompt,
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--permission-mode",
+            "bypassPermissions",
+        ]
         if self.model:
             cmd.extend(["--model", self.model])
 
@@ -1235,6 +1192,21 @@ class Orchestrator:
                 if wish_ctx:
                     others_block = (others_block + "\n\n" + wish_ctx) if others_block else wish_ctx
 
+            # --- VALLEY: Per-turn lore retrieval (RAG) ---
+            if self._lore_retriever is not None:
+                try:
+                    fragments = self._lore_retriever.retrieve(
+                        player_input=player_input,
+                        game_state=self.state,
+                        agent_name=agent_name,
+                    )
+                    if fragments:
+                        lore_parts = [f.content for f in fragments]
+                        lore_block = "<!-- Relevant Lore -->\n" + "\n".join(lore_parts)
+                        others_block = (others_block + "\n\n" + lore_block) if others_block else lore_block
+                except Exception as exc:
+                    log.warning("Per-turn lore retrieval failed: %s", exc)
+
             # --- LATE: Quests (near user-input for recency) ---
             late_parts = []
             if self.state.quest_log:
@@ -1300,6 +1272,21 @@ class Orchestrator:
                     state_block = state_block + "\n" + hooks_block
         else:
             state_block = self.state.to_json()
+
+        # Per-turn lore retrieval for non-narrator agents
+        if agent_name != "narrator" and self._lore_retriever is not None:
+            try:
+                fragments = self._lore_retriever.retrieve(
+                    player_input=player_input,
+                    game_state=self.state,
+                    agent_name=agent_name,
+                )
+                if fragments:
+                    lore_parts = [f.content for f in fragments]
+                    lore_block = "<!-- Relevant Lore -->\n" + "\n".join(lore_parts)
+                    state_block = state_block + "\n\n" + lore_block
+            except Exception as exc:
+                log.warning("Per-turn lore retrieval failed for %s: %s", agent_name, exc)
 
         # Compute tone context from axis values + genre pack axes config
         tone_block = ""
@@ -1474,6 +1461,14 @@ class Orchestrator:
             agent_name = route.primary_agent
             session = self.sessions[agent_name]
 
+            # Refresh system prompt per-turn via composer (fresh lore, tropes, state)
+            active_idx = self._resolve_active_character_index(player_id)
+            session.system_prompt = self.composer.compose_system_prompt(
+                agent_name, self.state,
+                active_character_index=active_idx,
+                player_input=player_input,
+            )
+
             context = self._build_agent_context(agent_name, player_input, player_id)
             if agent_name == "narrator":
                 context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
@@ -1554,6 +1549,14 @@ class Orchestrator:
         route = self._route(player_input)
         agent_name = route.primary_agent
         session = self.sessions[agent_name]
+
+        # Refresh system prompt per-turn via composer (fresh lore, tropes, state)
+        active_idx = self._resolve_active_character_index(player_id)
+        session.system_prompt = self.composer.compose_system_prompt(
+            agent_name, self.state,
+            active_character_index=active_idx,
+            player_input=player_input,
+        )
 
         context = self._build_agent_context(agent_name, player_input, player_id)
         if agent_name == "narrator":
@@ -1848,6 +1851,11 @@ class Orchestrator:
     async def _bg_state_update(self, player_input: str, response: str) -> None:
         """Background: world_state agent update, sync, auto-save, passive trope tick."""
         try:
+            # Refresh world_state system prompt per-turn
+            self.sessions["world_state"].system_prompt = self.composer.compose_system_prompt(
+                "world_state", self.state, player_input=player_input,
+            )
+
             # Build context matching _build_agent_context("world_state")
             state_block = format_world_state_context(self.state)
             if self.genre_pack:
