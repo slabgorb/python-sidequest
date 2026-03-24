@@ -177,7 +177,7 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
             return (
               <div
                 key={i}
-                className="prose dark:prose-invert prose-lg prose-p:leading-relaxed prose-p:text-foreground/90 max-w-prose mx-auto"
+                className="prose dark:prose-invert text-xl leading-relaxed max-w-prose mx-auto"
                 dangerouslySetInnerHTML={{ __html: seg.html! }}
               />
             );
