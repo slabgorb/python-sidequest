@@ -166,11 +166,12 @@ stories:
     title: Retire PySide6 client — remove sidequest/client/, update pyproject.toml deps
     points: 2
     priority: p3
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: pennyfarthing
     workflow: trivial
+    completed: '2026-03-24'
   - id: 57-22
     title: Client state mirror — server piggybacks game state on messages, client caches in localStorage
     points: 5
