@@ -174,3 +174,66 @@ stories:
     status: backlog
     repos: pennyfarthing
     workflow: tdd
+  - id: 57-25
+    title: 'WIRING: Server dispatch routes VOICE_TEXT through TTS service, streams VOICE_AUDIO to client'
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-26
+    title: 'WIRING: Server attaches state_delta to NARRATION and TURN_STATUS messages for client mirror'
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-27
+    title: 'WIRING: NarrativeView handles all server message types — NARRATION_CHUNK, IMAGE, COMBAT_EVENT, SESSION_EVENT'
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-28
+    title: 'WIRING: AudioEngine receives AUDIO_CUE from WebSocket hook and plays music/SFX from static URLs'
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-29
+    title: 'WIRING: PTT flow end-to-end — key press → mic mute → record → local Whisper → preview → confirm → PLAYER_ACTION'
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-30
+    title: 'WIRING: Genre theme loaded on SESSION_EVENT join — server sends theme URL, client injects stylesheet'
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-31
+    title: 'WIRING: Character creation over WebSocket — CHARACTER_CREATION messages drive React builder flow'
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-32
+    title: 'WIRING: WebRTC signaling through game server — VOICE_SIGNAL relay between browser peers'
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-33
+    title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal from cached game state'
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
