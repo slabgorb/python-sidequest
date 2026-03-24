@@ -277,9 +277,7 @@ class NarrativeView(QWebEngineView):
             "var s = document.querySelector('.narration-streaming');"
             "if (s) {"
             "  s.className = 'narration-block';"
-            "  if (typeof marked !== 'undefined') {"
-            "    s.innerHTML = marked.parse(s.textContent);"
-            "  }"
+            "  s.innerHTML = simpleMarkdown(s.textContent);"
             "}"
         )
         self.page().runJavaScript(js)
