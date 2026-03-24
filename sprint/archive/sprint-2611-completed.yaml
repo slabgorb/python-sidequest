@@ -2141,3 +2141,8 @@ completed_stories:
     title: Mode selection UI — creation mode prompt before first scene
     points: 2
     completed: '2026-03-23'
+  - id: 18-11
+    epic: ''
+    title: Quick Start previews — mechanical transparency for menu choices
+    points: 3
+    completed: '2026-03-23'

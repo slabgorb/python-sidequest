@@ -104,6 +104,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 18-12
     title: Freeform creation agent — map player concepts to mechanics and lore
     description: >-
