@@ -63,6 +63,7 @@ from sidequest.media.cache import SceneCache
 from sidequest.renderer.queue import CachedRenderQueue, RenderQueue
 from sidequest.slash_commands.router import SlashCommandRouter
 from sidequest.game.achievements import Achievement, AchievementTracker
+from sidequest.game.session import SessionManager
 from sidequest.game.playback_scheduler import PlaybackScheduler
 from sidequest.game.progression import (
     generate_journey_summary,
@@ -164,11 +165,12 @@ class Orchestrator:
 
     def __init__(
         self,
-        state: GameState,
+        state: GameState | None = None,
         genre_pack: GenrePack | None = None,
         renderer: Any | None = None,
         save_dir: Path | None = None,
         *,
+        game_state: GameState | None = None,
         mode: ExecutionMode = ExecutionMode.HEADLESS,
         lore_config: dict[str, bool] | None = None,
         audio_base_path: Path | None = None,
@@ -179,10 +181,17 @@ class Orchestrator:
         scenario_name: str | None = None,
     ) -> None:
         # --- Genre-independent init ---
-        self.state = state
+        # Accept both state= (positional) and game_state= (keyword) for flexibility
+        resolved_state = state or game_state
+        if resolved_state is None:
+            raise TypeError("Orchestrator requires a state or game_state argument")
+        self.state = resolved_state
         self.genre_pack: GenrePack | None = None  # Set by bind_genre()
         self.renderer = renderer
         self.save_dir = save_dir
+        self.session_manager = SessionManager(save_dir or Path("."))
+        if save_dir is not None:
+            self.session_manager.saves_root = save_dir.parent
         self.mode = mode
         self.lore_config = lore_config
         self.audio_base_path = audio_base_path
@@ -234,7 +243,7 @@ class Orchestrator:
         self._wish_engine = WishConsequenceEngine()
 
         # Active trope system: track turn count and pending escalation beats
-        self._narrative_log_hwm: int = len(state.narrative_log)
+        self._narrative_log_hwm: int = len(self.state.narrative_log)
         self.turn_count: int = 0
         self._pending_escalation_beats: list[tuple] = []
 
@@ -261,7 +270,7 @@ class Orchestrator:
 
         self.prompt_builder = PromptBuilder(
             genre_pack=None,  # set by bind_genre()
-            state=state,
+            state=self.state,
             wish_engine=self._wish_engine,
             lore_retriever=self._lore_retriever,
             npc_prompt_builder=self._npc_prompt_builder,
@@ -486,6 +495,21 @@ class Orchestrator:
             npc_action_evaluator=self._npc_action_evaluator,
             npc_beliefs=self._npc_beliefs,
         )
+
+    def switch_session(self, session_id: str) -> None:
+        """Switch to a different saved session, rebinding genre if it changed."""
+        old_genre = self.state.genre_slug
+        result = self.session_manager.switch_session(session_id)
+        self.state = result.state
+        self.save_dir = self.session_manager.session_dir
+
+        if result.state.genre_slug != old_genre:
+            try:
+                from sidequest.genre.loader import GenrePackLoader
+                new_pack = GenrePackLoader().load(result.state.genre_slug)
+            except Exception:
+                new_pack = result.state.genre_slug  # type: ignore[assignment]
+            self.bind_genre(new_pack)
 
     def _require_genre(self) -> GenrePack:
         """Guard: raise RuntimeError if no genre pack is bound."""
