@@ -1764,3 +1764,8 @@ completed_stories:
     title: Web Audio engine — 3-channel mixer with crossfade, ducking, and volume controls
     points: 3
     completed: '2026-03-24'
+  - id: 57-7
+    epic: ''
+    title: "TTS voice playback — receive VOICE_AUDIO frames, decode and play via Web Audio voice channel"
+    points: 3
+    completed: '2026-03-24'
