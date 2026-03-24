@@ -24,6 +24,11 @@ tui-pid
 # Local tmux config (copied from sample)
 tmux.conf
 
+# Game runtime data (player saves, rendered images)
+.sidequest/saves/
+.sidequest/renders/
+.sidequest/lore.db
+
 # OS
 .DS_Store
 

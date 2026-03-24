@@ -28,6 +28,7 @@ class LocalVoiceAdapter:
         self._tts_state = "idle"
         self._on_segment = on_segment
         self._ducking_active = False
+        self._tts_volume: float = 1.0
 
     # -- Identity -------------------------------------------------------------
 
@@ -171,9 +172,12 @@ class LocalVoiceAdapter:
             sound = pygame.mixer.Sound(wav_buf)
             # Play on dedicated TTS channel — never steal from music/sfx
             tts_ch = pygame.mixer.Channel(4)  # Reserved TTS channel
+            tts_ch.set_volume(self._tts_volume)
             tts_ch.play(sound)
-                # Playback duration tracked for non-blocking wait in stream_voice
-                self._last_segment_duration_s = num_samples / (sample_rate * channels)
+            # Playback duration tracked for non-blocking wait in stream_voice
+            # num_samples is total samples across all channels, so divide by
+            # sample_rate alone (not sample_rate * channels)
+            self._last_segment_duration_s = num_samples / sample_rate
         except Exception:
             logger.debug("Failed to play TTS segment via pygame", exc_info=True)
 

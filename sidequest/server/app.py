@@ -132,8 +132,8 @@ class GameServer:
             cue = getattr(result, "cue", None)
             description = getattr(cue, "subject", tier) if cue else tier
 
-        if image_path is None or not Path(image_path).exists():
-            log.warning("Render complete but image not found: %s", image_path)
+        if image_path is None or not Path(image_path).exists() or Path(image_path).stat().st_size == 0:
+            log.warning("Render complete but image missing or empty: %s", image_path)
             return
 
         # Copy to serves dir with unique name
@@ -506,6 +506,12 @@ class GameServer:
                     "event": "ready",
                     "message": greeting,
                 })
+                # Send full game state so reconnecting players don't see blank panels
+                try:
+                    await self._broadcast_game_views(player_id)
+                    await self.broadcast_party_status()
+                except Exception as exc:
+                    log.warning("Reconnect game view broadcast failed: %s", exc)
             elif player_id in self._builders:
                 # Resume in-progress character creation
                 builder = self._builders[player_id]

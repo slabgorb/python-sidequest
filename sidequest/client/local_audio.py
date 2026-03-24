@@ -131,3 +131,6 @@ class LocalAudioClient:
     def set_tts_volume(self, volume: float) -> None:
         """Set the TTS narration volume (0.0 to 1.0)."""
         self._tts_volume = max(0.0, min(1.0, volume))
+        # Forward to the voice adapter so the pygame channel uses this volume
+        if hasattr(self._adapter, "_tts_volume"):
+            self._adapter._tts_volume = self._tts_volume

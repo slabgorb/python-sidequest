@@ -321,9 +321,15 @@ class GameState(BaseModel):
         return self.model_dump_json(indent=2)
 
     def save(self, path: Path, backup_dir: Path | None = None) -> None:
-        """Save game state to a JSON file, optionally creating a backup."""
+        """Save game state to a JSON file, optionally creating a backup.
+
+        Uses atomic write (temp file + rename) to prevent corruption if
+        the process crashes mid-write.
+        """
         self.last_saved_at = datetime.now(tz=timezone.utc)
-        path.write_text(self.model_dump_json(indent=2))
+        tmp_path = path.with_suffix(".tmp")
+        tmp_path.write_text(self.model_dump_json(indent=2))
+        tmp_path.replace(path)
         if backup_dir is not None:
             self.create_backup(backup_dir)
 
@@ -552,12 +558,17 @@ class GameState(BaseModel):
                         existing = npc
                         break
                 if existing:
+                    # Update all provided fields — don't silently drop personality,
+                    # backstory, relationships, etc. on re-encounter
+                    _npc_str_fields = ("description", "location", "personality",
+                                       "backstory", "role")
+                    for field in _npc_str_fields:
+                        if field in npc_data:
+                            setattr(existing, field, npc_data[field])
                     if "disposition" in npc_data and isinstance(npc_data["disposition"], int):
                         existing.disposition = npc_data["disposition"]
-                    if "description" in npc_data:
-                        existing.description = npc_data["description"]
-                    if "location" in npc_data:
-                        existing.location = npc_data["location"]
+                    if "dialogue_quirks" in npc_data and isinstance(npc_data["dialogue_quirks"], list):
+                        existing.dialogue_quirks = npc_data["dialogue_quirks"]
                     self._enqueue_npc_lore(existing)
                 else:
                     try:
