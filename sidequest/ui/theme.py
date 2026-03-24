@@ -14,13 +14,26 @@ def _find_font_files(fonts_dir: Path) -> list[Path]:
     return sorted(fonts_dir.glob("*.woff2"))
 
 
-def _generate_font_face_css(font_family: str, font_files: list[Path]) -> str:
-    """Generate @font-face declarations for local font files."""
+def _generate_font_face_css(
+    font_family: str, font_files: list[Path], *, pack_dir: Path | None = None,
+) -> str:
+    """Generate @font-face declarations for font files.
+
+    Uses server-relative URLs (/genre/...) so QWebEngine can load them
+    without file:// cross-origin restrictions.
+    """
     if not font_files:
         return ""
     blocks = []
     for font_file in font_files:
-        url = font_file.as_uri()
+        if pack_dir is not None:
+            try:
+                rel = font_file.relative_to(pack_dir)
+                url = f"/genre/{rel}"
+            except ValueError:
+                url = font_file.as_uri()
+        else:
+            url = font_file.as_uri()
         blocks.append(
             f"@font-face {{\n"
             f"  font-family: '{font_family}';\n"
@@ -42,7 +55,7 @@ def generate_web_theme_css(theme: GenreTheme, *, pack_dir: Path | None = None) -
     font_face_css = ""
     if font_family and pack_dir is not None:
         font_files = _find_font_files(pack_dir / "assets" / "fonts")
-        font_face_css = _generate_font_face_css(font_family, font_files)
+        font_face_css = _generate_font_face_css(font_family, font_files, pack_dir=pack_dir)
 
     css = ""
     if font_face_css:

@@ -5,7 +5,7 @@ background: '#0D0D0D'
 surface: '#1A1510'
 text: '#C9B99A'
 border_style: heavy
-web_font_family: Special Elite
+web_font_family: Lora
 
 drop_caps:
   enabled: true
