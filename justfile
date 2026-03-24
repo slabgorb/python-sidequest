@@ -37,3 +37,11 @@ discord:
     pkill -f "sidequest.*--discord" || true
     sleep 1
     sidequest --discord
+
+# Run unit tests (fast, no side effects)
+test *args="":
+    python -m pytest tests/ {{args}}
+
+# Run integration tests (binds ports, spawns processes, requires Qt)
+test-integration *args="":
+    python -m pytest tests/integration/ {{args}}

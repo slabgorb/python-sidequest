@@ -44,8 +44,11 @@ dev = [
 [tool.pytest.ini_options]
 cache_dir = ".pytest_cache"
 testpaths = ["tests"]
-addopts = "--strict-markers -n auto"
+addopts = "--strict-markers -n auto --ignore=tests/integration"
 asyncio_mode = "auto"
+markers = [
+    "integration: tests that bind ports, spawn processes, or require Qt (run via: pytest tests/integration/)",
+]
 
 [tool.ruff]
 exclude = [".pennyfarthing"]
