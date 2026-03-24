@@ -55,8 +55,7 @@ custom_rules:
   injury_system: temporary
   rest_variant: standard
   encumbrance: none
-  humanity_tracker: true
-  humanity_description: >-
+  humanity_tracker: >-
     Every piece of cyberware installed costs Humanity. Start at 100.
     Minor implants cost 5-10. Major chrome costs 15-25. Full limb
     replacement costs 30. At 50 Humanity, NPCs notice something off
@@ -65,15 +64,13 @@ custom_rules:
     mechanical penalties. At 0, cyberpsychosis — the character becomes
     an NPC. Humanity can be restored slowly through genuine human
     connection, but the chrome doesn't come out easy.
-  street_cred: true
-  street_cred_description: >-
+  street_cred: >-
     Reputation on the street. Starts at 0, grows through completed
     jobs, displayed competence, and word of mouth. High Street Cred
     opens doors — fixers offer better jobs, gangs respect you, corps
     fear you. Negative Street Cred means nobody will work with you.
     Different factions track your rep independently.
-  net_combat: true
-  net_combat_description: >-
+  net_combat: >-
     Cyberspace encounters are narrative, not technical. When a
     Netrunner jacks in, describe the virtual architecture as
     physical space — ice walls, data streams, guardian programs

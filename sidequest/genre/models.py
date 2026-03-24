@@ -59,7 +59,7 @@ class TropeDefinition(BaseModel):
     id: str = ""
     name: str
     description: str
-    category: TropeCategory
+    category: str
     triggers: list[str] = []
     narrative_hints: list[str] = []
     tension_level: float = Field(default=0.5, ge=0.0, le=1.0)
