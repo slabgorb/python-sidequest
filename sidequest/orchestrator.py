@@ -64,6 +64,7 @@ from sidequest.audio.mixer import AudioMixer
 from sidequest.audio.queue import AudioQueue
 from sidequest.comms.channel import Channel
 from sidequest.comms.sanitize import sanitize_player_text
+from sidequest.media.pipeline_factory import MediaPipelineFactory
 from sidequest.voice.presets import EffectsPresetLibrary
 from sidequest.voice.registry import VoicePresetRegistry
 from sidequest.voice.router import VoiceRouter
@@ -320,7 +321,9 @@ class Orchestrator:
             log.warning("VOICE: adapter init failed — TTS disabled for this session")
         self._voice_adapter = voice_adapter
 
-        # Audio/voice pipelines default to None (initialized by bind_genre)
+        # Media pipeline factory (initialized by bind_genre)
+        self._media_factory: MediaPipelineFactory | None = None
+        # Audio/voice pipelines default to None (initialized by bind_genre via factory)
         self.audio_mixer: AudioMixer | None = None
         self.audio_backend: LibraryBackend | None = None
         self.audio_interpreter: AudioInterpreter | None = None
@@ -436,11 +439,27 @@ class Orchestrator:
             genre_pack, extractor=SubjectExtractor()
         )
 
-        # Audio pipeline
-        self._init_audio_pipeline(genre_pack, self.audio_base_path)
-
-        # TTS pipeline
-        self._init_voice_pipeline(genre_pack)
+        # Media pipelines via factory (58-5)
+        self._media_factory = MediaPipelineFactory(
+            genre_pack=genre_pack,
+            audio_base_path=self.audio_base_path,
+            voice_adapter=self._voice_adapter,
+            enable_tts=True,
+        )
+        self._media_factory.init_audio()
+        self._media_factory.init_voice()
+        # Backward-compat: copy factory attributes to Orchestrator
+        self.audio_mixer = self._media_factory.audio_mixer
+        self.audio_backend = self._media_factory.audio_backend
+        self.audio_interpreter = self._media_factory.audio_interpreter
+        self.music_director = self._media_factory.music_director
+        self.audio_queue = self._media_factory.audio_queue
+        self.effects_library = self._media_factory.effects_library
+        self._audio_was_configured = self.audio_mixer is not None
+        self.voice_router = self._media_factory.voice_router
+        self.voice_registry = self._media_factory.voice_registry
+        self._synthesis_stream = self._media_factory._synthesis_stream
+        self.digest_processor = self._media_factory.digest_processor
 
         # Voice assignment
         if self.state.npc_registry.npcs:
