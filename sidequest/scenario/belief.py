@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field
 
 from sidequest.genre.models import ScenarioNpc
 from sidequest.scenario.format_helpers import escape_xml
@@ -75,19 +75,19 @@ class BeliefState(BaseModel):
     player_claims: list[Claim] = Field(default_factory=list)
     contradictions: list[Contradiction] = Field(default_factory=list)
     credibility: dict[str, float] = Field(default_factory=dict)
-    _dirty: bool = PrivateAttr(default=False)
+    dirty: bool = Field(default=False, exclude=True)
 
     def _mark_dirty(self) -> None:
         """Flag this belief state as having actionable changes."""
-        self._dirty = True
+        self.dirty = True
 
     def has_actionable_change(self) -> bool:
         """True if beliefs changed enough to warrant action evaluation."""
-        return self._dirty
+        return self.dirty
 
     def mark_clean(self) -> None:
         """Reset the dirty flag after action evaluation."""
-        self._dirty = False
+        self.dirty = False
 
     def receive_claim(
         self,

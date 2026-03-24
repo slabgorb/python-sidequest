@@ -13,9 +13,9 @@ from sidequest.scenario.belief import BeliefState
 # ---------------------------------------------------------------------------
 
 _ACT_THRESHOLDS: dict[str, tuple[float, float]] = {
-    "act1": (0.9, 0.7),   # (confront, warn)
-    "act2": (0.8, 0.6),
-    "act3": (0.6, 0.4),
+    "act_1": (0.9, 0.7),   # (confront, warn)
+    "act_2": (0.8, 0.6),
+    "act_3": (0.6, 0.4),
 }
 
 _SECURE_CONTRADICTION_THRESHOLD = 2  # > 2 contradictions triggers secure

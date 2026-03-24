@@ -45,14 +45,14 @@ from sidequest.scenario.pacing import PacingClockRuntime
 def _make_act(act_id: str, name: str, scenes: int = 5) -> PacingAct:
     """Build a PacingAct for testing."""
     tones = {
-        "act1": "curious and uneasy",
-        "act2": "tense and suspicious",
-        "act3": "desperate and dramatic",
+        "act_1": "curious and uneasy",
+        "act_2": "tense and suspicious",
+        "act_3": "desperate and dramatic",
     }
     ranges = {
-        "act1": (0.0, 0.33),
-        "act2": (0.33, 0.66),
-        "act3": (0.66, 1.0),
+        "act_1": (0.0, 0.33),
+        "act_2": (0.33, 0.66),
+        "act_3": (0.66, 1.0),
     }
     return PacingAct(
         id=act_id,
@@ -63,9 +63,9 @@ def _make_act(act_id: str, name: str, scenes: int = 5) -> PacingAct:
     )
 
 
-ACT_1 = _make_act("act1", "Discovery")
-ACT_2 = _make_act("act2", "Investigation")
-ACT_3 = _make_act("act3", "Confrontation")
+ACT_1 = _make_act("act_1", "Discovery")
+ACT_2 = _make_act("act_2", "Investigation")
+ACT_3 = _make_act("act_3", "Confrontation")
 
 
 def _make_pacing_clock() -> PacingClock:
@@ -198,9 +198,9 @@ class TestCostScaling:
         }
         actions = evaluator.evaluate_all(beliefs, current_act=ACT_2)
         # Only varek should produce an action; clean NPCs are skipped
-        assert len(actions) <= 1
-        for action in actions:
-            assert action.npc_id == "varek"
+        assert len(actions) == 1
+        assert actions[0].npc_id == "varek"
+        assert actions[0].action_type == "confront"
 
 
 # ===========================================================================
@@ -328,7 +328,7 @@ class TestSecuringBehavior:
             current_act=ACT_2,
         )
         # 2 contradictions should NOT trigger secure (threshold is >2)
-        assert action is None or action.action_type != "secure"
+        assert action is None
 
 
 # ===========================================================================
