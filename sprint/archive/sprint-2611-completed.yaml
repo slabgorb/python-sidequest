@@ -36,6 +36,7 @@ completed_epics:
   - '46'
   - '48'
   - '49'
+  - '58'
 completed_stories:
   - id: 1-1
     epic: ''
