@@ -9,7 +9,13 @@ These fixtures depend on sidequest.testing which does not yet exist (RED state).
 from __future__ import annotations
 
 import os
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Force Qt offscreen rendering — no visible windows or Dock icons during tests.
+# Must be set before any PySide6/Qt import in any xdist worker.
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+# Prevent macOS from registering test processes as foreground apps (no Dock icon)
+os.environ["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
+# Suppress QtWebEngine GPU process spawning (NarrativeView uses QWebEngineView)
+os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--disable-gpu --no-sandbox --single-process"
 
 import sqlite3 as _sqlite3
 
