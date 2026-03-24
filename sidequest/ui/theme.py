@@ -1,4 +1,4 @@
-"""CSS theme generation for the PySide6 game client."""
+"""CSS theme generation for the game client (served via WebSocket)."""
 
 from pathlib import Path
 
@@ -19,8 +19,8 @@ def _generate_font_face_css(
 ) -> str:
     """Generate @font-face declarations for font files.
 
-    Uses server-relative URLs (/genre/...) so QWebEngine can load them
-    without file:// cross-origin restrictions.
+    Uses server-relative URLs (/genre/...) so the browser can load them
+    without cross-origin restrictions.
     """
     if not font_files:
         return ""

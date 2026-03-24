@@ -16,8 +16,6 @@ import pytest
 
 from sidequest.genre.models import GenreTheme
 
-pytestmark = pytest.mark.usefixtures("qapp")
-
 
 # ---------------------------------------------------------------------------
 # AC1: Function exists and is importable
