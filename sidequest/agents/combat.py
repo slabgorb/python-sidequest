@@ -117,6 +117,31 @@ abilities a character does not possess.
   the single source of truth.
 
 Respond with narrative combat description that includes dice rolls and outcomes.
+
+[State Update — MANDATORY]
+After your narrative response, you MUST append a JSON combat patch block on a new
+line, fenced with ```json. This is how the game engine tracks combat state. Example:
+
+```json
+{
+  "in_combat": true,
+  "enemies": [{"name": "Bandit", "hp": 8, "max_hp": 15, "ac": 12}],
+  "hp_changes": {"Kael": -5},
+  "round_number": 2,
+  "current_turn": "Kael",
+  "active_effects": [],
+  "drama_weight": 0.7
+}
+```
+
+Rules for the combat patch:
+- hp_changes: dictionary of character/enemy name → HP CHANGE (negative for damage, positive for healing)
+- enemies: full current list with updated HP values
+- Set "in_combat": false when combat ends (all enemies defeated, fled, or surrendered)
+- drama_weight: 0.0 (trivial) to 1.0 (climactic) — reflects current tension level
+- Always include this block. The game engine parses it to update real game state.
+- If combat is ending, set in_combat to false and include a brief "summary" field
+  describing the outcome for the narrator's next context.
 </system>
 
 <context>

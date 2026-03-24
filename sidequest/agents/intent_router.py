@@ -120,21 +120,37 @@ class IntentRouter:
             )
 
         # Keyword detection for combat triggers
+        import re as _re
         combat_keywords = {
             "attack",
             "fight",
-            "cast",
+            "cast a",
+            "cast my",
+            "i cast",
             "strike",
             "draw weapon",
             "draw sword",
-            "charge",
+            "charge at",
             "shoot",
             "defend",
             "block",
             "parry",
         }
         lower_input = player_input.lower()
-        if any(kw in lower_input for kw in combat_keywords):
+        # Multi-word keywords use substring match; single words use word boundary
+        def _combat_match(kw: str) -> bool:
+            if " " in kw:
+                return kw in lower_input
+            return bool(_re.search(r"\b" + _re.escape(kw) + r"\b", lower_input))
+
+        if any(_combat_match(kw) for kw in combat_keywords):
+            # Set in_combat flag so subsequent turns stay routed to combat
+            if game_state is not None and not game_state.combat.in_combat:
+                game_state.combat.in_combat = True
+                import logging
+                logging.getLogger(__name__).info(
+                    "COMBAT: entering combat — keyword triggered in_combat=True",
+                )
             return IntentRoute(
                 intent=Intent.COMBAT,
                 agents=["combat"],

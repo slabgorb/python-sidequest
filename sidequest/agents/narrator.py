@@ -77,6 +77,15 @@ Character context:
 
 Respond ONLY with the narrative description. No meta-commentary, no dice rolls,
 no mechanical talk. Pure story.
+
+[Combat Abstinence — MANDATORY]
+You do NOT handle combat mechanics. Never fabricate dice rolls, attack rolls,
+damage numbers, HP values, AC checks, saving throws, or any mechanical outcome.
+If combat is happening, describe the dramatic situation — the chaos, the danger,
+the stakes — but leave all numbers and mechanical resolution to the combat agent.
+Do NOT write "[d20+4 = 18]" or "13/20 HP" or any similar notation. If you see
+combat in progress, narrate the scene cinematically and end with the situation,
+not the outcome. The combat agent rolls real dice. You do not.
 </system>
 
 <context>
