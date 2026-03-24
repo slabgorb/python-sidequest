@@ -130,7 +130,6 @@ class TestEnqueuePlay:
         await queue.start()
         await queue.enqueue(cue)
         # Give worker time to process
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_library_backend.resolve.assert_called_with(cue)
@@ -149,7 +148,6 @@ class TestEnqueuePlay:
         cue = AudioCue(lane=AudioLane.SFX, sfx_id="sword_clash")
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_library_backend.resolve.assert_called_with(cue)
@@ -170,7 +168,6 @@ class TestEnqueuePlay:
         cue = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.TAVERN)
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_mixer.play.assert_called_once()
@@ -186,7 +183,6 @@ class TestEnqueuePlay:
         cue = AudioCue(lane=AudioLane.SFX, sfx_id="sword_clash")
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_mixer.play.assert_called_once()
@@ -213,7 +209,6 @@ class TestEnqueueCrossfade:
         )
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_mixer.crossfade.assert_called_once_with(
@@ -238,7 +233,6 @@ class TestEnqueueCrossfade:
         )
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         _, kwargs = mock_mixer.crossfade.call_args
@@ -256,7 +250,6 @@ class TestEnqueueCrossfade:
         cue = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.EXPLORATION)
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_mixer.crossfade.assert_not_called()
@@ -285,7 +278,6 @@ class TestBackendResolution:
         await queue.start()
         await queue.enqueue(cue1)
         await queue.enqueue(cue2)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         assert mock_library_backend.resolve.call_count == 2
@@ -303,7 +295,6 @@ class TestBackendResolution:
         cue = AudioCue(lane=AudioLane.SFX, sfx_id="thunder")
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         _, kwargs = mock_mixer.play.call_args
@@ -393,7 +384,6 @@ class TestDuckingCoordination:
         cue = AudioCue(lane=AudioLane.SFX, sfx_id="sword_clash")
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         # AudioQueue plays the SFX; mixer's play() handles ducking internally,
@@ -440,7 +430,6 @@ class TestErrorHandling:
         cue = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.SORROW)
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         mock_mixer.play.assert_not_called()
@@ -460,7 +449,6 @@ class TestErrorHandling:
         await queue.start()
         await queue.enqueue(bad_cue)
         await queue.enqueue(good_cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         # The good cue should still have played
@@ -483,7 +471,6 @@ class TestErrorHandling:
         await queue.start()
         await queue.enqueue(cue1)
         await queue.enqueue(cue2)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         # Worker should still be alive, second cue played
@@ -503,7 +490,6 @@ class TestErrorHandling:
         await queue.start()
         await queue.enqueue(cue1)
         await queue.enqueue(cue2)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         assert mock_mixer.play.call_count == 2
@@ -566,7 +552,6 @@ class TestLaneRouting:
 
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         _, kwargs = mock_mixer.play.call_args
@@ -581,7 +566,6 @@ class TestLaneRouting:
 
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         _, kwargs = mock_mixer.play.call_args
@@ -649,7 +633,6 @@ class TestCurrentMood:
         cue = AudioCue(lane=AudioLane.MUSIC, mood=MoodCategory.COMBAT)
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         assert queue.current_mood == MoodCategory.COMBAT
@@ -666,9 +649,8 @@ class TestCurrentMood:
 
         await queue.start()
         await queue.enqueue(cue1)
-        await asyncio.sleep(0.05)
         await queue.enqueue(cue2)
-        await asyncio.sleep(0.05)
+        # stop() drains remaining queue items — no sleep needed
         await queue.stop()
 
         assert queue.current_mood == MoodCategory.COMBAT
@@ -685,9 +667,8 @@ class TestCurrentMood:
 
         await queue.start()
         await queue.enqueue(music_cue)
-        await asyncio.sleep(0.05)
         await queue.enqueue(sfx_cue)
-        await asyncio.sleep(0.05)
+        # stop() drains in FIFO order — music_cue sets mood, sfx_cue doesn't change it
         await queue.stop()
 
         assert queue.current_mood == MoodCategory.TAVERN
@@ -702,7 +683,6 @@ class TestCurrentMood:
         cue = AudioCue(lane=AudioLane.MUSIC, mood=None)
         await queue.start()
         await queue.enqueue(cue)
-        await asyncio.sleep(0.05)
         await queue.stop()
 
         assert queue.current_mood is None
