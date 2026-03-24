@@ -176,11 +176,12 @@ stories:
     title: Client state mirror — server piggybacks game state on messages, client caches in localStorage
     points: 5
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-24'
   - id: 57-23
     title: Client-side slash commands — /inventory /map /character /journal resolve from local cache, zero round-trip
     points: 3
