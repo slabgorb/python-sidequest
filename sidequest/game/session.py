@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+
+_log = logging.getLogger(__name__)
 
 from sidequest.game.persistence import NarrativeLog
 from sidequest.game.state import GameState
@@ -123,6 +126,7 @@ class SessionManager:
                 characters = [c.name for c in state.characters]
                 last_played = state.last_saved_at
             except Exception:
+                _log.warning("Failed to load save at %s", state_file)
                 characters = []
                 last_played = None
 

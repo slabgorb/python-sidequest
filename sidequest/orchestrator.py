@@ -503,12 +503,14 @@ class Orchestrator:
         self.state = result.state
         self.save_dir = self.session_manager.session_dir
 
+        # Propagate new state to all subsystems
+        self.prompt_builder.state = self.state
+        self._narrative_log_hwm = len(self.state.narrative_log)
+        self._sync_state()
+
         if result.state.genre_slug != old_genre:
-            try:
-                from sidequest.genre.loader import GenrePackLoader
-                new_pack = GenrePackLoader().load(result.state.genre_slug)
-            except Exception:
-                new_pack = result.state.genre_slug  # type: ignore[assignment]
+            from sidequest.genre.loader import GenrePackLoader
+            new_pack = GenrePackLoader().load(result.state.genre_slug)
             self.bind_genre(new_pack)
 
     def _require_genre(self) -> GenrePack:

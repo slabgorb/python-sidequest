@@ -733,24 +733,21 @@ class TestOrchestratorSwitchSessionGenreFallback:
         Should propagate the error cleanly.
         """
         from sidequest.orchestrator import Orchestrator
+        from sidequest.genre.loader import GenrePackLoader
 
         saves_root = tmp_path / "saves"
         _seed_save(saves_root, "low_fantasy", "default", location="Tavern")
-        _seed_save(saves_root, "mutant_wasteland", "default", location="Bunker")
+        _seed_save(saves_root, "nonexistent_pack", "default", location="Bunker")
 
         state = _make_state(genre_slug="low_fantasy")
         orch = Orchestrator(game_state=state, save_dir=saves_root / "low_fantasy" / "default")
         orch.session_manager.saves_root = saves_root
 
-        # Do NOT mock bind_genre — let the real path execute
-        # GenrePackLoader will fail because no genre pack YAML exists in tmp_path
-        # The fallback should NOT silently pass a string to bind_genre
-        with pytest.raises(Exception) as exc_info:
-            orch.switch_session("mutant_wasteland/default")
-
-        # The error should be about genre loading, not an AttributeError
-        # from passing a string to ConfigResolver
-        assert "AttributeError" not in str(type(exc_info.value).__name__)
+        # Mock GenrePackLoader.load() to raise, simulating a missing genre pack
+        # This tests that switch_session propagates the error cleanly
+        with patch.object(GenrePackLoader, "load", side_effect=FileNotFoundError("Pack not found")):
+            with pytest.raises(FileNotFoundError):
+                orch.switch_session("nonexistent_pack/default")
 
 
 class TestListSavesCorruptSaveLogging:
