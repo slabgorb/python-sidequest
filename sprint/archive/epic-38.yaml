@@ -3,7 +3,7 @@ type: epic
 title: Render Pipeline Fixes
 description: Art routing, beat filter, and image timing bugs from Discord debug session. Genre art style bias, TEXT_OVERLAY missing, renders too aggressive and mis-timed.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 38-1
@@ -123,3 +123,4 @@ stories:
     completed: '2026-03-23'
     branch: feat/38-11-flux-dual-encoder-prompt-split
     review_verdict: approved
+completed: '2026-03-24'

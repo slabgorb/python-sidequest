@@ -37,9 +37,12 @@ stories:
       NPC prompts with role-specific knowledge.
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-24'
     repos: sidequest
+    completed: '2026-03-24'
     type: feature
+    branch: feat/56-2-assignment-engine
   - id: 56-3
     title: Guilt-aware NPC prompts — hidden role gets truth/cover/breaking-point, innocents get alibi/suspicion/secret
     description: >-
