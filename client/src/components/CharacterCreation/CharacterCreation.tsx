@@ -76,7 +76,7 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
           <div className="text-xs tracking-widest uppercase text-muted-foreground/60 mb-4">Character Sheet</div>
           <div className="whitespace-pre-wrap text-sm leading-relaxed text-card-foreground font-sans">{scene.summary}</div>
         </div>
-        <p className="text-base italic text-foreground/80 text-center max-w-prose">{scene.message}</p>
+        <p className="text-base italic text-foreground/80 max-w-prose">{scene.message}</p>
         <div className="flex gap-3">
           <button
             onClick={handleConfirm}
@@ -103,7 +103,7 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
         </p>
       )}
 
-      <p className="text-lg leading-relaxed italic text-foreground/90 max-w-prose text-center">{scene.prompt}</p>
+      <p className="text-lg leading-relaxed italic text-foreground/90 max-w-prose">{scene.prompt}</p>
 
       {scene.choices && scene.choices.length > 0 && (
         <div className="flex flex-col gap-3 w-full max-w-lg">
