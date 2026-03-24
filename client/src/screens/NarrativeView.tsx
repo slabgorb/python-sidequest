@@ -7,12 +7,14 @@ export interface NarrativeViewProps {
 }
 
 interface NarrativeSegment {
-  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error" | "player-action" | "player-aside";
+  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error" | "player-action" | "player-aside" | "chapter-marker";
   html?: string;
   url?: string;
   alt?: string;
   caption?: string;
   text?: string;
+  width?: number;
+  height?: number;
 }
 
 /** Lightweight markdown→HTML for narrator prose. No external dependency.
@@ -67,8 +69,10 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
         segments.push({
           kind: "image",
           url: msg.payload.url as string,
-          alt: msg.payload.alt as string | undefined,
-          caption: msg.payload.caption as string | undefined,
+          alt: (msg.payload.alt ?? msg.payload.description) as string | undefined,
+          caption: (msg.payload.caption ?? msg.payload.description) as string | undefined,
+          width: msg.payload.width as number | undefined,
+          height: msg.payload.height as number | undefined,
         });
         break;
       case MessageType.SESSION_EVENT: {
@@ -123,6 +127,14 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
             kind: aside ? "player-aside" : "player-action",
             text: aside ? `[aside] ${action}` : action,
           });
+        }
+        break;
+      }
+      case MessageType.CHAPTER_MARKER: {
+        flushChunks();
+        const location = msg.payload.location as string;
+        if (location) {
+          segments.push({ kind: "chapter-marker", text: location });
         }
         break;
       }
@@ -181,21 +193,30 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
                 dangerouslySetInnerHTML={{ __html: seg.html! }}
               />
             );
-          case "image":
+          case "image": {
+            const aspectRatio = seg.width && seg.height
+              ? `${seg.width} / ${seg.height}`
+              : undefined;
             return (
-              <figure key={i} className="my-4 max-w-prose mx-auto">
-                <img
-                  src={seg.url}
-                  alt={seg.alt ?? ""}
-                  className="rounded-lg max-w-full"
-                />
+              <figure key={i} className="my-6 max-w-[45%] mx-auto">
+                <div
+                  className="bg-muted/30 rounded-lg overflow-hidden border border-border/40 shadow-sm"
+                  style={aspectRatio ? { aspectRatio } : undefined}
+                >
+                  <img
+                    src={seg.url}
+                    alt={seg.alt ?? ""}
+                    className="rounded-lg w-full h-full object-cover"
+                  />
+                </div>
                 {seg.caption && (
-                  <figcaption className="text-sm text-muted-foreground mt-1">
+                  <figcaption className="text-xs text-muted-foreground/60 mt-1.5 italic text-center">
                     {seg.caption}
                   </figcaption>
                 )}
               </figure>
             );
+          }
           case "separator":
             return (
               <hr
@@ -252,6 +273,18 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
                 className="text-base text-muted-foreground/60 italic border-l-2 border-dashed border-muted-foreground/30 pl-3 py-1 max-w-prose mx-auto"
               >
                 {seg.text}
+              </div>
+            );
+          case "chapter-marker":
+            return (
+              <div
+                key={i}
+                data-testid="chapter-marker"
+                className="my-8 max-w-prose mx-auto -ml-4"
+              >
+                <span className="text-sm font-semibold tracking-widest uppercase text-muted-foreground/70">
+                  ◇&ensp;{seg.text}
+                </span>
               </div>
             );
         }

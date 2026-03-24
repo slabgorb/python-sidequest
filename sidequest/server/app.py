@@ -171,11 +171,23 @@ class GameServer:
             render_id = result.get("render_id", "")
         log.info("IMAGE render_id=%s, description=%r", render_id or "NONE", description[:60])
 
+        # Extract dimensions for client placeholder sizing
+        width = 0
+        height = 0
+        if isinstance(result, dict):
+            width = result.get("width", 0)
+            height = result.get("height", 0)
+        else:
+            width = getattr(result, "width", 0)
+            height = getattr(result, "height", 0)
+
         await self.broadcast(MessageType.IMAGE, {
             "url": url,
             "tier": tier,
             "description": description,
             "render_id": render_id,
+            "width": width,
+            "height": height,
         })
 
     async def broadcast_party_status(self) -> None:
@@ -433,6 +445,19 @@ class GameServer:
                 "message": "The narrator is momentarily confused. Try again."
             })
             return
+
+        # Chapter marker on location change
+        try:
+            current_location = self.orchestrator.state.location if self.orchestrator else ""
+            prev_location = getattr(self, "_last_narrated_location", "")
+            if current_location and current_location != prev_location:
+                await self.broadcast(MessageType.CHAPTER_MARKER, {
+                    "location": current_location,
+                })
+                log.info("CHAPTER: location changed %r → %r", prev_location, current_location)
+            self._last_narrated_location = current_location
+        except Exception as exc:
+            log.warning("DEGRADED: chapter marker broadcast failed: %s", exc)
 
         # Audio cues are non-critical — failures must not affect narration delivery
         try:
