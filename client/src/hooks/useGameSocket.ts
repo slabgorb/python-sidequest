@@ -53,7 +53,13 @@ export function useGameSocket({
           const headerLen = view.getUint32(0, false); // big-endian
           const headerBytes = new Uint8Array(buf, 4, headerLen);
           const header = JSON.parse(new TextDecoder().decode(headerBytes));
-          const audioData = new Float32Array(buf, 4 + headerLen);
+
+          // Copy audio bytes to aligned buffer (header may not end on 4-byte boundary)
+          const audioOffset = 4 + headerLen;
+          const audioBytes = new Uint8Array(buf, audioOffset);
+          const aligned = new ArrayBuffer(audioBytes.length);
+          new Uint8Array(aligned).set(audioBytes);
+          const audioData = new Float32Array(aligned);
 
           if (audioData.length === 0) return;
 
