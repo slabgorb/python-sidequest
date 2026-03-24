@@ -120,6 +120,7 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+    review_verdict: approved
   - id: 18-13
     title: Guided creation agent — conversational character building
     description: >-
