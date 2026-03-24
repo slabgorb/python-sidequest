@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import shutil
 import struct
 import uuid
@@ -1011,15 +1012,35 @@ class GameServer:
             del self.clients[pid]
             log.info("CLEANUP: evicted stale client %s", pid)
 
+    @staticmethod
+    def _strip_markdown_for_tts(text: str) -> str:
+        """Strip markdown syntax so TTS doesn't pronounce asterisks, hashes, etc."""
+        # Bold **text** or __text__
+        text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+        text = re.sub(r"__(.+?)__", r"\1", text)
+        # Italic *text* or _text_
+        text = re.sub(r"\*(.+?)\*", r"\1", text)
+        text = re.sub(r"(?<!\w)_(.+?)_(?!\w)", r"\1", text)
+        # Headers
+        text = re.sub(r"^#{1,6}\s+", "", text, flags=re.MULTILINE)
+        # Horizontal rules
+        text = re.sub(r"^-{3,}$", "", text, flags=re.MULTILINE)
+        # Blockquotes
+        text = re.sub(r"^>\s?", "", text, flags=re.MULTILINE)
+        # Inline code
+        text = re.sub(r"`(.+?)`", r"\1", text)
+        return text.strip()
+
     async def dispatch_voice_segments(self, segments: list[NarrationSegment]) -> None:
         """Synthesize TTS and stream audio to clients alongside VOICE_TEXT."""
         log.info("VOICE: dispatching %d segments to %d clients", len(segments), len(self.clients))
         for segment in segments:
             # Synthesize audio (graceful on failure)
             audio_bytes = b""
+            tts_text = self._strip_markdown_for_tts(segment.text)
             try:
                 audio_bytes = await self.tts_service.synthesize(
-                    segment.text, voice_preset=""
+                    tts_text, voice_preset=""
                 )
                 log.info("VOICE: TTS synthesized %d bytes for segment '%s...'",
                          len(audio_bytes), segment.text[:40])
