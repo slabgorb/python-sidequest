@@ -30,17 +30,19 @@ _BASE_HTML = """\
     background: linear-gradient(110deg, #1e1e3a 30%, #2a2a4a 50%, #1e1e3a 70%);
     background-size: 200% 100%;
     animation: shimmer 1.5s ease-in-out infinite;
-    min-height: 200px;
+    min-height: 120px;
+    max-height: 160px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #555;
     font-style: italic;
-    font-size: 0.9em;
+    font-size: 0.85em;
+    clear: both;
   }
-  .render-placeholder.float-left { float: left; margin: 0 16px 12px 0; width: 45%; }
-  .render-placeholder.float-right { float: right; margin: 0 0 12px 16px; width: 45%; }
-  .render-placeholder.float-center { margin: 12px auto; width: 80%; float: none; }
+  .render-placeholder.float-left { float: left; margin: 0 16px 12px 0; width: 40%; }
+  .render-placeholder.float-right { float: right; margin: 0 0 12px 16px; width: 40%; }
+  .render-placeholder.float-center { margin: 12px auto; width: 60%; float: none; }
   @keyframes shimmer {
     0% { background-position: 200% 0; }
     100% { background-position: -200% 0; }
