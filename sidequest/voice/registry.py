@@ -38,16 +38,26 @@ class VoicePresetRegistry:
         return [original for original, _ in self._characters.values()]
 
     @classmethod
+    def _normalize_effects(cls, data: dict) -> dict:
+        """Normalize effects from YAML format (list[dict]) to model format (list[str])."""
+        effects = data.get("effects")
+        if effects and isinstance(effects, list) and effects and isinstance(effects[0], dict):
+            data = {**data, "effects": [e.get("type", "") for e in effects if isinstance(e, dict)]}
+        return data
+
+    @classmethod
     def from_genre_config(cls, config: dict) -> VoicePresetRegistry:
         narrator_data = config.get("narrator")
         narrator_preset = None
         if narrator_data:
+            narrator_data = cls._normalize_effects(narrator_data)
             narrator_preset = VoicePreset(name="narrator", **narrator_data)
 
         registry = cls(narrator_preset=narrator_preset)
 
         characters = config.get("characters", {})
         for name, char_data in characters.items():
+            char_data = cls._normalize_effects(char_data)
             preset = VoicePreset(name=name.lower() + "_voice", **char_data)
             registry.register(name, preset)
 
