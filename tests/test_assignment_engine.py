@@ -23,8 +23,6 @@ from sidequest.genre.models import (
     AssignmentMatrix,
     AtmosphereMatrix,
     AtmosphereVariant,
-    ScenarioMeta,
-    ScenarioPack,
     Suspect,
 )
 
