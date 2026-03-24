@@ -7,7 +7,7 @@ export interface NarrativeViewProps {
 }
 
 interface NarrativeSegment {
-  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error" | "player-action";
+  kind: "text" | "image" | "separator" | "system" | "turn-status" | "error" | "player-action" | "player-aside";
   html?: string;
   url?: string;
   alt?: string;
@@ -115,8 +115,12 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
       case MessageType.PLAYER_ACTION: {
         flushChunks();
         const action = msg.payload.action as string;
+        const aside = msg.payload.aside as boolean | undefined;
         if (action) {
-          segments.push({ kind: "player-action", text: action });
+          segments.push({
+            kind: aside ? "player-aside" : "player-action",
+            text: aside ? `[aside] ${action}` : action,
+          });
         }
         break;
       }
@@ -236,6 +240,16 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
                 className="text-sm text-muted-foreground italic border-l-2 border-primary/40 pl-3 py-1 max-w-prose mx-auto"
               >
                 &gt; {seg.text}
+              </div>
+            );
+          case "player-aside":
+            return (
+              <div
+                key={i}
+                data-testid="player-aside"
+                className="text-sm text-muted-foreground/60 italic border-l-2 border-dashed border-muted-foreground/30 pl-3 py-1 max-w-prose mx-auto"
+              >
+                {seg.text}
               </div>
             );
         }

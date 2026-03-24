@@ -77,15 +77,29 @@ class AffinityTierUpEvent:
 
 
 def initialize_affinities(character: Character, genre_pack: GenrePack) -> None:
-    """Seed character affinities from the genre pack (idempotent)."""
+    """Seed character affinities from the genre pack (idempotent).
+
+    If the character has a primary_affinity set (from chargen element choice),
+    only that affinity is initialized. Otherwise all affinities are seeded.
+    """
     if genre_pack.progression is None:
         return
     if character.progression.affinities:
         return
-    character.progression.affinities = [
-        AffinityState(name=aff_def.name, tier=0, progress=0)
-        for aff_def in genre_pack.progression.affinities
-    ]
+    primary = getattr(character, "primary_affinity", "")
+    if primary and primary.lower() != "none":
+        # Filter to chosen affinity only
+        character.progression.affinities = [
+            AffinityState(name=aff_def.name, tier=0, progress=0)
+            for aff_def in genre_pack.progression.affinities
+            if aff_def.name.lower() == primary.lower()
+        ]
+    else:
+        # No element chosen (e.g. "none") — seed all affinities
+        character.progression.affinities = [
+            AffinityState(name=aff_def.name, tier=0, progress=0)
+            for aff_def in genre_pack.progression.affinities
+        ]
 
 
 def resolve_abilities(character: Character, genre_pack: GenrePack) -> None:

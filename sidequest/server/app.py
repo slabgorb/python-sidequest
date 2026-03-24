@@ -338,6 +338,7 @@ class GameServer:
         await self._init_orchestrator()
 
         action = msg.payload.get("action", "")
+        aside = msg.payload.get("aside", False)
         if not action:
             await self._send_ws(ws, MessageType.ERROR, {
                 "message": "Empty action"
@@ -345,7 +346,12 @@ class GameServer:
             return
 
         player_name = self.player_names.get(player_id, "Adventurer")
-        log.info("Action from %s: %s", player_name, action[:80])
+        # Prefix aside messages so narrator treats them as out-of-character
+        if aside:
+            action = f"[OOC] {action}"
+            log.info("Aside from %s: %s", player_name, action[:80])
+        else:
+            log.info("Action from %s: %s", player_name, action[:80])
 
         # Gate: if player is in character creation, route to builder instead of narrator
         builder = self._builders.get(player_id)

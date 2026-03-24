@@ -16,6 +16,16 @@ _INTRO_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+# Action-heavy beats worth rendering (combat moves, dramatic moments)
+_ACTION_PATTERNS = re.compile(
+    r"\b(attacks?|strikes?|dodges?|blocks?|leaps?|charges?|explodes?|"
+    r"crashes?|collapses?|transforms?|erupts?|shatters?|"
+    r"draws? (a |the )?(sword|weapon|blade|bow|staff)|"
+    r"flames?|lightning|thunder|earthquake|tidal|"
+    r"runs?|flees?|chases?|pursues?|ambush)\b",
+    re.IGNORECASE,
+)
+
 # Keywords that indicate inventory/mundane/meta actions (skip these)
 _SKIP_PATTERNS = re.compile(
     r"\b(inventory|add(ed|s)? .* to (your|the) inventory|picks? up|"
@@ -75,6 +85,10 @@ def should_generate(
 
     # Significant NPC introduction
     if _INTRO_PATTERNS.search(text):
+        return True
+
+    # Action-heavy beat (combat moves, dramatic moments)
+    if _ACTION_PATTERNS.search(text):
         return True
 
     # Default-deny: no explicit allow pattern matched

@@ -91,6 +91,7 @@ class CharacterBuilder:
         self.name: str = ""
         self.race: str = ""
         self.char_class: str = ""
+        self.affinity_hint: str = ""
         self.stats: dict[str, int] = {}
         self.hooks: list[NarrativeHook] = []
         self._scene_hook_counts: list[int] = []
@@ -163,6 +164,8 @@ class CharacterBuilder:
             self.race = effects["race_hint"]
         if "class_hint" in effects:
             self.char_class = effects["class_hint"]
+        if "affinity_hint" in effects:
+            self.affinity_hint = effects["affinity_hint"]
         if "personality_trait" in effects:
             self.personality_fragments.append(effects["personality_trait"])
 
@@ -268,6 +271,8 @@ class CharacterBuilder:
                     self.race = ""
                 if "class_hint" in popped and self.char_class == popped["class_hint"]:
                     self.char_class = ""
+                if "affinity_hint" in popped and self.affinity_hint == popped["affinity_hint"]:
+                    self.affinity_hint = ""
                 if (
                     "personality_trait" in popped
                     and popped["personality_trait"] in self.personality_fragments
@@ -524,6 +529,7 @@ class CharacterBuilder:
             hp=base_hp,
             max_hp=base_hp,
             ac=self.genre_pack.rules.default_ac or 0,
+            primary_affinity=self.affinity_hint,
             backstory=" ".join(self.backstory_fragments)
             if self.backstory_fragments
             else "",

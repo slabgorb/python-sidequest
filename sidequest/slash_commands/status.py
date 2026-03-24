@@ -52,5 +52,6 @@ def handle_status(state: GameState, args: str) -> str:
 
 
 def register_status_command(router: SlashCommandRouter) -> None:
-    """Register /status with the router."""
+    """Register /status and /character with the router."""
     router.register("status", handle_status)
+    router.register("character", handle_status)

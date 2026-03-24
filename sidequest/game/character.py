@@ -141,6 +141,7 @@ class Character(BaseModel):
     hp: int = 10
     max_hp: int = 10
     ac: int = 0
+    primary_affinity: str = ""
     inventory: Inventory = Field(default_factory=Inventory)
     progression: ProgressionState = Field(default_factory=ProgressionState)
     known_abilities: list[str] = Field(default_factory=list)
