@@ -54,9 +54,11 @@ stories:
       (contradictions in testimony, who-knew-what-when).
     points: 5
     priority: p1
-    status: backlog
+    status: in-progress
     repos: sidequest
     type: feature
+    started: '2026-03-24'
+    branch: feat/56-3-guilt-aware-npc-prompts
   - id: 56-4
     title: Clue graph activation and evidence placement shuffle
     description: >-

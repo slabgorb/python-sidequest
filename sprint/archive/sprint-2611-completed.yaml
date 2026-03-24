@@ -2188,3 +2188,8 @@ completed_stories:
     title: Flip render priority to Flux-first for all tiers
     points: 3
     completed: '2026-03-23'
+  - id: 56-3
+    epic: ''
+    title: Guilt-aware NPC prompts — hidden role gets truth/cover/breaking-point, innocents get alibi/suspicion/secret
+    points: 5
+    completed: '2026-03-24'
