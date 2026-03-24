@@ -1794,3 +1794,8 @@ completed_stories:
     title: "Push-to-talk with transcript preview — PTT key binding, local STT, preview overlay, confirm submit"
     points: 5
     completed: '2026-03-24'
+  - id: 57-12
+    epic: ''
+    title: "WebRTC group voice — browser peer mesh, STUN/TURN, always-on group chat"
+    points: 5
+    completed: '2026-03-24'
