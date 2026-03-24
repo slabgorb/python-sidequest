@@ -457,7 +457,7 @@ class TestEncounterTaggingIntegration:
 
         state = GameState()
         tagged_entry = tag_narrative_entry(
-            {"text": "The merchant offers a deal.", "turn": 1},
+            {"description": "The merchant offers a deal.", "turn": 1},
             EncounterTag(
                 npc_id=npc.id, encounter_type="trade", archetype_id=archetype.id
             ),
@@ -468,9 +468,10 @@ class TestEncounterTaggingIntegration:
 
         # The entry should be in the log with tags intact
         assert len(state.narrative_log) == 1
-        found = find_entries_by_npc(state.narrative_log, npc.id)
-        assert len(found) == 1
-        assert found[0]["encounter_tags"][0]["encounter_type"] == "trade"
+        entry = state.narrative_log[0]
+        assert len(entry.encounter_tags) == 1
+        assert entry.encounter_tags[0].npc_id == npc.id
+        assert entry.encounter_tags[0].encounter_type == "trade"
 
 
 # ===========================================================================
@@ -653,13 +654,14 @@ class TestGameStateRoundTrip:
         )
 
         # Add a tagged narrative entry
-        entry = tag_narrative_entry(
-            {"text": "You meet the hedge witch.", "turn": 1},
+        from sidequest.game.narrative_models import NarrativeEntry
+        entry_dict = tag_narrative_entry(
+            {"description": "You meet the hedge witch.", "turn": 1},
             EncounterTag(
                 npc_id=npc.id, encounter_type="social", archetype_id=archetype.id
             ),
         )
-        state.narrative_log.append(entry)
+        state.narrative_log.append(NarrativeEntry.model_validate(entry_dict))
 
         # Save and reload
         save_path = tmp_path / "test_state.json"
@@ -674,8 +676,9 @@ class TestGameStateRoundTrip:
         assert len(loaded.narrative_log) == 1
 
         # Encounter tags survived serialization
-        found = find_entries_by_npc(loaded.narrative_log, npc.id)
-        assert len(found) == 1
+        entry = loaded.narrative_log[0]
+        assert len(entry.encounter_tags) == 1
+        assert entry.encounter_tags[0].npc_id == npc.id
 
 
 # ===========================================================================

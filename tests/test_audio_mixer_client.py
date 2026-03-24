@@ -101,10 +101,11 @@ class TestSfxPlayback:
         client._audio_dir = genre_audio_dir
         client._current_mood = None
 
+        # _resolve_audio_path does exact filename match — include extension
         payload = {
             "mood": None,
             "music_track": None,
-            "sfx_triggers": ["sword_clash"],
+            "sfx_triggers": ["sword_clash.wav"],
         }
 
         client.handle_audio_cue(payload)
@@ -115,7 +116,7 @@ class TestSfxPlayback:
         assert call_kwargs["loop"] is False
 
     def test_sfx_path_resolves_correctly(self, mock_mixer, genre_audio_dir):
-        """SFX path resolves against audio dir with .wav extension."""
+        """SFX path resolves against audio dir with exact filename."""
         from sidequest.client.local_audio import LocalAudioClient
 
         client = LocalAudioClient.__new__(LocalAudioClient)
@@ -126,7 +127,7 @@ class TestSfxPlayback:
         payload = {
             "mood": None,
             "music_track": None,
-            "sfx_triggers": ["sword_clash"],
+            "sfx_triggers": ["sword_clash.wav"],
         }
 
         client.handle_audio_cue(payload)

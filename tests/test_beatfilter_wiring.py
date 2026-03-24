@@ -128,7 +128,7 @@ class TestMundaneNarrationSkipsRender:
         result = should_generate(
             "You pick up the rusty key and add it to your inventory.",
             state,
-            previous_location=None,
+            previous_location="forest clearing",
         )
         assert result is False, "Inventory management should not trigger render"
 
@@ -137,7 +137,7 @@ class TestMundaneNarrationSkipsRender:
         result = should_generate(
             "You equip the leather armor and store the old tunic.",
             state,
-            previous_location=None,
+            previous_location="forest clearing",
         )
         assert result is False, "Equipment management should not trigger render"
 
@@ -149,7 +149,7 @@ class TestMundaneNarrationSkipsRender:
             '"Would you like a room for the night?" '
             '"Yes please," you reply. "How much?"'
         )
-        result = should_generate(text, state, previous_location=None)
+        result = should_generate(text, state, previous_location="forest clearing")
         assert result is False, "Dialogue-heavy text should not trigger render"
 
     def test_ordering_at_tavern_skips_render(self):
@@ -157,7 +157,7 @@ class TestMundaneNarrationSkipsRender:
         result = should_generate(
             "The barkeep nods and orders another round of ale.",
             state,
-            previous_location=None,
+            previous_location="forest clearing",
         )
         assert result is False, "Mundane tavern actions should not trigger render"
 
@@ -250,6 +250,8 @@ class TestBgRenderIntegration:
             orch.render_queue = mock_queue
             orch.scene_interpreter = mock_interpreter
             orch._previous_location = "forest clearing"
+            orch.turn_count = 0
+            orch._server_submitted_render = False
 
             # Call the real _bg_render method
             await Orchestrator._bg_render(orch, "A goblin attacks!")
@@ -326,6 +328,8 @@ class TestBgRenderIntegration:
             orch.render_queue = mock_queue
             orch.scene_interpreter = mock_interpreter
             orch._previous_location = "forest clearing"
+            orch.turn_count = 0
+            orch._server_submitted_render = False
 
             await Orchestrator._bg_render(orch, "You enter the tavern.")
 

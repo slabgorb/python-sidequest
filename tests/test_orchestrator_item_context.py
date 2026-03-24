@@ -251,6 +251,8 @@ class TestOrchestratorItemInjection:
         state = GameState(characters=[_make_character_with_items()])
         # We can't fully init Orchestrator without Claude CLI, but we can test
         # _build_agent_context logic directly
+        from unittest.mock import MagicMock
+
         orch = Orchestrator.__new__(Orchestrator)
         orch.state = state
         orch.genre_pack = None
@@ -259,6 +261,10 @@ class TestOrchestratorItemInjection:
         orch._theme = None
         orch._routing_config = None
         orch._pending_escalation_beats = []
+        orch._wish_engine = MagicMock()
+        orch._wish_engine.evaluate = MagicMock(return_value=None)
+        orch._lore_retriever = None
+        orch._continuity_corrections = ""
 
         context = orch._build_agent_context("narrator", "I examine my sword")
         assert "Blade of Aldric III" in context

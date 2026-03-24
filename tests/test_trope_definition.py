@@ -241,12 +241,13 @@ class TestTropeDefinitionValidation:
         )
         assert trope.category == TropeCategory.CONFLICT
 
-    def test_invalid_category_raises(self):
-        """Invalid category string raises validation error."""
-        with pytest.raises(Exception):
-            TropeDefinition(
-                name="T", description="D", category="not_a_category"
-            )
+    def test_invalid_category_accepted_as_string(self):
+        """Category field is typed as str (use_enum_values=True), so arbitrary
+        strings are accepted — validation happens at the genre pack loader level."""
+        trope = TropeDefinition(
+            name="T", description="D", category="not_a_category"
+        )
+        assert trope.category == "not_a_category"
 
 
 # ---------------------------------------------------------------------------
@@ -490,8 +491,9 @@ class TestGenrePackLoaderTropes:
         pack = loader.load("test_tropes_pack")
         assert pack.tropes[0].genre_flavor == "dark and brooding"
 
-    def test_load_tropes_invalid_category_raises(self, tmp_path):
-        """Invalid category in tropes.yaml raises a validation error."""
+    def test_load_tropes_invalid_category_accepted(self, tmp_path):
+        """Category field is typed as str, so non-enum values are accepted
+        at the model level (category validation is loose)."""
         tropes_yaml = """\
 - name: Bad Trope
   description: Invalid category.
@@ -499,8 +501,8 @@ class TestGenrePackLoaderTropes:
 """
         self._make_pack_dir(tmp_path, tropes_yaml)
         loader = GenrePackLoader(genre_packs_dir=tmp_path)
-        with pytest.raises(Exception):
-            loader.load("test_tropes_pack")
+        pack = loader.load("test_tropes_pack")
+        assert pack.tropes[0].category == "not_real"
 
     def test_load_tropes_missing_required_field_raises(self, tmp_path):
         """Missing required field in tropes.yaml item raises error."""

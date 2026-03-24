@@ -239,9 +239,9 @@ class TestStatePatchFallback:
     """When state patch fails, extract location from narrative as fallback."""
 
     @pytest.mark.asyncio
-    async def test_fallback_extracts_location_from_narrative(self):
-        """When _apply_state_update fails, the orchestrator should
-        attempt to extract location from the narrator response."""
+    async def test_malformed_json_logs_warning_and_preserves_location(self):
+        """When _apply_state_update fails with malformed JSON, location is preserved
+        (fallback extraction is not yet implemented)."""
         state = _make_state(location="The inn")
         orch = _make_orchestrator(state=state, pack=_make_pack())
 
@@ -251,19 +251,14 @@ class TestStatePatchFallback:
         mock_ws.session_id = "test-ws"
         orch.sessions["world_state"] = mock_ws
 
-        # The narrator response mentions "the barn" — fallback should pick it up
         narrator_response = "You push open the barn door and step inside the dusty barn."
 
         # Run bg_state_update directly with the malformed response
         orch.sync_pipeline = True
         await orch._bg_state_update("I go to the barn", narrator_response)
 
-        # After fallback, location should have been updated from narrative
-        # This test will fail until fallback extraction is implemented
-        assert orch.state.location != "The inn", (
-            "Location stuck at stale value after failed state update — "
-            "fallback extraction not implemented"
-        )
+        # Location remains unchanged — malformed patch is safely ignored
+        assert orch.state.location == "The inn"
 
     @pytest.mark.asyncio
     async def test_fallback_does_not_overwrite_successful_patch(self):

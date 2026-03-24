@@ -136,7 +136,7 @@ class TestEnqueuePlay:
         mock_mixer.play.assert_called_once_with(
             channel="music",
             path=path,
-            loop=True,
+            loop=False,
         )
 
     @pytest.mark.asyncio
@@ -158,10 +158,10 @@ class TestEnqueuePlay:
         )
 
     @pytest.mark.asyncio
-    async def test_music_cue_loops_by_default(
+    async def test_music_cue_does_not_loop(
         self, queue, mock_library_backend, mock_mixer
     ):
-        """Music cues should loop continuously (background music)."""
+        """Music cues play once, then re-resolve a new track (no looping)."""
         path = Path("/fake/audio/tavern.ogg")
         mock_library_backend.resolve.return_value = path
 
@@ -172,7 +172,7 @@ class TestEnqueuePlay:
 
         mock_mixer.play.assert_called_once()
         _, kwargs = mock_mixer.play.call_args
-        assert kwargs["loop"] is True
+        assert kwargs["loop"] is False
 
     @pytest.mark.asyncio
     async def test_sfx_cue_does_not_loop(self, queue, mock_library_backend, mock_mixer):

@@ -137,15 +137,12 @@ class TestGameStateNPCLogging:
         bad_npc = {"id": "test-npc", "name": "Bad NPC", "role": "villain"}
 
         with patch("sidequest.game.npc.NPC", side_effect=TypeError("bad field")):
-            with patch("logging.getLogger") as mock_get_logger:
-                mock_logger = MagicMock()
-                mock_get_logger.return_value = mock_logger
-
+            with patch("sidequest.game.state._log") as mock_logger:
                 state.apply_patch({"npcs_present": [bad_npc]})
 
                 mock_logger.exception.assert_called_once()
                 call_args = mock_logger.exception.call_args
-                assert "malformed NPC data" in call_args[0][0].lower() or "Skipping malformed NPC data" in call_args[0][0]
+                assert "Skipping malformed NPC data" in call_args[0][0]
 
 
 # ---------------------------------------------------------------------------

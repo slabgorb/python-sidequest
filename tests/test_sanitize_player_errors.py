@@ -102,6 +102,13 @@ def _make_orchestrator(
     orch._pending_escalation_beats = []
     orch.turn_count = 0
 
+    # Prompt composer, wish engine, lore retriever
+    orch.composer = MagicMock()
+    orch._wish_engine = MagicMock()
+    orch._wish_engine.evaluate = MagicMock(return_value=None)
+    orch._lore_retriever = None
+    orch._continuity_corrections = ""
+
     # Mock intent router — always route to narrator
     mock_route = MagicMock()
     mock_route.primary_agent = "narrator"

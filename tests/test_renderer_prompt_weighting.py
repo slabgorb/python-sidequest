@@ -86,8 +86,8 @@ class TestSubjectPriority:
             f"location tags should come AFTER subject. Prompt: {result.positive_prompt}"
         )
 
-    def test_subject_appears_before_style_suffix(self):
-        """The subject must appear before the style suffix."""
+    def test_style_suffix_appears_before_subject(self):
+        """For non-portrait tiers, style suffix leads (genre atmosphere priority)."""
         composer = PromptComposer()
         cue = _make_cue()
         style = _make_style(positive_suffix="oil painting, renaissance")
@@ -98,8 +98,8 @@ class TestSubjectPriority:
 
         assert subject_pos >= 0, "Subject not found"
         assert style_pos >= 0, "Style suffix not found"
-        assert subject_pos < style_pos, (
-            "Subject should appear before style suffix in prompt"
+        assert style_pos < subject_pos, (
+            "Style suffix should appear before subject for non-portrait tiers"
         )
 
     def test_subject_is_most_prominent_content(self):

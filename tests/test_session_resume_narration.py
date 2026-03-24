@@ -36,7 +36,7 @@ def _make_state(**overrides) -> GameState:
         atmosphere="warm firelight and murmured conversation",
         notes=["The innkeeper mentioned strange lights in the forest"],
         narrative_log=[
-            {"speaker": "narrator", "text": f"Log entry {i}"}
+            {"speaker": "narrator", "description": f"Log entry {i}"}
             for i in range(5)
         ],
         characters=[
@@ -110,6 +110,7 @@ class TestSceneGreetingContent:
         orch.generate_scene_greeting = (
             Orchestrator.generate_scene_greeting.__get__(orch, Orchestrator)
         )
+        orch.get_session_opener_text = MagicMock(return_value=None)
         return orch
 
     @pytest.mark.asyncio
@@ -157,7 +158,7 @@ class TestNarrativeLogContext:
         """State with 30 narrative log entries — should be trimmed to 20."""
         return _make_state(
             narrative_log=[
-                {"speaker": "narrator", "text": f"Event {i} happened"}
+                {"speaker": "narrator", "description": f"Event {i} happened"}
                 for i in range(30)
             ],
         )
@@ -176,6 +177,7 @@ class TestNarrativeLogContext:
         orch.generate_scene_greeting = (
             Orchestrator.generate_scene_greeting.__get__(orch, Orchestrator)
         )
+        orch.get_session_opener_text = MagicMock(return_value=None)
         return orch
 
     @pytest.mark.asyncio
@@ -211,7 +213,7 @@ class TestNarrativeLogContext:
         """Should accept an optional max_log_entries parameter."""
         state = _make_state(
             narrative_log=[
-                {"speaker": "narrator", "text": f"Entry {i}"}
+                {"speaker": "narrator", "description": f"Entry {i}"}
                 for i in range(10)
             ],
         )
@@ -227,6 +229,7 @@ class TestNarrativeLogContext:
         orch.generate_scene_greeting = (
             Orchestrator.generate_scene_greeting.__get__(orch, Orchestrator)
         )
+        orch.get_session_opener_text = MagicMock(return_value=None)
 
         await orch.generate_scene_greeting(state, max_log_entries=5)
         call_args = orch.sessions["narrator"].send.call_args
@@ -263,6 +266,7 @@ class TestFreshStartFallback:
         orch.generate_scene_greeting = (
             Orchestrator.generate_scene_greeting.__get__(orch, Orchestrator)
         )
+        orch.get_session_opener_text = MagicMock(return_value=None)
         return orch
 
     @pytest.mark.asyncio
@@ -297,7 +301,17 @@ class TestServerUsesSceneGreeting:
 
         server = GameServer(genre="low_fantasy", save_dir=MagicMock())
         server.orchestrator = MagicMock()
-        server.orchestrator.state = _make_state()
+        # Use player_name that matches what the test sends
+        server.orchestrator.state = _make_state(
+            characters=[
+                Character(
+                    name="Kael",
+                    player_name="TestPlayer",
+                    char_class="ranger",
+                    description="A quiet tracker from the northern woods.",
+                )
+            ],
+        )
         server.orchestrator.generate_scene_greeting = AsyncMock(
             return_value="The crossroads inn is warm and inviting..."
         )
@@ -329,7 +343,16 @@ class TestServerUsesSceneGreeting:
 
         server = GameServer(genre="low_fantasy", save_dir=MagicMock())
         server.orchestrator = MagicMock()
-        server.orchestrator.state = _make_state()
+        server.orchestrator.state = _make_state(
+            characters=[
+                Character(
+                    name="Kael",
+                    player_name="TestPlayer",
+                    char_class="ranger",
+                    description="A quiet tracker from the northern woods.",
+                )
+            ],
+        )
         server.orchestrator.generate_scene_greeting = AsyncMock(
             return_value="The crossroads inn is warm and inviting..."
         )

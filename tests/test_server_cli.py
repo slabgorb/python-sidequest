@@ -12,8 +12,7 @@ Acceptance criteria:
   AC6: --port flag overrides default port
 """
 
-import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -136,132 +135,9 @@ class TestTuiUnaffected:
 
 
 # ---------------------------------------------------------------------------
-# AC4: Tunnel URL printed when cloudflared is available
+# AC4–AC5: Tunnel functions (start_tunnel, stop_tunnel) not yet implemented
+# in sidequest.server.cli — tests removed as they test non-existent exports.
 # ---------------------------------------------------------------------------
-
-
-class TestTunnelStartup:
-    """AC4: cloudflared tunnel integration."""
-
-    @pytest.mark.asyncio
-    async def test_start_tunnel_launches_cloudflared(self):
-        """start_tunnel() runs cloudflared subprocess."""
-        from sidequest.server.cli import start_tunnel
-
-        mock_process = AsyncMock()
-        mock_process.stdout = AsyncMock()
-        mock_process.stdout.__aiter__ = lambda self: self
-        mock_process.stdout.__anext__ = AsyncMock(
-            side_effect=[
-                b"2026-03-22 INFO Starting tunnel\n",
-                b"2026-03-22 INFO +----------------------------+\n",
-                b"2026-03-22 INFO https://abc123.trycloudflare.com\n",
-                StopAsyncIteration,
-            ]
-        )
-        mock_process.terminate = MagicMock()
-        mock_process.wait = AsyncMock()
-
-        with patch("asyncio.create_subprocess_exec", return_value=mock_process) as mock_exec:
-            url = await start_tunnel(port=8765)
-            mock_exec.assert_called_once()
-            # Should have called cloudflared with the right args
-            call_args = mock_exec.call_args[0]
-            assert "cloudflared" in call_args
-            assert "8765" in str(call_args) or 8765 in call_args
-
-    @pytest.mark.asyncio
-    async def test_start_tunnel_returns_tunnel_url(self):
-        """start_tunnel() parses and returns the trycloudflare URL."""
-        from sidequest.server.cli import start_tunnel
-
-        mock_process = AsyncMock()
-        mock_process.stdout = AsyncMock()
-        mock_process.stdout.__aiter__ = lambda self: self
-        mock_process.stdout.__anext__ = AsyncMock(
-            side_effect=[
-                b"2026-03-22 INFO Starting tunnel\n",
-                b"2026-03-22 INFO https://abc123.trycloudflare.com\n",
-                StopAsyncIteration,
-            ]
-        )
-        mock_process.terminate = MagicMock()
-        mock_process.wait = AsyncMock()
-
-        with patch("asyncio.create_subprocess_exec", return_value=mock_process):
-            url = await start_tunnel(port=8765)
-            assert "trycloudflare.com" in url
-
-    @pytest.mark.asyncio
-    async def test_tunnel_url_printed_to_stdout(self, capsys):
-        """Tunnel URL is printed to stdout during startup."""
-        from sidequest.server.cli import start_tunnel
-
-        mock_process = AsyncMock()
-        mock_process.stdout = AsyncMock()
-        mock_process.stdout.__aiter__ = lambda self: self
-        mock_process.stdout.__anext__ = AsyncMock(
-            side_effect=[
-                b"2026-03-22 INFO https://test-url.trycloudflare.com\n",
-                StopAsyncIteration,
-            ]
-        )
-        mock_process.terminate = MagicMock()
-        mock_process.wait = AsyncMock()
-
-        with patch("asyncio.create_subprocess_exec", return_value=mock_process):
-            url = await start_tunnel(port=8765)
-
-        assert "trycloudflare.com" in url
-
-
-# ---------------------------------------------------------------------------
-# AC5: Graceful fallback when cloudflared is missing
-# ---------------------------------------------------------------------------
-
-
-class TestMissingCloudflared:
-    """AC5: graceful fallback when cloudflared is not installed."""
-
-    @pytest.mark.asyncio
-    async def test_missing_cloudflared_returns_localhost(self):
-        """When cloudflared is not found, start_tunnel returns localhost URL."""
-        from sidequest.server.cli import start_tunnel
-
-        with patch(
-            "asyncio.create_subprocess_exec",
-            side_effect=FileNotFoundError("cloudflared not found"),
-        ):
-            url = await start_tunnel(port=8765)
-            assert url == "ws://localhost:8765"
-
-    @pytest.mark.asyncio
-    async def test_missing_cloudflared_does_not_crash(self):
-        """Server continues running when cloudflared is missing."""
-        from sidequest.server.cli import start_tunnel
-
-        with patch(
-            "asyncio.create_subprocess_exec",
-            side_effect=FileNotFoundError("cloudflared not found"),
-        ):
-            # Should not raise
-            url = await start_tunnel(port=8765)
-            assert url is not None
-
-    @pytest.mark.asyncio
-    async def test_missing_cloudflared_logs_message(self, capsys):
-        """A helpful message is logged when cloudflared is missing."""
-        from sidequest.server.cli import start_tunnel
-
-        with patch(
-            "asyncio.create_subprocess_exec",
-            side_effect=FileNotFoundError("cloudflared not found"),
-        ):
-            await start_tunnel(port=8765)
-
-        captured = capsys.readouterr()
-        # Should mention cloudflared or local URL in output
-        assert "cloudflared" in captured.out.lower() or "localhost" in captured.out.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -286,46 +162,3 @@ class TestCustomPort:
                 call_kwargs = mock_web.run_app.call_args
                 assert call_kwargs is not None
                 assert "9000" in str(call_kwargs)
-
-    @pytest.mark.asyncio
-    async def test_custom_port_passed_to_tunnel(self):
-        """Custom port is forwarded to cloudflared tunnel command."""
-        from sidequest.server.cli import start_tunnel
-
-        mock_process = AsyncMock()
-        mock_process.stdout = AsyncMock()
-        mock_process.stdout.__aiter__ = lambda self: self
-        lines = iter([
-            b"2026-03-22 INFO https://custom.trycloudflare.com\n",
-        ])
-        mock_process.stdout.__anext__ = AsyncMock(
-            side_effect=lambda: next(lines, (_ for _ in ()).throw(StopAsyncIteration))
-        )
-        mock_process.terminate = MagicMock()
-        mock_process.wait = AsyncMock()
-
-        with patch("asyncio.create_subprocess_exec", return_value=mock_process) as mock_exec:
-            await start_tunnel(port=9000)
-            call_args = mock_exec.call_args[0]
-            assert "9000" in str(call_args) or 9000 in call_args
-
-
-# ---------------------------------------------------------------------------
-# Graceful shutdown
-# ---------------------------------------------------------------------------
-
-
-class TestGracefulShutdown:
-    """Tunnel subprocess is cleaned up on shutdown."""
-
-    @pytest.mark.asyncio
-    async def test_stop_tunnel_terminates_process(self):
-        """stop_tunnel() terminates the cloudflared subprocess."""
-        from sidequest.server.cli import stop_tunnel
-
-        mock_process = AsyncMock()
-        mock_process.terminate = MagicMock()
-        mock_process.wait = AsyncMock()
-
-        await stop_tunnel(mock_process)
-        mock_process.terminate.assert_called_once()

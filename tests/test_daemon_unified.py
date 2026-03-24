@@ -408,13 +408,13 @@ class TestWarmupExpansion:
             sock_path.unlink(missing_ok=True)
 
     @pytest.mark.asyncio
-    async def test_run_daemon_warmup_all_calls_acestep_and_tts(self):
-        """_run_daemon(warmup='all') must call warm_up_acestep and warm_up_tts."""
+    async def test_run_daemon_warmup_all_calls_tts(self):
+        """_run_daemon(warmup='all') must call warm_up_tts.
+        ACE-Step removed — pre-recorded tracks used instead."""
         from sidequest.media.daemon import _run_daemon
 
         with (
             patch.object(WorkerPool, "warm_up_flux", return_value={"warmup_ms": 0}),
-            patch.object(WorkerPool, "warm_up_acestep", return_value={"warmup_ms": 0}) as mock_ace,
             patch.object(WorkerPool, "warm_up_tts", return_value={"warmup_ms": 0}) as mock_tts,
             patch("sidequest.media.daemon.SOCKET_PATH", _short_sock()),
             patch("sidequest.media.daemon.PID_PATH", _short_sock()),
@@ -434,7 +434,6 @@ class TestWarmupExpansion:
             except (asyncio.CancelledError, SystemExit):
                 pass
 
-            mock_ace.assert_called_once()
             mock_tts.assert_called_once()
 
 

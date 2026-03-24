@@ -121,6 +121,8 @@ class TestBuildAgentContextNpc:
         orchestrator.intent_router = IntentRouter()
         orchestrator._routing_config = None
         orchestrator._theme = None
+        orchestrator._lore_retriever = None
+        orchestrator.genre_pack = None
 
         # Simulate a route that targets Greta
         context = orchestrator._build_agent_context("npc", "talk to Greta")
@@ -137,6 +139,8 @@ class TestBuildAgentContextNpc:
         orchestrator.intent_router = IntentRouter()
         orchestrator._routing_config = None
         orchestrator._theme = None
+        orchestrator._lore_retriever = None
+        orchestrator.genre_pack = None
 
         context = orchestrator._build_agent_context("npc", "speak with Borin")
         # The NPC section should feature Borin, not the player "Hero"
@@ -208,6 +212,8 @@ class TestNpcContextFallback:
         orchestrator.intent_router = IntentRouter()
         orchestrator._routing_config = None
         orchestrator._theme = None
+        orchestrator._lore_retriever = None
+        orchestrator.genre_pack = None
 
         # Ambiguous input — no NPC name mentioned
         context = orchestrator._build_agent_context("npc", "I greet the stranger")
@@ -244,6 +250,8 @@ class TestMultipleNpcSelection:
         orchestrator.intent_router = IntentRouter()
         orchestrator._routing_config = None
         orchestrator._theme = None
+        orchestrator._lore_retriever = None
+        orchestrator.genre_pack = None
 
         context = orchestrator._build_agent_context("npc", "talk to Borin")
         assert "Borin: jovial" in context
@@ -292,6 +300,8 @@ class TestContextFormattingUsesNpc:
         orchestrator.intent_router = IntentRouter()
         orchestrator._routing_config = None
         orchestrator._theme = None
+        orchestrator._lore_retriever = None
+        orchestrator.genre_pack = None
 
         context = orchestrator._build_agent_context("npc", "talk to Greta")
 

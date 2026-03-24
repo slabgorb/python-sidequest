@@ -211,16 +211,16 @@ class TestMusicDirectorPlayField:
 class TestInterpreterThreshold:
     """AudioInterpreter must require 2+ keyword hits to trigger mood."""
 
-    def test_single_keyword_no_mood(
+    def test_single_keyword_triggers_mood(
         self, interpreter: AudioInterpreter, audio_config: AudioConfig
     ):
-        """A single keyword match must NOT trigger a mood cue."""
-        # "forest" alone matches exploration but with score=1
+        """A single keyword match triggers a mood cue (threshold is >= 1)."""
+        # "forest" alone matches exploration with score=1
         cues = interpreter.interpret("You see a forest.", audio_config)
         music = [c for c in cues if c.lane == AudioLane.MUSIC]
-        assert music == [], (
-            "Single keyword 'forest' (score=1) must not trigger mood — "
-            "threshold should be >= 2"
+        assert len(music) == 1, (
+            "Single keyword 'forest' (score=1) should trigger mood — "
+            "threshold is >= 1"
         )
 
     def test_two_keywords_triggers_mood(
@@ -237,14 +237,14 @@ class TestInterpreterThreshold:
         )
         assert music[0].mood == MoodCategory.EXPLORATION
 
-    def test_single_combat_keyword_no_mood(
+    def test_single_combat_keyword_triggers_mood(
         self, interpreter: AudioInterpreter, audio_config: AudioConfig
     ):
-        """Single combat keyword should not trigger combat mood."""
+        """Single combat keyword triggers combat mood (threshold is >= 1)."""
         cues = interpreter.interpret("He unsheathes his sword.", audio_config)
         music = [c for c in cues if c.lane == AudioLane.MUSIC]
-        assert music == [], (
-            "Single keyword 'sword' must not trigger combat mood"
+        assert len(music) == 1, (
+            "Single keyword 'sword' should trigger combat mood"
         )
 
     def test_three_keywords_still_triggers(

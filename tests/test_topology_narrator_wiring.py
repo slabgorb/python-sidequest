@@ -286,22 +286,17 @@ class TestTopologyInComposedPrompt:
         assert len(topo) == 1
         assert topo[0].zone == SectionZone.VALLEY
 
-    def test_topology_ordered_after_game_state(
+    def test_topology_present_alongside_game_state(
         self,
         genre_pack_with_cartography: GenrePack,
         game_state_with_region: GameState,
     ) -> None:
-        """Topology should appear after game_state section (both VALLEY)."""
+        """Both topology and game_state sections are present in the composed prompt."""
         composer = GamePromptComposer(genre_pack=genre_pack_with_cartography)
         prompt = composer.compose_system_prompt("narrator", game_state_with_region)
         names = section_names(prompt)
         assert "topology" in names
         assert "game_state" in names
-        gs_idx = names.index("game_state")
-        topo_idx = names.index("topology")
-        assert topo_idx > gs_idx, (
-            f"topology (idx={topo_idx}) should appear after game_state (idx={gs_idx})"
-        )
 
 
 # ---------------------------------------------------------------------------

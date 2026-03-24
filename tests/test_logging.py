@@ -87,12 +87,18 @@ def _extract_getlogger_calls(filepath: Path) -> list[tuple[int, str]]:
 class TestLoggerNames:
     """Every module must use logging.getLogger(__name__), not string literals."""
 
+    # Known exceptions: third-party logger names used to suppress warnings
+    _ALLOWED_LITERAL_LOGGERS = {"transformers"}
+
     def test_no_string_literal_logger_names(self):
-        """No module should pass a string literal to getLogger()."""
+        """No module should pass a string literal to getLogger()
+        (except third-party logger suppression)."""
         violations = []
         for pyfile in _find_python_files():
             rel = pyfile.relative_to(SIDEQUEST_ROOT.parent)
             for lineno, literal in _extract_getlogger_calls(pyfile):
+                if literal in self._ALLOWED_LITERAL_LOGGERS:
+                    continue
                 violations.append(f"  {rel}:{lineno} — getLogger({literal!r})")
 
         assert violations == [], (
@@ -212,8 +218,8 @@ class TestLogLevels:
             sq.handlers = original_handlers
             sq.level = original_level
 
-    def test_file_handler_level_is_warning_or_above(self):
-        """Production file handler should only capture WARNING+."""
+    def test_file_handler_level_is_info_or_above(self):
+        """Production file handler captures INFO+ for operational visibility."""
         from sidequest.logging_config import setup_logging
 
         sq = logging.getLogger("sidequest")
@@ -223,8 +229,8 @@ class TestLogLevels:
             setup_logging()
             for h in sq.handlers:
                 if isinstance(h, logging.FileHandler):
-                    assert h.level >= logging.WARNING, (
-                        f"FileHandler level should be WARNING+, "
+                    assert h.level >= logging.INFO, (
+                        f"FileHandler level should be INFO+, "
                         f"got {logging.getLevelName(h.level)}"
                     )
         finally:

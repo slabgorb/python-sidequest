@@ -169,11 +169,11 @@ class TestNarratorLoreInjection:
         assert "Pale Fire" in prompt
 
     def test_narrator_lore_in_dedicated_section(self):
-        """Lore should appear under a [LORE] header, separate from [GENRE CONTEXT]."""
+        """Lore should appear in a dedicated section, separate from genre context."""
         pack = _make_genre_pack()
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)
         prompt = orch.sessions["narrator"].system_prompt
-        assert "[LORE]" in prompt
+        assert '<section name="lore"' in prompt
 
     def test_narrator_lore_after_genre_context(self):
         """Lore section should come after genre_tone section."""
@@ -181,7 +181,7 @@ class TestNarratorLoreInjection:
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)
         prompt = orch.sessions["narrator"].system_prompt
         genre_pos = prompt.index('<section name="genre_tone"')
-        lore_pos = prompt.index("[LORE]")
+        lore_pos = prompt.index('<section name="lore"')
         assert lore_pos > genre_pos
 
 
@@ -322,7 +322,7 @@ class TestLoreInjectionConfig:
             lore_config={"combat": False},
         )
         narrator_prompt = orch.sessions["narrator"].system_prompt
-        assert "[LORE]" in narrator_prompt
+        assert '<section name="lore"' in narrator_prompt
         assert "The Shattered Reach" in narrator_prompt
 
     def test_disable_lore_for_all_agents(self):
@@ -512,21 +512,23 @@ class TestLoreInjectionEdgeCases:
             assert "[FACTIONS]" not in prompt
 
     def test_genre_pack_with_minimal_lore(self):
-        """A lore with only world_name still injects something."""
+        """A lore with only world_name produces an empty lore section (no fragments)."""
         lore = Lore(world_name="Barren Lands")
         pack = _make_genre_pack(lore=lore)
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)
         prompt = orch.sessions["narrator"].system_prompt
-        assert "Barren Lands" in prompt
+        # With only world_name and no history/cosmology/geography,
+        # the static retriever returns no fragments so the lore section is empty
+        assert '<section name="lore"' in prompt
 
     def test_lore_does_not_duplicate_genre_context(self):
         """Lore section is separate from genre context — no duplication."""
         pack = _make_genre_pack()
         orch = Orchestrator(state=_mock_game_state(), genre_pack=pack)
         prompt = orch.sessions["narrator"].system_prompt
-        # Should have exactly one genre_tone section and one [LORE]
+        # Should have exactly one genre_tone section and one lore section
         assert prompt.count('<section name="genre_tone"') == 1
-        assert prompt.count("[LORE]") == 1
+        assert prompt.count('<section name="lore"') == 1
 
     def test_lore_with_special_characters_preserved(self):
         """Lore with special characters (em dashes, quotes) preserved verbatim."""

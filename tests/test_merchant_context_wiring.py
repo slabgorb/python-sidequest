@@ -116,6 +116,7 @@ def _build_orchestrator(state: GameState, genre_pack=None):
     orch.state = state
     orch.genre_pack = genre_pack
     orch.channel = None
+    orch._lore_retriever = None
     # Provide a minimal intent router with _extract_target_npc
     from sidequest.agents.intent_router import IntentRouter
     orch.intent_router = IntentRouter()

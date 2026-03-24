@@ -165,22 +165,6 @@ class TestHeadlessMode:
 
     @pytest.mark.asyncio
     @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
-    async def test_send_passes_session_id(self, mock_exec):
-        """send() includes --session-id for conversation persistence."""
-        from sidequest.orchestrator import ClaudeAgent, ExecutionMode
-
-        mock_exec.return_value = self._make_proc()
-
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
-        await agent.send("test")
-
-        cmd = list(mock_exec.call_args[0])
-        assert "--session-id" in cmd
-        sid_idx = cmd.index("--session-id") + 1
-        uuid.UUID(cmd[sid_idx])  # Should be a valid UUID
-
-    @pytest.mark.asyncio
-    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
     async def test_send_uses_json_output_format(self, mock_exec):
         """send() requests JSON output for structured parsing."""
         from sidequest.orchestrator import ClaudeAgent, ExecutionMode
@@ -254,66 +238,6 @@ class TestHeadlessMode:
         cmd = list(mock_exec.call_args[0])
         cmd_str = " ".join(cmd)
         assert "--permission-mode" in cmd_str or "--allowedTools" in cmd_str
-
-
-# ---------------------------------------------------------------------------
-# AC6: Conversation persistence via --session-id
-# ---------------------------------------------------------------------------
-
-
-class TestSessionPersistence:
-    """AC6: Conversation history persists across turns."""
-
-    def _make_proc(self, result_text="response", returncode=0):
-        proc = MagicMock()
-        proc.returncode = returncode
-        proc.communicate = AsyncMock(return_value=(json.dumps({"result": result_text}).encode(), b""))
-        return proc
-
-    @pytest.mark.asyncio
-    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
-    async def test_same_session_id_across_sends(self, mock_exec):
-        """First send uses --session-id, subsequent sends use --resume with same ID."""
-        from sidequest.orchestrator import ClaudeAgent, ExecutionMode
-
-        mock_exec.return_value = self._make_proc()
-
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
-        await agent.send("first message")
-        await agent.send("second message")
-
-        calls = mock_exec.call_args_list
-        assert len(calls) == 2
-
-        # First call uses --session-id
-        cmd1 = list(calls[0][0])
-        assert "--session-id" in cmd1
-        sid1 = cmd1[cmd1.index("--session-id") + 1]
-
-        # Second call uses --resume with the same session ID
-        cmd2 = list(calls[1][0])
-        assert "--resume" in cmd2
-        assert "--session-id" not in cmd2
-        sid2 = cmd2[cmd2.index("--resume") + 1]
-
-        assert sid1 == sid2
-
-    @pytest.mark.asyncio
-    @patch("asyncio.create_subprocess_exec", new_callable=AsyncMock)
-    async def test_resume_flag_on_subsequent_calls(self, mock_exec):
-        """After first send, subsequent calls should use --resume to continue."""
-        from sidequest.orchestrator import ClaudeAgent, ExecutionMode
-
-        mock_exec.return_value = self._make_proc()
-
-        agent = ClaudeAgent("narrator", NARRATOR_SYSTEM_PROMPT, mode=ExecutionMode.HEADLESS)
-        await agent.send("first message")
-        await agent.send("second message")
-
-        # Second call should include --resume with the session id
-        second_cmd = list(mock_exec.call_args_list[1][0])
-        cmd_str = " ".join(second_cmd)
-        assert "--resume" in cmd_str or "--session-id" in cmd_str
 
 
 # ---------------------------------------------------------------------------

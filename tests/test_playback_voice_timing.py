@@ -157,8 +157,9 @@ class TestNarratorPassesActualDuration:
         segment_2 = _make_audio_segment(duration_ms=3500)
 
         async def _fake_synth(pairs):
-            yield segment_1, segment_1.data, {}
-            yield segment_2, segment_2.data, {}
+            # Yields (text, audio_segment, preset) — audio_segment needs duration_ms
+            yield "sentence 1", segment_1, {}
+            yield "sentence 2", segment_2, {}
 
         mock_stream = MagicMock()
         mock_stream.synthesize = _fake_synth
@@ -246,7 +247,8 @@ class TestNarratorPassesActualDuration:
         segment = _make_audio_segment(duration_ms=15_000)
 
         async def _fake_synth(pairs):
-            yield segment, segment.data, {}
+            # Yields (text, audio_segment, preset) — audio_segment needs duration_ms
+            yield "text", segment, {}
 
         mock_stream = MagicMock()
         mock_stream.synthesize = _fake_synth

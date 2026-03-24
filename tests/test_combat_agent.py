@@ -56,7 +56,7 @@ class TestFormatCombatContext:
         assert "Fighter" in ctx
 
     def test_includes_hp_and_ac(self):
-        char = Character(name="Gorm", char_class="Fighter", level=1)
+        char = Character(name="Gorm", char_class="Fighter", level=1, ac=14)
         ctx = format_combat_context(char)
         assert "HP" in ctx or "hp" in ctx.lower()
         assert "AC" in ctx or "ac" in ctx.lower()

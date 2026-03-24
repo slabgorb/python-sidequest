@@ -35,6 +35,9 @@ def _make_orchestrator():
 
         orc._build_agent_context = MagicMock(return_value="[GAME STATE]\ntest\n\n[PLAYER ACTION]\nlook around")
 
+        # Prompt composer (used in handle_player_input + _bg_state_update)
+        orc.composer = MagicMock()
+
         # Pipeline components — all None by default (no-op)
         orc.render_queue = None
         orc.scene_interpreter = None
@@ -317,6 +320,7 @@ class TestBackgroundTaskFiring:
         orc._bg_audio = AsyncMock()
         orc._bg_voice = AsyncMock()
         orc._bg_state_update = AsyncMock()
+        orc._bg_document = AsyncMock()
 
         result = await orc.handle_player_input("look around")
 
@@ -330,6 +334,7 @@ class TestBackgroundTaskFiring:
         orc._bg_audio = AsyncMock()
         orc._bg_voice = AsyncMock()
         orc._bg_state_update = AsyncMock()
+        orc._bg_document = AsyncMock()
 
         tasks_before = [t for t in asyncio.all_tasks() if not t.done()]
         await orc.handle_player_input("look around")
@@ -364,6 +369,7 @@ class TestBackgroundTaskFiring:
         orc._bg_audio = slow_audio
         orc._bg_voice = slow_voice
         orc._bg_state_update = slow_state
+        orc._bg_document = AsyncMock()
 
         # If pipelines are backgrounded, this returns instantly
         # If they're awaited inline, this would take 40+ seconds
@@ -422,6 +428,7 @@ class TestSyncPipelineFlag:
         orc._bg_audio = track_audio
         orc._bg_voice = track_voice
         orc._bg_state_update = track_state
+        orc._bg_document = AsyncMock()
 
         await orc.handle_player_input("look around")
 
@@ -448,6 +455,7 @@ class TestErrorIsolation:
         orc._bg_audio = AsyncMock()
         orc._bg_voice = AsyncMock()
         orc._bg_state_update = AsyncMock()
+        orc._bg_document = AsyncMock()
 
         result = await orc.handle_player_input("look around")
         assert result == "The tavern is warm and inviting."
@@ -460,6 +468,7 @@ class TestErrorIsolation:
         orc._bg_audio = AsyncMock(side_effect=RuntimeError("audio died"))
         orc._bg_voice = AsyncMock()
         orc._bg_state_update = AsyncMock()
+        orc._bg_document = AsyncMock()
 
         result = await orc.handle_player_input("look around")
         assert result == "The tavern is warm and inviting."
@@ -472,6 +481,7 @@ class TestErrorIsolation:
         orc._bg_audio = AsyncMock()
         orc._bg_voice = AsyncMock(side_effect=RuntimeError("voice died"))
         orc._bg_state_update = AsyncMock()
+        orc._bg_document = AsyncMock()
 
         result = await orc.handle_player_input("look around")
         assert result == "The tavern is warm and inviting."
@@ -484,6 +494,7 @@ class TestErrorIsolation:
         orc._bg_audio = AsyncMock(side_effect=RuntimeError("audio died"))
         orc._bg_voice = AsyncMock(side_effect=RuntimeError("voice died"))
         orc._bg_state_update = AsyncMock(side_effect=RuntimeError("state died"))
+        orc._bg_document = AsyncMock(side_effect=RuntimeError("document died"))
 
         result = await orc.handle_player_input("look around")
         assert result == "The tavern is warm and inviting."
@@ -513,6 +524,7 @@ class TestErrorIsolation:
         orc._bg_audio = track_audio
         orc._bg_voice = track_voice
         orc._bg_state_update = track_state
+        orc._bg_document = AsyncMock()
 
         result = await orc.handle_player_input("look around")
         assert result == "The tavern is warm and inviting."

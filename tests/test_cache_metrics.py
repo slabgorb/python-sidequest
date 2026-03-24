@@ -196,6 +196,8 @@ class TestGetMetrics:
             "tasks_completed",
             "tasks_cancelled",
             "tasks_self_cancelled",
+            "voice_duration_ms",
+            "tasks_completed_before_voice_end",
         }
         assert set(m.keys()) == expected_keys
 
@@ -233,7 +235,13 @@ class TestMetricsReset:
 
         await scheduler.on_playback_start(10_000, 0.5)
         m = scheduler.get_metrics()
-        assert all(v == 0 for v in m.values())
+        # Cache/task counters reset to 0; voice_duration_ms is set to the new value
+        assert m["cache_misses"] == 0
+        assert m["cache_hits"] == 0
+        assert m["tasks_spawned"] == 0
+        assert m["tasks_completed"] == 0
+        assert m["tasks_cancelled"] == 0
+        assert m["tasks_self_cancelled"] == 0
 
     @pytest.mark.asyncio
     async def test_metrics_accumulate_within_cycle(self, scheduler):

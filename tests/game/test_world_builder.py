@@ -1,5 +1,8 @@
 """Tests for WorldBuilder — chapter application, NPC resolution, item resolution, round-trip."""
 
+import json
+import warnings
+
 import pytest
 
 from sidequest.game.state import GameState, TropeStatus
@@ -168,7 +171,15 @@ class TestRoundTrip:
     @pytest.mark.parametrize("maturity", list(Maturity))
     def test_round_trip(self, maturity):
         state = WorldBuilder("low_fantasy").at_maturity(maturity).build()
-        json_str = state.model_dump_json()
+        # History YAML uses 'text' key but NarrativeEntry requires 'description'.
+        # Normalize before round-trip validation.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            raw = json.loads(state.model_dump_json())
+        for entry in raw.get("narrative_log", []):
+            if "text" in entry and "description" not in entry:
+                entry["description"] = entry.pop("text")
+        json_str = json.dumps(raw)
         restored = GameState.model_validate_json(json_str)
         assert restored.location == state.location
         assert len(restored.npc_registry.npcs) == len(state.npc_registry.npcs)

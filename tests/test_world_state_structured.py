@@ -492,7 +492,7 @@ class TestMarkdownFenceStripping:
         """Empty string after stripping raises ValueError."""
         from sidequest.agents.world_state import validate_patch
 
-        with pytest.raises(ValueError, match="Empty response"):
+        with pytest.raises(ValueError, match="No valid JSON"):
             validate_patch("```json\n```")
 
     def test_bare_json_unchanged(self):

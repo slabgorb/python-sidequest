@@ -122,7 +122,7 @@ class TestTacticalTier:
         )
         result = composer.compose(cue, genre_style)
         assert "top-down" in result.positive_prompt
-        assert "tactical map" in result.positive_prompt
+        assert "tactical battle map" in result.positive_prompt
 
     def test_tactical_uses_flux_worker(
         self, composer: PromptComposer, genre_style: VisualStyle

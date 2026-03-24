@@ -96,12 +96,12 @@ class TestTierConfigUpgrade:
             f"Expected model_variant 'dev', got '{cfg.model_variant}'"
         )
 
-    def test_flux_config_tactical_28_steps(self):
-        """TACTICAL_SKETCH must use 28 inference steps."""
+    def test_flux_config_tactical_12_steps(self):
+        """TACTICAL_SKETCH uses 12 inference steps (balanced quality/speed)."""
         from sidequest.media.flux_config import FLUX_TIER_CONFIGS
 
         cfg = FLUX_TIER_CONFIGS[RenderTier.TACTICAL_SKETCH]
-        assert cfg.steps == 28, f"Expected 28 steps, got {cfg.steps}"
+        assert cfg.steps == 12, f"Expected 12 steps, got {cfg.steps}"
 
     def test_flux_config_tactical_guidance(self):
         """TACTICAL_SKETCH must use guidance_scale 3.5 (dev needs guidance)."""
@@ -129,13 +129,13 @@ class TestTierConfigUpgrade:
             f"Worker tactical_sketch model is '{cfg['model']}', expected 'dev'"
         )
 
-    def test_worker_tactical_28_steps(self):
-        """Worker's tactical_sketch must match 28 steps."""
+    def test_worker_tactical_12_steps(self):
+        """Worker's tactical_sketch must match 12 steps."""
         from sidequest.media.workers.flux_worker import FluxWorker
 
         cfg = FluxWorker.TIER_CONFIGS["tactical_sketch"]
-        assert cfg["steps"] == 28, (
-            f"Worker tactical_sketch steps is {cfg['steps']}, expected 28"
+        assert cfg["steps"] == 12, (
+            f"Worker tactical_sketch steps is {cfg['steps']}, expected 12"
         )
 
     def test_worker_tactical_1024_resolution(self):

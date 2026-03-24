@@ -112,8 +112,8 @@ class TestSteps:
         assert FLUX_TIER_CONFIGS[RenderTier.TEXT_OVERLAY].steps == 4
 
     def test_cartography_steps(self):
-        """dev uses 28 steps (full model, quality)."""
-        assert FLUX_TIER_CONFIGS[RenderTier.CARTOGRAPHY].steps == 28
+        """dev uses 20 steps (balanced quality/speed)."""
+        assert FLUX_TIER_CONFIGS[RenderTier.CARTOGRAPHY].steps == 20
 
     def test_schnell_fewer_steps_than_dev(self):
         """Schnell (distilled) uses fewer steps than dev (full)."""

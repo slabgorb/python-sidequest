@@ -311,8 +311,8 @@ class TestFontFaceGeneration:
         assert "'Crimson Text'" in css
         assert "format('woff2')" in css
 
-    def test_font_face_uses_file_url(self, tmp_path):
-        """AC3: @font-face src uses file:// URL pointing to genre pack assets."""
+    def test_font_face_uses_genre_relative_url(self, tmp_path):
+        """AC3: @font-face src uses /genre/ relative URL for webview compatibility."""
         from sidequest.ui.theme import generate_web_theme_css
 
         fonts_dir = tmp_path / "assets" / "fonts"
@@ -323,7 +323,7 @@ class TestFontFaceGeneration:
         theme = GenreTheme(web_font_family="Test Font")
         css = generate_web_theme_css(theme, pack_dir=tmp_path)
 
-        assert "file://" in css
+        assert "/genre/assets/fonts/" in css
         assert str(font_file.name) in css
 
     def test_no_font_face_without_web_font_family(self, tmp_path):

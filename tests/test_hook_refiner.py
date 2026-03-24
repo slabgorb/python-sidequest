@@ -734,8 +734,9 @@ class TestEdgeCases:
 
         args = mock_exec.call_args
         cmd_args = list(args[0] if args[0] else args.args)
-        # The prompt (second positional arg after "claude" and "-p") should contain hook texts
-        prompt_arg = cmd_args[2]  # claude -p <prompt>
+        # Find the prompt arg: it follows "-p" in the command
+        p_idx = cmd_args.index("-p")
+        prompt_arg = cmd_args[p_idx + 1]
         for hook in hooks:
             assert hook.text in prompt_arg, (
                 f"Hook text '{hook.text}' not found in prompt"
