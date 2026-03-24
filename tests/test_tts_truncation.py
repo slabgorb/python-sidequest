@@ -111,10 +111,23 @@ class TestBackgroundTaskRetention:
         """
         from sidequest.orchestrator import Orchestrator
         from sidequest.game.state import GameState
+        from sidequest.genre.models import (
+            GenrePack,
+            Lore,
+            PackMeta,
+            PromptExtensions,
+            RulesConfig,
+        )
 
+        genre_pack = GenrePack(
+            meta=PackMeta(name="test", version="0.1.0", description="Test"),
+            lore=Lore(world_name="Testland"),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(),
+        )
         state = GameState()
         adapter = _mock_voice_adapter()
-        orch = Orchestrator(state=state, voice_adapter=adapter)
+        orch = Orchestrator(state=state, genre_pack=genre_pack, voice_adapter=adapter)
         orch.sync_pipeline = False  # Enable fire-and-forget path
 
         # Gate: _bg_tasks must exist first

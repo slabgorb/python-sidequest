@@ -32,6 +32,28 @@ from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT
 from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT
 from sidequest.agents.npc import NPC_SYSTEM_PROMPT
 from sidequest.agents.world_state import WORLD_STATE_SYSTEM_PROMPT
+from sidequest.genre.models import (
+    GenrePack,
+    Lore,
+    PackMeta,
+    PromptExtensions,
+    RulesConfig,
+)
+
+
+def _test_genre_pack() -> GenrePack:
+    """Minimal genre pack for tests that need Orchestrator with genre binding."""
+    return GenrePack(
+        meta=PackMeta(name="test", version="0.1.0", description="Test pack"),
+        lore=Lore(world_name="Testland"),
+        rules=RulesConfig(),
+        prompts=PromptExtensions(
+            narrator="Test narrator prompt.",
+            combat="Test combat prompt.",
+            npc="Test npc prompt.",
+            world_state="Test world state prompt.",
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -340,7 +362,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import ClaudeAgent, Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
 
         for session in orch.sessions.values():
             assert isinstance(session, ClaudeAgent)
@@ -350,7 +372,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
 
         assert set(orch.sessions.keys()) == {"narrator", "combat", "npc", "world_state"}
 
@@ -359,7 +381,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
 
         assert NARRATOR_SYSTEM_PROMPT in orch.sessions["narrator"].system_prompt
         assert COMBAT_SYSTEM_PROMPT in orch.sessions["combat"].system_prompt
@@ -371,7 +393,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import ExecutionMode, Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state, mode=ExecutionMode.TMUX)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack(), mode=ExecutionMode.TMUX)
 
         for session in orch.sessions.values():
             assert session.mode == ExecutionMode.TMUX
@@ -381,7 +403,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import ExecutionMode, Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
 
         for session in orch.sessions.values():
             assert session.mode == ExecutionMode.HEADLESS
@@ -397,7 +419,7 @@ class TestOrchestratorLifecycle:
         )
 
         state = GameState()
-        orch = Orchestrator(state, mode=ExecutionMode.TMUX)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack(), mode=ExecutionMode.TMUX)
         await orch.start()
 
         # Should have created tmux sessions for all 4 agents
@@ -410,7 +432,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         import inspect
         assert inspect.iscoroutinefunction(orch.start)
 
@@ -420,7 +442,7 @@ class TestOrchestratorLifecycle:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         # stop() is a no-op for headless mode — should not raise
         await orch.stop()
 
@@ -447,7 +469,7 @@ class TestMessagePassing:
         mock_exec.return_value = self._make_proc("You see a dark forest.")
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         result = asyncio.run(orch.handle_player_input("I look around"))
 
         assert "dark forest" in result
@@ -460,7 +482,7 @@ class TestMessagePassing:
         mock_exec.return_value = self._make_proc("You swing your sword!")
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         result = asyncio.run(orch.handle_player_input("I attack the goblin"))
 
         assert "swing" in result.lower() or "sword" in result.lower()
@@ -473,7 +495,7 @@ class TestMessagePassing:
         mock_exec.return_value = self._make_proc()
 
         state = GameState(location="The Rusty Tankard")
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         asyncio.run(orch.handle_player_input("I look around"))
 
         # The first call (to narrator) should include the game state
@@ -498,7 +520,8 @@ class TestMessagePassing:
         ]
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
+        orch.intent_router.llm_enabled = False  # avoid LLM subprocess call
         asyncio.run(orch.handle_player_input("I walk into the forest"))
 
         # Should have made 2 subprocess calls: narrator + world_state
@@ -521,7 +544,8 @@ class TestMessagePassing:
         ]
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
+        orch.intent_router.llm_enabled = False  # avoid LLM subprocess call
         asyncio.run(orch.handle_player_input("I walk into the forest"))
 
         assert state.location == "Dark forest"
@@ -601,7 +625,8 @@ class TestErrorHandling:
 
         state = GameState()
         original_location = state.location
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
+        orch.intent_router.llm_enabled = False  # avoid LLM subprocess call
         result = asyncio.run(orch.handle_player_input("I look around"))
 
         assert "Narration" in result
@@ -650,7 +675,7 @@ class TestRoutingPreserved:
         from sidequest.agents.intent_router import IntentRoute
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         result = orch._route("I attack the goblin")
         assert isinstance(result, IntentRoute)
         assert result.primary_agent == "combat"
@@ -659,7 +684,7 @@ class TestRoutingPreserved:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         result = orch._route("I talk to the innkeeper")
         assert result.primary_agent == "narrator"
 
@@ -667,7 +692,7 @@ class TestRoutingPreserved:
         from sidequest.orchestrator import Orchestrator
 
         state = GameState()
-        orch = Orchestrator(state)
+        orch = Orchestrator(state, genre_pack=_test_genre_pack())
         result = orch._route("I search the chest")
         assert result.primary_agent == "narrator"
 

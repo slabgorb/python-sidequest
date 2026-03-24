@@ -504,12 +504,12 @@ class TestLoreInjectionEdgeCases:
     """Paranoid edge cases — the Igor family tradition demands thoroughness."""
 
     def test_no_genre_pack_no_lore(self):
-        """Without a genre pack, no lore appears in any prompt."""
+        """Without a genre pack, no sessions exist (lazy genre binding)."""
         orch = Orchestrator(state=_mock_game_state())
-        for name in ("narrator", "combat", "npc", "world_state"):
-            prompt = orch.sessions[name].system_prompt
-            assert "[LORE]" not in prompt
-            assert "[FACTIONS]" not in prompt
+        # Story 58-2: sessions are deferred until bind_genre()
+        assert len(orch.sessions) == 0
+        # Composer exists but has no genre, so no lore
+        assert orch.composer._genre_pack is None
 
     def test_genre_pack_with_minimal_lore(self):
         """A lore with only world_name produces an empty lore section (no fragments)."""

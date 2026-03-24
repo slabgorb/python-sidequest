@@ -87,7 +87,7 @@ def _make_orchestrator(
 
     # Minimal attributes that handle_player_input touches
     orch.state = state
-    orch.genre_pack = None
+    orch.genre_pack = MagicMock()  # non-None to satisfy _require_genre() guard
     orch.slash_command_router = None
     orch.sync_pipeline = True  # avoid asyncio.create_task in tests
     orch.render_queue = None
