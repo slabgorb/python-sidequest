@@ -147,7 +147,8 @@ class TestBgStateUpdateIncludesGameState:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{"op": "replace", "path": "/location", "value": "The Tavern"}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I enter the tavern", "You push open the door.")
 
@@ -165,7 +166,8 @@ class TestBgStateUpdateIncludesGameState:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I rest", "You settle in.")
 
@@ -180,7 +182,8 @@ class TestBgStateUpdateIncludesGameState:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I attack", "You swing your sword.")
 
@@ -205,7 +208,8 @@ class TestBgStateUpdateContextCompleteness:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I search the ruins", "You find nothing yet.")
 
@@ -222,7 +226,8 @@ class TestBgStateUpdateContextCompleteness:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I look around", "You see the village.")
 
@@ -239,7 +244,8 @@ class TestBgStateUpdateContextCompleteness:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I cast fireball", "Flames erupt.")
 
@@ -254,7 +260,8 @@ class TestBgStateUpdateContextCompleteness:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I wave", "The innkeeper waves back.")
 
@@ -283,7 +290,8 @@ class TestBgStateUpdateCartography:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I walk north", "You head toward the forest.")
 
@@ -301,7 +309,8 @@ class TestBgStateUpdateCartography:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I walk north", "You keep walking.")
 
@@ -316,7 +325,8 @@ class TestBgStateUpdateCartography:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I walk north", "You keep walking.")
 
@@ -342,7 +352,8 @@ class TestBgStateUpdateUsesFormatFunction:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I approach the castle", "The gates loom above.")
 
@@ -371,9 +382,10 @@ class TestBgStateUpdateNoRegression:
         mock_session = AsyncMock()
         agent_response = '{"op": "replace", "path": "/location", "value": "Forest"}'
         mock_session.send = AsyncMock(return_value=agent_response)
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
-        with patch.object(orch, "_apply_state_update", return_value=True) as mock_apply:
+        with patch.object(orch.state_processor, "_apply_state_update", return_value=True) as mock_apply:
             await orch._bg_state_update("I walk to forest", "You enter the woods.")
             mock_apply.assert_called_once_with(agent_response)
 
@@ -386,7 +398,8 @@ class TestBgStateUpdateNoRegression:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I rest", "You rest by the fire.")
 
@@ -400,7 +413,8 @@ class TestBgStateUpdateNoRegression:
 
         mock_session = AsyncMock()
         mock_session.send = AsyncMock(return_value='{}')
-        orch.sessions = {"world_state": mock_session}
+        orch.sessions["world_state"] = mock_session
+        orch.state_processor.sessions["world_state"] = mock_session
 
         await orch._bg_state_update("I look around", "You see the village.")
 

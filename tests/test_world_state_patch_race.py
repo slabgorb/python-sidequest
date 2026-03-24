@@ -409,6 +409,7 @@ class TestRuleEnforcement:
             mock_ws.send = AsyncMock(side_effect=RuntimeError("agent crashed"))
             mock_ws.session_id = "test"
             orch.sessions["world_state"] = mock_ws
+            orch.state_processor.sessions["world_state"] = mock_ws
 
             with caplog.at_level(logging.WARNING):
                 await orch._bg_state_update("test", "response")

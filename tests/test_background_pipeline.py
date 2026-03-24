@@ -41,6 +41,7 @@ def _make_orchestrator():
         # Pipeline components — all None by default (no-op)
         orc.render_queue = None
         orc.scene_interpreter = None
+        orc.audio_mixer = None
         orc.audio_queue = None
         orc.music_director = None
         orc.audio_interpreter = None
@@ -97,6 +98,19 @@ def _make_orchestrator():
         orc._npc_action_evaluator = None
         orc._npc_beliefs = {}
         orc._pending_npc_actions = []
+
+        # StateUpdateProcessor (extracted in 58-4)
+        from sidequest.state_processor import StateUpdateProcessor
+        orc.state_processor = StateUpdateProcessor(
+            state=orc.state,
+            genre_pack=orc.genre_pack,
+            composer=orc.composer,
+            sessions=orc.sessions,
+            save_dir=None,
+            workdir=None,
+            session_stats=orc.session_stats,
+            achievement_tracker=orc.achievement_tracker,
+        )
 
         return orc
 
@@ -287,39 +301,32 @@ class TestBgStateUpdate:
 
     @pytest.mark.asyncio
     async def test_bg_state_update_calls_world_state_agent(self) -> None:
-        """_bg_state_update sends to world_state session."""
+        """_bg_state_update delegates to state_processor.process_turn()."""
         orc = _make_orchestrator()
-        ws_session = AsyncMock()
-        ws_session.send = AsyncMock(return_value='{"location": "tavern"}')
-        orc.sessions["world_state"] = ws_session
-        orc._apply_state_update = MagicMock()
-        orc._sync_state = MagicMock()
-        orc._auto_save = MagicMock()
+        orc.state_processor = AsyncMock()
+        orc.state_processor.process_turn = AsyncMock()
         orc.audio_snapshot = MagicMock()
 
         await orc._bg_state_update("look around", "The tavern is warm.")
 
-        ws_session.send.assert_called_once()
-        orc._apply_state_update.assert_called_once()
-        orc._sync_state.assert_called_once()
-        orc._auto_save.assert_called_once()
+        orc.state_processor.process_turn.assert_called_once_with(
+            "look around", "The tavern is warm."
+        )
 
     @pytest.mark.asyncio
+    @pytest.mark.asyncio
     async def test_bg_state_update_catches_exceptions(self) -> None:
-        """_bg_state_update catches exceptions and does not propagate."""
+        """_bg_state_update handles exceptions from processor gracefully."""
         orc = _make_orchestrator()
-        ws_session = AsyncMock()
-        ws_session.send = AsyncMock(side_effect=RuntimeError("world state exploded"))
-        orc.sessions["world_state"] = ws_session
-
-        # Should not raise
+        
+        # Mock the internal state_processor session to raise an exception
+        orc.state_processor.sessions["world_state"] = AsyncMock()
+        orc.state_processor.sessions["world_state"].send = AsyncMock(
+            side_effect=RuntimeError("world state exploded")
+        )
+        
+        # Should not raise — exceptions caught by process_turn's try-except
         await orc._bg_state_update("look around", "The tavern is warm.")
-
-
-# ---------------------------------------------------------------------------
-# AC-5: handle_player_input fires all four as background tasks
-# ---------------------------------------------------------------------------
-
 
 class TestBackgroundTaskFiring:
     """handle_player_input() fires _bg_* methods as background tasks."""

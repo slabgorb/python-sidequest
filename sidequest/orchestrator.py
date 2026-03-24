@@ -357,6 +357,20 @@ class Orchestrator:
         # Background task retention: prevent GC of fire-and-forget tasks
         self._bg_tasks: set[asyncio.Task] = set()
 
+        # StateUpdateProcessor: extracted background state processing (58-4)
+        from sidequest.state_processor import StateUpdateProcessor
+
+        self.state_processor = StateUpdateProcessor(
+            state=self.state,
+            genre_pack=None,
+            composer=self.composer,
+            sessions=self.sessions,
+            save_dir=self.save_dir,
+            workdir=self.workdir,
+            session_stats=self.session_stats,
+            achievement_tracker=self.achievement_tracker,
+        )
+
         # Auto-bind genre if provided (backward compatibility)
         if genre_pack is not None:
             self.bind_genre(genre_pack)
@@ -451,6 +465,23 @@ class Orchestrator:
 
         # Re-init slash commands (picks up genre-dependent commands like /tone)
         self.slash_command_router = self._init_slash_commands()
+
+        # Rebuild StateUpdateProcessor with genre-aware deps (58-4)
+        from sidequest.state_processor import StateUpdateProcessor
+
+        self.state_processor = StateUpdateProcessor(
+            state=self.state,
+            genre_pack=genre_pack,
+            composer=self.composer,
+            sessions=self.sessions,
+            save_dir=self.save_dir,
+            workdir=self.workdir,
+            session_stats=self.session_stats,
+            achievement_tracker=self.achievement_tracker,
+            pacing_runtime=self._pacing_runtime,
+            npc_action_evaluator=self._npc_action_evaluator,
+            npc_beliefs=self._npc_beliefs,
+        )
 
     def _require_genre(self) -> GenrePack:
         """Guard: raise RuntimeError if no genre pack is bound."""
@@ -1735,191 +1766,18 @@ class Orchestrator:
         return f"Tier {event.new_tier}"
 
     async def _bg_state_update(self, player_input: str, response: str) -> None:
-        """Background: world_state agent update, sync, auto-save, passive trope tick."""
-        import time as _time
+        """Background: world_state agent update, sync, auto-save, passive trope tick.
 
-        try:
-            t0 = _time.monotonic()
-            log.info("[BG_STATE] composing world_state system prompt...")
-            # Refresh world_state system prompt per-turn
-            self.sessions["world_state"].system_prompt = self.composer.compose_system_prompt(
-                "world_state", self.state, player_input=player_input,
-            )
-            log.info("[BG_STATE] system prompt composed (%.0fms)", (_time.monotonic() - t0) * 1000)
-
-            # Build context matching _build_agent_context("world_state")
-            state_block = format_world_state_context(self.state)
-            if self.genre_pack:
-                carto_block = format_cartography_context(self.state, self.genre_pack)
-                if carto_block:
-                    state_block = state_block + "\n" + carto_block
-
-            log.info("[BG_STATE] calling claude -p for world_state (%d char context)...", len(state_block))
-            t1 = _time.monotonic()
-            state_update = await self.sessions["world_state"].send(
-                f"{state_block}\n\n"
-                f"Given this player action and Narrator response, output ONLY a JSON "
-                f"patch to the game state. Action: {player_input} | "
-                f"Response: {response}"
-            )
-            log.info("[BG_STATE] world_state responded (%.1fs, %d chars)", _time.monotonic() - t1, len(state_update))
-            patch_ok = self._apply_state_update(state_update)
-            log.info("[BG_STATE] patch applied: %s", "OK" if patch_ok else "FAILED")
-
-            # When patch fails, preserve current location — don't guess from regex
-            if not patch_ok:
-                log.warning("State patch failed; location unchanged at %s", self.state.location)
-
-            # Passive trope tick — pure computation, zero API cost
-            self.turn_count += 1
-
-            # Scenario pacing — advance scene counter, fire pressure events
-            if self._pacing_runtime is not None:
-                pressure_events = self._pacing_runtime.advance_scene()
-                if pressure_events:
-                    log.info("SCENARIO: pressure events fired at scene %d: %s",
-                             self._pacing_runtime.scenes_consumed,
-                             [e.event for e in pressure_events])
-                beats = self._pacing_runtime.active_escalation_beats()
-                if beats:
-                    log.info("SCENARIO: escalation beats active: %s",
-                             [b.event if hasattr(b, 'event') else str(b) for b in beats])
-                log.info("SCENARIO: scene %d/%d (%.0f%% progression, act=%s)",
-                         self._pacing_runtime.scenes_consumed,
-                         self._pacing_runtime.scenes_consumed + self._pacing_runtime.scenes_remaining,
-                         self._pacing_runtime.progression * 100,
-                         self._pacing_runtime.current_act.name if self._pacing_runtime.current_act else "?")
-
-                # Evaluate autonomous NPC actions based on beliefs + pacing act
-                if self._npc_action_evaluator is not None and self._pacing_runtime.current_act:
-                    from sidequest.scenario.npc_actions import format_npc_actions_for_narrator
-                    actions = self._npc_action_evaluator.evaluate_all(
-                        self._npc_beliefs, self._pacing_runtime.current_act
-                    )
-                    if actions:
-                        self._pending_npc_actions = actions
-                        log.info("SCENARIO: %d NPC autonomous actions queued: %s",
-                                 len(actions), [a.action_type for a in actions])
-
-            # Session stats — record this turn
-            self.session_stats.record_turn(
-                actions={"player": player_input}, turn_number=self.turn_count,
-            )
-
-            if self.genre_pack and self.genre_pack.tropes:
-                # Snapshot trope statuses before mutation for achievement checks
-                old_statuses = {ts.trope_definition_id: ts.status for ts in self.state.active_tropes}
-
-                # Event-driven trope activation: detect triggers in narration
-                combined_text = (player_input + " " + response).lower()
-                try:
-                    from sidequest.agents.world_state import evaluate_trope_triggers
-
-                    events = combined_text.split()
-                    new_tropes = evaluate_trope_triggers(
-                        self.genre_pack.tropes, events, self.state,
-                    )
-                    for td in new_tropes:
-                        try:
-                            self.state.activate_trope(td.id)
-                            log.info("Trope activated via event trigger: %s", td.id)
-                        except ValueError:
-                            log.debug("Trope %s already active — skipping activation", td.id)
-                except Exception:
-                    log.warning("Trope trigger evaluation failed")
-
-                # Accelerator/decelerator keyword matching
-                for ts in self.state.active_tropes:
-                    if ts.status.value in ("resolved", "dormant"):
-                        continue
-                    td = next(
-                        (t for t in self.genre_pack.tropes
-                         if t.id == ts.trope_definition_id),
-                        None,
-                    )
-                    if td is None or td.passive_progression is None:
-                        continue
-                    pp = td.passive_progression
-                    for keyword in pp.accelerators:
-                        if keyword.lower() in combined_text:
-                            ts.progression = min(1.0, ts.progression + pp.accelerator_bonus)
-                            break
-                    for keyword in pp.decelerators:
-                        if keyword.lower() in combined_text:
-                            ts.progression = max(0.0, ts.progression - pp.decelerator_penalty)
-                            break
-
-                fired = self.state.tick_passive_progression(self.genre_pack.tropes)
-                if fired:
-                    self._pending_escalation_beats.extend(fired)
-
-                # Achievement checks — fire on any trope status change
-                for ts in self.state.active_tropes:
-                    old_status = old_statuses.get(ts.trope_definition_id, ts.status)
-                    if ts.status != old_status:
-                        earned = self.achievement_tracker.check(ts, old_status=old_status)
-                        if earned:
-                            self._progression_events.extend(earned)
-
-            # Affinity tier checks — 37-8: detect tier-ups and announce abilities
-            if self.genre_pack and self.state.characters:
-                for char in self.state.characters:
-                    tier_events = check_affinity_thresholds(char, self.genre_pack)
-                    for evt in tier_events:
-                        new_abilities = update_abilities_on_tier_up(
-                            char, evt, self.genre_pack
-                        )
-                        # Resolve tier label from unlock data or fallback
-                        tier_label = self._resolve_tier_label(evt)
-                        self._ability_announcements.append(
-                            AbilityAnnouncement(
-                                character_name=evt.character_name,
-                                affinity_name=evt.affinity_name,
-                                old_tier=evt.old_tier,
-                                new_tier=evt.new_tier,
-                                tier_label=tier_label,
-                                new_abilities=new_abilities,
-                            )
-                        )
-                        self._progression_events.append(
-                            ProgressionEvent(
-                                char_name=evt.character_name,
-                                event_type="affinity_tier_up",
-                                detail=f"{evt.affinity_name} tier advanced",
-                                before=str(evt.old_tier),
-                                after=str(evt.new_tier),
-                            )
-                        )
-
-            # Milestone level-up checks — replicate affinity tier-up pattern
-            if self.genre_pack and self.state.characters:
-                from sidequest.game.progression import check_milestone_level_up
-
-                for char in self.state.characters:
-                    level_event = check_milestone_level_up(char, self.genre_pack)
-                    if level_event is not None:
-                        self._progression_events.append(
-                            ProgressionEvent(
-                                char_name=char.name,
-                                event_type="level_up",
-                                detail=f"Reached level {level_event.new_level}",
-                                before=str(level_event.old_level),
-                                after=str(level_event.new_level),
-                            )
-                        )
-                        log.info(
-                            "Level up: %s %d → %d (+%d HP)",
-                            char.name,
-                            level_event.old_level,
-                            level_event.new_level,
-                            level_event.hp_delta,
-                        )
-
-            self._sync_state()
-            self._auto_save()
-            self.audio_snapshot()
-        except Exception as exc:
-            log.warning("Background world_state update failed: %s", exc)
+        Delegates to StateUpdateProcessor (58-4 extraction). Kept as backward-compat shim.
+        """
+        await self.state_processor.process_turn(player_input, response)
+        # Sync processor state back to Orchestrator for backward compat
+        self.turn_count = self.state_processor.turn_count
+        self._pending_escalation_beats = self.state_processor._pending_escalation_beats
+        self._pending_npc_actions = self.state_processor._pending_npc_actions
+        self._progression_events = self.state_processor.progression_events
+        self._ability_announcements = self.state_processor._ability_announcements
+        self.audio_snapshot()
 
     async def _process_voice_narration(self, narration: str) -> None:
         """Route narration text through TTS pipeline to voice adapter."""
