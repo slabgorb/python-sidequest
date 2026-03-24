@@ -1544,8 +1544,8 @@ completed_stories:
     title: "Unit tests — ability resolution and progression wiring"
     points: 3
     completed: '2026-03-22'
-  - id: 56-12
+  - id: 56-13
     epic: ''
-    title: BeliefState model — per-NPC knowledge bubble with initial beliefs YAML schema
+    title: Perception layer — NpcPromptBuilder scoped to NPC beliefs, not global truth
     points: 3
     completed: '2026-03-24'
