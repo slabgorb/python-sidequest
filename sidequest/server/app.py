@@ -22,9 +22,10 @@ RENDERS_DIR = Path(".sidequest") / "renders"
 class GameServer:
     """WebSocket game server that routes player actions to the Orchestrator."""
 
-    def __init__(self, genre: str, save_dir: Path, world: str | None = None) -> None:
+    def __init__(self, genre: str, save_dir: Path, world: str | None = None, *, enable_tts: bool = True) -> None:
         self.genre = genre
         self.world = world
+        self.enable_tts = enable_tts
         self.save_dir = save_dir
         self.save_dir.mkdir(parents=True, exist_ok=True)
 
@@ -71,6 +72,7 @@ class GameServer:
             save_dir=self.save_dir,
             renderer=renderer,
             on_render_complete=self._on_render_complete,
+            enable_tts=self.enable_tts,
         )
         await self.orchestrator.start()
 

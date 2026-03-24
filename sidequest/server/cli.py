@@ -19,6 +19,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Save directory (default: .sidequest/saves/{genre})",
     )
+    parser.add_argument(
+        "--no-tts",
+        action="store_true",
+        default=False,
+        help="Disable text-to-speech voice synthesis",
+    )
     return parser.parse_args()
 
 
@@ -36,7 +42,8 @@ def run_server(args=None) -> None:
         Path(".sidequest") / "saves" / args.genre
     )
 
-    server = GameServer(genre=args.genre, save_dir=save_dir, world=args.world)
+    enable_tts = not getattr(args, "no_tts", False)
+    server = GameServer(genre=args.genre, save_dir=save_dir, world=args.world, enable_tts=enable_tts)
     app = server.create_app()
 
     print(f"SideQuest server starting on port {args.port}")

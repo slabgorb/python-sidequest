@@ -44,6 +44,12 @@ def parse_args() -> argparse.Namespace:
         default=8765,
         help="Port for the game server (default: 8765)",
     )
+    parser.add_argument(
+        "--no-tts",
+        action="store_true",
+        default=False,
+        help="Disable text-to-speech voice synthesis",
+    )
     return parser.parse_args()
 
 

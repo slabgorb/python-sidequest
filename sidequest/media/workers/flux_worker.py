@@ -55,14 +55,14 @@ class FluxWorker:
         },
         "cartography": {
             "model": "dev",
-            "steps": 28,
+            "steps": 20,
             "guidance": 3.5,
             "w": 1024,
             "h": 1024,
         },
         "tactical_sketch": {
             "model": "dev",
-            "steps": 28,
+            "steps": 20,
             "guidance": 3.5,
             "w": 1024,
             "h": 1024,

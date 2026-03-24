@@ -53,14 +53,14 @@ FLUX_TIER_CONFIGS: dict[RenderTier, FluxTierConfig] = {
     ),
     RenderTier.CARTOGRAPHY: FluxTierConfig(
         model_variant="dev",
-        steps=28,
+        steps=20,
         guidance_scale=3.5,
         width=1024,
         height=1024,
     ),
     RenderTier.TACTICAL_SKETCH: FluxTierConfig(
         model_variant="dev",
-        steps=28,
+        steps=20,
         guidance_scale=3.5,
         width=1024,
         height=1024,

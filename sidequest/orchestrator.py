@@ -456,6 +456,7 @@ class Orchestrator:
         audio_base_path: Path | None = None,
         on_render_complete: Callable[[Any], Awaitable[None]] | None = None,
         voice_adapter: Any | None = None,
+        enable_tts: bool = True,
         scene_cache_dir: Path | None = None,
     ) -> None:
         self.state = state
@@ -578,7 +579,7 @@ class Orchestrator:
             self.render_queue = None
 
         # Voice adapter: use provided, or default to LocalVoiceAdapter for TUI
-        if voice_adapter is None:
+        if voice_adapter is None and enable_tts:
             try:
                 from sidequest.voice.local_adapter import LocalVoiceAdapter
 
