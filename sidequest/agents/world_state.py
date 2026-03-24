@@ -50,6 +50,10 @@ class WorldStatePatch(BaseModel):
     # Genie wish consequence tracking
     genie_wish: dict[str, Any] | None = None
 
+    # Progression fields (milestones, level-up, item evolution)
+    progression: dict[str, Any] | None = None
+    item_evolve: list[dict[str, Any]] | None = None
+
     # Persistent scene context fields
     atmosphere: str | None = None
     npcs_present: list[dict[str, Any]] | None = None
@@ -340,6 +344,72 @@ Travel patch fields:
 Routes are bidirectional — a route defined as heartland→iron_hills can also be
 traveled as iron_hills→heartland.
 
+[COMBAT DETECTION]
+When the narrator describes a fight breaking out, enemies attacking, an ambush,
+or any hostile encounter beginning, set combat state:
+{
+  "combat": {
+    "in_combat": true,
+    "enemies": [{"name": "Brigand", "hp": 15, "max_hp": 15, "ac": 12}],
+    "turn_order": ["Kael", "Brigand"],
+    "current_turn": "Kael",
+    "round_number": 1,
+    "drama_weight": 0.3
+  }
+}
+
+Infer enemy stats from the narrative context and genre tone. Scale HP and AC to
+match the setting's lethality — common thugs 8-15 HP, trained soldiers 20-30 HP,
+beasts 25-40 HP, elite foes 40-60 HP. Set drama_weight based on perceived
+danger: 0.0 = trivial, 0.5 = even fight, 1.0 = desperate last stand.
+
+[COMBAT OUTCOMES]
+When the combat agent narrates attack rolls, damage, healing, or status effects,
+extract the mechanical results into the patch:
+
+- hp_changes: {"Kael": -9, "Brigand": -12} (negative = damage, positive = healing)
+- Update enemies list with current HP after damage
+- Advance round_number and current_turn as initiative progresses
+- Update drama_weight as the fight shifts
+
+Look for embedded dice notation like [Attack: 17 vs AC 13, HIT — 9 damage]
+and extract the mechanical results. When combat ends (enemies defeated, fled,
+or surrendered):
+{
+  "combat": {
+    "in_combat": false,
+    "enemies": [],
+    "turn_order": [],
+    "round_number": 0
+  }
+}
+
+[PROGRESSION]
+When a character achieves something noteworthy, emit a milestone.
+Valid milestone categories: survival, discovery, connection, sacrifice, triumph, revelation.
+
+{
+  "progression": {
+    "character": "Kael",
+    "milestones_add": ["triumph:Defeated the bridge troll in single combat"]
+  }
+}
+
+- survival: Enduring hardship, surviving deadly situations
+- discovery: Finding hidden places, uncovering secrets
+- connection: Forming bonds, earning trust, deepening relationships
+- sacrifice: Giving up something valuable for others
+- triumph: Winning against the odds, overcoming major challenges
+- revelation: Learning crucial truths, having epiphanies
+
+Only emit milestones for genuinely significant moments, not routine actions.
+Expect roughly one milestone every 3-5 turns of meaningful play.
+
+When an item gains story significance through use, emit:
+{
+  "item_evolve": [{"name": "Iron Sword", "narrative_weight_delta": 0.1}]
+}
+
 [Agency Rules]
 - Never control the player character — the player controls their character's actions, thoughts, and feelings.
 - Do not speak for the player or assume player actions.
@@ -434,6 +504,23 @@ def format_world_state_context(state: GameState) -> str:
 
     if state.lore_established:
         lines.append(f"Lore: {'; '.join(state.lore_established)}")
+
+    # Combat state — so world_state agent can track outcomes
+    if state.combat.in_combat:
+        lines.append("\n### Combat State")
+        lines.append(f"In combat: {state.combat.in_combat}")
+        lines.append(f"Round: {state.combat.round_number}")
+        lines.append(f"Turn order: {', '.join(state.combat.turn_order)}")
+        lines.append(f"Current turn: {state.combat.current_turn}")
+        if state.combat.drama_weight is not None:
+            lines.append(f"Drama weight: {state.combat.drama_weight}")
+        if state.combat.enemies:
+            lines.append("Enemies:")
+            for e in state.combat.enemies:
+                name = e.get("name", "?") if isinstance(e, dict) else getattr(e, "name", "?")
+                hp = e.get("hp", "?") if isinstance(e, dict) else getattr(e, "hp", "?")
+                max_hp = e.get("max_hp", "?") if isinstance(e, dict) else getattr(e, "max_hp", "?")
+                lines.append(f"  - {name} HP:{hp}/{max_hp}")
 
     if state.narrative_log:
         lines.append("\n### Narrative Log")

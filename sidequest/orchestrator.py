@@ -1233,6 +1233,23 @@ class Orchestrator:
             hooks_block = format_hooks_context(char)
             if hooks_block:
                 state_block = state_block + "\n" + hooks_block
+            # Inject current combat state so combat agent sees the battlefield
+            cb = self.state.combat
+            if cb.in_combat:
+                combat_lines = [
+                    f"Round: {cb.round_number}",
+                    f"Turn order: {', '.join(cb.turn_order)}",
+                    f"Current turn: {cb.current_turn}",
+                ]
+                for e in cb.enemies:
+                    name = e.get("name", "?") if isinstance(e, dict) else getattr(e, "name", "?")
+                    hp = e.get("hp", "?") if isinstance(e, dict) else getattr(e, "hp", "?")
+                    max_hp = e.get("max_hp", "?") if isinstance(e, dict) else getattr(e, "max_hp", "?")
+                    ac = e.get("ac", "?") if isinstance(e, dict) else getattr(e, "ac", "?")
+                    combat_lines.append(f"Enemy: {name} HP:{hp}/{max_hp} AC:{ac}")
+                if cb.drama_weight is not None:
+                    combat_lines.append(f"Drama weight: {cb.drama_weight}")
+                state_block += "\n\n<!-- Combat State -->\n" + "\n".join(combat_lines)
         elif agent_name == "npc":
             # Identify target NPC from player input
             target_npc = self.intent_router._extract_target_npc(
@@ -1966,6 +1983,30 @@ class Orchestrator:
                                 before=str(evt.old_tier),
                                 after=str(evt.new_tier),
                             )
+                        )
+
+            # Milestone level-up checks — replicate affinity tier-up pattern
+            if self.genre_pack and self.state.characters:
+                from sidequest.game.progression import check_milestone_level_up
+
+                for char in self.state.characters:
+                    level_event = check_milestone_level_up(char, self.genre_pack)
+                    if level_event is not None:
+                        self._progression_events.append(
+                            ProgressionEvent(
+                                char_name=char.name,
+                                event_type="level_up",
+                                detail=f"Reached level {level_event.new_level}",
+                                before=str(level_event.old_level),
+                                after=str(level_event.new_level),
+                            )
+                        )
+                        log.info(
+                            "Level up: %s %d → %d (+%d HP)",
+                            char.name,
+                            level_event.old_level,
+                            level_event.new_level,
+                            level_event.hp_delta,
                         )
 
             self._sync_state()
