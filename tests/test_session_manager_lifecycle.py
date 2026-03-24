@@ -606,3 +606,184 @@ class TestExistingLoadAndRecap:
 
         assert "- Bought supplies" in result.recap
         assert "- Met a mysterious stranger" in result.recap
+
+
+# ===========================================================================
+# REVIEWER REWORK: Regression tests for HIGH/MEDIUM findings
+# ===========================================================================
+
+
+class TestOrchestratorSwitchSessionSubsystemSync:
+    """HIGH findings: switch_session must propagate state to all subsystems."""
+
+    def test_switch_session_updates_prompt_builder_state(self, tmp_path: Path) -> None:
+        """[HIGH] After switch_session, prompt_builder.state must reference the NEW state.
+
+        Bug: Orchestrator.switch_session() updates self.state but not
+        self.prompt_builder.state, causing prompts to use stale characters/location.
+        """
+        from sidequest.orchestrator import Orchestrator
+
+        saves_root = tmp_path / "saves"
+        _seed_save(saves_root, "low_fantasy", "campaign_a", location="The Tavern")
+        _seed_save(saves_root, "low_fantasy", "campaign_b", location="The Castle")
+
+        state = _make_state(genre_slug="low_fantasy", location="The Tavern")
+        orch = Orchestrator(game_state=state, save_dir=saves_root / "low_fantasy" / "campaign_a")
+        orch.session_manager.saves_root = saves_root
+
+        # Switch to campaign_b
+        orch.bind_genre = MagicMock()  # prevent genre init
+        orch.switch_session("low_fantasy/campaign_b")
+
+        # prompt_builder.state MUST point to the new state
+        assert orch.prompt_builder.state is orch.state
+        assert orch.prompt_builder.state.location == "The Castle"
+
+    def test_switch_session_resets_narrative_log_hwm(self, tmp_path: Path) -> None:
+        """[HIGH] After switch_session, _narrative_log_hwm must match new state's log length.
+
+        Bug: _narrative_log_hwm keeps the old session's value, causing _auto_save()
+        to compute wrong deltas — either re-writing or missing entries.
+        """
+        from sidequest.orchestrator import Orchestrator
+
+        saves_root = tmp_path / "saves"
+        _seed_save(saves_root, "low_fantasy", "campaign_a", location="The Tavern")
+        _seed_save(saves_root, "low_fantasy", "campaign_b", location="The Castle")
+
+        state = _make_state(genre_slug="low_fantasy", location="The Tavern")
+        orch = Orchestrator(game_state=state, save_dir=saves_root / "low_fantasy" / "campaign_a")
+        orch.session_manager.saves_root = saves_root
+
+        # Simulate some narrative entries in current session to move hwm
+        from sidequest.game.narrative_models import NarrativeEntry
+        orch.state.narrative_log.extend([
+            NarrativeEntry(description="Event 1"),
+            NarrativeEntry(description="Event 2"),
+            NarrativeEntry(description="Event 3"),
+        ])
+        orch._narrative_log_hwm = len(orch.state.narrative_log)
+
+        # Switch to campaign_b (which has a different narrative log)
+        orch.bind_genre = MagicMock()
+        orch.switch_session("low_fantasy/campaign_b")
+
+        # hwm must be reset to new state's narrative log length, not old value
+        assert orch._narrative_log_hwm == len(orch.state.narrative_log)
+
+    def test_switch_session_calls_sync_state(self, tmp_path: Path) -> None:
+        """[HIGH] After switch_session, _sync_state() must be called so agents read fresh state.
+
+        Bug: _sync_state() writes state to disk for agent coordination.
+        Not calling it means agents read stale state from the previous session.
+        """
+        from sidequest.orchestrator import Orchestrator
+
+        saves_root = tmp_path / "saves"
+        _seed_save(saves_root, "low_fantasy", "campaign_a", location="The Tavern")
+        _seed_save(saves_root, "low_fantasy", "campaign_b", location="The Castle")
+
+        state = _make_state(genre_slug="low_fantasy", location="The Tavern")
+        orch = Orchestrator(game_state=state, save_dir=saves_root / "low_fantasy" / "campaign_a")
+        orch.session_manager.saves_root = saves_root
+
+        # Track _sync_state calls
+        orch._sync_state = MagicMock()
+
+        orch.bind_genre = MagicMock()
+        orch.switch_session("low_fantasy/campaign_b")
+
+        orch._sync_state.assert_called()
+
+    def test_switch_session_state_file_reflects_new_session(self, tmp_path: Path) -> None:
+        """[HIGH] After switch, the state file on disk must contain the NEW session's data.
+
+        Integration test: verify the full path from switch_session → _sync_state → disk.
+        """
+        from sidequest.orchestrator import Orchestrator
+        import json
+
+        saves_root = tmp_path / "saves"
+        _seed_save(saves_root, "low_fantasy", "campaign_a", location="The Tavern")
+        _seed_save(saves_root, "low_fantasy", "campaign_b", location="The Castle")
+
+        state = _make_state(genre_slug="low_fantasy", location="The Tavern")
+        orch = Orchestrator(game_state=state, save_dir=saves_root / "low_fantasy" / "campaign_a")
+        orch.session_manager.saves_root = saves_root
+
+        orch.bind_genre = MagicMock()
+        orch.switch_session("low_fantasy/campaign_b")
+
+        # Read the state file from workdir — it should reflect "The Castle"
+        state_file = orch.workdir / "game_state.json"
+        assert state_file.exists(), "_sync_state not called — no state file on disk"
+        disk_state = json.loads(state_file.read_text())
+        assert disk_state["location"] == "The Castle"
+
+
+class TestOrchestratorSwitchSessionGenreFallback:
+    """MEDIUM finding: genre fallback must not pass wrong type to bind_genre."""
+
+    def test_genre_load_failure_raises_not_silent(self, tmp_path: Path) -> None:
+        """[MEDIUM] When GenrePackLoader fails, switch_session must raise, not pass a string.
+
+        Bug: except Exception catches loader failure and assigns genre_slug (str)
+        to bind_genre(GenrePack), which will crash with AttributeError later.
+        Should propagate the error cleanly.
+        """
+        from sidequest.orchestrator import Orchestrator
+
+        saves_root = tmp_path / "saves"
+        _seed_save(saves_root, "low_fantasy", "default", location="Tavern")
+        _seed_save(saves_root, "mutant_wasteland", "default", location="Bunker")
+
+        state = _make_state(genre_slug="low_fantasy")
+        orch = Orchestrator(game_state=state, save_dir=saves_root / "low_fantasy" / "default")
+        orch.session_manager.saves_root = saves_root
+
+        # Do NOT mock bind_genre — let the real path execute
+        # GenrePackLoader will fail because no genre pack YAML exists in tmp_path
+        # The fallback should NOT silently pass a string to bind_genre
+        with pytest.raises(Exception) as exc_info:
+            orch.switch_session("mutant_wasteland/default")
+
+        # The error should be about genre loading, not an AttributeError
+        # from passing a string to ConfigResolver
+        assert "AttributeError" not in str(type(exc_info.value).__name__)
+
+
+class TestListSavesCorruptSaveLogging:
+    """MEDIUM finding: list_saves() should not silently swallow corrupt saves."""
+
+    def test_list_saves_logs_corrupt_saves(self, tmp_path: Path, caplog) -> None:
+        """[MEDIUM] When a save file is corrupt, list_saves() must log a warning.
+
+        Bug: except Exception silently swallows errors from GameState.load(),
+        returning empty characters/None timestamp with no indication of corruption.
+        """
+        import logging
+
+        saves_root = tmp_path / "saves"
+        # Create a valid save
+        _seed_save(saves_root, "low_fantasy", "good_save", location="Tavern")
+        # Create a corrupt save
+        corrupt_dir = saves_root / "low_fantasy" / "corrupt_save"
+        corrupt_dir.mkdir(parents=True)
+        (corrupt_dir / "state.json").write_text("{invalid json content!!!}")
+
+        mgr = SessionManager(saves_root / "placeholder")
+        mgr.saves_root = saves_root
+
+        with caplog.at_level(logging.WARNING):
+            saves = mgr.list_saves()
+
+        # Should still return the good save
+        good_saves = [s for s in saves if s.session_id == "low_fantasy/good_save"]
+        assert len(good_saves) == 1
+
+        # Should have logged a warning about the corrupt save
+        assert any("corrupt" in r.message.lower() or "failed" in r.message.lower()
+                    or "error" in r.message.lower()
+                    for r in caplog.records), \
+            f"No warning logged for corrupt save. Log records: {[r.message for r in caplog.records]}"
