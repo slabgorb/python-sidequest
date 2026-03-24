@@ -42,11 +42,12 @@ stories:
     title: Extract StateUpdateProcessor — _bg_state_update becomes its own service with game logic
     points: 5
     priority: p1
-    status: in_progress
-    repos: sidequest
-    workflow: tdd
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
+    repos: sidequest
+    workflow: tdd
+    completed: '2026-03-24'
     branch: feat/58-4-extract-state-update-processor
   - id: 58-5
     title: Extract MediaPipelineFactory — _init_audio_pipeline and _init_voice_pipeline as lazy factories

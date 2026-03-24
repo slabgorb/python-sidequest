@@ -1662,3 +1662,8 @@ completed_stories:
     title: 'WIRING: AudioEngine receives AUDIO_CUE from WebSocket hook and plays music/SFX from static URLs'
     points: 2
     completed: '2026-03-24'
+  - id: 58-4
+    epic: ''
+    title: Extract StateUpdateProcessor — _bg_state_update becomes its own service with game logic
+    points: 5
+    completed: '2026-03-24'
