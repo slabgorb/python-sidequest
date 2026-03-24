@@ -1,0 +1,155 @@
+id: '57'
+type: epic
+title: React Web Client
+description: Replace PySide6 desktop client with React web app. Local browser Whisper STT, server-side Kokoro TTS, Web Audio, browser-native WebRTC. Zero-install distribution via URL.
+priority: p1
+status: backlog
+repos: pennyfarthing
+stories:
+  - id: 57-1
+    title: React shell — Vite + React + TypeScript scaffold with WebSocket hook and ConnectScreen
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-2
+    title: NarrativeView — scrolling HTML narrative with inline images and narration chunks
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-3
+    title: InputBar — action text input with aside toggle and keyboard submit
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-4
+    title: Genre CSS theming — load genre pack stylesheets as real CSS, CSS variable injection
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-5
+    title: Server TTS streaming — Kokoro synthesis on server, opus/PCM binary frames to client
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-6
+    title: Web Audio engine — 3-channel mixer with crossfade, ducking, and volume controls
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-7
+    title: TTS voice playback — receive VOICE_AUDIO frames, decode and play via Web Audio voice channel
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-8
+    title: Music and SFX playback — AUDIO_CUE handling, static file fetch, mood crossfade
+    points: 3
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-9
+    title: Local browser Whisper STT — Transformers.js whisper-tiny.en with WebGPU, IndexedDB caching
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-10
+    title: Push-to-talk with transcript preview — PTT key binding, local STT, preview overlay, confirm submit
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-11
+    title: Static asset serving — server serves React build, genre pack CSS, fonts, images, audio
+    points: 2
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-12
+    title: WebRTC group voice — browser peer mesh, STUN/TURN, always-on group chat
+    points: 5
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-13
+    title: PTT mic muting — hold key cuts WebRTC track, routes to local STT, release unmutes
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-14
+    title: Character creation flow — multi-step builder over WebSocket with genre-themed UI
+    points: 5
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-15
+    title: PartyPanel — character portraits, HP bars, status effects sidebar
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-16
+    title: AudioStatus bar — now-playing track, volume sliders for music/SFX/voice
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-17
+    title: Character sheet and inventory overlays — keyboard toggle, WebSocket state sync
+    points: 3
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-18
+    title: Map overlay — cartography display with fog of war, keyboard toggle
+    points: 3
+    priority: p3
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-19
+    title: Responsive layout — collapsible sidebar, mobile-friendly breakpoints
+    points: 3
+    priority: p3
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+  - id: 57-20
+    title: Audio autoplay gate — click-to-enter splash screen, AudioContext resume on gesture
+    points: 1
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+  - id: 57-21
+    title: Retire PySide6 client — remove sidequest/client/, update pyproject.toml deps
+    points: 2
+    priority: p3
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
