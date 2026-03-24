@@ -254,6 +254,7 @@ class TestOrchestratorSlashCommandIntegration:
             router.register("save", lambda s, a: "Game saved.")
             orc.slash_command_router = router
             orc.state = GameState()
+            orc.genre_pack = MagicMock()  # satisfy _require_genre() guard
             orc.pacing_telemetry = PacingTelemetry()
             orc.playback_scheduler = PlaybackScheduler(
                 composer=MagicMock(),

@@ -193,8 +193,9 @@ class Orchestrator:
         scene_cache_dir: Path | None = None,
         scenario_name: str | None = None,
     ) -> None:
+        # --- Genre-independent init ---
         self.state = state
-        self.genre_pack = genre_pack
+        self.genre_pack: GenrePack | None = None  # Set by bind_genre()
         self.renderer = renderer
         self.save_dir = save_dir
         self.mode = mode
@@ -202,50 +203,39 @@ class Orchestrator:
         self.audio_base_path = audio_base_path
         self.workdir = Path(tempfile.mkdtemp(prefix="sidequest_"))
         self.channel = Channel(self.workdir / "channel")
-        self.slash_command_router = self._init_slash_commands()
         self.sync_pipeline: bool = False
         self._previous_location: str | None = None
+        self._on_render_complete = on_render_complete
+        self._scene_cache_dir = scene_cache_dir
+        self._enable_tts = enable_tts
 
         # Write initial game state so agents can read it
         self._sync_state()
-
-        # Pre-resolve genre config into concrete content
-        from sidequest.genre.config_resolver import ConfigResolver
-
-        self._resolved = ConfigResolver(genre_pack).resolve()
 
         # RAG lore retriever: will be initialized async in start()
         self._lore_retriever: Any = None
         self._lore_store: Any = None
 
-        # Compose prompts via GamePromptComposer
+        # Genre-agnostic composer (no genre pack yet)
+        from sidequest.genre.config_resolver import ConfigResolver
+
+        self._resolved = ConfigResolver(None).resolve()
         soul_path = Path(__file__).resolve().parent.parent / "SOUL.md"
+        self._soul_path = soul_path if soul_path.is_file() else None
         self.composer = GamePromptComposer(
-            genre_pack=genre_pack,
-            soul_path=soul_path if soul_path.is_file() else None,
+            genre_pack=None,
+            soul_path=self._soul_path,
             lore_config=lore_config,
             resolved_config=self._resolved,
         )
-        agent_names = ("narrator", "combat", "npc", "world_state")
-        prompts: dict[str, str] = {
-            name: self.composer.compose_system_prompt(name, state)
-            for name in agent_names
-        }
 
         # Pacing tracker: count quiet turns and inject escalation hints
         self.quiet_turn_count: int = 0
-        self.pacing_threshold: int = getattr(genre_pack, "pacing_threshold", 3) if genre_pack else 3
+        self.pacing_threshold: int = 3
 
         # Pacing telemetry: track time_to_next_input
         from sidequest.game.tension import PacingTelemetry
         self.pacing_telemetry = PacingTelemetry()
-
-        # Log encounter_base_tension from genre pack (consumed by TensionTracker
-        # when it is integrated into the combat loop)
-        if genre_pack is not None:
-            ebt = genre_pack.rules.encounter_base_tension
-            if ebt:
-                log.info("Genre encounter_base_tension: %s", ebt)
 
         # Narrator continuity validator: detects drift (dead NPCs, wrong locations)
         from sidequest.agents.narrator_continuity import NarratorStateValidator
@@ -263,12 +253,10 @@ class Orchestrator:
         self.turn_count: int = 0
         self._pending_escalation_beats: list[tuple] = []
 
-        self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
-
-        self.intent_router = IntentRouter(llm_enabled=genre_pack is not None)
-        self._routing_config: IntentRoutingConfig | None = (
-            genre_pack.intent_routing if genre_pack else None
-        )
+        # Genre-dependent defaults (overwritten by bind_genre)
+        self._theme: GenreTheme | None = None
+        self.intent_router = IntentRouter(llm_enabled=False)
+        self._routing_config: IntentRoutingConfig | None = None
 
         # Scenario pack state (whodunit/rat-hunt bottle episodes)
         self._scenario_name = scenario_name
@@ -282,29 +270,13 @@ class Orchestrator:
         self._npc_beliefs: dict = {}
         self._pending_npc_actions: list = []
 
-        # Restore session IDs from saved state, or create fresh ones
-        saved = state.agent_sessions
+        # No agent sessions until genre is bound
+        self.sessions: dict[str, ClaudeAgent] = {}
 
-        self.sessions: dict[str, ClaudeAgent] = {
-            name: ClaudeAgent(
-                name,
-                prompt,
-                mode=mode,
-                session_id=saved.get(name),
-            )
-            for name, prompt in prompts.items()
-        }
-
-        # Persist session IDs back to state for save/load
-        state.agent_sessions = {
-            name: session.session_id for name, session in self.sessions.items()
-        }
-
-        # Renderer pipeline: SceneInterpreter → RenderQueue → ImagePanel
+        # Renderer pipeline: SceneInterpreter starts genre-agnostic
         self.scene_interpreter = SceneInterpreter(
-            genre_pack, extractor=SubjectExtractor()
+            None, extractor=SubjectExtractor()
         )
-        self._on_render_complete = on_render_complete
         if renderer is not None:
 
             async def _default_render_cb(result: Any) -> None:
@@ -336,32 +308,30 @@ class Orchestrator:
             log.warning("VOICE: adapter init failed — TTS disabled for this session")
         self._voice_adapter = voice_adapter
 
-        # Audio pipeline: AudioInterpreter → AudioQueue → LibraryBackend → AudioMixer
-        self._init_audio_pipeline(genre_pack, audio_base_path)
+        # Audio/voice pipelines default to None (initialized by bind_genre)
+        self.audio_mixer: AudioMixer | None = None
+        self.audio_backend: LibraryBackend | None = None
+        self.audio_interpreter: AudioInterpreter | None = None
+        self.music_director: MusicDirector | None = None
+        self.audio_queue: AudioQueue | None = None
+        self.effects_library: EffectsPresetLibrary | None = None
+        self._audio_was_configured = False
+        self.voice_router: VoiceRouter | None = None
+        self.voice_registry: VoicePresetRegistry | None = None
+        self._synthesis_stream = None
+        self.digest_processor = None
 
-        # TTS pipeline: VoiceRouter + SynthesisStream (only when voice_adapter set)
-        self._init_voice_pipeline(genre_pack)
-
-        # Voice assignment: deterministic NPC → voice mapping
-        if genre_pack and state.npc_registry.npcs:
-            try:
-                from sidequest.voice.assignment import assign_voices
-
-                assign_voices(state.npc_registry.npcs)
-            except Exception:
-                log.warning("Voice assignment failed — NPCs will use default voices")
-
-        # Achievement tracker: watches trope transitions and fires achievements
-        pack_defs = genre_pack.achievements if genre_pack else []
-        self.achievement_tracker = AchievementTracker(
-            achievements=[Achievement(**d.model_dump()) for d in pack_defs]
-        )
+        # Achievement tracker: empty until genre bound
+        self.achievement_tracker = AchievementTracker(achievements=[])
 
         # Playback scheduler: speculative pre-generation during voice windows
         self.playback_scheduler = PlaybackScheduler(
             composer=self.composer,
             state=self.state,
         )
+
+        # Slash commands (genre-independent commands registered here)
+        self.slash_command_router = self._init_slash_commands()
 
         # Session stats: per-turn metrics for /stats command
         self.session_stats = SessionStats()
@@ -374,6 +344,106 @@ class Orchestrator:
 
         # Background task retention: prevent GC of fire-and-forget tasks
         self._bg_tasks: set[asyncio.Task] = set()
+
+        # Auto-bind genre if provided (backward compatibility)
+        if genre_pack is not None:
+            self.bind_genre(genre_pack)
+
+    def bind_genre(self, genre_pack: GenrePack) -> None:
+        """Bind a genre pack, performing all genre-dependent initialization.
+
+        Can be called after construction to defer genre selection (e.g. lobby),
+        or is called automatically when genre_pack is passed to __init__().
+        Idempotent for the same pack; reinitializes cleanly for a different pack.
+        """
+        self.genre_pack = genre_pack
+
+        # Re-resolve genre config
+        from sidequest.genre.config_resolver import ConfigResolver
+
+        self._resolved = ConfigResolver(genre_pack).resolve()
+
+        # Update composer with genre
+        self.composer = GamePromptComposer(
+            genre_pack=genre_pack,
+            soul_path=self._soul_path,
+            lore_config=self.lore_config,
+            resolved_config=self._resolved,
+        )
+
+        # Compose agent prompts and create sessions
+        agent_names = ("narrator", "combat", "npc", "world_state")
+        prompts: dict[str, str] = {
+            name: self.composer.compose_system_prompt(name, self.state)
+            for name in agent_names
+        }
+        saved = self.state.agent_sessions
+        self.sessions = {
+            name: ClaudeAgent(
+                name,
+                prompt,
+                mode=self.mode,
+                session_id=saved.get(name),
+            )
+            for name, prompt in prompts.items()
+        }
+        self.state.agent_sessions = {
+            name: session.session_id for name, session in self.sessions.items()
+        }
+
+        # Pacing threshold from genre pack
+        self.pacing_threshold = getattr(genre_pack, "pacing_threshold", 3)
+
+        # Log encounter_base_tension
+        ebt = genre_pack.rules.encounter_base_tension
+        if ebt:
+            log.info("Genre encounter_base_tension: %s", ebt)
+
+        # Theme + routing
+        self._theme = genre_pack.theme
+        self.intent_router = IntentRouter(llm_enabled=True)
+        self._routing_config = genre_pack.intent_routing
+
+        # Scene interpreter: wire genre pack
+        self.scene_interpreter = SceneInterpreter(
+            genre_pack, extractor=SubjectExtractor()
+        )
+
+        # Audio pipeline
+        self._init_audio_pipeline(genre_pack, self.audio_base_path)
+
+        # TTS pipeline
+        self._init_voice_pipeline(genre_pack)
+
+        # Voice assignment
+        if self.state.npc_registry.npcs:
+            try:
+                from sidequest.voice.assignment import assign_voices
+
+                assign_voices(self.state.npc_registry.npcs)
+            except Exception:
+                log.warning("Voice assignment failed — NPCs will use default voices")
+
+        # Achievement tracker
+        pack_defs = genre_pack.achievements if genre_pack else []
+        self.achievement_tracker = AchievementTracker(
+            achievements=[Achievement(**d.model_dump()) for d in pack_defs]
+        )
+
+        # Rebuild playback scheduler with genre-aware composer
+        self.playback_scheduler = PlaybackScheduler(
+            composer=self.composer,
+            state=self.state,
+        )
+
+        # Re-init slash commands (picks up genre-dependent commands like /tone)
+        self.slash_command_router = self._init_slash_commands()
+
+    def _require_genre(self) -> GenrePack:
+        """Guard: raise RuntimeError if no genre pack is bound."""
+        if self.genre_pack is None:
+            raise RuntimeError("No genre pack bound — call bind_genre() first")
+        return self.genre_pack
 
     @property
     def voice_adapter(self) -> Any | None:
@@ -654,6 +724,7 @@ class Orchestrator:
 
     async def start(self) -> None:
         """Boot all agent sessions and start audio queue."""
+        self._require_genre()
         for session in self.sessions.values():
             session.start()
         if self.render_queue is not None:
@@ -1368,6 +1439,7 @@ class Orchestrator:
         self, player_input: str, player_id: str | None = None,
     ) -> str:
         """Route player input to the right agent and return the Narrator response."""
+        self._require_genre()
         try:
             # Sanitize player input at entry — all downstream uses get clean text
             player_input = _sanitize_player_input(player_input)

@@ -64,6 +64,21 @@ def genre_pack():
 
 def _make_orchestrator(game_state, genre_pack=None) -> Orchestrator:
     """Build an Orchestrator without launching real agents."""
+    if genre_pack is None:
+        from sidequest.genre.models import (
+            GenrePack,
+            Lore,
+            PackMeta,
+            PromptExtensions,
+            RulesConfig,
+        )
+
+        genre_pack = GenrePack(
+            meta=PackMeta(name="test", version="0.1.0", description="Test pack"),
+            lore=Lore(world_name="Testland"),
+            rules=RulesConfig(),
+            prompts=PromptExtensions(),
+        )
     return Orchestrator(state=game_state, genre_pack=genre_pack)
 
 

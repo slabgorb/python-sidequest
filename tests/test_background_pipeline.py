@@ -44,7 +44,7 @@ def _make_orchestrator():
         orc.audio_queue = None
         orc.music_director = None
         orc.audio_interpreter = None
-        orc.genre_pack = None
+        orc.genre_pack = MagicMock()  # non-None to satisfy _require_genre() guard
         orc.turn_count = 0
         orc._pending_escalation_beats = []
         orc.voice_adapter = None

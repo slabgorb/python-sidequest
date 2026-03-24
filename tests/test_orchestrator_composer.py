@@ -295,24 +295,25 @@ class TestNoGenrePack:
         orch = _make_orchestrator(genre_pack=None, game_state=game_state)
         assert orch is not None
 
-    def test_all_sessions_created_without_genre_pack(self, game_state: GameState) -> None:
+    def test_no_sessions_without_genre_pack(self, game_state: GameState) -> None:
+        """Story 58-2: sessions are deferred until bind_genre() is called."""
         orch = _make_orchestrator(genre_pack=None, game_state=game_state)
-        for agent_name in ("narrator", "combat", "npc", "world_state"):
-            assert agent_name in orch.sessions, f"Missing session: {agent_name}"
+        assert len(orch.sessions) == 0, "Sessions should be empty without genre pack"
 
-    def test_prompts_have_agent_identity_without_genre_pack(self, game_state: GameState) -> None:
+    def test_composer_has_no_genre_without_genre_pack(self, game_state: GameState) -> None:
+        """Composer exists but is genre-agnostic when no genre pack is provided."""
         orch = _make_orchestrator(genre_pack=None, game_state=game_state)
-        assert "NARRATOR" in orch.sessions["narrator"].system_prompt
-        assert "COMBAT" in orch.sessions["combat"].system_prompt
-        assert "NPC" in orch.sessions["npc"].system_prompt
-        assert "WORLD STATE" in orch.sessions["world_state"].system_prompt
+        assert isinstance(orch.composer, GamePromptComposer)
+        assert orch.composer._genre_pack is None
 
-    def test_prompts_have_section_tags_without_genre_pack(self, game_state: GameState) -> None:
+    def test_sessions_created_after_bind_genre(self, game_state: GameState) -> None:
+        """After bind_genre(), sessions exist with proper section tags."""
         orch = _make_orchestrator(genre_pack=None, game_state=game_state)
+        orch.bind_genre(_make_genre_pack())
         for agent_name in ("narrator", "combat", "npc", "world_state"):
             prompt = orch.sessions[agent_name].system_prompt
             assert '<section name="system_preamble"' in prompt, (
-                f"{agent_name} missing section tags without genre pack"
+                f"{agent_name} missing section tags after bind_genre()"
             )
 
 

@@ -39,9 +39,22 @@ def _make_state() -> GameState:
 def _make_orchestrator():
     """Construct an Orchestrator with minimal dependencies for testing."""
     from sidequest.orchestrator import Orchestrator
+    from sidequest.genre.models import (
+        GenrePack,
+        Lore,
+        PackMeta,
+        PromptExtensions,
+        RulesConfig,
+    )
 
+    genre_pack = GenrePack(
+        meta=PackMeta(name="test", version="0.1.0", description="Test pack"),
+        lore=Lore(world_name="Testland"),
+        rules=RulesConfig(),
+        prompts=PromptExtensions(),
+    )
     state = _make_state()
-    return Orchestrator(state=state)
+    return Orchestrator(state=state, genre_pack=genre_pack)
 
 
 # ---------------------------------------------------------------------------
