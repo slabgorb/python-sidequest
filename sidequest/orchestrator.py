@@ -513,6 +513,36 @@ class Orchestrator:
             new_pack = GenrePackLoader().load(result.state.genre_slug)
             self.bind_genre(new_pack)
 
+    # --- Lobby API (58-8) ---
+
+    def get_available_saves(self) -> list:
+        """Return available saves from SessionManager."""
+        return self.session_manager.list_saves()
+
+    def get_available_genres(self) -> list[str]:
+        """Return installed genre pack slugs from GenrePackLoader."""
+        from sidequest.genre.loader import GenrePackLoader
+        return GenrePackLoader().list_packs()
+
+    def select_save(self, save_id: str):
+        """Load a saved game, bind its genre, return SessionResult."""
+        result = self.session_manager.switch_session(save_id)
+        self.state = result.state
+        self.save_dir = self.session_manager.session_dir
+
+        # Propagate new state to all subsystems
+        self.prompt_builder.state = self.state
+        self._narrative_log_hwm = len(self.state.narrative_log)
+        self._sync_state()
+
+        return result
+
+    def select_genre(self, genre_slug: str) -> None:
+        """Validate genre exists, load it, and bind it."""
+        from sidequest.genre.loader import GenrePackLoader
+        pack = GenrePackLoader().load(genre_slug)
+        self.bind_genre(pack)
+
     def _require_genre(self) -> GenrePack:
         """Guard: raise RuntimeError if no genre pack is bound."""
         if self.genre_pack is None:
