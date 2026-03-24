@@ -25,7 +25,7 @@ class TTSService:
     async def synthesize(self, text: str, voice_preset: str = "") -> bytes:
         """Synthesize text to PCM audio bytes.
 
-        Returns raw PCM float32 audio at 24kHz mono.
+        Returns raw PCM s16le audio at 24kHz mono.
         Returns empty bytes if disabled, text is empty, or engine fails.
         """
         if not self._enable:

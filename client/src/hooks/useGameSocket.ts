@@ -46,7 +46,7 @@ export function useGameSocket({
 
     ws.onmessage = (ev: MessageEvent) => {
       if (ev.data instanceof Blob) {
-        // Binary frame: 4-byte header length (BE uint32) + JSON header + PCM float32 audio @ 24kHz mono
+        // Binary frame: 4-byte header length (BE uint32) + JSON header + PCM s16le audio @ 24kHz mono
         // Parse header to get message type, then decode PCM and play through Web Audio API
         ev.data.arrayBuffer().then((buf) => {
           const view = new DataView(buf);
@@ -54,16 +54,21 @@ export function useGameSocket({
           const headerBytes = new Uint8Array(buf, 4, headerLen);
           const header = JSON.parse(new TextDecoder().decode(headerBytes));
 
-          // Copy audio bytes to aligned buffer (header may not end on 4-byte boundary)
+          // Copy audio bytes to aligned buffer (header may not end on 2-byte boundary)
           const audioOffset = 4 + headerLen;
           const audioBytes = new Uint8Array(buf, audioOffset);
           const aligned = new ArrayBuffer(audioBytes.length);
           new Uint8Array(aligned).set(audioBytes);
-          const audioData = new Float32Array(aligned);
+          // Server sends PCM s16le (signed 16-bit LE) — convert to float32 for Web Audio
+          const s16 = new Int16Array(aligned);
+          const audioData = new Float32Array(s16.length);
+          for (let i = 0; i < s16.length; i++) {
+            audioData[i] = s16[i] / 32768;
+          }
 
           if (audioData.length === 0) return;
 
-          // Play PCM float32 @ 24kHz mono via Web Audio API
+          // Play PCM s16le (converted to float32) @ 24kHz mono via Web Audio API
           const ctx = new AudioContext({ sampleRate: 24000 });
           const audioBuffer = ctx.createBuffer(1, audioData.length, 24000);
           audioBuffer.getChannelData(0).set(audioData);
