@@ -62,7 +62,7 @@ def _make_state_with_npcs(*npc_names: str, player_name: str = "Hero") -> GameSta
 class TestIntentRouterNpcIdentification:
     """IntentRoute should carry a target_npc field when dialogue is detected."""
 
-    def test_route_carries_target_npc_field(self):
+    def test_route_carries_target_npc_field(self, mock_orchestrator_with_prompt_builder):
         """IntentRoute model must have a target_npc attribute."""
         route = IntentRoute(
             intent=Intent.DIALOGUE,
@@ -73,7 +73,7 @@ class TestIntentRouterNpcIdentification:
         )
         assert route.target_npc == "Greta"
 
-    def test_target_npc_defaults_to_none(self):
+    def test_target_npc_defaults_to_none(self, mock_orchestrator_with_prompt_builder):
         """When no NPC is identified, target_npc should be None."""
         route = IntentRoute(
             intent=Intent.DIALOGUE,
@@ -83,7 +83,7 @@ class TestIntentRouterNpcIdentification:
         )
         assert route.target_npc is None
 
-    def test_router_extracts_npc_name_from_input(self):
+    def test_router_extracts_npc_name_from_input(self, mock_orchestrator_with_prompt_builder):
         """IntentRouter should match NPC names present in game state."""
         state = _make_state_with_npcs("Greta", "Borin")
         router = IntentRouter()
@@ -91,7 +91,7 @@ class TestIntentRouterNpcIdentification:
         # Route should identify Greta as the target NPC
         assert route.target_npc == "Greta"
 
-    def test_router_case_insensitive_npc_match(self):
+    def test_router_case_insensitive_npc_match(self, mock_orchestrator_with_prompt_builder):
         """NPC name matching should be case-insensitive."""
         state = _make_state_with_npcs("Greta")
         router = IntentRouter()
@@ -107,7 +107,7 @@ class TestIntentRouterNpcIdentification:
 class TestBuildAgentContextNpc:
     """_build_agent_context must pass the target NPC, not the player character."""
 
-    def test_npc_context_contains_npc_personality_not_player(self):
+    def test_npc_context_contains_npc_personality_not_player(self, mock_orchestrator_with_prompt_builder):
         """The NPC context block should contain the NPC's personality, not the player's."""
         state = _make_state_with_npcs("Greta")
         # Give the player character a distinct personality so we can tell them apart
@@ -116,12 +116,9 @@ class TestBuildAgentContextNpc:
         greta = state.npc_registry.npcs[0]
         greta.personality = "Greta is suspicious and tight-lipped"
 
-        orchestrator = Orchestrator.__new__(Orchestrator)
+        orchestrator = mock_orchestrator_with_prompt_builder
         orchestrator.state = state
-        orchestrator.intent_router = IntentRouter()
-        orchestrator._routing_config = None
-        orchestrator._theme = None
-        orchestrator._lore_retriever = None
+        orchestrator.prompt_builder.state = state
         orchestrator.genre_pack = None
 
         # Simulate a route that targets Greta
@@ -130,16 +127,13 @@ class TestBuildAgentContextNpc:
         assert "Greta is suspicious and tight-lipped" in context
         assert "Player personality — brave and bold" not in context
 
-    def test_npc_context_uses_npc_name(self):
+    def test_npc_context_uses_npc_name(self, mock_orchestrator_with_prompt_builder):
         """Context should show the NPC's name, not the player character's."""
         state = _make_state_with_npcs("Borin", player_name="Hero")
 
-        orchestrator = Orchestrator.__new__(Orchestrator)
+        orchestrator = mock_orchestrator_with_prompt_builder
         orchestrator.state = state
-        orchestrator.intent_router = IntentRouter()
-        orchestrator._routing_config = None
-        orchestrator._theme = None
-        orchestrator._lore_retriever = None
+        orchestrator.prompt_builder.state = state
         orchestrator.genre_pack = None
 
         context = orchestrator._build_agent_context("npc", "speak with Borin")
@@ -155,19 +149,19 @@ class TestBuildAgentContextNpc:
 class TestNpcContextContent:
     """NPC context sent to the agent must include NPC-specific rich data."""
 
-    def test_includes_personality(self):
+    def test_includes_personality(self, mock_orchestrator_with_prompt_builder):
         npc = _make_npc("Greta", personality="Wary and calculating")
         ctx = format_npc_context(npc)
         assert "Wary and calculating" in ctx
 
-    def test_includes_disposition(self):
+    def test_includes_disposition(self, mock_orchestrator_with_prompt_builder):
         """Disposition or attitude should be present in context."""
         npc = _make_npc("Greta", disposition=15, attitude="friendly")
         ctx = format_npc_context(npc)
         # Either numeric disposition or attitude string should appear
         assert "friendly" in ctx.lower() or "15" in ctx
 
-    def test_includes_dialogue_history_from_narrative_state(self):
+    def test_includes_dialogue_history_from_narrative_state(self, mock_orchestrator_with_prompt_builder):
         """NPC's narrative state (situation, goals) should appear."""
         npc = _make_npc(
             "Greta",
@@ -182,7 +176,7 @@ class TestNpcContextContent:
         assert "Anxious" in ctx
         assert "Avoid suspicion" in ctx
 
-    def test_includes_relationships(self):
+    def test_includes_relationships(self, mock_orchestrator_with_prompt_builder):
         npc = _make_npc(
             "Greta",
             relationships=[
@@ -202,17 +196,14 @@ class TestNpcContextContent:
 class TestNpcContextFallback:
     """When no specific NPC can be identified, the system should fall back."""
 
-    def test_fallback_uses_full_state_not_player_char(self):
+    def test_fallback_uses_full_state_not_player_char(self, mock_orchestrator_with_prompt_builder):
         """When no NPC is identified, fall back to state.to_json(), not player char context."""
         state = _make_state_with_npcs("Greta", "Borin", player_name="Hero")
         state.characters[0].personality = "Player personality — brave and bold"
 
-        orchestrator = Orchestrator.__new__(Orchestrator)
+        orchestrator = mock_orchestrator_with_prompt_builder
         orchestrator.state = state
-        orchestrator.intent_router = IntentRouter()
-        orchestrator._routing_config = None
-        orchestrator._theme = None
-        orchestrator._lore_retriever = None
+        orchestrator.prompt_builder.state = state
         orchestrator.genre_pack = None
 
         # Ambiguous input — no NPC name mentioned
@@ -222,7 +213,7 @@ class TestNpcContextFallback:
         # Instead should fall back to state.to_json() or equivalent
         assert "Player personality — brave and bold" not in context or "npc_registry" in context
 
-    def test_fallback_route_target_npc_is_none(self):
+    def test_fallback_route_target_npc_is_none(self, mock_orchestrator_with_prompt_builder):
         """A fallback route should have target_npc=None."""
         state = _make_state_with_npcs("Greta")
         router = IntentRouter()
@@ -239,18 +230,15 @@ class TestNpcContextFallback:
 class TestMultipleNpcSelection:
     """With multiple NPCs in scene, the correct one is selected by name."""
 
-    def test_selects_correct_npc_among_many(self):
+    def test_selects_correct_npc_among_many(self, mock_orchestrator_with_prompt_builder):
         """When Borin and Greta are present, 'talk to Borin' targets Borin."""
         state = _make_state_with_npcs("Greta", "Borin")
         state.npc_registry.npcs[0].personality = "Greta: suspicious"
         state.npc_registry.npcs[1].personality = "Borin: jovial"
 
-        orchestrator = Orchestrator.__new__(Orchestrator)
+        orchestrator = mock_orchestrator_with_prompt_builder
         orchestrator.state = state
-        orchestrator.intent_router = IntentRouter()
-        orchestrator._routing_config = None
-        orchestrator._theme = None
-        orchestrator._lore_retriever = None
+        orchestrator.prompt_builder.state = state
         orchestrator.genre_pack = None
 
         context = orchestrator._build_agent_context("npc", "talk to Borin")
@@ -258,7 +246,7 @@ class TestMultipleNpcSelection:
         # Greta's context should NOT be the primary NPC block
         assert "Greta: suspicious" not in context or "npc_registry" in context
 
-    def test_selects_npc_by_partial_reference(self):
+    def test_selects_npc_by_partial_reference(self, mock_orchestrator_with_prompt_builder):
         """Player mentions an NPC by partial name or role reference."""
         state = _make_state_with_npcs("Greta", "Borin")
         router = IntentRouter()
@@ -278,13 +266,13 @@ class TestMultipleNpcSelection:
 class TestContextFormattingUsesNpc:
     """The orchestrator must call format_npc_context with an NPC, not player char."""
 
-    def test_npc_context_has_npc_marker(self):
+    def test_npc_context_has_npc_marker(self, mock_orchestrator_with_prompt_builder):
         """format_npc_context output starts with the NPC comment marker."""
         npc = _make_npc("Greta")
         ctx = format_npc_context(npc)
         assert "<!-- START: npc -->" in ctx
 
-    def test_player_char_not_used_as_npc_context(self):
+    def test_player_char_not_used_as_npc_context(self, mock_orchestrator_with_prompt_builder):
         """End-to-end: _build_agent_context("npc") must not format player char as NPC."""
         state = _make_state_with_npcs("Greta", player_name="Hero")
         hero = state.characters[0]
@@ -295,12 +283,9 @@ class TestContextFormattingUsesNpc:
         greta.personality = "Cunning tavern owner"
         greta.description = "A stout woman with sharp eyes"
 
-        orchestrator = Orchestrator.__new__(Orchestrator)
+        orchestrator = mock_orchestrator_with_prompt_builder
         orchestrator.state = state
-        orchestrator.intent_router = IntentRouter()
-        orchestrator._routing_config = None
-        orchestrator._theme = None
-        orchestrator._lore_retriever = None
+        orchestrator.prompt_builder.state = state
         orchestrator.genre_pack = None
 
         context = orchestrator._build_agent_context("npc", "talk to Greta")

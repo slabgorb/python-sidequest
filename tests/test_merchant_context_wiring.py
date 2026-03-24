@@ -111,15 +111,37 @@ def _make_game_state(npcs: list[NPC] | None = None) -> GameState:
 def _build_orchestrator(state: GameState, genre_pack=None):
     """Construct an Orchestrator wired to the given state."""
     from sidequest.orchestrator import Orchestrator
+    from sidequest.prompt_builder import PromptBuilder
+    from sidequest.agents.intent_router import IntentRouter
+    from unittest.mock import MagicMock
 
     orch = Orchestrator.__new__(Orchestrator)
     orch.state = state
     orch.genre_pack = genre_pack
     orch.channel = None
     orch._lore_retriever = None
-    # Provide a minimal intent router with _extract_target_npc
-    from sidequest.agents.intent_router import IntentRouter
+    orch._wish_engine = MagicMock()
+    orch._wish_engine.evaluate = MagicMock(return_value=None)
+    orch.quiet_turn_count = 0
+    orch.pacing_threshold = 3
+    orch._theme = None
+    orch._routing_config = None
+    orch._pending_escalation_beats = []
+    orch._continuity_corrections = ""
+    orch._npc_prompt_builder = None
+    orch._scenario_pack = None
+    orch._scenario_assignment = None
+    orch._pacing_runtime = None
+    orch._placed_evidence = []
     orch.intent_router = IntentRouter()
+    orch.prompt_builder = PromptBuilder(
+        genre_pack=genre_pack,
+        state=state,
+        wish_engine=orch._wish_engine,
+        lore_retriever=None,
+        npc_prompt_builder=None,
+        intent_router=orch.intent_router,
+    )
     return orch
 
 

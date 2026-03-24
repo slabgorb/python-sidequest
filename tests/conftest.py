@@ -221,3 +221,53 @@ def world_at_every_maturity(request):
 def veteran_world():
     """Dense veteran-level GameState for testing late-game features."""
     return WorldBuilder("low_fantasy").at_maturity(Maturity.VETERAN).build()
+
+
+# ---------------------------------------------------------------------------
+# Orchestrator mocks for context builder testing
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def mock_orchestrator_with_prompt_builder(game_state: GameState) -> MagicMock:
+    """Properly mocked Orchestrator with PromptBuilder for context tests.
+    
+    Uses __new__ to bypass __init__ but adds all required attributes
+    that _build_agent_context() and other methods depend on.
+    """
+    from sidequest.orchestrator import Orchestrator
+    from sidequest.prompt_builder import PromptBuilder
+    
+    orch = Orchestrator.__new__(Orchestrator)
+    orch.state = game_state
+    orch.genre_pack = None
+    orch.quiet_turn_count = 0
+    orch.pacing_threshold = 3
+    orch._theme = None
+    orch._routing_config = None
+    orch._pending_escalation_beats = []
+    orch._wish_engine = MagicMock()
+    orch._wish_engine.evaluate = MagicMock(return_value=None)
+    orch._lore_retriever = None
+    orch._continuity_corrections = ""
+    orch.intent_router = MagicMock()
+    orch.intent_router.route = MagicMock(return_value=None)
+    orch._npc_prompt_builder = None
+    
+    # Scenario pack state (needed by _sync_prompt_builder_state)
+    orch._scenario_pack = None
+    orch._scenario_assignment = None
+    orch._pacing_runtime = None
+    orch._placed_evidence = []
+    
+    # PromptBuilder is now required
+    orch.prompt_builder = PromptBuilder(
+        genre_pack=None,
+        state=game_state,
+        wish_engine=orch._wish_engine,
+        lore_retriever=orch._lore_retriever,
+        npc_prompt_builder=None,
+        intent_router=orch.intent_router,
+    )
+    
+    return orch

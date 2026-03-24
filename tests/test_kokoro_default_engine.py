@@ -219,6 +219,7 @@ class TestWarmUpIntegration:
     @pytest.mark.asyncio
     async def test_warm_up_calls_model_manager_ensure_ready(self):
         """SynthesisStream.warm_up() should trigger model_manager.ensure_ready()."""
+        from unittest.mock import patch
         from sidequest.voice.kokoro import KokoroEngine
 
         mock_manager = AsyncMock()
@@ -226,13 +227,15 @@ class TestWarmUpIntegration:
 
         engine = KokoroEngine(model_manager=mock_manager)
 
-        await engine.warm_up()
+        with patch.object(engine, "_load_model"):
+            await engine.warm_up()
 
         mock_manager.ensure_ready.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_warm_up_sets_engine_ready(self):
         """After warm_up(), KokoroEngine.is_ready should be True."""
+        from unittest.mock import patch
         from sidequest.voice.kokoro import KokoroEngine
 
         mock_manager = AsyncMock()
@@ -241,7 +244,8 @@ class TestWarmUpIntegration:
         engine = KokoroEngine(model_manager=mock_manager)
         assert not engine.is_ready
 
-        await engine.warm_up()
+        with patch.object(engine, "_load_model"):
+            await engine.warm_up()
 
         assert engine.is_ready
 

@@ -1,0 +1,10 @@
+# repos_topology
+# Repository ownership, symlinks, and edit zones
+
+# Required field: path
+# Required field: type
+# Recommended field: owns
+# Recommended field: never_edit
+# Recommended field: symlinks
+
+<!-- Content here -->

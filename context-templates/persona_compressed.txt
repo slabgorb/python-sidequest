@@ -1,0 +1,10 @@
+# persona_compressed
+# Compressed persona for HANDOFF tier
+
+# character: required
+# style: required
+# role: required
+
+character: ""
+style: ""
+role: ""

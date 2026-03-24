@@ -119,6 +119,17 @@ def _make_orchestrator(
     orch._npc_beliefs = {}
     orch._pending_npc_actions = []
 
+    # PromptBuilder for context assembly
+    from sidequest.prompt_builder import PromptBuilder
+    orch.prompt_builder = PromptBuilder(
+        genre_pack=orch.genre_pack,
+        state=orch.state,
+        wish_engine=orch._wish_engine,
+        lore_retriever=orch._lore_retriever,
+        npc_prompt_builder=None,
+        intent_router=None,
+    )
+
     # Mock intent router — always route to narrator
     mock_route = MagicMock()
     mock_route.primary_agent = "narrator"

@@ -1,0 +1,7 @@
+# session_header
+# Active session metadata (story, workflow, phase)
+
+# Required field: Story Details
+# Required field: Workflow Tracking
+
+<!-- Content here -->
