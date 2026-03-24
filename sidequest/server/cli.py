@@ -13,6 +13,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="SideQuest Game Server")
     parser.add_argument("--genre", default="low_fantasy", help="Genre pack name")
     parser.add_argument("--world", default=None, help="World within genre pack")
+    parser.add_argument("--scenario", default=None, help="Scenario pack name (e.g. midnight_express)")
     parser.add_argument("--port", type=int, default=8765, help="Server port")
     parser.add_argument(
         "--save-dir",
@@ -43,7 +44,9 @@ def run_server(args=None) -> None:
     )
 
     enable_tts = not getattr(args, "no_tts", False)
-    server = GameServer(genre=args.genre, save_dir=save_dir, world=args.world, enable_tts=enable_tts)
+    scenario = getattr(args, "scenario", None)
+    server = GameServer(genre=args.genre, save_dir=save_dir, world=args.world,
+                        enable_tts=enable_tts, scenario=scenario)
     app = server.create_app()
 
     print(f"SideQuest server starting on port {args.port}")

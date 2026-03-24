@@ -587,6 +587,13 @@ def _make_mock_orchestrator():
     orch._build_agent_context = MagicMock(return_value="Mock context")
     orch.composer = MagicMock()
     orch.genre_pack = MagicMock()
+    orch._scenario_name = None
+    orch._scenario_pack = None
+    orch._scenario_assignment = None
+    orch._placed_evidence = []
+    orch._pacing_runtime = None
+    orch._depth_tracker = None
+    orch._npc_prompt_builder = None
 
     # Mock send_streaming on the narrator session for streaming tests
     async def _fake_send_streaming(msg):

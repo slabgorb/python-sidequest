@@ -25,6 +25,7 @@ class Intent(str, Enum):
     WORLD_QUERY = "world_query"
     META = "meta"
     TELL_NPC = "tell_npc"
+    ACCUSE = "accuse"
 
 
 VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state"}
@@ -38,6 +39,7 @@ DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.WORLD_QUERY: "world_state",
     Intent.META: "narrator",
     Intent.TELL_NPC: "npc",
+    Intent.ACCUSE: "narrator",
 }
 
 
@@ -138,6 +140,16 @@ class IntentRouter:
                 agents=["combat"],
                 confidence=0.7,
                 reasoning=f"Combat keyword detected in: {player_input}",
+            )
+
+        # Accusation keywords — scenario pack whodunit/rat-hunt mechanic
+        accuse_keywords = {"accuse", "i accuse", "it was", "the killer is", "the murderer is", "the rat is"}
+        if any(kw in lower_input for kw in accuse_keywords):
+            return IntentRoute(
+                intent=Intent.ACCUSE,
+                agents=["narrator"],
+                confidence=0.8,
+                reasoning=f"Accusation keyword detected in: {player_input}",
             )
 
         # Identify target NPC from player input

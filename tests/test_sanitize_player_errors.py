@@ -105,7 +105,21 @@ def _make_orchestrator(
     # Prompt composer, wish engine, lore retriever
     orch.composer = MagicMock()
     orch._wish_engine = MagicMock()
+    orch._scenario_name = None
+    orch._scenario_pack = None
+    orch._scenario_assignment = None
+    orch._placed_evidence = []
+    orch._pacing_runtime = None
+    orch._depth_tracker = None
+    orch._npc_prompt_builder = None
     orch._wish_engine.evaluate = MagicMock(return_value=None)
+    orch._scenario_name = None
+    orch._scenario_pack = None
+    orch._scenario_assignment = None
+    orch._placed_evidence = []
+    orch._pacing_runtime = None
+    orch._depth_tracker = None
+    orch._npc_prompt_builder = None
     orch._lore_retriever = None
     orch._continuity_corrections = ""
 

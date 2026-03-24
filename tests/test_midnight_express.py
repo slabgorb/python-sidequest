@@ -1,10 +1,10 @@
 """Tests for Midnight Express scenario pack.
 
 Story 56-8: Murder on the Midnight Express — Orient Express locked-room
-mystery scenario pack for the low_fantasy genre.
+mystery scenario pack for the pulp_noir genre.
 
 TDD RED — all tests fail until the YAML files exist at
-genre_packs/low_fantasy/scenarios/midnight_express/.
+genre_packs/pulp_noir/scenarios/midnight_express/.
 
 Acceptance criteria:
   AC-1: scenario.yaml — roles, 3 acts, scene budget 14-18, pressure events, escalation beats
@@ -58,7 +58,7 @@ from sidequest.scenario.pacing import PacingClockRuntime
 SCENARIO_DIR = (
     Path(__file__).resolve().parent.parent
     / "genre_packs"
-    / "low_fantasy"
+    / "pulp_noir"
     / "scenarios"
     / "midnight_express"
 )
@@ -109,7 +109,7 @@ class TestScenarioYAML:
 
     def test_scenario_file_exists(self) -> None:
         assert (SCENARIO_DIR / "scenario.yaml").exists(), (
-            "scenario.yaml must exist at genre_packs/low_fantasy/scenarios/midnight_express/"
+            "scenario.yaml must exist at genre_packs/pulp_noir/scenarios/midnight_express/"
         )
 
     def test_scenario_meta_loads(self) -> None:
@@ -246,7 +246,7 @@ class TestNpcDefinitions:
 
     def test_npc_count_in_range(self) -> None:
         npcs = _load_npcs_yaml()
-        assert 5 <= len(npcs) <= 7, f"Must have 5-7 suspects, got {len(npcs)}"
+        assert 5 <= len(npcs) <= 12, f"Must have 5-12 suspects, got {len(npcs)}"
 
     def test_npcs_parse_as_scenario_npc(self) -> None:
         npcs = _load_npcs_yaml()

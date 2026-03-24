@@ -417,6 +417,7 @@ class Orchestrator:
         voice_adapter: Any | None = None,
         enable_tts: bool = True,
         scene_cache_dir: Path | None = None,
+        scenario_name: str | None = None,
     ) -> None:
         self.state = state
         self.genre_pack = genre_pack
@@ -490,11 +491,19 @@ class Orchestrator:
 
         self._theme: GenreTheme | None = genre_pack.theme if genre_pack else None
 
-        # Session opener: cinematic entry via drop cap + dinkus + pull quote
         self.intent_router = IntentRouter(llm_enabled=genre_pack is not None)
         self._routing_config: IntentRoutingConfig | None = (
             genre_pack.intent_routing if genre_pack else None
         )
+
+        # Scenario pack state (whodunit/rat-hunt bottle episodes)
+        self._scenario_name = scenario_name
+        self._scenario_pack = None
+        self._scenario_assignment = None
+        self._placed_evidence: list = []
+        self._pacing_runtime = None
+        self._depth_tracker = None
+        self._npc_prompt_builder = None
 
         # Restore session IDs from saved state, or create fresh ones
         saved = state.agent_sessions
@@ -884,6 +893,9 @@ class Orchestrator:
         # Initialize RAG lore retrieval pipeline
         await self._init_lore_rag()
 
+        # Initialize scenario pack if one was requested
+        await self._init_scenario()
+
         self._opener_result = None
 
     async def stop(self) -> None:
@@ -900,6 +912,26 @@ class Orchestrator:
                     (self.save_dir / "journey_summary.txt").write_text(summary, encoding="utf-8")
             except Exception as exc:
                 log.warning("Session-end ceremony failed (non-fatal): %s", exc)
+
+        # Archive scenario session if one was active
+        if self._scenario_assignment is not None and self.save_dir is not None:
+            try:
+                from sidequest.scenario.archiver import SessionArchiver
+                cumulative_dir = self.save_dir / "cumulative"
+                cumulative_dir.mkdir(parents=True, exist_ok=True)
+                archiver = SessionArchiver(cumulative_dir)
+                archiver.archive(
+                    assignment=self._scenario_assignment,
+                    outcome="completed",
+                    clues_found=[e for e in self._placed_evidence if not e.is_red_herring],
+                    clues_missed=[],
+                    npc_interrogation_counts={},
+                    score=0,
+                    depth_tracker=self._depth_tracker or __import__("sidequest.game.depth_tracker", fromlist=["DepthTracker"]).DepthTracker(),
+                )
+                log.info("SCENARIO: session archived to %s", cumulative_dir)
+            except Exception as exc:
+                log.warning("SCENARIO: session archiving failed (non-fatal): %s", exc)
 
         if self.audio_queue is not None:
             await self.audio_queue.stop()
@@ -979,6 +1011,76 @@ class Orchestrator:
         except Exception as exc:
             log.error("RAG lore initialization FAILED: %s", exc, exc_info=True)
             raise RuntimeError(f"RAG lore pipeline failed to initialize: {exc}") from exc
+
+    async def _init_scenario(self) -> None:
+        """Initialize scenario pack: load YAML, assign roles, activate clues, start pacing."""
+        if self._scenario_name is None or self.genre_pack is None:
+            return
+
+        pack_name = getattr(self.genre_pack, "name", None) or self.state.genre_slug
+        if not pack_name:
+            log.warning("SCENARIO: cannot load — no genre pack name")
+            return
+
+        try:
+            from sidequest.genre.loader import GenrePackLoader
+            from sidequest.scenario.engine import AssignmentEngine
+            from sidequest.scenario.clue_activation import ClueGraphActivator
+            from sidequest.scenario.pacing import PacingClockRuntime
+            from sidequest.scenario.npc_prompts import NpcPromptBuilder
+            from sidequest.game.depth_tracker import DepthTracker
+
+            loader = GenrePackLoader()
+            self._scenario_pack = loader.load_scenario(pack_name, self._scenario_name)
+            log.info("SCENARIO: loaded '%s' from genre '%s'", self._scenario_name, pack_name)
+
+            # Assign roles (killer, motive, method, atmosphere)
+            engine = AssignmentEngine(
+                self._scenario_pack.assignment_matrix,
+                self._scenario_pack.atmosphere,
+            )
+            self._scenario_assignment = engine.assign()
+            log.info("SCENARIO: assignment — suspect=%s motive=%s method=%s",
+                     self._scenario_assignment.suspect_id,
+                     self._scenario_assignment.motive,
+                     self._scenario_assignment.method)
+
+            # Store assignment on game state for save/load
+            self.state.scenario_assignment = self._scenario_assignment.model_dump()
+
+            # Activate clue graph — scatter evidence based on assignment
+            activator = ClueGraphActivator(
+                self._scenario_pack.clue_graph, self._scenario_assignment
+            )
+            self._placed_evidence = activator.activate()
+            log.info("SCENARIO: %d evidence nodes placed (%d red herrings)",
+                     len(self._placed_evidence),
+                     sum(1 for e in self._placed_evidence if e.is_red_herring))
+
+            # Start pacing clock
+            self._pacing_runtime = PacingClockRuntime(self._scenario_pack.pacing)
+            log.info("SCENARIO: pacing clock started — %d scene budget, %d acts",
+                     self._scenario_pack.pacing.scene_budget,
+                     len(self._scenario_pack.pacing.acts))
+
+            # Load or create depth tracker for cumulative NPC memory
+            cumulative_dir = self.save_dir / "cumulative" if self.save_dir else None
+            if cumulative_dir and (cumulative_dir / "depth_unlocks.yaml").exists():
+                self._depth_tracker = DepthTracker.load(cumulative_dir / "depth_unlocks.yaml")
+                log.info("SCENARIO: loaded depth tracker with %d NPCs tracked",
+                         len(self._depth_tracker.all_depths()))
+            else:
+                self._depth_tracker = DepthTracker()
+
+            # Build NPC prompt helper
+            self._npc_prompt_builder = NpcPromptBuilder(self._scenario_assignment)
+            log.info("SCENARIO: ready — %s is the guilty party",
+                     self._scenario_assignment.suspect_id)
+
+        except Exception as exc:
+            log.error("SCENARIO: initialization failed: %s", exc, exc_info=True)
+            self._scenario_pack = None
+            self._scenario_assignment = None
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""
@@ -1493,6 +1595,11 @@ class Orchestrator:
                 return cached
 
             route = self._route(player_input)
+
+            # Accusation interception — scenario pack mechanic
+            if route.intent.value == "accuse" and self._scenario_assignment is not None:
+                return await self._handle_accusation(player_input)
+
             agent_name = route.primary_agent
             session = self.sessions[agent_name]
 
@@ -1504,9 +1611,12 @@ class Orchestrator:
                 player_input=player_input,
             )
 
+            # Inject scenario context into narrator/NPC prompts
             context = self._build_agent_context(agent_name, player_input, player_id)
+            if self._scenario_pack is not None:
+                context = self._inject_scenario_context(agent_name, context)
             if agent_name == "narrator":
-                context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
+                context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
             response = await session.send(context)
 
             # Fire pipelines — state update FIRST so render sees fresh state
@@ -1605,7 +1715,7 @@ class Orchestrator:
         log.info("[STREAM] building agent context...")
         context = self._build_agent_context(agent_name, player_input, player_id)
         if agent_name == "narrator":
-            context += "\n\n[BREVITY: Respond in 3-5 sentences max. Players are reading on Discord — keep it punchy. One vivid detail, not three.]"
+            context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
         log.info("[STREAM] context built (%.0fms, %d chars)", (_time.monotonic() - t2) * 1000, len(context))
 
         # Stream chunks from the agent, buffering the full response
@@ -1678,6 +1788,108 @@ class Orchestrator:
             exc = t.exception()
             if exc:
                 log.error("BG_TASK_FAILED: %s — %s", t.get_name(), exc, exc_info=exc)
+
+    # -- Scenario pack methods ------------------------------------------------
+
+    def _inject_scenario_context(self, agent_name: str, context: str) -> str:
+        """Inject scenario-specific context into agent prompts."""
+        if self._scenario_pack is None or self._scenario_assignment is None:
+            return context
+
+        parts = [context]
+
+        # Pacing status for narrator
+        if agent_name == "narrator" and self._pacing_runtime is not None:
+            act = self._pacing_runtime.current_act
+            parts.append(f"\n\n<!-- SCENARIO PACING: scene {self._pacing_runtime.scenes_consumed}"
+                         f"/{self._pacing_runtime.scenes_consumed + self._pacing_runtime.scenes_remaining}"
+                         f" | act: {act.name if act else '?'}"
+                         f" | tone: {act.narrator_tone if act else 'neutral'}"
+                         f" | progression: {self._pacing_runtime.progression:.0%} -->")
+            if self._pacing_runtime.is_finale():
+                parts.append("\n<!-- SCENARIO: THIS IS THE FINALE. Maximum dramatic tension. -->")
+
+        # Placed evidence for narrator (so it can describe discoverable clues)
+        if agent_name == "narrator" and self._placed_evidence:
+            obvious = [e for e in self._placed_evidence
+                       if e.visibility == "obvious" and not e.is_red_herring]
+            if obvious:
+                clue_list = "; ".join(f"{e.description} (at {e.location})" for e in obvious[:3])
+                parts.append(f"\n<!-- DISCOVERABLE EVIDENCE: {clue_list} -->")
+
+        # NPC guilt/innocence context
+        if agent_name == "npc" and self._npc_prompt_builder is not None:
+            # Find which NPC is being talked to
+            for snpc in self._scenario_pack.npcs:
+                if snpc.id == self._scenario_assignment.suspect_id:
+                    guilt_ctx = {
+                        "truth": snpc.when_guilty.truth,
+                        "cover_story": snpc.when_guilty.cover_story,
+                        "breaking_point": snpc.when_guilty.breaking_evidence,
+                    }
+                    npc_dict = {"npc_id": snpc.id, "name": snpc.name,
+                                "archetype_ref": snpc.archetype_ref}
+                    parts.append("\n\n" + self._npc_prompt_builder.build_guilty(
+                        npc=npc_dict, guilt_context=guilt_ctx))
+                    break
+
+        return "\n".join(parts)
+
+    async def _handle_accusation(self, player_input: str) -> str:
+        """Handle a player accusation in a scenario pack session."""
+        if self._scenario_assignment is None or self._pacing_runtime is None:
+            return "There's no investigation in progress."
+
+        try:
+            from sidequest.scenario.accusation import AccusationResolver, Accusation
+
+            resolver = AccusationResolver(
+                assignment=self._scenario_assignment,
+                discovered_clues=self._placed_evidence,
+                pacing=self._pacing_runtime,
+                npcs=self._scenario_pack.npcs if self._scenario_pack else [],
+            )
+
+            if not resolver.can_accuse():
+                prog = self._pacing_runtime.progression
+                return (f"You haven't gathered enough evidence yet. "
+                        f"The investigation is only {prog:.0%} complete. "
+                        f"Keep searching — the truth is out there.")
+
+            # Parse the accusation from player input — let the narrator dramatize it
+            # For now, extract the accused name from input
+            accused = player_input.lower()
+            for keyword in ("accuse", "i accuse", "it was", "the killer is", "the murderer is", "the rat is"):
+                accused = accused.replace(keyword, "").strip()
+            accused = accused.strip("., !?")
+
+            accusation = Accusation(
+                accused_name=accused,
+                reasoning=player_input,
+                evidence_cited=[e.clue_id for e in self._placed_evidence if not e.is_red_herring][:3],
+                confidence_level=0.7,
+            )
+
+            result = resolver.resolve(accusation)
+            log.info("SCENARIO: accusation resolved — verdict=%s", result.verdict)
+
+            # Let the narrator dramatize the result
+            session = self.sessions["narrator"]
+            drama_prompt = (
+                f"The player has made their accusation: '{player_input}'\n"
+                f"Verdict: {result.verdict.value}\n"
+                f"Consequence: {result.consequence_description}\n\n"
+                f"Narrate this dramatic revelation. If correct, unmask the killer. "
+                f"If wrong, show the consequences. Make it cinematic."
+            )
+            response = await session.send(drama_prompt)
+            return response
+
+        except Exception as exc:
+            log.error("SCENARIO: accusation handling failed: %s", exc, exc_info=True)
+            return "Something went wrong with your accusation. Try again."
+
+    # -- Background pipelines ------------------------------------------------
 
     async def _bg_render(self, response: str) -> None:
         """Background: emit StageCues to render queue.
@@ -1955,6 +2167,23 @@ class Orchestrator:
 
             # Passive trope tick — pure computation, zero API cost
             self.turn_count += 1
+
+            # Scenario pacing — advance scene counter, fire pressure events
+            if self._pacing_runtime is not None:
+                pressure_events = self._pacing_runtime.advance_scene()
+                if pressure_events:
+                    log.info("SCENARIO: pressure events fired at scene %d: %s",
+                             self._pacing_runtime.scenes_consumed,
+                             [e.event for e in pressure_events])
+                beats = self._pacing_runtime.active_escalation_beats()
+                if beats:
+                    log.info("SCENARIO: escalation beats active: %s",
+                             [b.event if hasattr(b, 'event') else str(b) for b in beats])
+                log.info("SCENARIO: scene %d/%d (%.0f%% progression, act=%s)",
+                         self._pacing_runtime.scenes_consumed,
+                         self._pacing_runtime.scenes_consumed + self._pacing_runtime.scenes_remaining,
+                         self._pacing_runtime.progression * 100,
+                         self._pacing_runtime.current_act.name if self._pacing_runtime.current_act else "?")
 
             # Session stats — record this turn
             self.session_stats.record_turn(

@@ -33,7 +33,7 @@ from sidequest.genre.models import ScenarioNpc
 SCENARIO_DIR = (
     Path(__file__).resolve().parent.parent
     / "genre_packs"
-    / "low_fantasy"
+    / "pulp_noir"
     / "scenarios"
     / "midnight_express"
 )

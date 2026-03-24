@@ -86,6 +86,15 @@ def _make_orchestrator():
         # Background task retention set
         orc._bg_tasks: set = set()
 
+        # Scenario pack state
+        orc._scenario_name = None
+        orc._scenario_pack = None
+        orc._scenario_assignment = None
+        orc._placed_evidence = []
+        orc._pacing_runtime = None
+        orc._depth_tracker = None
+        orc._npc_prompt_builder = None
+
         return orc
 
 
