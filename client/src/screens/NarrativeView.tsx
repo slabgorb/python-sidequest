@@ -72,8 +72,10 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
         });
         break;
       case MessageType.SESSION_EVENT: {
-        flushChunks();
         const event = msg.payload.event as string;
+        // Skip non-display events (theme, connect, ready are infrastructure)
+        if (event === "theme_css" || event === "connected" || event === "ready") break;
+        flushChunks();
         const playerName = msg.payload.player_name as string;
         const label =
           event === "join"
