@@ -38,6 +38,7 @@ class GameServer:
         self._genre_pack = None
         self.audio_interpreter = None
         self._builders: dict[str, Any] = {}  # player_id → CharacterBuilder
+        self._recent_render_hashes: set[str] = set()
 
         from sidequest.server.tts_service import TTSService
         self.tts_service = TTSService(enable=enable_tts)
@@ -151,6 +152,17 @@ class GameServer:
         if image_path is None or not Path(image_path).exists() or Path(image_path).stat().st_size == 0:
             log.warning("DEGRADED: render complete but image missing or empty: %s", image_path)
             return
+
+        # Dedup: skip if we recently broadcast an image with the same tier + description
+        import hashlib
+        dedup_key = hashlib.md5(f"{tier}:{description[:80]}".encode()).hexdigest()
+        if dedup_key in self._recent_render_hashes:
+            log.info("SKIP: duplicate render suppressed (tier=%s desc=%s)", tier, description[:40])
+            return
+        self._recent_render_hashes.add(dedup_key)
+        # Cap the set size to prevent unbounded growth
+        if len(self._recent_render_hashes) > 50:
+            self._recent_render_hashes.clear()
 
         # Copy to serves dir with unique name
         RENDERS_DIR.mkdir(parents=True, exist_ok=True)
