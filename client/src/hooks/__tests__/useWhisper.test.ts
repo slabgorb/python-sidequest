@@ -11,14 +11,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Mock LocalTranscriber
 vi.mock("@/audio/LocalTranscriber", () => {
-  const MockTranscriber = vi.fn().mockImplementation(() => ({
-    status: "unloaded",
-    isWebGPU: false,
-    initialize: vi.fn().mockImplementation(async function (this: any) {
-      this.status = "ready";
-    }),
-    transcribe: vi.fn().mockResolvedValue("Hello world"),
-  }));
+  const MockTranscriber = vi.fn().mockImplementation(function () {
+    return {
+      status: "unloaded",
+      isWebGPU: false,
+      initialize: vi.fn().mockImplementation(async function (this: any) {
+        this.status = "ready";
+      }),
+      transcribe: vi.fn().mockResolvedValue("Hello world"),
+    };
+  });
   return { LocalTranscriber: MockTranscriber };
 });
 

@@ -24,16 +24,18 @@ describe("audioToFloat32", () => {
       sampleRate: 48000,
     };
 
-    const MockOfflineAudioContext = vi.fn().mockImplementation(() => ({
-      decodeAudioData: vi.fn().mockResolvedValue(mockDecodedBuffer),
-      createBufferSource: vi.fn().mockReturnValue({
-        buffer: null,
-        connect: vi.fn(),
-        start: vi.fn(),
-      }),
-      destination: {},
-      startRendering: vi.fn().mockResolvedValue(mockRenderedBuffer),
-    }));
+    const MockOfflineAudioContext = vi.fn().mockImplementation(function () {
+      return {
+        decodeAudioData: vi.fn().mockResolvedValue(mockDecodedBuffer),
+        createBufferSource: vi.fn().mockReturnValue({
+          buffer: null,
+          connect: vi.fn(),
+          start: vi.fn(),
+        }),
+        destination: {},
+        startRendering: vi.fn().mockResolvedValue(mockRenderedBuffer),
+      };
+    });
 
     vi.stubGlobal("OfflineAudioContext", MockOfflineAudioContext);
 
