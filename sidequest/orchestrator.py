@@ -992,7 +992,8 @@ class Orchestrator:
             log.info("RAG lore pipeline activated (db=%s, npcs_indexed=%d)",
                      lore_db_path, len(self.state.npc_registry.npcs))
         except Exception as exc:
-            log.warning("RAG lore initialization failed, falling back to static: %s", exc)
+            log.error("RAG lore initialization FAILED: %s", exc, exc_info=True)
+            raise RuntimeError(f"RAG lore pipeline failed to initialize: {exc}") from exc
 
     def _route(self, player_input: str) -> IntentRoute:
         """Classify player input via IntentRouter and apply genre config."""

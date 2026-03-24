@@ -20,7 +20,9 @@ def _estimate_tokens(text: str) -> int:
     return max(1, len(text.split()) * 4 // 3)
 
 
-def _slug(name: str) -> str:
+def _slug(name: str | None) -> str:
+    if not name:
+        return "unknown"
     s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     return re.sub(r"-{2,}", "-", s)
 
@@ -380,7 +382,7 @@ def _collect_chapters(history: dict, world_slug: str) -> list[LoreFragment]:
 
         # NPC descriptions
         for npc in chapter.get("npcs", []):
-            name = npc.get("name", "unknown")
+            name = npc.get("name") or npc.get("archetype") or "unknown"
             archetype = npc.get("archetype", "")
             notes = npc.get("notes", "")
             location = npc.get("location", "")
