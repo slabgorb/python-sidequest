@@ -1398,19 +1398,23 @@ class Orchestrator:
         t3 = _time.monotonic()
         full_parts: list[str] = []
         chunk_count = 0
+        is_combat = agent_name == "combat"
         async for chunk in session.send_streaming(context):
             full_parts.append(chunk)
             chunk_count += 1
             if chunk_count == 1:
                 log.info("[STREAM] first chunk received (%.1fs)", _time.monotonic() - t3)
-            yield chunk
+            # Buffer combat agent chunks — don't yield until we strip JSON patch
+            if not is_combat:
+                yield chunk
 
         response = "".join(full_parts)
         log.info("[STREAM] streaming complete: %d chunks, %d chars (%.1fs total)", chunk_count, len(response), _time.monotonic() - t3)
 
-        # Extract and apply combat patch from combat agent response
-        if agent_name == "combat":
+        # Extract combat patch and yield clean narrative (without JSON block)
+        if is_combat:
             response = self._extract_and_apply_combat_patch(response)
+            yield response
 
         # Continuity check: detect narrator drift for correction on next turn
         if agent_name == "narrator":
