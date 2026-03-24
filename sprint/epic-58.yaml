@@ -93,6 +93,7 @@ stories:
     status: backlog
     repos: pennyfarthing
     workflow: tdd
+    review_verdict: approved
   - id: 58-9
     title: 'WIRING: Slim orchestrator dispatches through extracted services — verify all integration points'
     points: 3

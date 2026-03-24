@@ -1697,3 +1697,8 @@ completed_stories:
     title: 'WIRING: Slim orchestrator dispatches through extracted services — verify all integration points'
     points: 3
     completed: '2026-03-24'
+  - id: 58-8
+    epic: ''
+    title: Game lobby — server presents available saves and genre packs, client picks on connect
+    points: 3
+    completed: '2026-03-24'
