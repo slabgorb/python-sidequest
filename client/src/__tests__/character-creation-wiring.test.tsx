@@ -10,7 +10,7 @@
  *  - Completion transitions to game view
  *  - Returning players skip creation
  */
-import { render, screen, within, act } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import App from "../App";
