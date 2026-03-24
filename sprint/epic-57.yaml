@@ -163,9 +163,12 @@ stories:
     title: "AudioStatus bar — now-playing track, volume sliders for music/SFX/voice"
     points: 2
     priority: p2
-    status: backlog
+    status: in_review
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    branch: feat/57-16-audio-status-bar
   - id: 57-17
     title: "Character sheet and inventory overlays — keyboard toggle, WebSocket state sync"
     points: 3
