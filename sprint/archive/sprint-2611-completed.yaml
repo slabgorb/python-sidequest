@@ -1632,3 +1632,8 @@ completed_stories:
     title: NarrativeView — scrolling HTML narrative with inline images and narration chunks
     points: 3
     completed: '2026-03-24'
+  - id: 57-3
+    epic: ''
+    title: InputBar — action text input with aside toggle and keyboard submit
+    points: 2
+    completed: '2026-03-24'
