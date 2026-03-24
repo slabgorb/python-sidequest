@@ -17,6 +17,7 @@ export default defineConfig({
       '/ws': { target: 'ws://localhost:8765', ws: true },
       '/api': { target: 'http://localhost:8765' },
       '/genre': { target: 'http://localhost:8765' },
+      '/renders': { target: 'http://localhost:8765' },
     },
   },
   test: {
