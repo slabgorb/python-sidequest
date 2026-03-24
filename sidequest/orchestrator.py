@@ -31,7 +31,6 @@ Architecture
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import re
 import tempfile
@@ -111,7 +110,7 @@ class AbilityAnnouncement:
     new_abilities: list[str] = field(default_factory=list)
 
 
-from sidequest.agents.claude_agent import (  # noqa: E402
+from sidequest.agents.claude_agent import (  # noqa: E402, F401
     RESPONSE_TIMEOUT,
     AgentError,
     AgentSession,
