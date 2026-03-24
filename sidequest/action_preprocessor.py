@@ -121,24 +121,26 @@ class ActionPreprocessor:
 
         # If any key is missing, fill from raw input
         if not you:
-            you = f"You {raw_text.lstrip('I ').lstrip('i ')}"
+            you = f"You {self._strip_first_person(raw_text)}"
         if not named:
-            named = f"{character_name} {raw_text.lstrip('I ').lstrip('i ')}"
+            named = f"{character_name} {self._strip_first_person(raw_text)}"
         if not intent:
             intent = raw_text
 
         return PreprocessedAction(you=you, named=named, intent=intent)
 
     @staticmethod
-    def _passthrough(raw_text: str, character_name: str) -> PreprocessedAction:
-        """Build a passthrough result from raw input when LLM fails."""
-        stripped = raw_text
-        # Simple first-person removal for passthrough
+    def _strip_first_person(text: str) -> str:
+        """Remove leading 'I ' from text if present."""
         for prefix in ("I ", "i "):
-            if stripped.startswith(prefix):
-                stripped = stripped[len(prefix):]
-                break
+            if text.startswith(prefix):
+                return text[len(prefix):]
+        return text
 
+    @classmethod
+    def _passthrough(cls, raw_text: str, character_name: str) -> PreprocessedAction:
+        """Build a passthrough result from raw input when LLM fails."""
+        stripped = cls._strip_first_person(raw_text)
         return PreprocessedAction(
             you=f"You {stripped}",
             named=f"{character_name} {stripped}",
