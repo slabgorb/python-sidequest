@@ -1692,3 +1692,8 @@ completed_stories:
     title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal from cached game state'
     points: 3
     completed: '2026-03-24'
+  - id: 58-9
+    epic: ''
+    title: 'WIRING: Slim orchestrator dispatches through extracted services — verify all integration points'
+    points: 3
+    completed: '2026-03-24'
