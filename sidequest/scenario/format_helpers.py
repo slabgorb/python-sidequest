@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import re
-
 
 def escape_xml(text: str) -> str:
     """Escape XML-special characters in user-supplied data.
