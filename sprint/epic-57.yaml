@@ -41,7 +41,9 @@ stories:
     title: Genre CSS theming — load genre pack stylesheets as real CSS, CSS variable injection
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
   - id: 57-5
