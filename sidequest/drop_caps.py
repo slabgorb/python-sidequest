@@ -140,7 +140,9 @@ class DropCapResolver:
         )
 
 
-def render_drop_cap_html(*, letter: str, asset_path: Path, text: str) -> str:
+def render_drop_cap_html(
+    *, letter: str, asset_path: Path, text: str, pack_dir: Path | None = None,
+) -> str:
     """Render a narration block with an illuminated drop cap."""
     # Strip the first occurrence of the letter from the visible text
     rest = text[1:] if text and text[0].upper() == letter.upper() else text
@@ -150,9 +152,19 @@ def render_drop_cap_html(*, letter: str, asset_path: Path, text: str) -> str:
         if idx is not None:
             rest = text[:idx] + text[idx + 1 :]
 
+    # Use server-relative URL so QWebEngine can load it
+    if pack_dir is not None:
+        try:
+            rel = asset_path.relative_to(pack_dir)
+            src = f"/genre/{rel}"
+        except ValueError:
+            src = f"file://{asset_path}"
+    else:
+        src = f"file://{asset_path}"
+
     return (
         f'<div class="narration-block drop-cap-block">\n'
-        f'  <img src="file://{asset_path}" alt="{letter}" />\n'
+        f'  <img src="{src}" alt="{letter}" />\n'
         f'  <p><span class="visually-hidden">{letter}</span>{rest}</p>\n'
         f"</div>"
     )

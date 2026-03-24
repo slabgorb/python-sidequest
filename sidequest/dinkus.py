@@ -154,12 +154,21 @@ def render_dinkus_html(
     *,
     asset_path: Path | None = None,
     glyph: str | None = None,
+    pack_dir: Path | None = None,
 ) -> str:
     """Render a dinkus scene-break element."""
     if asset_path is not None:
+        if pack_dir is not None:
+            try:
+                rel = asset_path.relative_to(pack_dir)
+                src = f"/genre/{rel}"
+            except ValueError:
+                src = f"file://{asset_path}"
+        else:
+            src = f"file://{asset_path}"
         return (
             f'<div class="dinkus">\n'
-            f'  <img src="file://{asset_path}" alt="scene break" />\n'
+            f'  <img src="{src}" alt="scene break" />\n'
             f"</div>"
         )
 

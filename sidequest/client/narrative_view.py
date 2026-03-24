@@ -207,7 +207,8 @@ class NarrativeView(QWebEngineView):
                     asset = drop_cap_resolver.resolve_asset(letter)
                     if asset:
                         html = render_drop_cap_html(
-                            letter=letter, asset_path=asset, text=segment.text
+                            letter=letter, asset_path=asset, text=segment.text,
+                            pack_dir=drop_cap_resolver.pack_dir,
                         )
                         self.append_html(html)
                         return
@@ -218,6 +219,7 @@ class NarrativeView(QWebEngineView):
                     html = render_dinkus_html(
                         asset_path=info.get("path"),
                         glyph=info.get("glyph"),
+                        pack_dir=dinkus_resolver.pack_dir,
                     )
                     self.append_html(html)
         self.append_markdown(segment.text)
