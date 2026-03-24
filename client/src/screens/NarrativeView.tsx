@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useCallback } from "react";
+import { useEffect, useRef, useMemo, useCallback, useState } from "react";
 import DOMPurify from "dompurify";
 import { MessageType, type GameMessage } from "@/types/protocol";
 
@@ -152,6 +152,7 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
 export function NarrativeView({ messages }: NarrativeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const segments = useMemo(() => buildSegments(messages), [messages]);
 
@@ -168,6 +169,16 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
       el.scrollTop = el.scrollHeight - el.clientHeight;
     }
   }, [segments]);
+
+  // Escape closes lightbox
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxUrl(null);
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [lightboxUrl]);
 
   return (
     <div
@@ -200,8 +211,12 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
             return (
               <figure key={i} className="my-6 max-w-[45%] mx-auto">
                 <div
-                  className="bg-muted/30 rounded-lg overflow-hidden border border-border/40 shadow-sm"
+                  className="bg-muted/30 rounded-lg overflow-hidden border border-border/40 shadow-sm cursor-pointer transition-opacity hover:opacity-80"
                   style={aspectRatio ? { aspectRatio } : undefined}
+                  onClick={() => setLightboxUrl(seg.url ?? null)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === "Enter") setLightboxUrl(seg.url ?? null); }}
                 >
                   <img
                     src={seg.url}
@@ -289,6 +304,23 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
             );
         }
       })}
+
+      {/* Lightbox overlay */}
+      {lightboxUrl && (
+        <div
+          data-testid="image-lightbox"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center cursor-pointer"
+          onClick={() => setLightboxUrl(null)}
+          onKeyDown={(e) => { if (e.key === "Escape") setLightboxUrl(null); }}
+        >
+          <img
+            src={lightboxUrl}
+            alt=""
+            className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }
