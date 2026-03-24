@@ -15,13 +15,33 @@ interface NarrativeSegment {
   text?: string;
 }
 
+/** Lightweight markdown→HTML for narrator prose. No external dependency.
+ *  DOMPurify handles sanitization — we only convert markdown syntax to HTML. */
+function markdownToHtml(text: string): string {
+  return text
+    // Headers (### h3, ## h2, # h1) — must come before bold/italic
+    .replace(/^### (.+)$/gm, "<h3>$1</h3>")
+    .replace(/^## (.+)$/gm, "<h2>$1</h2>")
+    .replace(/^# (.+)$/gm, "<h1>$1</h1>")
+    // Horizontal rules
+    .replace(/^---+$/gm, "<hr>")
+    // Bold (**text**)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    // Italic (*text*)
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    // Paragraphs — double newline becomes paragraph break
+    .replace(/\n\n/g, "</p><p>")
+    // Single newlines become line breaks
+    .replace(/\n/g, "<br>");
+}
+
 function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
   const segments: NarrativeSegment[] = [];
   let chunkBuffer = "";
 
   const flushChunks = () => {
     if (chunkBuffer) {
-      segments.push({ kind: "text", html: DOMPurify.sanitize(chunkBuffer) });
+      segments.push({ kind: "text", html: DOMPurify.sanitize(markdownToHtml(chunkBuffer)) });
       chunkBuffer = "";
     }
   };
@@ -39,7 +59,7 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
         flushChunks();
         segments.push({
           kind: "text",
-          html: DOMPurify.sanitize(msg.payload.text as string),
+          html: DOMPurify.sanitize(markdownToHtml(msg.payload.text as string)),
         });
         break;
       case MessageType.IMAGE:

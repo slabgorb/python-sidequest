@@ -71,7 +71,7 @@ function latestSocket(): MockWebSocket {
   return MockWebSocket.instances[MockWebSocket.instances.length - 1];
 }
 
-/** Connect a player: fill name, select genre, click connect, open socket. */
+/** Connect a player: fill name, select genre + world, click connect, open socket. */
 async function connectPlayer(
   user: ReturnType<typeof userEvent.setup>,
   playerName = "TestHero",
@@ -81,10 +81,24 @@ async function connectPlayer(
   await user.clear(nameInput);
   await user.type(nameInput, playerName);
 
-  // Select genre if there's a dropdown
+  // Select genre
   const genreSelect = screen.queryByLabelText(/genre/i);
   if (genreSelect) {
     await user.selectOptions(genreSelect, genre);
+  }
+
+  // Wait for fetch to resolve and world dropdown to appear
+  await act(async () => {
+    vi.advanceTimersByTime(100);
+  });
+
+  // Select world (auto-selected for single-world genres like low_fantasy)
+  const worldSelect = screen.queryByLabelText(/world/i);
+  if (worldSelect && !(worldSelect as HTMLSelectElement).value) {
+    const options = (worldSelect as HTMLSelectElement).options;
+    if (options.length > 1) {
+      await user.selectOptions(worldSelect, options[1].value);
+    }
   }
 
   const connectBtn = screen.getByRole("button", { name: /connect|join|play/i });
@@ -173,15 +187,26 @@ function sessionConnectedMessage(): GameMessage {
 // ---------------------------------------------------------------------------
 // Setup / Teardown
 // ---------------------------------------------------------------------------
+const originalFetch = globalThis.fetch;
+
 beforeEach(() => {
   MockWebSocket.instances = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   globalThis.WebSocket = MockWebSocket as any;
+  // Mock /api/genres so ConnectScreen can fetch worlds
+  globalThis.fetch = vi.fn().mockResolvedValue({
+    json: async () => ({
+      low_fantasy: { worlds: ["default"] },
+      road_warrior: { worlds: ["wasteland"] },
+      elemental_harmony: { worlds: ["burning_peace", "shattered_accord"] },
+    }),
+  }) as unknown as typeof fetch;
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
 
 afterEach(() => {
   globalThis.WebSocket = originalWebSocket;
+  globalThis.fetch = originalFetch;
   vi.useRealTimers();
 });
 

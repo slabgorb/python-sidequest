@@ -38,7 +38,10 @@ class TTSService:
             log.warning("TTS engine init failed: %s", exc)
             return b""
         try:
-            result = await self._engine.synthesize(text, preset=voice_preset)
+            from sidequest.voice.protocol import VoicePreset
+            if isinstance(voice_preset, str):
+                voice_preset = VoicePreset(name=voice_preset) if voice_preset else VoicePreset(name="default")
+            result = await self._engine.synthesize(text, voice_preset)
             if isinstance(result, bytes):
                 return result
             # AudioSegment — extract raw data

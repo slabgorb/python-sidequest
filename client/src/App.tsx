@@ -98,13 +98,13 @@ function AppInner() {
   });
 
   const handleConnect = useCallback(
-    (playerName: string, genre: string) => {
+    (playerName: string, genre: string, world: string) => {
       connect();
       setConnected(true);
       setTimeout(() => {
         send({
           type: MessageType.SESSION_EVENT,
-          payload: { event: "connect", player_name: playerName, genre },
+          payload: { event: "connect", player_name: playerName, genre, world },
           player_id: "",
         });
       }, 300);
@@ -136,9 +136,11 @@ function AppInner() {
 
   return (
     <div data-testid="app" className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="border-b border-border/50 px-4 py-3">
-        <h1 className="text-lg font-bold tracking-tight">Sidequest</h1>
-      </header>
+      {sessionPhase !== "game" && (
+        <header className="border-b border-border/50 px-4 py-3">
+          <h1 className="text-lg font-bold tracking-tight">Sidequest</h1>
+        </header>
+      )}
       <main className="flex flex-col flex-1 min-h-0">
         {sessionPhase === "connect" && (
           <ConnectScreen

@@ -232,10 +232,22 @@ class GameServer:
         except Exception as exc:
             log.error("Failed to restore character builders: %s", exc, exc_info=True)
 
+    async def handle_genres(self, request: web.Request) -> web.Response:
+        """Return available genres and their worlds."""
+        from sidequest.genre.loader import GenrePackLoader
+        loader = GenrePackLoader()
+        genres = loader.list_packs()
+        result = {}
+        for g in genres:
+            worlds = loader.list_worlds(g)
+            result[g] = {"worlds": worlds}
+        return web.json_response(result)
+
     def create_app(self) -> web.Application:
         """Create the aiohttp application with WebSocket and static routes."""
         app = web.Application()
         app.router.add_get("/ws", self.handle_ws)
+        app.router.add_get("/api/genres", self.handle_genres)
 
         # Serve rendered images
         RENDERS_DIR.mkdir(parents=True, exist_ok=True)
@@ -269,8 +281,9 @@ class GameServer:
         ws = web.WebSocketResponse()
         await ws.prepare(request)
 
-        player_id = ""
-        log.info("New WebSocket connection")
+        import uuid
+        player_id = str(uuid.uuid4())
+        log.info("New WebSocket connection — assigned player_id=%s", player_id)
 
         try:
             async for raw in ws:
@@ -278,9 +291,11 @@ class GameServer:
                     try:
                         data = json.loads(raw.data)
                         msg = GameMessage.from_dict(data)
-                        player_id = msg.player_id or player_id
+                        # Use client-provided player_id if non-empty, else keep server-assigned
+                        if msg.player_id:
+                            player_id = msg.player_id
 
-                        if player_id and player_id not in self.clients:
+                        if player_id not in self.clients:
                             self.clients[player_id] = ws
                             log.info("Player registered: %s", player_id)
 
@@ -499,8 +514,16 @@ class GameServer:
         event = msg.payload.get("event", "")
         if event == "connect":
             name = msg.payload.get("player_name", "Adventurer")
+            genre = msg.payload.get("genre", "")
+            world = msg.payload.get("world", "")
             self.player_names[player_id] = name
-            log.info("Player %s connected as %s", player_id, name)
+
+            # Apply genre/world from connect message
+            if genre:
+                self.genre = genre
+            if world:
+                self.world = world
+            log.info("Player %s connected as %s (genre=%s, world=%s)", player_id, name, self.genre, self.world)
 
             # Init orchestrator and bootstrap game state
             await self._init_orchestrator()

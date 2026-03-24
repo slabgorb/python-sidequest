@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export interface ConnectScreenProps {
-  onConnect: (playerName: string, genre: string) => void;
+  onConnect: (playerName: string, genre: string, world: string) => void;
   genres: string[];
   isConnecting?: boolean;
   error?: string | null;
@@ -15,13 +15,47 @@ export function ConnectScreen({
 }: ConnectScreenProps) {
   const [playerName, setPlayerName] = useState("");
   const [genre, setGenre] = useState("");
+  const [world, setWorld] = useState("");
+  const [worlds, setWorlds] = useState<string[]>([]);
+  const [loadingWorlds, setLoadingWorlds] = useState(false);
 
-  const canSubmit = playerName.trim() !== "" && genre !== "";
+  const fetchWorlds = useCallback(async (genreName: string) => {
+    if (!genreName) {
+      setWorlds([]);
+      setWorld("");
+      return;
+    }
+    setLoadingWorlds(true);
+    try {
+      const res = await fetch("/api/genres");
+      const data = await res.json();
+      const genreData = data[genreName];
+      const worldList: string[] = genreData?.worlds ?? [];
+      setWorlds(worldList);
+      // Auto-select if only one world
+      if (worldList.length === 1) {
+        setWorld(worldList[0]);
+      } else {
+        setWorld("");
+      }
+    } catch {
+      setWorlds([]);
+      setWorld("");
+    } finally {
+      setLoadingWorlds(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchWorlds(genre);
+  }, [genre, fetchWorlds]);
+
+  const canSubmit = playerName.trim() !== "" && genre !== "" && world !== "";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (canSubmit) {
-      onConnect(playerName, genre);
+      onConnect(playerName, genre, world);
     }
   };
 
@@ -59,11 +93,39 @@ export function ConnectScreen({
               <option value="">Select a genre…</option>
               {genres.map((g) => (
                 <option key={g} value={g}>
-                  {g}
+                  {g.replace(/_/g, " ")}
                 </option>
               ))}
             </select>
           </div>
+
+          {genre && (
+            <div className="space-y-2">
+              <label htmlFor="world-select" className="text-sm font-medium">
+                World
+              </label>
+              {loadingWorlds ? (
+                <p className="text-sm text-muted-foreground">Loading worlds…</p>
+              ) : worlds.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No worlds available for this genre.</p>
+              ) : (
+                <select
+                  id="world-select"
+                  value={world}
+                  onChange={(e) => setWorld(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  disabled={isConnecting}
+                >
+                  {worlds.length > 1 && <option value="">Select a world…</option>}
+                  {worlds.map((w) => (
+                    <option key={w} value={w}>
+                      {w.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
 
           {error && (
             <div role="alert" className="text-sm text-destructive">
