@@ -1,0 +1,71 @@
+- id: suspect_varek
+  archetype_ref: train_conductor
+  name: "Varek Ostrowski"
+  when_guilty:
+    truth: "Poisoned the victim's nightcap with belladonna extract, slipped into the sleeping berth during the midnight rounds"
+    cover_story: "Was in the engine room checking pressure gauges all evening"
+    breaking_evidence: [clue_poison_vial, clue_sleeping_draught]
+  when_innocent:
+    actual_activity: "Was smuggling contraband tobacco hidden in the coal tender"
+    suspicion: "Thinks suspect_lucienne did it — saw her pacing the corridor near the victim's berth"
+    secret: "Has been skimming fares and falsifying passenger manifests for months"
+
+- id: suspect_lucienne
+  archetype_ref: socialite
+  name: "Lucienne Beaumont"
+  when_guilty:
+    truth: "Suffocated the victim with a silk pillow after a confrontation over a forged inheritance letter"
+    cover_story: "Was in the dining car writing correspondence until well past midnight"
+    breaking_evidence: [clue_torn_letter, clue_deduction_motive]
+  when_innocent:
+    actual_activity: "Was meeting a lover in the bar car — a scandal she cannot afford"
+    suspicion: "Thinks suspect_rashid did it because of the argument she overheard at dinner"
+    secret: "Her family fortune is entirely fictitious — she lives on credit and charm"
+
+- id: suspect_rashid
+  archetype_ref: diplomat
+  name: "Rashid al-Fayed"
+  when_guilty:
+    truth: "Stabbed the victim with a ceremonial letter opener over a betrayed political alliance"
+    cover_story: "Was in his compartment performing evening prayers and reading dispatches"
+    breaking_evidence: [clue_locked_compartment, clue_financial_records]
+  when_innocent:
+    actual_activity: "Was encoding a sensitive diplomatic cable in his compartment"
+    suspicion: "Thinks suspect_varek did it — the conductor had access to every berth"
+    secret: "Carries forged travel documents for an operative who never boarded the train"
+
+- id: suspect_irina
+  archetype_ref: countess
+  name: "Irina Volkov"
+  when_guilty:
+    truth: "Cannot be the killer — was seen by three witnesses in the bar car at the time of death"
+    cover_story: "Was resting in her berth with a headache"
+    breaking_evidence: []
+  when_innocent:
+    actual_activity: "Was selling family jewels to a fence in the luggage van"
+    suspicion: "Thinks suspect_ashford did it — he had medical knowledge and motive"
+    secret: "Is fleeing an arranged marriage and travelling under her maiden name"
+
+- id: suspect_hiroshi
+  archetype_ref: valet
+  name: "Hiroshi Kusari"
+  when_guilty:
+    truth: "Cannot be the killer — his master can confirm his presence all night"
+    cover_story: "Was attending to his master's evening routine"
+    breaking_evidence: []
+  when_innocent:
+    actual_activity: "Was secretly copying his master's business correspondence to sell to a rival"
+    suspicion: "Thinks suspect_lucienne did it — he saw ink stains on her gloves that matched the victim's stationery"
+    secret: "Is not actually a valet but an industrial spy posing as one"
+
+- id: suspect_ashford
+  archetype_ref: physician
+  name: "Reginald Ashford"
+  when_guilty:
+    truth: "Cannot be the killer — was treating a genuine medical emergency in the next car"
+    cover_story: "Was reading medical journals in the smoking lounge"
+    breaking_evidence: []
+  when_innocent:
+    actual_activity: "Was performing an illegal surgery on a passenger who could not reach a hospital"
+    suspicion: "Thinks suspect_varek did it — conductors know poisons from dealing with rail vermin"
+    secret: "Lost his medical licence three years ago and practises under a false credential"
