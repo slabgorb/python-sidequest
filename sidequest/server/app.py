@@ -305,10 +305,9 @@ class GameServer:
         RENDERS_DIR.mkdir(parents=True, exist_ok=True)
         app.router.add_static("/renders", RENDERS_DIR, show_index=False)
 
-        # Serve genre pack assets (fonts, audio, images) — must be available before first connection
+        # Serve genre pack assets (fonts, audio, images) — available at startup if genre known
         genre_packs_dir = Path("genre_packs")
-        if genre_packs_dir.is_dir():
-            # Serve active genre at /genre/ for font/audio URLs in theme CSS
+        if self.genre and genre_packs_dir.is_dir():
             genre_dir = genre_packs_dir / self.genre
             if genre_dir.is_dir():
                 app.router.add_static("/genre", genre_dir, show_index=False)
