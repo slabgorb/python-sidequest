@@ -101,9 +101,13 @@ stories:
     title: Consequence narrative — chase aftermath as story beat
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-24'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-24'
+    branch: feat/59-10-consequence-narrative
   - id: 59-11
     title: Convoy set pieces — multi-vehicle narrative sequences
     points: 5
