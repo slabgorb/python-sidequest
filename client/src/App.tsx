@@ -9,6 +9,7 @@ import { useGameSocket } from "@/hooks/useGameSocket";
 import { useGenreTheme } from "@/hooks/useGenreTheme";
 import { useAudioCue } from "@/hooks/useAudioCue";
 import { useAudio } from "@/hooks/useAudio";
+import { useVoiceChat } from "@/hooks/useVoiceChat";
 import { useStateMirror } from "@/hooks/useStateMirror";
 import { useSlashCommands } from "@/hooks/useSlashCommands";
 import { decodeVoiceFrame, isVoiceAudioFrame } from "@/hooks/useVoicePlayback";
@@ -152,14 +153,41 @@ function AppInner() {
       return;
     }
 
+    // WebRTC signaling — route to useVoiceChat, never display as narrative
+    if (msg.type === MessageType.VOICE_SIGNAL) {
+      const from = msg.payload.from as string | undefined;
+      const signal = msg.payload.signal as Record<string, unknown> | undefined;
+      if (from && signal) {
+        voiceHandleSignalRef.current(from, signal);
+      }
+      return;
+    }
+
     setMessages((prev) => [...prev, msg]);
   }, []);
+
+  const voiceHandleSignalRef = useRef<(peerId: string, signal: Record<string, unknown>) => void>(() => {});
+  const sendRef = useRef<typeof send | null>(null);
 
   const { connect, send, readyState, error } = useGameSocket({
     url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`,
     onMessage: handleMessage,
     onBinaryMessage: handleBinaryMessage,
   });
+  sendRef.current = send;
+
+  // WebRTC voice chat — wire signaling through the game server
+  const voiceChat = useVoiceChat({
+    peers: [],
+    onSignal: useCallback((peerId: string, signal: Record<string, unknown>) => {
+      sendRef.current?.({
+        type: MessageType.VOICE_SIGNAL,
+        payload: { target: peerId, signal },
+        player_id: "",
+      });
+    }, []),
+  });
+  voiceHandleSignalRef.current = voiceChat.handleSignal;
 
   const handleConnect = useCallback(
     (playerName: string, genre: string, world: string) => {
