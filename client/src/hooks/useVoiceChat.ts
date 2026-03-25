@@ -13,6 +13,8 @@ export interface UseVoiceChatReturn {
   handleSignal: (peerId: string, signal: Record<string, unknown>) => void;
   muted: boolean;
   setMuted: (muted: boolean) => void;
+  muteOutgoing: () => void;
+  unmuteOutgoing: () => void;
 }
 
 export function useVoiceChat({ peers, onSignal }: UseVoiceChatOptions): UseVoiceChatReturn {
@@ -119,5 +121,23 @@ export function useVoiceChat({ peers, onSignal }: UseVoiceChatOptions): UseVoice
     [],
   );
 
-  return { localStream, peerStreams, handleSignal, muted, setMuted };
+  const muteOutgoing = useCallback(() => {
+    const stream = localStreamRef.current;
+    if (stream) {
+      for (const track of stream.getAudioTracks()) {
+        track.enabled = false;
+      }
+    }
+  }, []);
+
+  const unmuteOutgoing = useCallback(() => {
+    const stream = localStreamRef.current;
+    if (stream) {
+      for (const track of stream.getAudioTracks()) {
+        track.enabled = true;
+      }
+    }
+  }, []);
+
+  return { localStream, peerStreams, handleSignal, muted, setMuted, muteOutgoing, unmuteOutgoing };
 }

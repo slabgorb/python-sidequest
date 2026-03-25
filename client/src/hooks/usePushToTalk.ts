@@ -151,8 +151,8 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
     const handleKeyUp = (e: KeyboardEvent) => {
       if (e.code !== pttKey) return;
       if (state === "recording") {
-        unmuteOutgoingRef.current?.();
         stopRecording();
+        unmuteOutgoingRef.current?.();
       }
     };
 
