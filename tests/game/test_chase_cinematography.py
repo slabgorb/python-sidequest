@@ -535,8 +535,6 @@ class TestEdgeCases:
         for tag in tags:
             assert tag in result
 
-    import inspect
-
     def test_format_chase_context_annotations(self) -> None:
         """format_chase_context has proper type annotations."""
         import inspect as _inspect
@@ -557,4 +555,151 @@ class TestEdgeCases:
         for name, param in sig.parameters.items():
             assert param.annotation is not _inspect.Parameter.empty, (
                 f"Parameter '{name}' must have a type annotation"
+            )
+
+
+# ===================================================================
+# Reviewer Rework Round 1 — Regression Tests
+# ===================================================================
+
+
+class TestReviewerFinding1_PacingHintNoneDramaWeight:
+    """[HIGH] Pacing hint silently omitted when drama_weight is None.
+
+    format_chase_context guards chase_pacing_hint with
+    `if state.drama_weight is not None`, but chase_pacing_hint already
+    handles None correctly. At chase start (no drama_weight yet), the
+    narrator gets Camera and Style but ZERO pacing/sentence-count guidance.
+
+    Fix: remove the None guard — always call chase_pacing_hint.
+    """
+
+    def test_format_chase_context_includes_pacing_when_drama_weight_is_none(self) -> None:
+        """Narrator MUST get pacing guidance even when drama_weight is None."""
+        state = _state(drama_weight=None, phase=ChasePhase.OPENING)
+        result = format_chase_context(state)
+        result_lower = result.lower()
+        # Must contain sentence-count guidance
+        assert "pacing" in result_lower, (
+            "format_chase_context omits pacing hint when drama_weight is None — "
+            "narrator gets zero sentence-count guidance for early chase beats"
+        )
+
+    def test_format_chase_context_pacing_has_sentence_count_when_none(self) -> None:
+        """Pacing hint for None drama_weight must include sentence targets."""
+        state = _state(drama_weight=None, phase=ChasePhase.OPENING)
+        result = format_chase_context(state)
+        # The pacing line itself must contain sentence count — not just
+        # incidental digits elsewhere in the context (like "Separation: 3")
+        assert "pacing:" in result.lower(), (
+            "format_chase_context has no 'Pacing:' line when drama_weight is None — "
+            "narrator gets zero sentence-count guidance"
+        )
+
+    def test_format_chase_context_pacing_present_for_all_phases_with_none_dw(self) -> None:
+        """Every phase gets pacing guidance even with None drama_weight."""
+        for phase in ChasePhase:
+            state = _state(drama_weight=None, phase=phase)
+            result = format_chase_context(state)
+            assert "pacing" in result.lower(), (
+                f"Phase {phase.value} with None drama_weight has no pacing hint"
+            )
+
+
+class TestReviewerFinding2_ResolutionOrderingBug:
+    """[MEDIUM] RESOLUTION ordering bug in chase_pacing_hint.
+
+    chase_pacing_hint checks `drama_weight is None` (line 78) before
+    `phase == RESOLUTION` (line 84). RESOLUTION with None drama_weight
+    gets generic "Standard chase narration" instead of denouement text.
+
+    Fix: move RESOLUTION check before None check.
+    """
+
+    def test_resolution_with_none_drama_weight_gets_denouement_pacing(self) -> None:
+        """RESOLUTION + None drama_weight must get denouement PACING text, not generic.
+
+        The bug: `drama_weight is None` check at line 78 fires before
+        `phase == RESOLUTION` at line 84. The None branch returns
+        "Standard chase narration" — the RESOLUTION branch returns
+        "Let the aftermath settle — slower pace". The mode.style happens
+        to contain "aftermath" in both cases, but the PACING instruction
+        is wrong.
+        """
+        hint = chase_pacing_hint(None, ChasePhase.RESOLUTION)
+        # Must NOT contain "Standard chase narration" — that's the generic None text
+        assert "standard chase narration" not in hint.lower(), (
+            f"RESOLUTION with None drama_weight got GENERIC pacing text: '{hint}' — "
+            f"the None check is masking the RESOLUTION-specific denouement pacing"
+        )
+
+    def test_resolution_with_none_has_slower_pace_language(self) -> None:
+        """RESOLUTION + None must use slower/aftermath pacing language in the Pacing line."""
+        hint = chase_pacing_hint(None, ChasePhase.RESOLUTION)
+        # The pacing instruction itself (not mode.style) should reference slowing down
+        # Split on mode.style to isolate the pacing portion
+        pacing_portion = hint.split("Camera:")[0].lower() if "Camera:" in hint else hint.lower()
+        assert any(
+            term in pacing_portion
+            for term in ["aftermath", "settle", "slower", "pull back", "breath"]
+        ), (
+            f"RESOLUTION pacing instruction lacks denouement language: '{pacing_portion}'"
+        )
+
+    def test_resolution_none_and_set_produce_consistent_denouement(self) -> None:
+        """RESOLUTION pacing should be denouement regardless of drama_weight value.
+
+        With the bug: None gets "Standard chase narration", 0.30 gets
+        "Let the aftermath settle". They should both be denouement.
+        """
+        hint_none = chase_pacing_hint(None, ChasePhase.RESOLUTION)
+        hint_set = chase_pacing_hint(0.30, ChasePhase.RESOLUTION)
+        # Both should be denouement-flavored — extract pacing portion before "Camera:"
+        pacing_none = hint_none.split("Camera:")[0].lower() if "Camera:" in hint_none else hint_none.lower()
+        pacing_set = hint_set.split("Camera:")[0].lower() if "Camera:" in hint_set else hint_set.lower()
+        # Neither should say "standard chase narration"
+        assert "standard chase narration" not in pacing_none, (
+            f"RESOLUTION + None got generic pacing: '{pacing_none}'"
+        )
+        assert "standard chase narration" not in pacing_set, (
+            f"RESOLUTION + 0.30 got generic pacing: '{pacing_set}'"
+        )
+
+
+class TestReviewerFinding3_DeadPaceField:
+    """[MEDIUM] ChaseRenderingMode.pace field populated but never read.
+
+    The pace field has rich values like "Brisk, building momentum" and
+    "Peak intensity, every second counts" but no function reads mode.pace.
+    chase_pacing_hint generates pacing text from scratch.
+
+    Fix: integrate mode.pace into chase_pacing_hint output, or remove the field.
+    """
+
+    def test_pace_field_appears_in_pacing_hint(self) -> None:
+        """Rendering mode pace text should appear in the pacing hint output."""
+        for phase in ChasePhase:
+            mode = rendering_mode_for_phase(phase)
+            hint = chase_pacing_hint(0.50, phase)
+            # The pace field value (or a recognizable fragment) should appear
+            # in the generated hint — otherwise it's dead data
+            pace_words = set(mode.pace.lower().split(", "))
+            hint_lower = hint.lower()
+            assert any(word in hint_lower for word in pace_words), (
+                f"Phase {phase.value}: mode.pace='{mode.pace}' is dead — "
+                f"never appears in pacing hint: '{hint}'"
+            )
+
+    def test_pace_field_appears_in_chase_context(self) -> None:
+        """Rendering mode pace text should appear in the chase context block."""
+        for phase in [ChasePhase.OPENING, ChasePhase.ESCALATION, ChasePhase.CLIMAX]:
+            mode = rendering_mode_for_phase(phase)
+            state = _state(phase=phase, drama_weight=0.50)
+            result = format_chase_context(state)
+            # The pace value (or a fragment) should be somewhere in the context
+            pace_words = set(mode.pace.lower().split(", "))
+            result_lower = result.lower()
+            assert any(word in result_lower for word in pace_words), (
+                f"Phase {phase.value}: mode.pace='{mode.pace}' is dead data — "
+                f"never included in chase context"
             )
