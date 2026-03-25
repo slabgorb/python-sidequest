@@ -18,9 +18,12 @@ stories:
     title: Ability perception narrator format — format_ability_perception() replaces bare bullet list
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-25'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-25'
+    review_verdict: approved
   - id: 62-3
     title: Ability experience content for low_fantasy progression
     points: 2
