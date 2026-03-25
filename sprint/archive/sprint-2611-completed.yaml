@@ -1554,3 +1554,8 @@ completed_stories:
     title: "WIRING: PTT flow end-to-end — key press → mic mute → record → local Whisper → preview → confirm → PLAYER_ACTION"
     points: 3
     completed: '2026-03-24'
+  - id: 59-1
+    epic: ''
+    title: Chase beat engine — narrative sequence with decision points
+    points: 5
+    completed: '2026-03-25'
