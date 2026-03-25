@@ -318,9 +318,12 @@ stories:
     title: "WIRING: WebRTC signaling through game server — VOICE_SIGNAL relay between browser peers"
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-25'
   - id: 57-33
     title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal from cached game state'
     points: 3
