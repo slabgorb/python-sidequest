@@ -733,6 +733,10 @@ class GameServer:
                     "message": f"Welcome back, {name}. The story continues.",
                     "pack_dir": _pack_dir,
                 })
+                if state.location:
+                    await self._send_ws(ws, MessageType.CHAPTER_MARKER, {
+                        "location": state.location,
+                    })
                 greeting = await self.orchestrator.generate_scene_greeting(state)
                 await self._send_ws(ws, MessageType.NARRATION, {
                     "text": greeting,
@@ -780,6 +784,10 @@ class GameServer:
                     )
                     state.characters.append(char)
                     log.info("Created default character for %s (no char_creation scenes)", name)
+                    if state.location:
+                        await self._send_ws(ws, MessageType.CHAPTER_MARKER, {
+                            "location": state.location,
+                        })
                     greeting = await self.orchestrator.generate_scene_greeting(state)
                     await self._send_ws(ws, MessageType.SESSION_EVENT, {
                         "event": "ready",
@@ -982,6 +990,10 @@ class GameServer:
                     "message": f"{character.name} is ready. The story begins.",
                     "character_name": character.name,
                 })
+                if self.orchestrator.state.location:
+                    await self._send_ws(ws, MessageType.CHAPTER_MARKER, {
+                        "location": self.orchestrator.state.location,
+                    })
                 greeting = await self.orchestrator.generate_scene_greeting(
                     self.orchestrator.state
                 )
