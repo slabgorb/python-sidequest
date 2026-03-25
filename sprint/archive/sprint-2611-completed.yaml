@@ -1992,3 +1992,8 @@ completed_stories:
     title: World-shaping integration — connect freeform inventions to canonization
     points: 2
     completed: '2026-03-25'
+  - id: 62-5
+    epic: ''
+    title: KnownFact model — play-derived knowledge accumulation
+    points: 3
+    completed: '2026-03-25'
