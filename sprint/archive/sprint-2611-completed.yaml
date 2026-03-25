@@ -1619,3 +1619,8 @@ completed_stories:
     title: "PTT mic muting — hold key cuts WebRTC track, routes to local STT, release unmutes"
     points: 3
     completed: '2026-03-24'
+  - id: 59-12
+    epic: ''
+    title: Pacing integration — chase tempo talks to scene weight system
+    points: 3
+    completed: '2026-03-24'
