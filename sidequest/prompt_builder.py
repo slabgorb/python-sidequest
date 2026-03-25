@@ -65,6 +65,7 @@ class PromptBuilder:
         self.placed_evidence: list = []
         self.pending_escalation_beats: list[tuple] = []
         self.continuity_corrections: str = ""
+        self.cumulative_dir: Any | None = None
 
         # Pacing state (mirrored from orchestrator)
         self.quiet_turn_count: int = 0
@@ -418,6 +419,21 @@ class PromptBuilder:
             if obvious:
                 clue_list = "; ".join(f"{e.description} (at {e.location})" for e in obvious[:3])
                 parts.append(f"\n<!-- DISCOVERABLE EVIDENCE: {clue_list} -->")
+
+        # Returning investigator context (prior session track record)
+        if self.cumulative_dir is not None:
+            try:
+                from pathlib import Path
+                cumulative_path = Path(self.cumulative_dir) if not isinstance(self.cumulative_dir, Path) else self.cumulative_dir
+                if cumulative_path.exists():
+                    from sidequest.scenario.archiver import SessionArchiver
+                    from sidequest.scenario.context import build_returning_investigator_context
+                    records = SessionArchiver(cumulative_path).load_archive()
+                    returning_ctx = build_returning_investigator_context(records)
+                    if returning_ctx:
+                        parts.append("\n\n" + returning_ctx)
+            except Exception:
+                log.warning("SCENARIO: returning investigator context failed (non-fatal)")
 
         # NPC guilt/innocence context
         if agent_name == "npc" and self.npc_prompt_builder is not None:
