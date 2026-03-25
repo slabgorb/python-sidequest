@@ -1649,3 +1649,8 @@ completed_stories:
     title: Belief shift narrator cues — observable NPC behavior changes signal manipulation worked
     points: 2
     completed: '2026-03-25'
+  - id: 56-17
+    epic: ''
+    title: NPC gossip propagation — beliefs spread between NPCs at scene boundaries
+    points: 5
+    completed: '2026-03-25'
