@@ -75,22 +75,11 @@ function AppInner() {
       if (!audio.engine) return;
       if (!isVoiceAudioFrame(data)) return;
 
-      const { audioData } = decodeVoiceFrame(data);
-      // Convert PCM s16le to float32 for Web Audio
-      const aligned = new ArrayBuffer(audioData.byteLength);
-      new Uint8Array(aligned).set(new Uint8Array(audioData));
-      const s16 = new Int16Array(aligned);
-      const float32Data = new Float32Array(s16.length);
-      for (let i = 0; i < s16.length; i++) {
-        float32Data[i] = s16[i] / 32768;
-      }
+      const { header, audioData } = decodeVoiceFrame(data);
+      if (audioData.byteLength === 0) return;
 
-      if (float32Data.length === 0) return;
-
-      // Create an AudioBuffer-compatible ArrayBuffer and route through AudioEngine
-      // AudioEngine.playVoice expects decodable audio data, but we have raw PCM.
-      // We need to pass the raw float32 samples. Use playVoice with the aligned buffer.
-      audio.engine.playVoice(aligned);
+      // Route raw PCM s16le through AudioEngine voice channel with ducking
+      audio.engine.playVoicePCM(audioData, header.sample_rate || 24000);
     },
     [audio.engine],
   );
