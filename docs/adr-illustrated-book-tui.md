@@ -1,7 +1,8 @@
 # ADR: Illustrated Book TUI — Inline Images with Narrative Text
 
-**Status:** Accepted
+**Status:** Superseded
 **Date:** 2026-03-20 (retrospective)
+**Superseded by:** [ADR: React Web Client](adr-react-web-client.md) — The illustrated book concept lives on in the React client's NarrativeView with inline images and genre CSS theming. The Textual TUI has been removed.
 
 ## Context
 

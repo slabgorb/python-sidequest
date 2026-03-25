@@ -1,7 +1,8 @@
 # ADR: Voice Pipeline — Dual-Engine TTS with Per-Character Routing
 
-**Status:** Accepted
+**Status:** Superseded
 **Date:** 2026-03-20 (retrospective)
+**Superseded by:** [ADR: Kokoro TTS](adr-kokoro-tts.md) — Kokoro replaces XTTS as primary engine; Piper retained as fallback.
 
 ## Context
 

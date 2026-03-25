@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted (retrospective — Flux is the production image generation backend; SDXL has been removed)
 
 ## Context
 

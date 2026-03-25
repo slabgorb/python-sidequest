@@ -1,6 +1,6 @@
 # ADR: React Web Client Replacing PySide6 Desktop Client
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-03-24
 **Supersedes:** ADR: Custom PySide6 Game Client (2026-03-22)
 **Design Reference:** Neal Stephenson, *The Diamond Age* — The Young Lady's Illustrated Primer (unchanged)

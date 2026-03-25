@@ -1,7 +1,8 @@
 # ADR: Custom PySide6 Game Client
 
-**Status:** Proposed
+**Status:** Superseded
 **Date:** 2026-03-22
+**Superseded by:** [ADR: React Web Client](adr-react-web-client.md) — React replaced PySide6 due to development friction and component model mismatch.
 **Spike:** Epic 40, Story 40-3
 **Design Reference:** Neal Stephenson, *The Diamond Age* — The Young Lady's Illustrated Primer
 

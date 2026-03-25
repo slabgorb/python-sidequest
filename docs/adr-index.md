@@ -7,6 +7,7 @@
 | [Claude CLI Only](adr-claude-cli-only.md) | Accepted | All LLM calls via `claude -p` subprocess, no Anthropic SDK |
 | [SOUL Principles](adr-soul-principles.md) | Accepted | SOUL.md parsed and injected into every agent prompt |
 | [Genre Pack Architecture](adr-genre-pack-architecture.md) | Accepted | Swappable YAML directories configure all game systems |
+| [Lazy Genre Binding](adr-lazy-genre-binding.md) | Accepted | Server starts genre-agnostic; genre is runtime context, not construction dependency |
 | [Background-First Pipeline](adr-background-first-pipeline.md) | Accepted | Only text response is critical path; everything else backgrounds |
 | [Graceful Degradation](adr-graceful-degradation.md) | Accepted | Fallback chains across all subsystems (daemon→subprocess→null, etc.) |
 | [Unified Character Model](adr-unified-character-model.md) | Accepted | Narrative identity + mechanical stats in one Pydantic model |
@@ -36,6 +37,8 @@
 |-----|--------|---------|
 | [Diamonds and Coal](adr-diamonds-and-coal.md) | Accepted | `narrative_weight` scales detail across all output systems |
 | [Character Builder State Machine](adr-character-builder-state-machine.md) | Accepted | Genre-driven scene-based creation with narrative hooks |
+| [Three-Mode Character Creation](adr-three-mode-chargen.md) | Accepted | Menu-driven, guided conversation, and freeform creation — all produce the same Character model |
+| [Cinematic Chase Engine](adr-cinematic-chase-engine.md) | Accepted | Beat-based chases with Lead variable, multi-actor crews, rig-as-participant, cinematic narration |
 | [Trope Engine](adr-trope-engine.md) | Accepted | Genre-defined narrative pacing via trope lifecycle |
 | [Cartography Discovery](adr-cartography-discovery.md) | Accepted | Graph-based world topology with origin-seeded fog of war |
 | [NPC Disposition System](adr-npc-disposition-system.md) | Accepted | Numeric disposition → qualitative attitude derivation |
@@ -49,25 +52,34 @@
 | ADR | Status | Summary |
 |-----|--------|---------|
 | [Renderer Daemon](adr-renderer-daemon.md) | Accepted | Persistent daemon with Unix socket and multi-model pool |
-| [Flux Worker](adr-3-5-flux-worker.md) | Proposed | Flux schnell for text, dev for cartography |
+| [Flux Worker](adr-3-5-flux-worker.md) | Accepted | Flux schnell for text overlays, dev for scene art and cartography. SDXL removed. |
 | [Scene Interpreter](adr-scene-interpreter.md) | Accepted | Pattern-matching narrative text to structured stage cues |
 | [Pre-Generated Audio](adr-pre-generated-audio.md) | Accepted | ACE-Step at build time, library playback at runtime |
 | [Thematic Audio Variations](adr-thematic-audio-variations.md) | Accepted | Theme families with mood-intensity variation selection |
-| [Voice Pipeline Dual Engine](adr-voice-pipeline-dual-engine.md) | Accepted | Piper (fast) + XTTS (quality) with per-character routing |
+| [Kokoro TTS](adr-kokoro-tts.md) | Accepted | Kokoro (primary, 54 voices, streaming) + Piper (fallback). Replaces XTTS. |
+| [~~Voice Pipeline Dual Engine~~](adr-voice-pipeline-dual-engine.md) | Superseded | Piper + XTTS routing — superseded by Kokoro TTS |
 
 ## Frontend
 
 | ADR | Status | Summary |
 |-----|--------|---------|
-| [Illustrated Book TUI](adr-illustrated-book-tui.md) | Accepted | Inline images with narrative text, genre-themed responsive layout |
-| [Discord Multiplayer](adr-discord-multiplayer.md) | Superseded | Core multiplayer logic (barrier-sync, perception rewriter) wired into WebSocket server. Discord transport removed; custom client planned. |
-| [Custom Game Client](adr-custom-game-client.md) | Proposed | PySide6 + QWebEngineView Primer-inspired client, WebSocket server, walkie-talkie voice, silent asymmetry |
+| [React Web Client](adr-react-web-client.md) | Accepted | React + TypeScript + Vite, local Whisper STT, WebRTC voice, genre CSS theming |
+| [Client-Side State Mirror](adr-client-state-mirror.md) | Accepted | Server piggybacks state on messages; slash commands resolve from local cache, zero round-trip |
+| [~~Illustrated Book TUI~~](adr-illustrated-book-tui.md) | Superseded | Concept lives on in React NarrativeView; Textual TUI removed |
+| [~~Discord Multiplayer~~](adr-discord-multiplayer.md) | Superseded | Core multiplayer logic wired into WebSocket server; Discord transport removed |
+| [~~Custom Game Client~~](adr-custom-game-client.md) | Superseded | PySide6 plan replaced by React web client |
+
+## Multiplayer
+
+| ADR | Status | Summary |
+|-----|--------|---------|
+| [Guest NPC Players](adr-guest-npc-players.md) | Proposed | Guest players control consequential NPCs via inverted PerceptionRewriter |
 
 ## Scenario System
 
 | ADR | Status | Summary |
 |-----|--------|---------|
-| [Scenario Packs](adr-scenario-packs.md) | Proposed | Hidden-role scenario engine — assignment matrices, clue DAGs, NPC depth layers, cumulative memory, pacing via trope engine |
+| [Scenario Packs](adr-scenario-packs.md) | Proposed | Hidden-role scenario engine — assignment matrices, clue DAGs, NPC depth layers, cumulative memory |
 
 ## Engineering Process
 
