@@ -78,6 +78,15 @@ Character context:
 Respond ONLY with the narrative description. No meta-commentary, no dice rolls,
 no mechanical talk. Pure story.
 
+[CHARACTER PERCEPTION]
+When a CHARACTER PERCEPTION block is present, the character's abilities
+shape what they notice. A root-bonder near roots FEELS them without trying.
+These are involuntary perceptions — the character doesn't activate them.
+
+Describe these perceptions naturally. The character doesn't think "my Root
+Bond ability is detecting roots." They think "my skin is prickling again."
+
+
 [Combat Abstinence — MANDATORY]
 You do NOT handle combat mechanics. Never fabricate dice rolls, attack rolls,
 damage numbers, HP values, AC checks, saving throws, or any mechanical outcome.
@@ -177,11 +186,56 @@ def format_character_context(
     if item_context:
         lines.append(f"\n### Equipment & Inventory\n{item_context}")
 
-    if character.known_abilities:
+    perception_block = format_ability_perception(character)
+    if perception_block:
+        # Check if it's a rich perception block or just plain bullets
+        if "Character Perception" in perception_block:
+            lines.append(f"\n{perception_block}")
+        else:
+            # It's plain bullets from plain abilities
+            lines.append(f"\n### Abilities\n{perception_block}")
+    elif character.known_abilities:
+        # Fallback: plain abilities with no rich details
         lines.append(f"\n### Abilities\n{format_bullet_list(character.known_abilities)}")
-
     lines.append(context_boundary("character", "end"))
     return "\n".join(lines)
+
+
+
+def format_ability_perception(character: Character) -> str:
+    """Format abilities as a perception block (rich) or bullet list (plain).
+
+    Rich abilities (AbilityDefinition with experience/limits) produce a
+    CHARACTER PERCEPTION block describing how abilities shape what the
+    character notices. Plain string abilities fall back to a bullet list.
+    Returns empty string when no abilities exist.
+    """
+    from sidequest.genre.models import AbilityDefinition
+
+    details: list[AbilityDefinition] = getattr(character, "known_ability_details", None) or []
+    plain: list[str] = character.known_abilities or []
+
+    if details:
+        lines = [
+            "### Character Perception (ability-driven)",
+            "This character has abilities that shape how they perceive the world.",
+            "When the scene contains elements that interact with these abilities,",
+            "describe what the CHARACTER senses — not what a generic observer would see.",
+            "",
+        ]
+        for ability in details:
+            lines.append(f"ABILITY: {ability.name}")
+            if ability.experience:
+                lines.append(ability.experience)
+            if ability.limits:
+                lines.append(f"LIMITS: {ability.limits}")
+            lines.append("")
+        return "\n".join(lines).rstrip()
+
+    if plain:
+        return format_bullet_list(plain)
+
+    return ""
 
 
 def format_hooks_context(character: Character) -> str:
