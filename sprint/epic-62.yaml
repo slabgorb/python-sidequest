@@ -10,9 +10,10 @@ stories:
     title: AbilityDefinition model — experience and limits fields in genre schema
     points: 2
     priority: p1
-    status: backlog
+    status: done
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-25'
   - id: 62-2
     title: Ability perception narrator format — format_ability_perception() replaces bare bullet list
     points: 3
