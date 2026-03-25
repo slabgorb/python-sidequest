@@ -1624,3 +1624,8 @@ completed_stories:
     title: Pacing integration — chase tempo talks to scene weight system
     points: 3
     completed: '2026-03-24'
+  - id: 18-17
+    epic: ''
+    title: Wire AudioStatus UI to useAudio hook for live volume control
+    points: 1
+    completed: '2026-03-25'

@@ -373,3 +373,10 @@ stories:
     workflow: tdd
     completed: '2026-03-24'
     branch: feat/57-37-action-preprocessor
+  - id: 57-38
+    title: ConnectScreen remembers last genre, world, and character name via localStorage
+    points: 1
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
