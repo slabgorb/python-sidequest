@@ -551,7 +551,7 @@ class GameState(BaseModel):
             "active_quests", "quest_updates", "tone_axes", "npcs_present",
             "npc_attitudes", "gold_delta", "items_gained", "items_lost",
             "xp_gained", "character_progression", "lore_established",
-            "inventory_events",
+            "inventory_events", "character_knowledge",
         }
         _applied = [k for k in patch if k in _known_keys]
         _ignored = [k for k in patch if k not in _known_keys]
@@ -622,6 +622,24 @@ class GameState(BaseModel):
                 if entry not in self.lore_established:
                     self.lore_established.append(entry)
                     self._enqueue_lore(entry)
+
+        # Character knowledge accumulation
+        if "character_knowledge" in patch:
+            from sidequest.game.character import KnownFact
+
+            char_by_name = {c.name: c for c in self.characters}
+            for entry in patch["character_knowledge"]:
+                char = char_by_name.get(entry.get("character"))
+                if char is None:
+                    continue
+                fact_text = entry.get("fact", "")
+                if any(kf.fact == fact_text for kf in char.known_facts):
+                    continue
+                char.known_facts.append(KnownFact(
+                    fact=fact_text,
+                    source=entry.get("source", ""),
+                    category=entry.get("category", "observation"),
+                ))
 
         # Genie wish patches — add or update wishes
         if "genie_wish" in patch:

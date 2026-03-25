@@ -112,6 +112,15 @@ def _safe_eval_formula(formula: str, variables: dict[str, int]) -> int:
         raise ValueError("Division by zero in hp_formula")
 
 
+class KnownFact(BaseModel):
+    """A play-derived fact that a character has learned during gameplay."""
+
+    fact: str
+    source: str
+    session_acquired: int | None = None
+    category: str = "observation"
+
+
 class Character(BaseModel):
     """A player character combining narrative identity and mechanical stats."""
 
@@ -148,6 +157,7 @@ class Character(BaseModel):
     progression: ProgressionState = Field(default_factory=ProgressionState)
     known_abilities: list[str] = Field(default_factory=list)
     known_ability_details: list = Field(default_factory=list)
+    known_facts: list[KnownFact] = Field(default_factory=list)
 
     @field_validator("inventory", mode="before")
     @classmethod

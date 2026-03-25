@@ -57,6 +57,9 @@ class WorldStatePatch(BaseModel):
     progression: dict[str, Any] | None = None
     item_evolve: list[dict[str, Any]] | None = None
 
+    # Character knowledge accumulation
+    character_knowledge: list[dict[str, str]] | None = None
+
     # Trope activation (LLM-evaluated semantic triggers)
     trope_activations: list[str] | None = None
 
@@ -485,6 +488,14 @@ curling, a power grab backfiring), update the wish status:
 Valid statuses: "pending" → "granted" → "resolved".
 Set "granted" when the consequence manifests. Set "resolved" when the story
 moves past the consequence. Include a vivid consequence_description.
+
+[CHARACTER KNOWLEDGE]
+When the narrative reveals information to a specific character — through
+conversation, observation, discovery, or deduction — record it:
+{"character_knowledge": [{"character": "Kael", "fact": "The Syndicate moves crates at night", "source": "Observed in market"}]}
+
+Only record facts the CHARACTER would know — not player meta-knowledge.
+Record significant information only — not routine observations.
 
 [Agency Rules]
 - Never control the player character — the player controls their character's actions, thoughts, and feelings.
