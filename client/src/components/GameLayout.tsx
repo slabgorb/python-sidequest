@@ -135,8 +135,8 @@ export function GameLayout({
         className="flex flex-col flex-1 min-h-0"
       >
         <div className="flex flex-1 min-h-0">
-          {/* Sidebar — visible on desktop (expanded) and tablet (collapsed) */}
-          {!isMobile && (
+          {/* Sidebar — only in multiplayer, visible on desktop (expanded) and tablet (collapsed) */}
+          {!isMobile && characters.length > 1 && (
             <PartyPanel
               characters={characters}
               collapsed={isTablet}
@@ -147,7 +147,7 @@ export function GameLayout({
           {/* Main content area */}
           <div className="flex flex-col flex-1 min-h-0">
             <NarrativeView messages={messages} thinking={thinking} />
-            <div className="border-t border-border/50 px-4 py-4 mb-2 bg-card/50">
+            <div className="border-t border-border/50 px-4 py-4 bg-card/50">
               <InputBar onSend={onSend} disabled={disabled} mobile={isMobile} recording={ptt.state === "recording"} />
             </div>
           </div>
@@ -176,8 +176,8 @@ export function GameLayout({
           onMuteToggle={handleMuteToggle}
         />
 
-        {/* Mobile: PartyPanel as overlay (visible) or hidden (not visible) */}
-        {isMobile && (
+        {/* Mobile: PartyPanel as overlay — only in multiplayer */}
+        {isMobile && characters.length > 1 && (
           overlayOpen ? (
             <div
               data-testid="party-overlay"

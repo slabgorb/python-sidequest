@@ -1,5 +1,11 @@
 /* Neon Dystopia — CRT scanlines, holographic glitch, rain-slicked chrome */
 
+@font-face {
+  font-family: 'Orbitron';
+  src: url('/genre/assets/fonts/Orbitron-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+
 body::before {
   content: '';
   position: fixed;

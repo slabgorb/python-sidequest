@@ -131,9 +131,9 @@ describe('GameLayout — AC-1: Desktop full layout', () => {
     expect(screen.getByTestId('input-bar')).toBeInTheDocument();
   });
 
-  it('renders AudioStatus in the layout', () => {
+  it('renders AudioStatus toggle in the layout', () => {
     render(<GameLayout {...defaultProps} />);
-    expect(screen.getByTestId('audio-status')).toBeInTheDocument();
+    expect(screen.getByTestId('audio-toggle')).toBeInTheDocument();
   });
 
   it('sidebar has data-layout="full" at desktop width', () => {
@@ -378,11 +378,11 @@ describe('GameLayout — breakpoint boundaries', () => {
 // ---------------------------------------------------------------------------
 
 describe('GameLayout — AudioStatus adapts', () => {
-  it('AudioStatus renders at all breakpoints', () => {
+  it('AudioStatus toggle renders at all breakpoints', () => {
     for (const width of [1440, 1024, 375]) {
       mockMatchMedia(width);
       const { unmount } = render(<GameLayout {...defaultProps} />);
-      expect(screen.getByTestId('audio-status')).toBeInTheDocument();
+      expect(screen.getByTestId('audio-toggle')).toBeInTheDocument();
       unmount();
     }
   });

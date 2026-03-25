@@ -42,11 +42,6 @@ describe("App", () => {
     expect(screen.getByLabelText(/player name/i)).toBeInTheDocument();
   });
 
-  it("has a header", () => {
-    render(<App />);
-    expect(screen.getByRole("banner")).toBeInTheDocument();
-  });
-
   it("has a main content area", () => {
     render(<App />);
     expect(screen.getByRole("main")).toBeInTheDocument();

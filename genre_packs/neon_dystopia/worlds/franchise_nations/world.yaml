@@ -12,6 +12,8 @@ description: >-
   makes them terrifying. The pizza still arrives in thirty minutes.
   The satisfaction survey afterwards is mandatory.
 
+starting_location: the_fairlanes
+
 axis_snapshot:
   chrome: 0.5
   corporate: 0.7

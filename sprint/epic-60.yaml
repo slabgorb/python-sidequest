@@ -1,0 +1,16 @@
+id: '60'
+type: epic
+title: Client Tech Debt
+description: Tighten TypeScript contracts, remove defensive coding patterns, fix error boundaries, make the type system earn its keep
+priority: p1
+status: backlog
+repos: pennyfarthing
+stories:
+  - id: 60-1
+    title: Tighten TypeScript contracts — audit and remove defensive ?? patterns
+    points: 5
+    priority: p1
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
+    type: refactor

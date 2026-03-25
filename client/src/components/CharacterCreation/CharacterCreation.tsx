@@ -24,6 +24,15 @@ export interface CharacterCreationProps {
   onRespond: (payload: Record<string, unknown>) => void;
 }
 
+function toRoman(n: number): string {
+  const pairs: [number, string][] = [[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']];
+  let result = '';
+  for (const [value, numeral] of pairs) {
+    while (n >= value) { result += numeral; n -= value; }
+  }
+  return result;
+}
+
 export function CharacterCreation({ scene, loading, onRespond }: CharacterCreationProps) {
   const [inputValue, setInputValue] = useState("");
 
@@ -96,12 +105,18 @@ export function CharacterCreation({ scene, loading, onRespond }: CharacterCreati
   }
 
   return (
-    <div data-testid="character-creation" className="flex flex-col items-center px-6 py-10 gap-6 max-w-2xl mx-auto">
+    <div data-testid="character-creation" className="flex flex-col items-center px-6 py-10 gap-6 max-w-2xl mx-auto relative">
       {scene.scene_index != null && scene.total_scenes != null && (
-        <p className="text-xs tracking-widest uppercase text-muted-foreground/60">
-          Step {scene.scene_index + 1} of {scene.total_scenes}
-        </p>
+        <span className="absolute top-4 right-4 text-xs tracking-widest text-muted-foreground/40 font-light">
+          {toRoman(scene.scene_index + 1)}
+        </span>
       )}
+
+      <div className="text-center mt-2 mb-4">
+        <span className="text-muted-foreground/30 text-sm tracking-[0.5em]">
+          ── ◇ ──
+        </span>
+      </div>
 
       <p className="text-lg leading-relaxed italic text-foreground/90 max-w-prose">{scene.prompt}</p>
 

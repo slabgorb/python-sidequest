@@ -132,11 +132,13 @@ function AppInner() {
       const members = (msg.payload.members as Array<Record<string, unknown>>) ?? [];
       setPartyMembers(
         members.map((m) => ({
-          player_id: "",
+          player_id: (m.player_id as string) ?? "",
           name: (m.name as string) ?? "",
           hp: (m.current_hp as number) ?? 0,
           hp_max: (m.max_hp as number) ?? 0,
-          statuses: (m.statuses as string[]) ?? [],
+          status_effects: (m.statuses as string[]) ?? [],
+          class: (m.class as string) ?? "",
+          level: (m.level as number) ?? 1,
           portrait_url: (m.portrait_url as string) || undefined,
         })),
       );
@@ -268,18 +270,15 @@ function AppInner() {
             name: c.name,
             hp: c.hp,
             hp_max: c.max_hp,
-            statuses: c.statuses,
+            status_effects: c.statuses,
+            class: "",
+            level: 1,
           })),
     [partyMembers, gameState.characters],
   );
 
   return (
     <div data-testid="app" className="min-h-screen flex flex-col bg-background text-foreground">
-      {sessionPhase !== "game" && (
-        <header className="border-b border-border/50 px-4 py-3">
-          <h1 className="text-lg font-bold tracking-tight">Sidequest</h1>
-        </header>
-      )}
       <main className="flex flex-col flex-1 min-h-0">
         {sessionPhase === "connect" && (
           <ErrorBoundary name="Connect">

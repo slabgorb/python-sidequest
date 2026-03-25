@@ -142,8 +142,10 @@ class GameServer:
 
         payload = build_audio_cue_payload(cues, audio_backend=backend)
 
-        # Prefix relative paths with genre static URL so client can fetch directly
-        genre_prefix = f"/genre/{self.genre}" if self.genre else ""
+        # Prefix relative paths with genre static URL so client can fetch directly.
+        # The /genre route mounts the genre-specific dir (e.g. genre_packs/neon_dystopia/),
+        # so paths are relative to that — no genre name in the URL.
+        genre_prefix = "/genre"
         if payload.get("music_track") and not payload["music_track"].startswith("/"):
             payload["music_track"] = f"{genre_prefix}/{payload['music_track']}"
         if payload.get("sfx_triggers"):

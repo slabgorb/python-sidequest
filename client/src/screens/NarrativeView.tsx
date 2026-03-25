@@ -276,9 +276,9 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
               <div
                 key={i}
                 data-testid="player-action"
-                className="text-base text-muted-foreground italic border-l-2 border-primary/40 pl-3 py-1 max-w-prose mx-auto"
+                className="text-base text-muted-foreground/70 italic max-w-prose mx-auto my-2"
               >
-                &gt; {seg.text}
+                {seg.text}
               </div>
             );
           case "player-aside":
@@ -286,7 +286,7 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
               <div
                 key={i}
                 data-testid="player-aside"
-                className="text-base text-muted-foreground/60 italic border-l-2 border-dashed border-muted-foreground/30 pl-3 py-1 max-w-prose mx-auto"
+                className="text-sm text-muted-foreground/50 italic max-w-prose mx-auto my-1"
               >
                 {seg.text}
               </div>
