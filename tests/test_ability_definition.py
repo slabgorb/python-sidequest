@@ -12,7 +12,6 @@ Acceptance criteria:
   AC6: All existing genre packs load without error
 """
 
-import json
 from pathlib import Path
 
 import pytest
