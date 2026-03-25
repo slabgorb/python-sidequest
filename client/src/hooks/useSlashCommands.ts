@@ -58,12 +58,24 @@ export function useSlashCommands() {
           return { handled: true, messages: [sysMsg(`Quests:\n${lines}`)] };
         }
 
+        case '/journal': {
+          const journal = state.journal ?? [];
+          if (journal.length === 0) {
+            return { handled: true, messages: [sysMsg('No handouts yet.')] };
+          }
+          const lines = journal.map(
+            (e) => `• ${e.description} (${new Date(e.timestamp).toLocaleDateString()})`,
+          ).join('\n');
+          return { handled: true, messages: [sysMsg(`Handouts:\n${lines}`)] };
+        }
+
         case '/help': {
           const text = [
             'Available commands:',
             '  /inventory — View your inventory',
             '  /character — View your character sheet',
             '  /quests — View your quest log',
+            '  /journal — View your handout journal',
             '  /help — Show this help message',
           ].join('\n');
           return { handled: true, messages: [sysMsg(text)] };

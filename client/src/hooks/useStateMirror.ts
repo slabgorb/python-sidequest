@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { MessageType, type GameMessage } from '../types/protocol';
-import { useGameState, EMPTY_GAME_STATE, type ClientGameState, type CharacterState } from '../providers/GameStateProvider';
+import { useGameState, EMPTY_GAME_STATE, type ClientGameState, type CharacterState, type JournalEntry } from '../providers/GameStateProvider';
 
 /**
  * Applies state deltas from game messages to the GameState context.
@@ -16,8 +16,26 @@ export function useStateMirror(messages: GameMessage[]): void {
 
     // Replay all messages to compute current state (idempotent)
     let current: ClientGameState = { ...EMPTY_GAME_STATE, characters: [], quests: {} };
+    const journal: JournalEntry[] = [];
+    const seenRenderIds = new Set<string>();
 
     for (const msg of messages) {
+      // Detect handout IMAGE messages
+      if (msg.type === MessageType.IMAGE && msg.payload.handout === true) {
+        const renderId = msg.payload.render_id as string;
+        if (renderId && !seenRenderIds.has(renderId)) {
+          seenRenderIds.add(renderId);
+          journal.push({
+            type: 'handout',
+            url: msg.payload.url as string,
+            description: msg.payload.description as string,
+            timestamp: Date.now(),
+            render_id: renderId,
+          });
+        }
+        continue;
+      }
+
       if (msg.type === MessageType.SESSION_EVENT) {
         const initialState = msg.payload.initial_state as ClientGameState | undefined;
         if (initialState) {
@@ -38,6 +56,14 @@ export function useStateMirror(messages: GameMessage[]): void {
       if (!delta || Object.keys(delta).length === 0) continue;
 
       current = applyDelta(current, delta);
+    }
+
+    // Merge journal entries (preserve existing from localStorage, add new)
+    if (journal.length > 0) {
+      const existingJournal = current.journal ?? [];
+      const existingIds = new Set(existingJournal.map(e => e.render_id));
+      const newEntries = journal.filter(e => !existingIds.has(e.render_id));
+      current = { ...current, journal: [...existingJournal, ...newEntries] };
     }
 
     if (messages.length !== prevLengthRef.current) {
