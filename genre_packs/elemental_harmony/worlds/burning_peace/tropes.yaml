@@ -1,11 +1,11 @@
 - name: The Wandering Blade
+  extends: the-mentor
   description: >-
     A legendary swordsman walks the highways alone, challenging every
     school they encounter. They fight with wooden weapons and win. They
     refuse service to any lord. They seek something that cannot be found
     by staying still. Every martial artist on the islands knows the name
     and argues about whether the stories are real.
-  category: recurring
   triggers:
     - player encounters a martial arts school
     - player challenges or is challenged to a duel
@@ -19,7 +19,6 @@
     - the Blade offers a lesson, not a solution
     - defeating the Blade proves nothing — understanding them proves everything
   tags:
-    - mentor
     - rival
     - philosophy
   escalation:
@@ -37,6 +36,7 @@
       stakes: legacy and the future of a sword philosophy
 
 - name: The Mountain's Warning
+  extends: the-spirit-crisis
   description: >-
     Mount Kasai is rumbling. The yamabushi say the mountain is angry.
     The Shogunate says it is nothing. Spirit mediums see fire in their
@@ -61,7 +61,6 @@
   tags:
     - environmental
     - political
-    - spiritual
   escalation:
     - at: 0.1
       event: minor tremors felt in Edo — dismissed by officials
@@ -169,6 +168,7 @@
     decelerator_penalty: 0.03
 
 - name: The Outer Lords' Gambit
+  extends: the-corruption
   description: >-
     The sotodaimyō are moving. Not openly — never openly — but the signs
     are there for those who know where to look. Secret fire academies
@@ -178,7 +178,6 @@
     whether the outer lords are preparing for something — the question
     is what, and when, and whether the Shogunate will discover them
     before they are ready.
-  category: conflict
   triggers:
     - player visits Satsuma or the western domains
     - player discovers evidence of military preparation
@@ -187,15 +186,12 @@
     - the outer lords' grievances are legitimate
     - their methods are dangerous
     - the Shogunate's response to discovery would be devastating
-  tension_level: 0.6
   resolution_hints:
     - open rebellion would mean another Sekimori — fire against fire
     - reform from within requires leverage the outer lords do not yet have
     - the mountain's awakening may force a crisis before anyone is ready
   tags:
-    - political
     - military
-    - conspiracy
   passive_progression:
     rate_per_turn: 0.015
     accelerators:
@@ -208,16 +204,11 @@
     decelerator_penalty: 0.03
 
 - name: The Spirit Gate Opens
+  extends: the-spirit-crisis
   description: >-
-    Yokai sightings are increasing. Kitsune appear in castle towns.
-    Tengu descend from the mountains uninvited. Kappa drag swimmers
-    underwater in broad daylight. The boundary between the spirit world
-    and the mortal world is thinning, and the Shogunate's fire channelers
-    — trained for warfare, not spiritual maintenance — do not know how
-    to stop it. The spirit mediums do, but the Shogunate has spent
-    forty years restricting their practice. The solution to the spirit
-    crisis requires the very people the Shogunate has been persecuting.
-  category: revelation
+    Yokai sightings are increasing. The boundary between the spirit world
+    and the mortal world is thinning, and the solution requires the very
+    people the Shogunate has been persecuting.
   triggers:
     - player encounters a yokai in an unusual location
     - player witnesses a spirit medium being arrested
@@ -225,16 +216,12 @@
   narrative_hints:
     - the spirits are not invading — they are responding to imbalance
     - fire channeling alone cannot restore the balance
-    - the solution requires cooperation between elements and cultures
-  tension_level: 0.5
   resolution_hints:
     - working with spirit mediums is politically dangerous but necessary
-    - the foreign faith's teachings about elemental equality may hold a key
     - the Emperor's spiritual authority becomes relevant
   tags:
     - supernatural
     - political
-    - spiritual
   passive_progression:
     rate_per_turn: 0.025
     accelerators:
