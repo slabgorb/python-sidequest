@@ -20,7 +20,6 @@ Epic: sprint/epic-59.yaml
 
 from __future__ import annotations
 
-import pytest
 
 from sidequest.game.chase import (
     ChaseOutcome,
