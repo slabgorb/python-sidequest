@@ -1549,3 +1549,8 @@ completed_stories:
     title: "Responsive layout — collapsible sidebar, mobile-friendly breakpoints"
     points: 3
     completed: '2026-03-24'
+  - id: 57-29
+    epic: ''
+    title: "WIRING: PTT flow end-to-end — key press → mic mute → record → local Whisper → preview → confirm → PLAYER_ACTION"
+    points: 3
+    completed: '2026-03-24'
