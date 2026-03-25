@@ -154,9 +154,12 @@ stories:
     title: Belief shift narrator cues — observable NPC behavior changes signal manipulation worked
     points: 2
     priority: p2
-    status: backlog
+    status: done
+    started: '2026-03-25'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-25'
+    branch: feat/56-16-belief-shift-cues
   - id: 56-17
     title: NPC gossip propagation — beliefs spread between NPCs at scene boundaries
     points: 5

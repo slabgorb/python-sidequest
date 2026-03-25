@@ -1644,3 +1644,8 @@ completed_stories:
     title: Multiplayer hidden role — assign player as killer/rat via private perception
     points: 3
     completed: '2026-03-25'
+  - id: 56-16
+    epic: ''
+    title: Belief shift narrator cues — observable NPC behavior changes signal manipulation worked
+    points: 2
+    completed: '2026-03-25'
