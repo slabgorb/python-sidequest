@@ -18,6 +18,7 @@ import type { CharacterSheetData } from "@/components/CharacterSheet";
 import type { InventoryData } from "@/components/InventoryPanel";
 import type { MapState } from "@/components/MapOverlay";
 import type { CharacterSummary } from "@/components/PartyPanel";
+import type { CombatState } from "@/components/CombatOverlay";
 
 type SessionPhase = "connect" | "creation" | "game";
 
@@ -39,6 +40,9 @@ function AppInner() {
 
   // Party status — richer than state_delta (includes portrait_url)
   const [partyMembers, setPartyMembers] = useState<CharacterSummary[]>([]);
+
+  // Combat state from COMBAT_EVENT messages
+  const [combatState, setCombatState] = useState<CombatState | null>(null);
 
   // Fetch available genres from the server — never hardcode
   useEffect(() => {
@@ -150,6 +154,11 @@ function AppInner() {
     }
     if (msg.type === MessageType.MAP_UPDATE) {
       setMapData(msg.payload as unknown as MapState);
+      return;
+    }
+    if (msg.type === MessageType.COMBAT_EVENT) {
+      const payload = msg.payload as unknown as CombatState;
+      setCombatState(payload.in_combat ? payload : null);
       return;
     }
 
@@ -304,6 +313,8 @@ function AppInner() {
               mapData={mapData}
               audio={audio}
               nowPlaying={nowPlaying}
+              journalEntries={gameState.journal}
+              combatState={combatState}
             />
           </ErrorBoundary>
         )}

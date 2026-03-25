@@ -14,6 +14,8 @@ import type { CharacterSummary } from "@/components/PartyPanel";
 import type { CharacterSheetData } from "@/components/CharacterSheet";
 import type { InventoryData } from "@/components/InventoryPanel";
 import type { MapState } from "@/components/MapOverlay";
+import { CombatOverlay, type CombatState } from "@/components/CombatOverlay";
+import type { JournalEntry } from "@/components/JournalView";
 import type { GameMessage } from "@/types/protocol";
 
 export interface GameLayoutProps {
@@ -27,6 +29,8 @@ export interface GameLayoutProps {
   mapData?: MapState | null;
   audio?: ReturnType<typeof useAudio>;
   nowPlaying?: NowPlaying | null;
+  journalEntries?: JournalEntry[];
+  combatState?: CombatState | null;
 }
 
 export function GameLayout({
@@ -40,6 +44,8 @@ export function GameLayout({
   mapData = null,
   audio,
   nowPlaying = null,
+  journalEntries,
+  combatState = null,
 }: GameLayoutProps) {
   const breakpoint = useBreakpoint();
   const isMobile = breakpoint === "mobile";
@@ -121,6 +127,7 @@ export function GameLayout({
       characterData={characterSheet}
       inventoryData={inventoryData}
       mapData={mapData}
+      journalEntries={journalEntries}
     >
       <div
         data-testid="game-layout"
@@ -141,7 +148,7 @@ export function GameLayout({
           <div className="flex flex-col flex-1 min-h-0">
             <NarrativeView messages={messages} thinking={thinking} />
             <div className="border-t border-border/50 px-4 py-4 mb-2 bg-card/50">
-              <InputBar onSend={onSend} disabled={disabled} mobile={isMobile} />
+              <InputBar onSend={onSend} disabled={disabled} mobile={isMobile} recording={ptt.state === "recording"} />
             </div>
           </div>
         </div>
@@ -156,6 +163,9 @@ export function GameLayout({
             onEdit={ptt.editTranscript}
           />
         )}
+
+        {/* Combat overlay — visible only during combat */}
+        {combatState && <CombatOverlay combat={combatState} />}
 
         {/* AudioStatus — always visible */}
         <AudioStatus
