@@ -39,6 +39,7 @@ class EscalationBeat(BaseModel):
     at: float = Field(ge=0.0, le=1.0)
     event: str
     npcs_involved: list[str] = []
+    roles: list[str] = []
     stakes: str = ""
 
 
@@ -58,19 +59,41 @@ class TropeDefinition(BaseModel):
 
     id: str = ""
     name: str
-    description: str
-    category: str
+    description: str = ""
+    category: str = "recurring"
     triggers: list[str] = []
     narrative_hints: list[str] = []
     tension_level: float = Field(default=0.5, ge=0.0, le=1.0)
     resolution_hints: list[str] = []
+    resolution_patterns: list[str] = []
     tags: list[str] = []
     escalation: list[EscalationBeat] = []
     passive_progression: PassiveProgression | None = None
 
+    # Inheritance
+    extends: str | None = None
+    abstract: bool = False
+
+    # Override flags — when True, list fields replace parent instead of appending
+    triggers_override: bool = False
+    tags_override: bool = False
+    narrative_hints_override: bool = False
+    resolution_hints_override: bool = False
+    resolution_patterns_override: bool = False
+    escalation_override: bool = False
+
     def model_post_init(self, __context: object) -> None:
         if not self.id:
-            self.id = str(uuid.uuid4())
+            self.id = self._slug_from_name(self.name)
+
+    @staticmethod
+    def _slug_from_name(name: str) -> str:
+        """Derive a stable slug from the trope name."""
+        import re
+        slug = name.lower().strip()
+        slug = re.sub(r"[^a-z0-9\s-]", "", slug)
+        slug = re.sub(r"\s+", "-", slug)
+        return slug
 
 
 class AchievementDef(BaseModel):

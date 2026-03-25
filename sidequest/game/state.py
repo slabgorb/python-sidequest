@@ -96,6 +96,7 @@ class TropeState(BaseModel):
     resolved_at: datetime | None = None
     notes: list[str] = Field(default_factory=list)
     fired_beats: list[float] = Field(default_factory=list)
+    role_assignments: dict[str, str] = Field(default_factory=dict)
 
 
 class CombatState(BaseModel):

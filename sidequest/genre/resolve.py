@@ -90,13 +90,103 @@ def _merge_by_id(
     genre_items: list[TropeDefinition],
     world_items: list[TropeDefinition],
 ) -> list:
-    """Merge two lists by id. World items override genre items with same id."""
+    """Merge genre and world tropes with inheritance resolution.
+
+    1. Index genre tropes by id (slug).
+    2. For world tropes with ``extends``, deep-merge parent fields underneath.
+    3. Abstract genre tropes that have a world specialization are replaced.
+    4. Non-abstract genre tropes without a world override pass through as-is.
+    """
     if not world_items:
-        return list(genre_items)
+        return [t for t in genre_items if not t.abstract]
     if not genre_items:
         return list(world_items)
 
-    world_ids = {item.id for item in world_items}
-    merged = [item for item in genre_items if item.id not in world_ids]
-    merged.extend(world_items)
+    genre_index: dict[str, TropeDefinition] = {item.id: item for item in genre_items}
+
+    resolved_world: list[TropeDefinition] = []
+    for child in world_items:
+        if child.extends:
+            parent = genre_index.get(child.extends)
+            if parent is None:
+                raise ValueError(
+                    f"Trope '{child.name}' extends '{child.extends}' "
+                    f"but no genre trope with that id exists"
+                )
+            child = _resolve_trope_inheritance(parent, child)
+        resolved_world.append(child)
+
+    # Collect world trope ids and which genre tropes they extend
+    world_ids = {item.id for item in resolved_world}
+    extended_ids = {item.extends for item in world_items if item.extends}
+
+    # Include genre tropes that are: not abstract, not overridden, not extended
+    merged = [
+        item
+        for item in genre_items
+        if item.id not in world_ids
+        and item.id not in extended_ids
+        and not item.abstract
+    ]
+    merged.extend(resolved_world)
     return merged
+
+
+# List fields eligible for additive merge
+_LIST_FIELDS = (
+    "triggers",
+    "tags",
+    "narrative_hints",
+    "resolution_hints",
+    "resolution_patterns",
+    "escalation",
+)
+
+
+def _resolve_trope_inheritance(
+    parent: TropeDefinition, child: TropeDefinition
+) -> TropeDefinition:
+    """Merge parent fields into child. Child wins for scalars; lists are additive."""
+    merged_data: dict = {}
+
+    parent_dict = parent.model_dump(exclude_defaults=False)
+    child_dict = child.model_dump(exclude_defaults=False)
+
+    # Start with parent fields
+    for key, parent_val in parent_dict.items():
+        child_val = child_dict.get(key)
+
+        # Skip meta fields that belong to the child
+        if key in ("id", "name", "extends", "abstract"):
+            merged_data[key] = child_val if child_val is not None else parent_val
+            continue
+
+        # Skip override flags
+        if key.endswith("_override"):
+            continue
+
+        # List fields: additive unless overridden
+        if key in _LIST_FIELDS:
+            override_flag = child_dict.get(f"{key}_override", False)
+            if override_flag:
+                merged_data[key] = child_val
+            elif child_val and parent_val:
+                # Parent first, then child additions
+                merged_data[key] = parent_val + [
+                    item for item in child_val if item not in parent_val
+                ]
+            else:
+                merged_data[key] = child_val if child_val else parent_val
+            continue
+
+        # Scalar/object fields: child wins if set, else parent
+        if child_val is not None and child_val != "" and child_val != 0:
+            merged_data[key] = child_val
+        else:
+            merged_data[key] = parent_val
+
+    # Ensure child identity
+    merged_data["abstract"] = False  # world tropes are always concrete
+    merged_data["extends"] = child.extends
+
+    return TropeDefinition.model_validate(merged_data)

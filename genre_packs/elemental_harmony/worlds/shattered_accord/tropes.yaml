@@ -1,4 +1,5 @@
 - name: The Master Who Walks
+  extends: the-mentor
   description: >-
     A channeler of impossible breadth has abandoned position, title, and
     element-loyalty to live beneath notice. They teach only when the world
@@ -8,24 +9,16 @@
     gave up and why. The students do not yet understand that the master
     is also learning — relearning — whether the world deserves what they
     know.
-  category: recurring
   triggers:
-    - player asks the master to teach a new technique
     - player encounters a problem that requires multi-element channeling
-    - player discovers something about the master's past
   narrative_hints:
-    - lessons must emerge from stakes, not sitting — the master teaches through action
     - every technique the master reveals makes the party more visible to those hunting multi-element channelers
     - the master's retirement was not cowardice — it was the only way to survive what he knows
-  tension_level: 0.5
   resolution_hints:
     - the master's final lesson is that he cannot protect them from what comes next
-    - the students surpass the master in a way the master did not expect
     - teaching was the mission all along — Po's design, not the master's choice
   tags:
-    - mentor
     - multi-element
-    - identity
   escalation:
     - at: 0.1
       event: the master demonstrates a technique by solving an immediate crisis — not a lecture, an act
@@ -59,6 +52,7 @@
     decelerator_penalty: 0.02
 
 - name: The Bureaucracy of Ruin
+  extends: the-corruption
   description: >-
     An empire does not conquer with swords alone — it conquers with
     assessors, requisition notices, and the quiet violence of
@@ -67,7 +61,6 @@
     the water, devalue the land, resettle the people, claim the ground.
     The evil is not a villain with a speech — it is a system that makes
     cruelty procedural and resistance illegal.
-  category: conflict
   triggers:
     - player encounters a Jade Reclamation assessor or requisition notice
     - player discovers evidence of deliberate sabotage disguised as natural disaster
@@ -76,14 +69,11 @@
     - the bureaucracy has a saboteur working ahead of the assessors — find them and the whole schedule breaks
     - legal resistance is possible but requires evidence that is being destroyed
     - every village saved accelerates the Authority's timeline for the others
-  tension_level: 0.7
   resolution_hints:
     - exposing the sabotage publicly forces the Authority to disavow or double down
     - the saboteur is someone with their own reasons — not a monster, a person under pressure
     - the system can be broken at the joints where Saffron and Jade mistrust each other
   tags:
-    - political
-    - conspiracy
     - villages
   escalation:
     - at: 0.1
@@ -118,6 +108,7 @@
     decelerator_penalty: 0.04
 
 - name: The Convergence Mistranslated
+  extends: the-prophecy
   description: >-
     A prophecy has shaped the world's politics for centuries — and it
     is wrong. Not false, but mistranslated. The academies teach that one
@@ -127,7 +118,6 @@
     and controlled; the other demands cooperation that no single faction
     can own. Everyone is looking for the Avatar. No one is looking for
     the convergence.
-  category: revelation
   triggers:
     - player discusses the Avatar prophecy with a scholar or channeler
     - player demonstrates multi-element channeling in the presence of a faction agent
@@ -136,15 +126,12 @@
     - the mistranslation was deliberate — someone changed the text to consolidate power
     - multiple factions are hunting for the Avatar, each wanting to control or kill the candidate
     - the truth is more dangerous than the lie — if anyone can converge, no one can be controlled
-  tension_level: 0.6
   resolution_hints:
     - the original text exists somewhere — finding it is a quest, protecting it is a war
     - the convergence requires willing participants, not a single chosen one
     - revealing the truth publicly would destabilize every faction simultaneously
   tags:
-    - prophecy
     - political
-    - spiritual
   escalation:
     - at: 0.2
       event: a faction agent approaches the party, probing whether any of them might be the Avatar
@@ -178,6 +165,7 @@
     decelerator_penalty: 0.02
 
 - name: The Soldier Who Chose
+  extends: the-coming-of-age
   description: >-
     A young soldier left a garrison, a cloak, and the only life he knew
     because he believed the word evil was not too strong. He follows a
@@ -186,7 +174,6 @@
     world will test whether clarity survives contact with complexity,
     and whether a man who enlisted to fight evil can recognize it when
     it wears familiar colors.
-  category: recurring
   triggers:
     - Zhang encounters former garrison comrades
     - Zhang must choose between the party's mission and protecting innocents
@@ -195,14 +182,11 @@
     - Zhang's moral clarity is a strength until it becomes rigidity
     - the Saffron Reaches are not evil — they are complicit, which is harder to fight
     - Zhang's instinct to protect is what Po saw in him
-  tension_level: 0.5
   resolution_hints:
     - Zhang defines what evil means on his own terms, not the prophecy's
     - Zhang's garrison training becomes the party's tactical advantage in a crisis
     - the cloak he left behind finds its way back to him in a form he does not expect
   tags:
-    - coming_of_age
-    - moral_dilemma
     - military
   escalation:
     - at: 0.2
@@ -297,6 +281,7 @@
     decelerator_penalty: 0.02
 
 - name: The Highland Resistance
+  extends: the-resistance
   description: >-
     Twenty villages. Three weeks. No army, no political standing, no
     legal authority. The party must turn scattered farming communities
@@ -305,24 +290,18 @@
     lesson applied. Every technique learned has a use. The resistance
     is the classroom and the classroom is the resistance — this is how
     pacing works when the master stops lecturing and starts fighting.
-  category: conflict
   triggers:
     - player arrives at a new highland village
-    - player attempts to organize villagers for defense or legal resistance
     - player encounters Jade Reclamation forces in the highlands
   narrative_hints:
     - each village has a different problem that requires a different element or approach
-    - the villages are not helpless — they have knowledge, resources, and stubbornness
     - speed matters — every day spent teaching is a day the assessors get closer
-  tension_level: 0.7
   resolution_hints:
     - the resistance succeeds not through force but through making resettlement more expensive than the land is worth
     - the villages develop their own channelers — the party's legacy is capability, not dependency
     - the Saffron-Jade alliance fractures under the cost of highland enforcement
   tags:
-    - political
     - villages
-    - military
   escalation:
     - at: 0.1
       event: Bao Shen's rider network delivers warnings — some villages prepare, others panic
@@ -356,6 +335,7 @@
     decelerator_penalty: 0.04
 
 - name: The Elements Remember
+  extends: the-spirit-crisis
   description: >-
     The spirit world is not a metaphor in the Shattered Accord — it is
     a bleeding wound fourteen centuries old. Spirit-tears gash the sky,
@@ -365,24 +345,18 @@
     to cooperation. Where the party channels together, spirit-tears
     shrink. Where they fight, the tears widen. The world itself is
     keeping score.
-  category: revelation
   triggers:
     - player channels multiple elements simultaneously or cooperatively
-    - player encounters a spirit-tear or hostile spirit
     - player visits a site scarred by the Shattering
   narrative_hints:
-    - the elemental response to cooperation is subtle at first — a calmer wind, a clearer spring
     - hostile spirits near the party become confused rather than aggressive when multiple elements harmonize
     - the Broken Nexus is reacting to what the party is doing, even from a distance
-  tension_level: 0.6
   resolution_hints:
     - the convergence the prophecy describes is not a person — it is an act of cooperation repeated until the world heals
     - healing the Accord requires channelers from all eight elements working in concert
     - the party's journey is a small-scale proof that the Accord can be rebuilt
   tags:
-    - spiritual
     - environmental
-    - prophecy
   escalation:
     - at: 0.2
       event: the party's cooperative channeling calms a local spirit-tear — an effect no single channeler has achieved

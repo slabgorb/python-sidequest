@@ -188,13 +188,15 @@ class TestTropeDefinitionValidation:
         with pytest.raises(Exception):
             TropeDefinition(description="No name", category=TropeCategory.ORIGIN)
 
-    def test_missing_description_raises(self):
-        with pytest.raises(Exception):
-            TropeDefinition(name="No desc", category=TropeCategory.ORIGIN)
+    def test_missing_description_defaults_empty(self):
+        """Description defaults to empty string (abstract tropes inherit it)."""
+        t = TropeDefinition(name="No desc", category=TropeCategory.ORIGIN)
+        assert t.description == ""
 
-    def test_missing_category_raises(self):
-        with pytest.raises(Exception):
-            TropeDefinition(name="No cat", description="Missing category")
+    def test_missing_category_defaults_recurring(self):
+        """Category defaults to recurring (abstract tropes may omit it)."""
+        t = TropeDefinition(name="No cat", description="Has description")
+        assert t.category == "recurring"
 
     def test_tension_level_min_zero(self):
         """Tension level must be >= 0.0."""
@@ -588,3 +590,212 @@ class TestTropeDefinitionEdgeCases:
             tropes=tropes,
         )
         assert len(pack.tropes) == len(TropeCategory)
+
+
+# ---------------------------------------------------------------------------
+# Trope Inheritance
+# ---------------------------------------------------------------------------
+
+from sidequest.genre.resolve import _resolve_trope_inheritance, _merge_by_id
+
+
+class TestTropeInheritanceFields:
+    """extends and abstract fields on TropeDefinition."""
+
+    def test_extends_defaults_none(self):
+        t = TropeDefinition(name="T", description="D")
+        assert t.extends is None
+
+    def test_abstract_defaults_false(self):
+        t = TropeDefinition(name="T", description="D")
+        assert t.abstract is False
+
+    def test_slug_id_from_name(self):
+        t = TropeDefinition(name="The Master Who Walks", description="D")
+        assert t.id == "the-master-who-walks"
+
+    def test_abstract_trope(self):
+        t = TropeDefinition(name="The Mentor", abstract=True)
+        assert t.abstract is True
+        assert t.id == "the-mentor"
+
+    def test_extends_field(self):
+        t = TropeDefinition(name="The Master", description="D", extends="the-mentor")
+        assert t.extends == "the-mentor"
+
+
+class TestTropeInheritanceResolution:
+    """_resolve_trope_inheritance merges parent into child."""
+
+    def _make_parent(self):
+        return TropeDefinition(
+            name="The Mentor",
+            abstract=True,
+            category="recurring",
+            triggers=["asks to be taught", "encounters beyond ability"],
+            tags=["mentor", "identity"],
+            narrative_hints=["lessons from stakes"],
+            resolution_patterns=["student surpasses master"],
+            tension_level=0.5,
+        )
+
+    def _make_child(self):
+        return TropeDefinition(
+            name="The Master Who Walks",
+            extends="the-mentor",
+            description="Won Pyru, a channeler of impossible breadth",
+            triggers=["requires multi-element channeling"],
+            tags=["multi-element"],
+            narrative_hints=["every technique makes the party visible"],
+        )
+
+    def test_child_inherits_parent_tags(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert "mentor" in result.tags
+        assert "identity" in result.tags
+        assert "multi-element" in result.tags
+
+    def test_child_inherits_parent_triggers(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert "asks to be taught" in result.triggers
+        assert "requires multi-element channeling" in result.triggers
+
+    def test_child_description_wins(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert "Won Pyru" in result.description
+
+    def test_child_inherits_resolution_patterns(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert "student surpasses master" in result.resolution_patterns
+
+    def test_child_inherits_tension_level(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert result.tension_level == 0.5
+
+    def test_resolved_trope_not_abstract(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert result.abstract is False
+
+    def test_override_replaces_list(self):
+        child = TropeDefinition(
+            name="The Master Who Walks",
+            extends="the-mentor",
+            description="D",
+            triggers_override=True,
+            triggers=["only this trigger"],
+        )
+        result = _resolve_trope_inheritance(self._make_parent(), child)
+        assert result.triggers == ["only this trigger"]
+
+    def test_child_keeps_own_name(self):
+        result = _resolve_trope_inheritance(self._make_parent(), self._make_child())
+        assert result.name == "The Master Who Walks"
+        assert result.id == "the-master-who-walks"
+
+
+class TestTropeMergeByIdWithInheritance:
+    """_merge_by_id handles extends, abstract filtering, and orphan detection."""
+
+    def _genre_tropes(self):
+        return [
+            TropeDefinition(
+                name="The Mentor",
+                abstract=True,
+                category="recurring",
+                triggers=["asks to be taught"],
+                tags=["mentor"],
+            ),
+            TropeDefinition(
+                name="The Sacrifice",
+                abstract=False,
+                category="climax",
+                triggers=["player offers power"],
+                tags=["sacrifice"],
+            ),
+        ]
+
+    def _world_tropes(self):
+        return [
+            TropeDefinition(
+                name="The Master Who Walks",
+                extends="the-mentor",
+                description="Won Pyru",
+                triggers=["multi-element channeling"],
+                tags=["multi-element"],
+            ),
+        ]
+
+    def test_abstract_tropes_excluded_when_no_world(self):
+        result = _merge_by_id(self._genre_tropes(), [])
+        names = [t.name for t in result]
+        assert "The Sacrifice" in names
+        assert "The Mentor" not in names
+
+    def test_abstract_replaced_by_world_specialization(self):
+        result = _merge_by_id(self._genre_tropes(), self._world_tropes())
+        names = [t.name for t in result]
+        assert "The Master Who Walks" in names
+        assert "The Mentor" not in names
+
+    def test_concrete_genre_tropes_pass_through(self):
+        result = _merge_by_id(self._genre_tropes(), self._world_tropes())
+        names = [t.name for t in result]
+        assert "The Sacrifice" in names
+
+    def test_world_trope_inherits_parent_tags(self):
+        result = _merge_by_id(self._genre_tropes(), self._world_tropes())
+        master = next(t for t in result if t.name == "The Master Who Walks")
+        assert "mentor" in master.tags
+        assert "multi-element" in master.tags
+
+    def test_orphan_extends_raises(self):
+        world = [
+            TropeDefinition(
+                name="Bad Trope",
+                extends="nonexistent-parent",
+                description="D",
+            ),
+        ]
+        with pytest.raises(ValueError, match="no genre trope with that id"):
+            _merge_by_id(self._genre_tropes(), world)
+
+
+class TestTropeStateRoleAssignments:
+    """TropeState.role_assignments field."""
+
+    def test_role_assignments_default_empty(self):
+        from sidequest.game.state import TropeState
+
+        ts = TropeState(trope_definition_id="the-sacrifice")
+        assert ts.role_assignments == {}
+
+    def test_role_assignments_round_trip(self):
+        from sidequest.game.state import TropeState
+
+        ts = TropeState(
+            trope_definition_id="the-sacrifice",
+            role_assignments={"the-one-who-sacrifices": "Aberu Kisu"},
+        )
+        data = ts.model_dump()
+        restored = TropeState.model_validate(data)
+        assert restored.role_assignments["the-one-who-sacrifices"] == "Aberu Kisu"
+
+
+class TestEscalationBeatRoles:
+    """EscalationBeat.roles field."""
+
+    def test_roles_default_empty(self):
+        from sidequest.genre.models import EscalationBeat
+
+        beat = EscalationBeat(at=0.5, event="test")
+        assert beat.roles == []
+
+    def test_roles_round_trip(self):
+        from sidequest.genre.models import EscalationBeat
+
+        beat = EscalationBeat(
+            at=0.5, event="sacrifice", roles=["the-one-who-sacrifices"]
+        )
+        data = beat.model_dump()
+        restored = EscalationBeat.model_validate(data)
+        assert "the-one-who-sacrifices" in restored.roles
