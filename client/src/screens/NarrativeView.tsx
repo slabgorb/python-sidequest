@@ -1,6 +1,7 @@
 import { useEffect, useRef, useMemo, useCallback, useState } from "react";
 import DOMPurify from "dompurify";
 import { MessageType, type GameMessage } from "@/types/protocol";
+import { toRoman } from "@/lib/utils";
 
 export interface NarrativeViewProps {
   messages: GameMessage[];
@@ -163,17 +164,18 @@ function useDinkusGlyph(messages: GameMessage[]): string {
 
 function useRunningHeader(messages: GameMessage[]) {
   return useMemo(() => {
-    let chapter = "";
+    let chapterTitle: string | null = null;
     let turnCount = 0;
     for (const msg of messages) {
       if (msg.type === MessageType.CHAPTER_MARKER) {
-        chapter = msg.payload.location as string;
+        const loc = msg.payload.location as string;
+        if (loc) chapterTitle = loc;
       }
-      if (msg.type === MessageType.NARRATION_END) {
+      if (msg.type === MessageType.PLAYER_ACTION) {
         turnCount++;
       }
     }
-    return { chapter, turnCount };
+    return { chapterTitle, turnCount };
   }, [messages]);
 }
 
@@ -182,7 +184,7 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
   const autoScrollRef = useRef(true);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const dinkusGlyph = useDinkusGlyph(messages);
-  const { chapter, turnCount } = useRunningHeader(messages);
+  const { chapterTitle, turnCount } = useRunningHeader(messages);
 
   const segments = useMemo(() => buildSegments(messages), [messages]);
 
@@ -211,15 +213,24 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
   }, [lightboxUrl]);
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden">
-      {/* Running header — book-style chapter + turn number */}
-      {chapter && (
+    <div className="flex flex-col flex-1 min-h-0 relative">
+      {/* Running header — book page top */}
+      {chapterTitle && (
         <div
           data-testid="running-header"
-          className="flex justify-between px-6 py-2 text-xs tracking-widest uppercase text-muted-foreground/40 border-b border-border/10 shrink-0"
+          className="sticky top-0 z-10 flex items-baseline justify-between
+                     px-6 pt-3 pb-4
+                     bg-gradient-to-b from-background via-background/95 to-transparent
+                     pointer-events-none select-none"
         >
-          <span>{chapter}</span>
-          <span>{turnCount}</span>
+          <span className="text-xs tracking-widest uppercase text-muted-foreground/30 font-light">
+            ◇ {chapterTitle}
+          </span>
+          {turnCount > 0 && (
+            <span className="text-xs tracking-widest text-muted-foreground/25 font-light">
+              {toRoman(turnCount)}
+            </span>
+          )}
         </div>
       )}
       <div
