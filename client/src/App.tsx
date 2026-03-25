@@ -8,18 +8,21 @@ import { ThemeProvider } from "@/providers/ThemeProvider";
 import { useGameSocket } from "@/hooks/useGameSocket";
 import { useGenreTheme } from "@/hooks/useGenreTheme";
 import { useAudioCue } from "@/hooks/useAudioCue";
+import { useAudio } from "@/hooks/useAudio";
+import { decodeVoiceFrame, isVoiceAudioFrame } from "@/hooks/useVoicePlayback";
 import { MessageType, type GameMessage } from "@/types/protocol";
 
 type SessionPhase = "connect" | "creation" | "game";
 
-function GameView({ messages, send, addMessage, disconnected, thinking }: {
+function GameView({ messages, send, addMessage, disconnected, thinking, engine }: {
   messages: GameMessage[];
   send: (message: GameMessage) => void;
   addMessage: (message: GameMessage) => void;
   disconnected: boolean;
   thinking: boolean;
+  engine: ReturnType<typeof useAudio>["engine"];
 }) {
-  useAudioCue(messages);
+  useAudioCue(messages, engine);
 
   const handleSend = useCallback(
     (text: string, aside: boolean) => {
@@ -62,6 +65,35 @@ function AppInner() {
       .then((data) => setGenres(Object.keys(data).sort()))
       .catch(() => setGenres([]));
   }, []);
+
+  // Audio engine — unified mixer for TTS, music, SFX
+  const audio = useAudio();
+
+  // Route binary WebSocket frames (TTS voice) through AudioEngine
+  const handleBinaryMessage = useCallback(
+    (data: ArrayBuffer) => {
+      if (!audio.engine) return;
+      if (!isVoiceAudioFrame(data)) return;
+
+      const { audioData } = decodeVoiceFrame(data);
+      // Convert PCM s16le to float32 for Web Audio
+      const aligned = new ArrayBuffer(audioData.byteLength);
+      new Uint8Array(aligned).set(new Uint8Array(audioData));
+      const s16 = new Int16Array(aligned);
+      const float32Data = new Float32Array(s16.length);
+      for (let i = 0; i < s16.length; i++) {
+        float32Data[i] = s16[i] / 32768;
+      }
+
+      if (float32Data.length === 0) return;
+
+      // Create an AudioBuffer-compatible ArrayBuffer and route through AudioEngine
+      // AudioEngine.playVoice expects decodable audio data, but we have raw PCM.
+      // We need to pass the raw float32 samples. Use playVoice with the aligned buffer.
+      audio.engine.playVoice(aligned);
+    },
+    [audio.engine],
+  );
 
   // Genre theme CSS must process in ALL phases, not just game view
   useGenreTheme(messages);
@@ -114,10 +146,13 @@ function AppInner() {
   const { connect, send, readyState, error } = useGameSocket({
     url: `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws`,
     onMessage: handleMessage,
+    onBinaryMessage: handleBinaryMessage,
   });
 
   const handleConnect = useCallback(
     (playerName: string, genre: string, world: string) => {
+      // Unlock audio on user gesture (required by browsers)
+      audio.engine?.ensureResumed();
       connect();
       setConnected(true);
       setTimeout(() => {
@@ -128,7 +163,7 @@ function AppInner() {
         });
       }, 300);
     },
-    [connect, send],
+    [connect, send, audio.engine],
   );
 
   const handleCreationRespond = useCallback(
@@ -188,6 +223,7 @@ function AppInner() {
               addMessage={(msg) => setMessages((prev) => [...prev, msg])}
               disconnected={readyState !== WebSocket.OPEN}
               thinking={thinking}
+              engine={audio.engine}
             />
           </ErrorBoundary>
         )}

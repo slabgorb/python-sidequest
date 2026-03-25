@@ -1,22 +1,27 @@
 import { useEffect, useRef } from "react";
 import { MessageType, type GameMessage } from "@/types/protocol";
+import type { AudioEngine } from "@/audio/AudioEngine";
 
 type Channel = "music" | "sfx";
 
-interface ChannelState {
-  audio: HTMLAudioElement;
-  url: string;
-}
+const DEFAULT_FADE_MS = 2000;
 
 /**
- * Listens for AUDIO_CUE messages and manages audio playback
- * across music and sfx channels.
+ * Listens for AUDIO_CUE messages and routes audio playback
+ * through AudioEngine's unified mixer channels.
+ *
+ * Replaces the previous HTMLAudioElement-based implementation
+ * to enable unified volume control, ducking, and crossfade.
  */
-export function useAudioCue(messages: GameMessage[]): void {
-  const channelsRef = useRef<Map<Channel, ChannelState>>(new Map());
+export function useAudioCue(
+  messages: GameMessage[],
+  engine: AudioEngine | null,
+): void {
   const processedCountRef = useRef(0);
 
   useEffect(() => {
+    if (!engine) return;
+
     const cues = messages.filter((m) => m.type === MessageType.AUDIO_CUE);
 
     // Only process new cues since last render
@@ -24,11 +29,10 @@ export function useAudioCue(messages: GameMessage[]): void {
     processedCountRef.current = cues.length;
 
     for (const msg of newCues) {
-      const { action, cue_type, url, volume } = msg.payload as {
+      const { action, cue_type, url } = msg.payload as {
         action: "play" | "stop" | "fade";
         cue_type: Channel;
         url?: string;
-        volume?: number;
       };
 
       const channel = cue_type ?? "music";
@@ -36,34 +40,21 @@ export function useAudioCue(messages: GameMessage[]): void {
       if (action === "play") {
         if (!url) continue;
 
-        // Stop existing audio on this channel
-        const existing = channelsRef.current.get(channel);
-        if (existing) {
-          existing.audio.pause();
+        if (channel === "music") {
+          engine.playMusic(url, DEFAULT_FADE_MS);
+        } else {
+          engine.playSfx(url);
         }
-
-        // Use Audio as a factory — compatible with test mocks
-        const AudioCtor = globalThis.Audio as unknown as () => HTMLAudioElement;
-        const audio = AudioCtor();
-        audio.src = url;
-        audio.volume = volume ?? 1;
-        audio.play();
-
-        channelsRef.current.set(channel, { audio, url });
       } else if (action === "stop") {
-        const existing = channelsRef.current.get(channel);
-        if (existing) {
-          existing.audio.pause();
-          channelsRef.current.delete(channel);
+        if (channel === "music") {
+          engine.stopMusic();
         }
+        // SFX are fire-and-forget; no stop needed
       } else if (action === "fade") {
-        const existing = channelsRef.current.get(channel);
-        if (existing) {
-          existing.audio.volume = 0;
-          existing.audio.pause();
-          channelsRef.current.delete(channel);
+        if (channel === "music") {
+          engine.stopMusic(DEFAULT_FADE_MS);
         }
       }
     }
-  }, [messages]);
+  }, [messages, engine]);
 }

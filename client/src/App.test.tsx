@@ -1,6 +1,22 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import {
+  installWebAudioMock,
+  installLocalStorageMock,
+} from "@/audio/__tests__/web-audio-mock";
+import { AudioEngine } from "@/audio/AudioEngine";
 import App from "./App";
+
+beforeEach(() => {
+  AudioEngine.resetInstance();
+  installWebAudioMock();
+  installLocalStorageMock();
+});
+
+afterEach(() => {
+  AudioEngine.resetInstance();
+  vi.unstubAllGlobals();
+});
 
 describe("App", () => {
   it("renders without crashing", () => {

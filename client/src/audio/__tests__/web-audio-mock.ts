@@ -176,7 +176,7 @@ export function installWebAudioMock(): MockAudioContext {
   const ctx = createMockAudioContext();
   vi.stubGlobal(
     "AudioContext",
-    vi.fn().mockImplementation(() => ctx),
+    vi.fn().mockImplementation(function () { return ctx; }),
   );
   return ctx;
 }
