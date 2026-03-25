@@ -1599,3 +1599,8 @@ completed_stories:
     title: Damage cascade as narrative escalation
     points: 3
     completed: '2026-03-24'
+  - id: 59-8
+    epic: ''
+    title: Terrain-as-narrator — environment generates dramatic beats
+    points: 3
+    completed: '2026-03-24'
