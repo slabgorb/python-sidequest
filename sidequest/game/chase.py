@@ -122,6 +122,7 @@ class ChaseState(BaseModel):
     beats: list[ChaseBeat] = []
     terrain_tags: list[str] = []
     active_decision: DecisionPoint | None = None
+    rig: object | None = None
 
     @field_validator("separation")
     @classmethod
@@ -161,6 +162,7 @@ class ChasePatch(BaseModel):
     terrain_tags: list[str] | None = None
     beat: ChaseBeat | None = None
     decision: DecisionPoint | None = None
+    rig_damage: int | None = None
 
     @field_validator("drama_weight")
     @classmethod

@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sidequest.game.chase import ChasePhase, ChaseState, DecisionPoint
+from sidequest.game.chase_rig import format_rig_context
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +185,10 @@ def format_chase_context(state: ChaseState) -> str:
         lines.append("")
         lines.append("[Pending decision]")
         lines.append(format_decision_prompt(state.active_decision))
+
+    if state.rig is not None:
+        lines.append("")
+        lines.append(format_rig_context(state.rig))
 
     lines.append("<!-- END: chase -->")
     return "\n".join(lines)
