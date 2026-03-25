@@ -15,6 +15,7 @@ from sidequest.genre.models import (
     AtmosphereMatrix,
     AudioConfig,
     AxisConfig,
+    BeatVocabulary,
     CartographyConfig,
     CharCreationScene,
     ClueGraph,
@@ -65,6 +66,7 @@ _FILE_MAP: dict[str, tuple] = {
     "achievements.yaml": (None, "achievements", False, True, AchievementDef),
     "intent_routing.yaml": (IntentRoutingConfig, "intent_routing", False, False, None),
     "voice_presets.yaml": (None, "voice_presets", False, False, None),
+    "beat_vocabulary.yaml": (BeatVocabulary, "beat_vocabulary", False, False, None),
 }
 
 # World subdirectory file map

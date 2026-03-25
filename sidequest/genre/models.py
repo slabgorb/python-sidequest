@@ -224,8 +224,74 @@ class PromptExtensions(BaseModel):
     combat: str = ""
     npc: str = ""
     world_state: str = ""
+    chase: str = ""
     rule_tiers: dict[str, RuleTierConfig] = {}
     genie_wish_examples: list[dict[str, str]] = Field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Beat Vocabulary — cinematic flavor library for chase beats (Story 59-9)
+# ---------------------------------------------------------------------------
+
+
+class ChaseObstacle(BaseModel):
+    """A genre-specific chase obstacle with mechanical effects.
+
+    Obstacles carry stat modifiers — they're not just flavor. An "oil slick"
+    is a Grip check; failure means a Speed penalty. The chase agent picks
+    from the genre's obstacle list to build beats with genre-appropriate
+    texture and real mechanical consequences.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str
+    description: str = ""
+    stat_check: str = ""
+    failure_penalty: str = ""
+    tags: list[str] = []
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Obstacle name must not be empty")
+        return v
+
+
+class ChaseEventFlavor(BaseModel):
+    """Genre-specific narrative phrasings for a chase event type.
+
+    Maps a ChaseEvent (e.g., gap_widens, near_catch) to 3-5 genre-appropriate
+    descriptions the narrator can sample from.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    event: str
+    descriptions: list[str] = []
+
+    @field_validator("event")
+    @classmethod
+    def _event_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Event name must not be empty")
+        return v
+
+
+class BeatVocabulary(BaseModel):
+    """Genre-specific beat vocabulary for chase sequences (Story 59-9).
+
+    Each genre pack provides its own obstacles, event flavor, and decision
+    framings so the chase agent produces genre-appropriate cinematic beats.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    obstacles: list[ChaseObstacle] = []
+    event_flavor: list[ChaseEventFlavor] = []
+    decision_framings: list[str] = []
+    chase_modes: list[str] = []
 
 
 class NpcDepthLayer(BaseModel):
@@ -1007,6 +1073,7 @@ class GenrePack(BaseModel):
     axes: AxisConfig | None = None
     achievements: list[AchievementDef] = []
     history: WorldHistory | None = None
+    beat_vocabulary: BeatVocabulary | None = None
     required_voice_models: list[str] = []
     refine_hooks: bool = False
 

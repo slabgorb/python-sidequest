@@ -71,6 +71,22 @@ npc: >-
   </rule>
   </rules>
 
+chase: >-
+  Chases in low fantasy are raw and physical — lungs burning, boots
+  pounding cobblestones, cloaks snagging on market stalls. No vehicles,
+  no engines — just desperation and terrain. Obstacles are the world
+  itself: fallen trees, market crowds, crumbling walls, river crossings.
+  Every obstacle demands a stat check — Athletics for physical feats,
+  Dexterity for agility, Charisma for social obstacles like guard
+  checkpoints. Failure means lost ground, injuries, or new pursuers.
+  The terrain shifts between urban (rooftops, alleys, crowds) and rural
+  (forest trails, rivers, muddy paths). Frame decisions in human terms:
+  help a stumbling companion or save yourself, risk the rooftop jump or
+  stay on the ground, bluff the guards or fight through. Use the beat
+  vocabulary for genre-appropriate obstacles. Mounted chases are rarer
+  but follow the same pattern — the horse is your speed, the rider
+  makes the decisions.
+
 world_state: >-
   Track the subtle details that make a low-fantasy world feel lived-in:
   seasonal weather, crop yields, trade route disruptions, and local feuds.
