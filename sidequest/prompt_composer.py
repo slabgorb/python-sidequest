@@ -649,6 +649,13 @@ class GamePromptComposer:
         ))
 
         # ---- LATE (critical per-turn state — high attention) ----
+        npc_content = self._fmt_npcs(game_state)
+        if npc_content and agent_name == "narrator":
+            s.append(PromptSection(
+                name="npcs_present", category=SectionCategory.STATE,
+                zone=SectionZone.LATE, content=npc_content,
+                source="game_state",
+            ))
         s.append(PromptSection(
             name="game_state", category=SectionCategory.STATE,
             zone=SectionZone.LATE, content=self._fmt_game_state(game_state),
@@ -838,6 +845,24 @@ class GamePromptComposer:
         from sidequest.agents.narrator import format_topology_context
 
         return format_topology_context(game_state, cartography)
+
+    @staticmethod
+    def _fmt_npcs(game_state: GameState) -> str:
+        """Format NPC registry as a bullet list with name, role, pronouns, location, appearance."""
+        npcs = game_state.npc_registry.npcs
+        if not npcs:
+            return ""
+        lines = ["### NPCs Present"]
+        for npc in npcs:
+            parts = [f"- {npc.name} ({npc.role})"]
+            if npc.pronouns:
+                parts.append(f" [{npc.pronouns}]")
+            location = npc.location if npc.location else "location unknown"
+            parts.append(f" — at {location}.")
+            if npc.appearance:
+                parts.append(f" {npc.appearance}")
+            lines.append("".join(parts))
+        return "\n".join(lines)
 
     @staticmethod
     def _fmt_tropes(game_state: GameState) -> str:
