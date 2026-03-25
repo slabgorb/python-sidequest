@@ -1634,3 +1634,8 @@ completed_stories:
     title: 'Scenario: The Warehouse — Reservoir Dogs rat-hunt variant'
     points: 5
     completed: '2026-03-25'
+  - id: 56-10
+    epic: ''
+    title: Session scoring — newspaper article writeup and detective rating
+    points: 2
+    completed: '2026-03-25'
