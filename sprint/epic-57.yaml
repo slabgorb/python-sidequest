@@ -136,9 +136,12 @@ stories:
     title: "PTT mic muting — hold key cuts WebRTC track, routes to local STT, release unmutes"
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-25'
   - id: 57-14
     title: "Character creation flow — multi-step builder over WebSocket with genre-themed UI"
     points: 5
@@ -196,9 +199,12 @@ stories:
     title: "Responsive layout — collapsible sidebar, mobile-friendly breakpoints"
     points: 3
     priority: p3
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-25'
   - id: 57-20
     title: "Audio autoplay gate — click-to-enter splash screen, AudioContext resume on gesture"
     points: 1
@@ -240,9 +246,12 @@ stories:
     title: "Handout persistence — one-time asset delivery cached locally, viewable from journal anytime"
     points: 3
     priority: p2
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-25'
   - id: 57-25
     title: 'WIRING: Server dispatch routes VOICE_TEXT through TTS service, streams VOICE_AUDIO to client'
     points: 3
