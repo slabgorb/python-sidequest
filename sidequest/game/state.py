@@ -577,13 +577,18 @@ class GameState(BaseModel):
                 if existing:
                     _log.info("NPC_UPSERT: updating existing '%s' (fields: %s)",
                               existing.name, [k for k in npc_data if k not in ("id", "name")])
-                    # Update all provided fields — don't silently drop personality,
+                    # Update mutable fields — don't silently drop personality,
                     # backstory, relationships, etc. on re-encounter
                     _npc_str_fields = ("description", "location", "personality",
                                        "backstory", "role")
                     for field in _npc_str_fields:
                         if field in npc_data:
                             setattr(existing, field, npc_data[field])
+                    # Locked identity fields — set once, never overwrite
+                    if not existing.pronouns and npc_data.get("pronouns"):
+                        existing.pronouns = npc_data["pronouns"]
+                    if not existing.appearance and npc_data.get("appearance"):
+                        existing.appearance = npc_data["appearance"]
                     if "disposition" in npc_data and isinstance(npc_data["disposition"], int):
                         existing.disposition = npc_data["disposition"]
                     if "dialogue_quirks" in npc_data and isinstance(npc_data["dialogue_quirks"], list):
@@ -598,6 +603,8 @@ class GameState(BaseModel):
                             name=npc_data.get("name", npc_id),
                             role=npc_data.get("role", "unknown"),
                             description=npc_data.get("description", ""),
+                            pronouns=npc_data.get("pronouns", ""),
+                            appearance=npc_data.get("appearance", ""),
                             disposition=disposition,
                             location=npc_data.get("location", ""),
                         )

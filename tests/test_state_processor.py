@@ -359,7 +359,8 @@ class TestProcessTurnTropes:
 
     @pytest.mark.asyncio
     async def test_event_driven_trope_activation(self):
-        """Tropes with trigger keywords should activate when triggers appear in text."""
+        """Tropes activate via LLM trope_activations in the world_state patch."""
+        import json
         from sidequest.state_processor import StateUpdateProcessor
 
         trope_def = _make_trope_definition(
@@ -369,11 +370,14 @@ class TestProcessTurnTropes:
         genre_pack = _make_genre_pack(tropes=[trope_def])
         state = _make_state()
 
+        # LLM returns trope_activations in its patch
+        llm_response = json.dumps({"trope_activations": ["betrayal"]})
+
         processor = StateUpdateProcessor(
             state=state,
             genre_pack=genre_pack,
             composer=_make_mock_composer(),
-            sessions={"world_state": _make_mock_session()},
+            sessions={"world_state": _make_mock_session(llm_response)},
         )
 
         await processor.process_turn(
@@ -381,7 +385,7 @@ class TestProcessTurnTropes:
             "The betrayal is revealed.",
         )
 
-        # Trope should have been activated by trigger keywords
+        # Trope should have been activated by LLM evaluation
         active_ids = [t.trope_definition_id for t in state.active_tropes]
         assert "betrayal" in active_ids
 

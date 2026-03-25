@@ -110,7 +110,10 @@ class StateUpdateProcessor:
                          (_time.monotonic() - t0) * 1000)
 
                 # Build context matching _build_agent_context("world_state")
-                state_block = format_world_state_context(self.state)
+                available_tropes = self.genre_pack.tropes if self.genre_pack else None
+                state_block = format_world_state_context(
+                    self.state, available_tropes=available_tropes,
+                )
                 if self.genre_pack:
                     carto_block = format_cartography_context(self.state, self.genre_pack)
                     if carto_block:
@@ -127,12 +130,28 @@ class StateUpdateProcessor:
                 )
                 log.info("[BG_STATE] world_state responded (%.1fs, %d chars)",
                          _time.monotonic() - t1, len(state_update))
-                patch_ok = self._apply_state_update(state_update)
-                log.info("[BG_STATE] patch applied: %s", "OK" if patch_ok else "FAILED")
+                validated_patch = self._apply_state_update(state_update)
+                log.info("[BG_STATE] patch applied: %s", "OK" if validated_patch else "FAILED")
 
-                if not patch_ok:
+                if not validated_patch:
                     log.warning("State patch failed; location unchanged at %s",
                                 self.state.location)
+
+                # LLM-based trope activation from patch
+                if (validated_patch
+                        and validated_patch.trope_activations
+                        and self.genre_pack
+                        and self.genre_pack.tropes):
+                    known_ids = {t.id for t in self.genre_pack.tropes}
+                    for trope_id in validated_patch.trope_activations:
+                        if trope_id not in known_ids:
+                            log.warning("SKIP: unknown trope_id from LLM: %s", trope_id)
+                            continue
+                        try:
+                            self.state.activate_trope(trope_id)
+                            log.info("Trope activated via LLM evaluation: %s", trope_id)
+                        except ValueError:
+                            log.debug("Trope %s already active — skipping", trope_id)
 
             # Passive trope tick — pure computation, zero API cost
             self.turn_count += 1
@@ -175,25 +194,8 @@ class StateUpdateProcessor:
                 old_statuses = {ts.trope_definition_id: ts.status
                                 for ts in self.state.active_tropes}
 
-                # Event-driven trope activation: detect triggers in narration
-                combined_text = (player_input + " " + response).lower()
-                try:
-                    from sidequest.agents.world_state import evaluate_trope_triggers
-
-                    events = combined_text.split()
-                    new_tropes = evaluate_trope_triggers(
-                        self.genre_pack.tropes, events, self.state,
-                    )
-                    for td in new_tropes:
-                        try:
-                            self.state.activate_trope(td.id)
-                            log.info("Trope activated via event trigger: %s", td.id)
-                        except ValueError:
-                            log.debug("Trope %s already active — skipping activation", td.id)
-                except Exception:
-                    log.warning("Trope trigger evaluation failed")
-
                 # Accelerator/decelerator keyword matching
+                combined_text = (player_input + " " + response).lower()
                 for ts in self.state.active_tropes:
                     if ts.status.value in ("resolved", "dormant"):
                         continue
@@ -285,21 +287,26 @@ class StateUpdateProcessor:
         except Exception as exc:
             log.warning("Background world_state update failed: %s", exc)
 
-    def _apply_state_update(self, raw_update: str) -> bool:
-        """Validate and apply a JSON state patch from the world_state agent."""
+    def _apply_state_update(self, raw_update: str) -> "WorldStatePatch | None":
+        """Validate and apply a JSON state patch from the world_state agent.
+
+        Returns the validated patch on success (for trope_activations), None on failure.
+        """
+        from sidequest.agents.world_state import WorldStatePatch
+
         try:
             validated = validate_patch(raw_update)
             self.state.apply_patch(
                 validated.model_dump(exclude_none=True), genre_pack=self.genre_pack
             )
-            return True
+            return validated
         except Exception as exc:
             log.warning(
                 "Failed to apply state update: %s | raw output: %.500s",
                 exc,
                 raw_update,
             )
-            return False
+            return None
 
     def _apply_combat_update(self, raw_update: str) -> None:
         """Validate and apply a combat-specific patch."""

@@ -48,6 +48,10 @@ class NPC(BaseModel):
     role: str
     location: str = ""
 
+    # Locked identity — set once on first encounter, never overwritten
+    pronouns: str = ""
+    appearance: str = ""
+
     # Narrative
     description: str = ""
     personality: str = ""

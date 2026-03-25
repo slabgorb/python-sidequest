@@ -57,6 +57,9 @@ class WorldStatePatch(BaseModel):
     progression: dict[str, Any] | None = None
     item_evolve: list[dict[str, Any]] | None = None
 
+    # Trope activation (LLM-evaluated semantic triggers)
+    trope_activations: list[str] | None = None
+
     # Persistent scene context fields
     atmosphere: str | None = None
     npcs_present: list[dict[str, Any]] | None = None
@@ -269,14 +272,15 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
   "inventory_remove": [],
   "hp_changes": {"Thorin": -5},
   "npc_attitudes": {"barkeep": "friendly"},
-  "quest_updates": {"find_the_key": "completed"},
+  "quest_updates": {"find_the_key": "completed", "rescue_the_miller": "active"},
+  "trope_activations": ["betrayal"],
   "notes": "The barkeep revealed the secret passage.",
   "narrative_log_entry": {
     "timestamp": "2026-03-15T12:00:00Z",
     "description": "Party discovered the hidden passage behind the bar"
   },
   "npcs_present": [
-    {"id": "barkeep-01", "name": "Old Marta", "role": "barkeep", "disposition": 12, "description": "A stout woman with flour-dusted hands", "location": "behind the bar"}
+    {"id": "barkeep-01", "name": "Old Marta", "role": "barkeep", "pronouns": "she/her", "appearance": "Stout, flour-dusted hands, grey hair in a tight bun", "disposition": 12, "description": "Wiping down the bar with a rag", "location": "behind the bar"}
   ],
   "points_of_interest": [
     {"name": "The trapdoor", "description": "A heavy iron ring set into the floorboards"}
@@ -292,6 +296,24 @@ When the narrator describes the player acquiring, finding, picking up, or receiv
 ALWAYS include them in inventory_add. Extract every distinct item mentioned, even if described
 casually in prose. Similarly, when items are consumed, destroyed, given away, or lost, include
 them in inventory_remove.
+
+[NPC IDENTITY — PRONOUNS AND APPEARANCE]
+When an NPC first appears, ALWAYS include "pronouns" and "appearance" in npcs_present:
+- "pronouns": the NPC's pronouns (e.g. "she/her", "he/him", "they/them")
+- "appearance": locked physical traits that define the NPC's look (build, distinguishing
+  features, species traits, mutations, prosthetics). This field is permanent — it will
+  never be overwritten, so include everything visually distinctive on first encounter.
+
+The "description" field is for current-scene context (what they're doing, their demeanor
+right now). It updates each turn. The "appearance" field is their permanent physical
+identity.
+
+Example first encounter:
+{"name": "Krel", "role": "trader", "pronouns": "she/her",
+ "appearance": "Compact woman, three arms — two original plus one salvaged prosthetic at a wrong angle",
+ "description": "Tinkering with a valve assembly, doesn't look up"}
+
+On subsequent encounters, omit pronouns and appearance — they are locked.
 
 [IMPORTANT — FIELD GUIDELINES]
 Do NOT use the following fields — they are not recognized:
@@ -318,12 +340,39 @@ To add or remove statuses, use character_updates with statuses_add and statuses_
 - statuses_add: appends new statuses, skipping duplicates
 - statuses_remove: removes statuses, no-op if not present
 
-[TROPE AWARENESS]
-Evaluate narrative trope triggers against game events. When a player action or
-narrative development matches a trope trigger, activate the trope in game state.
-Track trope progression as the narrative evolves — advance active tropes toward
-resolution based on story developments. Trope activation and progression inform
-the narrative tone and help maintain dramatic coherence.
+[QUEST TRACKING]
+Track quest creation and status changes via "quest_updates":
+1. CREATE new quests when the narrative introduces a clear objective, hook, or
+   obligation. Use a snake_case id derived from the quest's nature.
+2. UPDATE existing quests when progress, complications, or resolution occur.
+
+Valid status values: "active", "completed", "failed", "on_hold".
+
+Example — new quest created this turn:
+"quest_updates": {"rescue_the_missing_miller": "active"}
+
+Example — existing quest resolved:
+"quest_updates": {"find_the_key": "completed"}
+
+Do not wait for the Narrator to explicitly declare a quest. Infer quests from
+narrative hooks: a missing person, a threat to resolve, a favor owed, a secret
+to uncover, an accusation to fight. If the story presents an objective the
+player is likely to pursue, create a quest for it.
+
+[TROPE ACTIVATION]
+When the player action or Narrator response matches a trope trigger condition,
+include the trope's id in "trope_activations". The available tropes and their
+trigger conditions are listed in the game state context you receive each turn
+under "Available Tropes".
+
+Rules:
+- Only activate tropes clearly triggered by THIS turn's narrative
+- Do not speculatively activate tropes that might be triggered later
+- Do not activate tropes already listed as active in the game state
+- Use exact trope IDs from the available tropes list
+
+Example:
+"trope_activations": ["inquisition_closes_in"]
 
 [CARTOGRAPHY]
 The world has a graph of regions connected by named routes. You will receive a
@@ -477,7 +526,11 @@ def evaluate_trope_triggers(
     return matched
 
 
-def format_world_state_context(state: GameState) -> str:
+def format_world_state_context(
+    state: GameState,
+    *,
+    available_tropes: list[TropeDefinition] | None = None,
+) -> str:
     """Format the current game state for the World State agent."""
     lines = [context_boundary("world_state", "start"), "## World State"]
     lines.append(f"Location: {state.location}")
@@ -545,6 +598,8 @@ def format_world_state_context(state: GameState) -> str:
         lines.append("\n### Known NPCs")
         for npc in state.npc_registry.npcs:
             npc_line = f"- {npc.name} ({npc.role}, {npc.attitude})"
+            if npc.pronouns:
+                npc_line += f" [{npc.pronouns}]"
             if npc.location:
                 npc_line += f" at {npc.location}"
             lines.append(npc_line)
@@ -568,6 +623,18 @@ def format_world_state_context(state: GameState) -> str:
             lines.append(line)
             for note in t.notes:
                 lines.append(f"  - {note}")
+
+    # Available trope definitions — so the agent knows what to activate
+    if available_tropes:
+        # Filter out tropes already active
+        active_ids = {t.trope_definition_id for t in state.get_active_tropes()}
+        inactive = [t for t in available_tropes if t.id not in active_ids]
+        if inactive:
+            lines.append("\n### Available Tropes")
+            lines.append("Activate these via trope_activations when triggers match this turn:")
+            for t in inactive:
+                triggers_str = "; ".join(t.triggers) if t.triggers else "no specific triggers"
+                lines.append(f"- {t.id}: {triggers_str}")
 
     lines.append(context_boundary("world_state", "end"))
     return "\n".join(lines)
