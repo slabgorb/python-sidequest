@@ -24,13 +24,14 @@ RENDERS_DIR = Path(".sidequest") / "renders"
 class GameServer:
     """WebSocket game server that routes player actions to the Orchestrator."""
 
-    def __init__(self, genre: str, save_dir: Path, world: str | None = None, *,
+    def __init__(self, genre: str | None, save_dir: Path | None, world: str | None = None, *,
                  enable_tts: bool = True, scenario: str | None = None) -> None:
         self.genre = genre
         self.world = world
         self.enable_tts = enable_tts
         self.scenario = scenario
-        self.save_dir = save_dir
+        self._explicit_save_dir = save_dir
+        self.save_dir = save_dir or Path(".sidequest") / "saves"
         self.save_dir.mkdir(parents=True, exist_ok=True)
 
         self.clients: dict[str, web.WebSocketResponse] = {}
@@ -40,19 +41,33 @@ class GameServer:
         self.audio_interpreter = None
         self._builders: dict[str, Any] = {}  # player_id → CharacterBuilder
         self._recent_render_hashes: set[str] = set()
+        self._processing: set[str] = set()  # player_ids currently being processed
 
         from sidequest.server.tts_service import TTSService
         self.tts_service = TTSService(enable=enable_tts)
 
     async def _init_orchestrator(self) -> None:
-        """Lazy-init Orchestrator on first connection."""
+        """Lazy-init Orchestrator on first connection.
+
+        Genre and world may come from CLI flags or the client connect message.
+        save_dir is resolved here so it reflects the actual genre, not a startup default.
+        """
         if self.orchestrator is not None:
+            return
+
+        if not self.genre:
+            log.error("Cannot init orchestrator — no genre set (client must send genre in connect message)")
             return
 
         from sidequest.game.state import GameState
         from sidequest.genre.loader import GenrePackLoader
         from sidequest.media.renderer_factory import create_renderer
         from sidequest.orchestrator import Orchestrator
+
+        # Resolve save_dir from genre if not explicitly set
+        if self._explicit_save_dir is None:
+            self.save_dir = Path(".sidequest") / "saves" / self.genre
+            self.save_dir.mkdir(parents=True, exist_ok=True)
 
         loader = GenrePackLoader()
         self._genre_pack = loader.load(self.genre, world=self.world)
@@ -367,6 +382,14 @@ class GameServer:
             })
             return
 
+        # Input gating: reject if already processing for this player
+        if player_id in self._processing:
+            log.info("GATE: rejecting input from %s — still processing", player_id)
+            await self._send_ws(ws, MessageType.ERROR, {
+                "message": "Please wait for the narrator to finish."
+            })
+            return
+
         player_name = self.player_names.get(player_id, "Adventurer")
         # Prefix aside messages so narrator treats them as out-of-character
         if aside:
@@ -384,6 +407,11 @@ class GameServer:
             return
 
         is_slash_command = action.strip().startswith("/")
+
+        # Emit THINKING status and set processing gate
+        self._processing.add(player_id)
+        await self._send_ws(ws, MessageType.THINKING, {"thinking": True})
+
         # Pre-set render flag so orchestrator's _bg_render skips — server handles renders
         if self.orchestrator is not None:
             self.orchestrator._server_submitted_render = True

@@ -11,7 +11,7 @@ from aiohttp import web
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="SideQuest Game Server")
-    parser.add_argument("--genre", default="low_fantasy", help="Genre pack name")
+    parser.add_argument("--genre", default=None, help="Genre pack name (optional — client picks at connect)")
     parser.add_argument("--world", default=None, help="World within genre pack")
     parser.add_argument("--scenario", default=None, help="Scenario pack name (e.g. midnight_express)")
     parser.add_argument("--port", type=int, default=8765, help="Server port")
@@ -39,9 +39,7 @@ def run_server(args=None) -> None:
     from sidequest.server.app import GameServer
 
     raw_save_dir = getattr(args, "save_dir", None)
-    save_dir = Path(raw_save_dir) if raw_save_dir else (
-        Path(".sidequest") / "saves" / args.genre
-    )
+    save_dir = Path(raw_save_dir) if raw_save_dir else None
 
     enable_tts = not getattr(args, "no_tts", False)
     scenario = getattr(args, "scenario", None)
@@ -50,7 +48,10 @@ def run_server(args=None) -> None:
     app = server.create_app()
 
     print(f"SideQuest server starting on port {args.port}")
-    print(f"Genre: {args.genre}")
+    if args.genre:
+        print(f"Genre: {args.genre}")
+    else:
+        print("Genre: client picks at connect time")
     print(f"Connect: ws://localhost:{args.port}/ws")
     print()
 
