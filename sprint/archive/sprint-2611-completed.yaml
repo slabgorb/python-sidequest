@@ -1639,3 +1639,8 @@ completed_stories:
     title: Session scoring — newspaper article writeup and detective rating
     points: 2
     completed: '2026-03-25'
+  - id: 56-11
+    epic: ''
+    title: Multiplayer hidden role — assign player as killer/rat via private perception
+    points: 3
+    completed: '2026-03-25'
