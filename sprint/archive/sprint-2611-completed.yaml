@@ -35,6 +35,7 @@ completed_epics:
   - '35'
   - '56'
   - '57'
+  - '18'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1909,5 +1910,85 @@ completed_stories:
   - id: 62-4
     epic: ''
     title: Ability experience content for mutant_wasteland
+    points: 2
+    completed: '2026-03-25'
+  - id: 59-9
+    epic: ''
+    title: Beat vocabulary per genre — cinematic flavor library
+    points: 2
+    completed: '2026-03-25'
+  - id: '18-1'
+    epic: '18'
+    title: Visual identity feedback loop
+    points: 5
+    completed: '2026-03-25'
+  - id: '18-2'
+    epic: '18'
+    title: Personality extraction from creation conversation
+    points: 5
+    completed: '2026-03-25'
+  - id: 18-3
+    epic: '18'
+    title: Player-initiated world building — canonize player inventions into world state
+    points: 5
+    completed: '2026-03-25'
+  - id: 18-4
+    epic: '18'
+    title: Chase beat system — cinematic chase scenes as branching decision points
+    points: 5
+    completed: '2026-03-25'
+  - id: 18-5
+    epic: '18'
+    title: Narrator cinematography — scene transitions as film grammar (smash cut, dissolve, montage)
+    points: 5
+    completed: '2026-03-25'
+  - id: 18-6
+    epic: '18'
+    title: Scene weight detection — fast travel vs full narration gating
+    points: 3
+    completed: '2026-03-25'
+  - id: 18-7
+    epic: '18'
+    title: Genie wish consequence engine — Rule of Cool power-grab responses
+    points: 3
+    completed: '2026-03-25'
+  - id: 18-8
+    epic: '18'
+    title: Beat vocabulary per genre pack — chase/heist/escape templates
+    points: 2
+    completed: '2026-03-25'
+  - id: 18-9
+    epic: '18'
+    title: Narrator transition prompt injection — film grammar in system prompt
+    points: 2
+    completed: '2026-03-25'
+  - id: 18-10
+    epic: '18'
+    title: Mode selection UI — creation mode prompt before first scene
+    points: 2
+    completed: '2026-03-24'
+  - id: 18-11
+    epic: '18'
+    title: Quick Start previews — mechanical transparency for menu choices
+    points: 3
+    completed: '2026-03-24'
+  - id: 18-12
+    epic: '18'
+    title: Freeform creation agent — map player concepts to mechanics and lore
+    points: 5
+    completed: '2026-03-24'
+  - id: 18-13
+    epic: '18'
+    title: Guided creation agent — conversational character building
+    points: 5
+    completed: '2026-03-24'
+  - id: 18-14
+    epic: '18'
+    title: Lore hook weaving — minimum anchors for all creation modes
+    points: 3
+    completed: '2026-03-24'
+  - id: 18-15
+    epic: '18'
+    title: World-shaping integration — connect freeform inventions to canonization
     points: 2
     completed: '2026-03-25'

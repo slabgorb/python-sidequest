@@ -6,7 +6,6 @@ sprint:
   status: active
   number: 2611
 epics:
-  - '18'
   - '59'
   - '60'
   - '61'
