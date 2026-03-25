@@ -1,0 +1,66 @@
+id: '62'
+type: epic
+title: Character Self-Knowledge
+description: Players know who they are — ability descriptions in genre voice, ability-aware narrator perception, narrative character sheet, play-derived knowledge accumulation.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 62-1
+    title: AbilityDefinition model — experience and limits fields in genre schema
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 62-2
+    title: Ability perception narrator format — format_ability_perception() replaces bare bullet list
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 62-3
+    title: Ability experience content for low_fantasy progression
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore
+  - id: 62-4
+    title: Ability experience content for mutant_wasteland
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore
+  - id: 62-5
+    title: KnownFact model — play-derived knowledge accumulation
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 62-6
+    title: Known facts in narrator prompt — character perception includes accumulated knowledge
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 62-7
+    title: Narrative character sheet — genre-voiced to_narrative_sheet() on server
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 62-8
+    title: Ability tell persistence — world_state detects and records player ability rituals
+    points: 1
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial

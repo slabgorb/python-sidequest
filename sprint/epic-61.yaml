@@ -1,0 +1,66 @@
+id: '61'
+type: epic
+title: Active World Pacing
+description: Make the Living World principle real — scene directives, engagement-aware trope progression, faction agendas. The world does things whether or not the player pushes it.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 61-1
+    title: Scene directive formatter — format_scene_directive() for narrator prompt
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 61-2
+    title: Narrator MUST-weave instruction — scene directive prompt rules
+    points: 1
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+  - id: 61-3
+    title: Engagement multiplier — scale trope progression by player engagement
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 61-4
+    title: Faction agenda schema — FactionAgenda model and world YAML support
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 61-5
+    title: Wire faction agendas into scene directive
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 61-6
+    title: Faction agendas for mutant_wasteland worlds
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore
+  - id: 61-7
+    title: Faction agendas for low_fantasy worlds
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+    type: chore
+  - id: 61-8
+    title: Scenario entrance schema — multiple openings per scenario
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
