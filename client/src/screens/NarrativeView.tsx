@@ -186,7 +186,7 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
       ref={scrollRef}
       data-testid="narrative-view"
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-6 py-8 space-y-6"
+      className="flex-1 overflow-y-auto px-6 py-8 space-y-4"
     >
       {segments.length === 0 && (
         <div className="flex-1 flex items-center justify-center">
@@ -210,9 +210,9 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
               ? `${seg.width} / ${seg.height}`
               : undefined;
             return (
-              <figure key={i} className="my-6 max-w-[45%] mx-auto">
+              <figure key={i} className="my-8 max-w-prose mx-auto">
                 <div
-                  className="bg-muted/30 rounded-lg overflow-hidden border border-border/40 shadow-sm cursor-pointer transition-opacity hover:opacity-80"
+                  className="overflow-hidden cursor-pointer transition-opacity hover:opacity-90"
                   style={aspectRatio ? { aspectRatio } : undefined}
                   onClick={() => setLightboxUrl(seg.url ?? null)}
                   role="button"
@@ -222,11 +222,11 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
                   <img
                     src={seg.url}
                     alt={seg.alt ?? ""}
-                    className="rounded-lg w-full h-full object-cover"
+                    className="w-full h-full object-cover"
                   />
                 </div>
                 {seg.caption && (
-                  <figcaption className="text-xs text-muted-foreground/60 mt-1.5 italic text-center">
+                  <figcaption className="text-xs text-muted-foreground/50 mt-2 italic text-center max-w-[80%] mx-auto">
                     {seg.caption}
                   </figcaption>
                 )}
@@ -276,7 +276,7 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
               <div
                 key={i}
                 data-testid="player-action"
-                className="text-base text-muted-foreground/70 italic max-w-prose mx-auto my-2"
+                className="text-base text-muted-foreground/70 italic max-w-prose mx-auto my-1"
               >
                 {seg.text}
               </div>
