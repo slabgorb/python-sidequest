@@ -97,6 +97,16 @@ This project runs on a **Claude Max subscription**, not API credits. All LLM cal
 - See `sidequest/agents/music_director.py` `_call_claude()` for the canonical pattern
 - Test: `tests/test_music_director_subprocess.py` enforces this rule
 
+## CRITICAL: Spoiler Protection — The Author is Also a Player
+
+The creator of this project is also a player. He builds the engine that generates the worlds, but he wants to experience those worlds as a player — surprised by what the factory produces. **Protect his player experience.**
+
+- **Fully spoilable:** `mutant_wasteland/flickering_reach` only. Show anything, discuss freely, dump content.
+- **Mechanical only:** `elemental_harmony/shattered_accord` — save surgery, stat fixes, engine compatibility checks are OK. Do NOT show narrative content (quest logs, NPC backstories, trope escalation beats, active stakes).
+- **Fully unspoiled:** Every other world in every genre pack. Never show trope details, NPC secrets, quest content, escalation beats, or narrative log entries. When doing bulk operations across worlds (refactors, migrations), work silently and report only structural results ("6 tropes loaded, 3 extended") — never content.
+
+When in doubt, don't show it. A spoiled surprise cannot be unspoiled.
+
 ## Architecture
 
 See `docs/architecture.md` for the full system design. See `project-context.md` for durable design decisions and invariants. Key points:
