@@ -1614,3 +1614,8 @@ completed_stories:
     title: Route TTS voice through AudioMixer for unified volume control
     points: 3
     completed: '2026-03-24'
+  - id: 57-13
+    epic: ''
+    title: "PTT mic muting — hold key cuts WebRTC track, routes to local STT, release unmutes"
+    points: 3
+    completed: '2026-03-24'
