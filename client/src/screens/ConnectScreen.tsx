@@ -110,7 +110,7 @@ export function ConnectScreen({
       <form onSubmit={handleSubmit} className="flex flex-col items-center gap-8 max-w-sm w-full">
         {/* Name prompt */}
         <div className="text-center w-full">
-          <p className="text-sm italic text-muted-foreground/60 mb-3">
+          <p className="text-base italic text-muted-foreground/60 mb-3">
             What name shall be yours?
           </p>
           <input
@@ -130,7 +130,7 @@ export function ConnectScreen({
 
         {/* Genre + World prompts */}
         <div className="text-center w-full">
-          <p className="text-sm italic text-muted-foreground/60 mb-3">
+          <p className="text-base italic text-muted-foreground/60 mb-3">
             In which world do you seek passage?
           </p>
           <select
