@@ -310,11 +310,11 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
       {thinking && (
         <div
           data-testid="thinking-indicator"
-          className="flex items-center gap-1.5 max-w-prose mx-auto py-2"
+          className="flex items-center justify-center gap-3 max-w-prose mx-auto py-2 text-muted-foreground/30"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:0ms]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:150ms]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:300ms]" />
+          <span className="text-sm animate-pulse [animation-delay:0ms]">◇</span>
+          <span className="text-sm animate-pulse [animation-delay:200ms]">◇</span>
+          <span className="text-sm animate-pulse [animation-delay:400ms]">◇</span>
         </div>
       )}
 
