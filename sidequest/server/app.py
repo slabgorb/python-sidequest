@@ -365,8 +365,24 @@ class GameServer:
                 await self._handle_session_event(player_id, msg, ws)
             case MessageType.CHARACTER_CREATION:
                 await self._handle_character_event(player_id, msg, ws)
+            case MessageType.VOICE_SIGNAL:
+                await self._handle_voice_signal(player_id, msg, ws)
             case _:
                 log.debug("Unhandled message type: %s", msg.type)
+
+    async def _handle_voice_signal(
+        self, player_id: str, msg: GameMessage, ws: web.WebSocketResponse
+    ) -> None:
+        """Relay WebRTC signaling to the target peer."""
+        target = msg.payload.get("target")
+        if not target:
+            return
+        target_ws = self.clients.get(target)
+        if target_ws and not target_ws.closed:
+            await self._send_ws(target_ws, MessageType.VOICE_SIGNAL, {
+                "from": player_id,
+                "signal": msg.payload.get("signal", {}),
+            })
 
     async def _handle_action(
         self, player_id: str, msg: GameMessage, ws: web.WebSocketResponse
