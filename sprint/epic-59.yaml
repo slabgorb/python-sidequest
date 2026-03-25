@@ -43,9 +43,12 @@ stories:
     title: Chase modes — foot/mounted/vehicular
     points: 3
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-24'
   - id: 59-5
     title: Rig-as-character — vehicle stats feed narrative stakes
     points: 5
