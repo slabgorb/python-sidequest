@@ -1563,4 +1563,9 @@ completed_stories:
     epic: ''
     title: "Handout persistence — one-time asset delivery cached locally, viewable from journal anytime"
     points: 3
-    completed: '2026-03-24'
+    completed: '2026-03-25'
+  - id: 59-2
+    epic: ''
+    title: Chase cinematography — narrator rendering modes for chase beats
+    points: 5
+    completed: '2026-03-25'

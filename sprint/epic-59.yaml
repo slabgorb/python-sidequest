@@ -21,11 +21,14 @@ stories:
     title: Chase cinematography — narrator rendering modes for chase beats
     points: 5
     priority: p1
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-24'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-24'
+    review_findings: 'HIGH: pacing hint silently omitted when drama_weight is None (line 171). MEDIUM: RESOLUTION ordering bug (line 78-84). MEDIUM: pace field dead data.'
+    review_verdict: approved
   - id: 59-3
     title: Multi-actor beats — crew actions within narrative flow
     points: 5
