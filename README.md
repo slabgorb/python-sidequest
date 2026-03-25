@@ -8,16 +8,17 @@ SideQuest runs a council of specialized AI agents — narrator, combat, NPC, and
 
 ```bash
 # Install
-pip install .
+pip install -e .
 
-# Play (launches the terminal UI)
-sidequest
+# Start the game server (default genre: low_fantasy)
+sidequest --server
 
-# Play with a specific genre pack
-sidequest --genre low_fantasy
+# Start with a different genre
+sidequest --server --genre mutant_wasteland
 
-# Play via Discord
-sidequest-discord
+# Open the React client
+cd client && npm run dev
+# Then visit http://localhost:5173
 ```
 
 Requires Python 3.11+ and a working [Claude CLI](https://docs.anthropic.com/en/docs/claude-code) installation.
@@ -26,35 +27,55 @@ Requires Python 3.11+ and a working [Claude CLI](https://docs.anthropic.com/en/d
 
 ```mermaid
 graph TD
-    Player -->|action| Orchestrator
-    GenrePack -->|tone, rules, lore| PromptComposer
-    SOUL[SOUL.md] -->|guiding principles| PromptComposer
-    PromptComposer -->|system prompts| Orchestrator
+    Browser[React Client] -->|WebSocket| Server[GameServer]
+    Server --> Orchestrator
 
-    Orchestrator -->|route by intent| IntentRouter
-    IntentRouter --> Narrator
-    IntentRouter --> Combat
-    IntentRouter --> NPC
+    subgraph "Agent Council"
+        Orchestrator --> IntentRouter[Intent Router]
+        IntentRouter -->|exploration, examine| Narrator
+        IntentRouter -->|combat| Combat
+        IntentRouter -->|dialogue, persuasion| NPC
+        Narrator -->|JSON patch| WorldState[World State]
+        Combat -->|JSON patch| WorldState
+        NPC -->|JSON patch| WorldState
+        WorldState -->|updated GameState| Orchestrator
+    end
 
-    Narrator -->|narrative text| SceneInterpreter
-    Combat -->|narrative text| SceneInterpreter
-    NPC -->|narrative text| SceneInterpreter
+    subgraph "Prompt Assembly"
+        PromptComposer[Prompt Composer] -->|system prompts| Orchestrator
+        GenrePack -->|rules, tone, lore| PromptComposer
+        SOUL[SOUL.md] -->|guiding principles| PromptComposer
+    end
 
-    SceneInterpreter -->|stage cues| Renderer
-    Renderer --> TUI[Terminal UI]
-    Renderer --> ImageGen[Image Generation]
-    Renderer --> Audio[Audio / Music]
-    Renderer --> Voice[Voice / TTS]
+    subgraph "Output Pipeline"
+        Narrator -->|narrative text| SceneInterpreter[Scene Interpreter]
+        Combat -->|narrative text| SceneInterpreter
+        NPC -->|narrative text| SceneInterpreter
+        SceneInterpreter -->|StageCues| Renderer
+        Renderer --> ImageGen[Flux Image Generation]
+        MusicDir[Music Director] -->|mood selection| AudioMixer[Audio Mixer]
+    end
 
-    Narrator -->|state patch| WorldState
-    Combat -->|state patch| WorldState
-    NPC -->|state patch| WorldState
-    WorldState -->|GameState| Orchestrator
+    subgraph "Voice Pipeline"
+        VoiceRouter[Voice Router] --> Kokoro[Kokoro TTS]
+        VoiceRouter --> Piper[Piper TTS — fallback]
+        Kokoro --> TTSService[TTS Service]
+        Piper --> TTSService
+    end
+
+    subgraph "Client"
+        Browser --> WhisperSTT[Whisper STT — local]
+        Browser --> WebAudio[Web Audio API]
+        Browser --> WebRTC[WebRTC Voice Chat]
+    end
+
+    TTSService -->|streaming audio| Server
+    Server -->|streaming chunks| Browser
 ```
 
 The **Orchestrator** receives player input and uses the **Intent Router** to dispatch it to the right agent. Each agent runs as an interactive Claude session with a system prompt assembled by the **Prompt Composer** — which layers genre pack rules, SOUL.md principles, and world state into a structured, attention-aware prompt.
 
-After each action, the **World State** agent produces a JSON patch to keep the shared `GameState` consistent. The **Scene Interpreter** extracts structured stage cues from narrative text, which the **Renderer** distributes to the UI, image generation, audio, and voice pipelines.
+After each action, the **World State** agent produces a JSON patch to keep the shared `GameState` consistent. The **Scene Interpreter** extracts structured stage cues from narrative text, which the **Renderer** distributes to image generation, audio, and voice pipelines. Results stream back to the React client over WebSocket.
 
 | Agent | Handles |
 |-------|---------|
@@ -87,52 +108,43 @@ genre_packs/low_fantasy/
 
 To create a new genre, add a directory under `genre_packs/` following the same structure. See [docs/genre-packs.md](docs/genre-packs.md) for the full format and a step-by-step creation guide.
 
-## Terminal UI
+## React Client
 
-SideQuest includes a Textual-based TUI with dedicated panels:
+The game UI is a React web client (`client/`) that connects to the server over WebSocket:
 
-- **Narrative panel** — scrolling story output with Rich markup
-- **Party status** — live HP bars and character stats
-- **Quest log** — reactive quest tracking
-- **Combat mode** — action bar and initiative/turn order tracker
-- **Image panel** — inline scene art
-- **Character sheet** — detailed overlay on `/party` command
-- **Audio status** — now-playing indicator for background music
+- **Narrative view** — streaming narration with inline scene art
+- **Party panel** — live HP bars and character stats
+- **Character sheet** — detailed stats, inventory, and progression
+- **Map overlay** — world map and known regions
+- **Audio controls** — now-playing indicator, volume, mute
+- **Voice input** — local Whisper STT via Transformers.js + WebGPU
+- **Voice chat** — WebRTC peer-to-peer between players
 
-The layout adapts to terminal size, collapsing panels gracefully on smaller screens.
+## Multiplayer
 
-## Discord Multiplayer
-
-SideQuest can run as a Discord bot for multiplayer sessions. Players interact via Discord channels while the AI agents manage the shared game world.
-
-```bash
-sidequest-discord
-```
-
-See the Discord setup in `sidequest/discord/` for configuration details.
+Multiple players connect to the same game server over WebSocket. The system batches actions with an adaptive timer (scales with player count) and resolves them together. Each player can receive a different version of narration based on their character's perception — a blinded character hears different details than one who can see.
 
 ## Project Structure
 
 ```
 sidequest/
 ├── agents/              # AI agents (narrator, combat, npc, world_state, intent_router, music_director)
-├── audio/               # Audio pipeline (music generation, mixing, queue, loudness normalization)
-├── comms/               # Inter-agent communication (channel, Discord voice)
-├── discord/             # Discord bot, commands, session recovery, perception
-├── game/                # Game logic — character, state, session, persistence, inventory, progression
+├── audio/               # Audio pipeline (mixing, queue, loudness normalization)
+├── comms/               # Inter-agent communication (channel)
+├── game/                # Game logic — character, state, session, chase, persistence, progression
 ├── genre/               # Genre pack loader, Pydantic models, lore system
-├── media/               # Image generation (SDXL, Flux workers, caching, subject extraction)
-├── ml/                  # ML utilities (memory management)
-├── renderer/            # Render pipeline — stage cues, display, beat filtering
-├── slash_commands/       # In-game slash command router
-├── ui/                  # Textual app, widgets, CSS, responsive layout
-├── voice/               # Voice/TTS pipeline (Piper, XTTS, effects, streaming)
+├── media/               # Image generation (Flux workers, caching, subject extraction)
+├── renderer/            # Render pipeline — stage cues, beat filtering, stale detection
+├── server/              # WebSocket server, TTS service, collect window, turn modes
+├── voice/               # Voice/TTS pipeline (Kokoro, Piper fallback, effects, streaming)
 ├── main.py              # CLI entry point
 ├── orchestrator.py      # Agent coordination and game loop
 ├── prompt_composer.py   # Three-tier prompt assembly with genre/SOUL integration
 ├── scene_interpreter.py # Narrative-to-stage-cue extraction
-├── soul.py              # SOUL.md parser for guiding principles
-└── logging_config.py    # Logging setup
+└── soul.py              # SOUL.md parser for guiding principles
+client/                  # React web client (TypeScript, Vite, Tailwind, shadcn)
+genre_packs/             # Genre pack data (YAML)
+docs/                    # Documentation
 ```
 
 ## Documentation
@@ -152,6 +164,7 @@ python -m pytest                 # Run tests
 python -m pytest -k "pattern"    # Run specific tests
 ruff check .                     # Lint
 python -m build                  # Build package
+cd client && npm run dev         # Start React client dev server
 ```
 
 ## License

@@ -14,7 +14,7 @@ There are no wrong moves. If you can describe it, the world will respond.
 pip install -e .
 ```
 
-SideQuest runs as a WebSocket server with connected clients:
+SideQuest runs as a WebSocket server with a React web client:
 
 ```bash
 # Start the game server (default genre: low_fantasy)
@@ -23,9 +23,12 @@ sidequest --server
 # Start with a different genre
 sidequest --server --genre mutant_wasteland
 
-# Connect a client to a running server
-sidequest --client ws://localhost:8765
+# In a separate terminal, start the React client
+cd client && npm run dev
+# Then open http://localhost:5173 in your browser
 ```
+
+The React client connects to the server over WebSocket and provides the full game UI — narration, character sheet, inventory, map, audio, and voice input.
 
 See [Genre Packs](#genre-packs) below for what's available.
 
