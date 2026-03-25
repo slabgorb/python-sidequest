@@ -185,6 +185,15 @@ stories:
     title: Route TTS voice through AudioMixer for unified volume control
     points: 3
     priority: p1
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: tdd
+    completed: '2026-03-25'
+  - id: 18-17
+    title: Wire AudioStatus UI to useAudio hook for live volume control
+    points: 1
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: trivial
+    type: chore
