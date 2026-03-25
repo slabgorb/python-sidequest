@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sidequest.game.chase_cinematography import format_chase_context
-from sidequest.game.chase_rig import format_rig_context
 
 if TYPE_CHECKING:
     from sidequest.game.state import GameState
