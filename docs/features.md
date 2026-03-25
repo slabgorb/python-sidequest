@@ -68,7 +68,7 @@ SideQuest runs as a WebSocket server that streams narration, game state updates,
 - **Perception rewriting** — each player can receive a different version of narration based on their character's senses (blinded, charmed, etc.)
 - **Turn modes** — FREE_PLAY (immediate), STRUCTURED (blind simultaneous for combat), CINEMATIC (narrator-paced)
 
-> A custom PySide6 game client is planned to replace the removed TUI and Discord transports.
+The React web client (`client/`) provides the game UI — narrative view, character sheet, inventory, party panel, map overlay, and audio controls. Local Whisper STT runs in the browser via Transformers.js + WebGPU for voice input. WebRTC enables peer-to-peer voice chat between players.
 
 ## Image Generation
 
@@ -96,12 +96,13 @@ Three-channel audio mixer with intelligent music selection:
 
 Every character has a unique voice:
 
-- **Piper TTS** — Fast local synthesis for responsive narration
-- **XTTS** — Higher-quality voice cloning for important moments
+- **Kokoro TTS** — Primary engine with 54 built-in voices, 24kHz streaming synthesis, and voice blending for custom characters
+- **Piper TTS** — Fast local fallback for graceful degradation
 - Per-character voice presets with pitch, rate, and effects (reverb, compression, EQ)
 - Environment-aware effects — cavern reverb, outdoor openness, tavern warmth, whisper mode
 - Creature voice presets (dragons get deep rumbles, goblins get chittering squeaks)
 - Narration voice distinct from dialogue voices
+- TTS audio streamed to React client over WebSocket
 
 ## Multiplayer
 
@@ -111,6 +112,19 @@ WebSocket-based multiplayer with barrier-sync turns:
 - **Adaptive batching** — actions collected with a timer that scales by player count (3s for 2-3 players, 5s for 4+)
 - **Perception rewriting** — characters with status effects (blinded, charmed, dominated) receive altered narration reflecting what their character actually perceives
 - **Turn modes** — narrator can switch between free play, structured (blind simultaneous submissions for combat), and cinematic (narrator-paced scene transitions)
+
+## Cinematic Chase Engine
+
+First-class chase system that treats chases as a primary dramatic engine, not a combat sidebar:
+
+- **Beats, not physics** — decisions resolve chases, not dice loops or distance math
+- **Lead as a single transparent variable** — pursuer wants 0, runner wants the goal. Both sides see where they stand.
+- **Multi-actor** — driver + crew each act per beat. Gunner fires, mechanic patches, support assists.
+- **Rig-as-participant** — vehicle stats (Speed, Armor, HP, Fuel, Maneuver) feed into beat resolution with 4 visible damage tiers (Pristine → Cosmetic → Failing → Skeleton → Wreck)
+- **Terrain changes the math** — open road favors speed, cramped streets favor maneuverability
+- **Cinematic narration** — camera angles (wide, close, chaos, breath) and lead-aware rendering. A chase at lead 2 narrates differently than the same beat at lead 8.
+- **Pacing integration** — chase scenes register as "heavy" in the scene weight system, preventing back-to-back high-intensity scenes. Quiet follows loud.
+- **Chase modes** — foot, mounted, and vehicular chases, each with genre-appropriate vocabulary
 
 ## Save/Load
 

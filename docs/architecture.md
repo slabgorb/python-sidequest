@@ -38,10 +38,17 @@ graph TD
     end
 
     subgraph "Voice Pipeline"
-        VoiceRouter[Voice Router] --> Piper[Piper TTS]
-        VoiceRouter --> XTTS[XTTS]
-        Piper --> VoiceMixer[Voice Mixer]
-        XTTS --> VoiceMixer
+        VoiceRouter[Voice Router] --> Kokoro[Kokoro TTS]
+        VoiceRouter --> Piper[Piper TTS — fallback]
+        Kokoro --> VoiceMixer[Voice Mixer]
+        Piper --> VoiceMixer
+    end
+
+    subgraph "Client (React)"
+        Browser[React Browser] -->|WebSocket| Server
+        Browser --> WhisperSTT[Whisper STT — local]
+        Browser --> WebAudio[Web Audio API]
+        Browser --> WebRTC[WebRTC Voice Chat]
     end
 
     subgraph "Multiplayer (optional)"
@@ -177,6 +184,7 @@ classDiagram
         +time_of_day: str
         +quest_log: Dict
         +combat: CombatState
+        +chase: ChaseState
         +active_tropes: List~TropeState~
         +atmosphere: str
         +narrative_log: List
@@ -212,8 +220,21 @@ classDiagram
         +progression: float
     }
 
+    class ChaseState {
+        +in_chase: bool
+        +pursuer: str
+        +quarry: str
+        +separation: int
+        +phase: ChasePhase
+        +outcome: ChaseOutcome
+        +drama_weight: float
+        +beats: List~ChaseBeat~
+        +rig: RigStats
+    }
+
     GameState --> Character
     GameState --> CombatState
+    GameState --> ChaseState
     GameState --> TropeState
     Character --> NarrativeHook
     Character --> ProgressionState
@@ -352,18 +373,20 @@ graph LR
     Segmenter --> Router[Voice Router]
     VoicePresets[voice_presets.yaml] --> Registry[Voice Registry]
     Registry --> Router
-    Router --> Piper[Piper TTS — fast, local]
-    Router --> XTTS2[XTTS — high quality]
-    Piper --> Effects[Audio Effects]
-    XTTS2 --> Effects
+    Router --> Kokoro[Kokoro TTS — primary]
+    Router --> Piper[Piper TTS — fallback]
+    Kokoro --> Effects[Audio Effects]
+    Piper --> Effects
     Effects --> Mixer[Voice Mixer]
-    Mixer --> Stream[Audio Stream]
+    Mixer --> TTSService[TTS Service]
+    TTSService -->|WebSocket| Client[React Client]
 ```
 
-- **Piper** — fast local TTS for responsive narration
-- **XTTS** — higher-quality voice cloning for important moments
-- **Effects** — pitch, reverb, and other post-processing
+- **Kokoro** — primary TTS engine with 54 built-in voices, 24kHz, streaming synthesis, voice blending
+- **Piper** — fast local fallback TTS for graceful degradation
+- **Effects** — pitch, reverb, environment-aware post-processing (cavern echo, outdoor openness, whisper mode)
 - **Voice Registry** — maps character archetypes to voice presets from the genre pack
+- **TTS Service** (`server/tts_service.py`) — streams synthesized audio to React client over WebSocket
 
 ---
 
@@ -381,9 +404,9 @@ WebSocket-based architecture:
 - **CollectWindow** (`server/collect_window.py`) — Multiplayer action batching with adaptive timer (0ms solo, 3s for 2-3 players, 5s for 4+)
 - **TurnManager** (`game/turn_manager.py`) — Multiplayer barrier sync (waits for all players before resolving turn)
 - **TurnMode** (`server/turn_mode.py`) — FREE_PLAY / STRUCTURED / CINEMATIC mode switching via narrator markers
-- **Client views** — MapView, CharSheetView, InventoryView (built, awaiting custom game client integration)
+- **React Client** (`client/`) — TypeScript + Vite + Tailwind + shadcn. Components: NarrativeView, PartyPanel, CharacterSheet, InventoryPanel, InputBar, MapOverlay, AudioStatus. Local Whisper STT (Transformers.js + WebGPU), Web Audio API for music/SFX/TTS playback, WebRTC peer-to-peer voice chat.
 
-> **Note:** TUI (Textual) and Discord transport layers have been removed. A custom PySide6 + QWebEngineView game client is planned — see [adr-custom-game-client.md](adr-custom-game-client.md).
+> **Note:** TUI (Textual) and Discord transport layers have been removed. The React web client replaced an earlier PySide6 plan — see [adr-react-web-client.md](adr-react-web-client.md).
 
 ---
 
