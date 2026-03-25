@@ -287,36 +287,49 @@ describe("PTT flow end-to-end wiring (57-29)", () => {
   });
 
   // -------------------------------------------------------------------------
-  // AC-5: InputBar shows recording indicator
+  // AC-5: InputBar shows recording indicator via VoiceOrnament
   // -------------------------------------------------------------------------
   describe("AC-5: InputBar PTT recording indicator", () => {
-    it("adds 'recording' CSS class to ptt-indicator when recording", async () => {
-      // This tests that InputBar accepts a `recording` prop and applies the class
+    const defaultProps = {
+      onSend: vi.fn(),
+      micEnabled: true,
+      onMicToggle: vi.fn(),
+      onPttStart: vi.fn(),
+      onPttStop: vi.fn(),
+      transcript: null,
+      onTranscriptEdit: vi.fn(),
+      onTranscriptConfirm: vi.fn(),
+      onTranscriptDiscard: vi.fn(),
+      duration: 0,
+    };
+
+    it("shows filled ornament when mic is on and idle", async () => {
       const { default: InputBar } = await import("@/components/InputBar");
 
-      const { rerender } = render(
-        <InputBar onSend={vi.fn()} recording={false} />,
-      );
+      render(<InputBar {...defaultProps} pttState="idle" />);
 
-      const indicator = screen.getByTestId("ptt-indicator");
-      expect(indicator.classList.contains("recording")).toBe(false);
-
-      rerender(<InputBar onSend={vi.fn()} recording={true} />);
-      expect(indicator.classList.contains("recording")).toBe(true);
+      const button = screen.getByTestId("ptt-button");
+      expect(button.dataset.mic).toBe("on");
+      expect(button.textContent).toBe("✦");
     });
 
-    it("removes 'recording' CSS class when recording stops", async () => {
+    it("shows recording duration when recording", async () => {
       const { default: InputBar } = await import("@/components/InputBar");
 
-      const { rerender } = render(
-        <InputBar onSend={vi.fn()} recording={true} />,
-      );
+      render(<InputBar {...defaultProps} pttState="recording" duration={3} />);
 
-      const indicator = screen.getByTestId("ptt-indicator");
-      expect(indicator.classList.contains("recording")).toBe(true);
+      const button = screen.getByTestId("ptt-button");
+      expect(button.textContent).toBe("3s");
+    });
 
-      rerender(<InputBar onSend={vi.fn()} recording={false} />);
-      expect(indicator.classList.contains("recording")).toBe(false);
+    it("shows hollow ornament when mic is off", async () => {
+      const { default: InputBar } = await import("@/components/InputBar");
+
+      render(<InputBar {...defaultProps} micEnabled={false} pttState="idle" />);
+
+      const button = screen.getByTestId("ptt-button");
+      expect(button.dataset.mic).toBe("off");
+      expect(button.textContent).toBe("◇");
     });
   });
 

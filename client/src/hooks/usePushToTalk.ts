@@ -13,6 +13,7 @@ export interface UsePushToTalkOptions {
   onConfirm: (text: string) => void;
   pttKey?: string;
   voiceChat?: VoiceChatHandle;
+  enabled?: boolean;
 }
 
 export interface UsePushToTalkResult {
@@ -22,10 +23,12 @@ export interface UsePushToTalkResult {
   confirm: () => void;
   discard: () => void;
   editTranscript: (text: string) => void;
+  startRecording: () => void;
+  stopRecording: () => void;
 }
 
 export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResult {
-  const { transcribe, onConfirm, pttKey = "Space", voiceChat } = options;
+  const { transcribe, onConfirm, pttKey = "Space", voiceChat, enabled = true } = options;
 
   // Fix 3: Stable refs for voiceChat methods to avoid effect re-registration
   const muteOutgoingRef = useRef(voiceChat?.muteOutgoing);
@@ -135,8 +138,16 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
     setTranscript(text);
   }, []);
 
+  const startRecording = useCallback(() => {
+    if (state !== "idle") return;
+    muteOutgoingRef.current?.();
+    setState("recording");
+    setupRecording();
+  }, [state, setupRecording]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!enabled) return;
       if (e.code !== pttKey) return;
       if (document.activeElement?.tagName === "INPUT" || document.activeElement?.tagName === "TEXTAREA") return;
 
@@ -163,7 +174,7 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [pttKey, state, setupRecording, stopRecording]);
+  }, [pttKey, state, setupRecording, stopRecording, enabled]);
 
-  return { state, transcript, duration, confirm, discard, editTranscript };
+  return { state, transcript, duration, confirm, discard, editTranscript, startRecording, stopRecording };
 }

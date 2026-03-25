@@ -4,7 +4,6 @@ import InputBar from "@/components/InputBar";
 import { PartyPanel } from "@/components/PartyPanel";
 import { AudioStatus } from "@/components/AudioStatus";
 import { OverlayManager } from "@/components/OverlayManager";
-import { TranscriptPreview } from "@/components/TranscriptPreview";
 import { useBreakpoint } from "@/hooks/useBreakpoint";
 import { usePushToTalk } from "@/hooks/usePushToTalk";
 import { useWhisper } from "@/hooks/useWhisper";
@@ -57,12 +56,35 @@ export function GameLayout({
   const [volumes, setVolumes] = useState({ music: 0.5, sfx: 0.5, voice: 0.5 });
   const [muted, setMuted] = useState({ music: false, sfx: false, voice: false });
 
+  // Mic on/off toggle — persisted to localStorage
+  const [micEnabled, setMicEnabled] = useState(() =>
+    localStorage.getItem("sq-mic-enabled") === "true"
+  );
+
+  const toggleMic = useCallback(() => {
+    setMicEnabled(prev => {
+      const next = !prev;
+      localStorage.setItem("sq-mic-enabled", String(next));
+      return next;
+    });
+  }, []);
+
   // PTT pipeline: Whisper STT + push-to-talk state machine
   const { transcribe } = useWhisper();
   const ptt = usePushToTalk({
     transcribe,
     onConfirm: (text: string) => onSend(text, false),
+    enabled: micEnabled,
   });
+
+  // Stop any in-progress recording when mic is disabled
+  useEffect(() => {
+    if (!micEnabled) {
+      ptt.discard();
+    }
+    // Only trigger on micEnabled changes, not ptt reference
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [micEnabled]);
 
   // P key and Escape handlers for mobile overlay
   useEffect(() => {
@@ -148,21 +170,25 @@ export function GameLayout({
           <div className="flex flex-col flex-1 min-h-0">
             <NarrativeView messages={messages} thinking={thinking} />
             <div className="border-t border-border/50 px-4 py-4 bg-card/50">
-              <InputBar onSend={onSend} disabled={disabled} mobile={isMobile} recording={ptt.state === "recording"} />
+              <InputBar
+                onSend={onSend}
+                disabled={disabled}
+                mobile={isMobile}
+                thinking={thinking}
+                micEnabled={micEnabled}
+                onMicToggle={toggleMic}
+                pttState={ptt.state}
+                onPttStart={ptt.startRecording}
+                onPttStop={ptt.stopRecording}
+                transcript={ptt.transcript}
+                onTranscriptEdit={ptt.editTranscript}
+                onTranscriptConfirm={ptt.confirm}
+                onTranscriptDiscard={ptt.discard}
+                duration={ptt.duration}
+              />
             </div>
           </div>
         </div>
-
-        {/* PTT transcript preview — floats above input when active */}
-        {ptt.state !== "idle" && (
-          <TranscriptPreview
-            transcript={ptt.transcript ?? ""}
-            state={ptt.state}
-            onConfirm={ptt.confirm}
-            onDiscard={ptt.discard}
-            onEdit={ptt.editTranscript}
-          />
-        )}
 
         {/* Combat overlay — visible only during combat */}
         {combatState && <CombatOverlay combat={combatState} />}
