@@ -1891,3 +1891,8 @@ completed_stories:
     title: Wire chase engine into orchestrator pipeline
     points: 5
     completed: '2026-03-25'
+  - id: 62-1
+    epic: ''
+    title: AbilityDefinition model — experience and limits fields in genre schema
+    points: 2
+    completed: '2026-03-25'
