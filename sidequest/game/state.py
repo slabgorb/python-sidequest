@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from sidequest.game.character import Character
 from sidequest.lore.worker import LoreIndexWorker
+from sidequest.game.chase import ChaseState
 from sidequest.game.combat_models import ActiveEffect, Enemy
 from sidequest.game.consequence import GenieWish
 from sidequest.game.narrative_character import Relationship
@@ -130,6 +131,7 @@ class GameState(BaseModel):
     notes: list[str] = []
     narrative_log: list[NarrativeEntry] = []
     combat: CombatState = CombatState()
+    chase: ChaseState = ChaseState()
     agent_sessions: dict[str, str] = {}
     atmosphere: str = ""
     points_of_interest: list[dict[str, Any]] = []
