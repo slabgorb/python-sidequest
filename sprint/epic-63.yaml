@@ -1,0 +1,44 @@
+id: '63'
+type: epic
+title: Conlang Name Banks & Language Knowledge
+description: Pre-generated name banks with morpheme glosses ship with genre packs. Narrator draws from banks instead of freehanding. Language comprehension grows through play via KnownFact — names transliterate as characters learn culture languages.
+priority: p2
+status: backlog
+repos: sidequest
+stories:
+  - id: 63-1
+    title: Morpheme glossary schema — culture word lists become glossed morphemes
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 63-2
+    title: Name bank forge — generate glossed names with morpheme decomposition
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 63-3
+    title: Narrator name injection — load name bank into narrator prompt
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 63-4
+    title: Language knowledge as KnownFact — transliteration through play
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+    depends_on: 62-5
+  - id: 63-5
+    title: Regenerate all genre pack name banks — retrofit existing worlds
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
