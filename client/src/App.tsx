@@ -22,6 +22,42 @@ import type { CombatState } from "@/components/CombatOverlay";
 
 type SessionPhase = "connect" | "creation" | "game";
 
+const SESSION_KEY = "sidequest-session";
+
+interface SavedSession {
+  playerName: string;
+  genre: string;
+  world: string;
+}
+
+function loadSession(): SavedSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as SavedSession;
+    if (data.playerName && data.genre && data.world) return data;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(playerName: string, genre: string, world: string) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ playerName, genre, world }));
+  } catch {
+    // non-critical
+  }
+}
+
+function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // non-critical
+  }
+}
+
 function AppInner() {
   const [messages, setMessages] = useState<GameMessage[]>([]);
   const [connected, setConnected] = useState(false);
@@ -32,6 +68,7 @@ function AppInner() {
   const [genres, setGenres] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
   const sessionPhaseRef = useRef<SessionPhase>("connect");
+  const autoReconnectAttempted = useRef(false);
 
   // Overlay data from server messages
   const [characterSheet, setCharacterSheet] = useState<CharacterSheetData | null>(null);
@@ -204,6 +241,7 @@ function AppInner() {
     (playerName: string, genre: string, world: string) => {
       // Unlock audio on user gesture (required by browsers)
       audio.engine?.ensureResumed();
+      saveSession(playerName, genre, world);
       connect();
       setConnected(true);
       setTimeout(() => {
@@ -249,6 +287,23 @@ function AppInner() {
     },
     [send, executeSlashCommand],
   );
+
+  // Auto-reconnect on page refresh if we have a saved session
+  useEffect(() => {
+    if (autoReconnectAttempted.current) return;
+    if (sessionPhase !== "connect") return;
+    const saved = loadSession();
+    if (!saved) return;
+    autoReconnectAttempted.current = true;
+    handleConnect(saved.playerName, saved.genre, saved.world);
+  }, [sessionPhase, handleConnect]);
+
+  // If connection fails, clear saved session so we don't loop
+  useEffect(() => {
+    if (error) {
+      clearSession();
+    }
+  }, [error]);
 
   const isConnecting = connected && readyState !== WebSocket.OPEN;
   const socketError = error ? "Connection failed. Is the game server running?" : null;
