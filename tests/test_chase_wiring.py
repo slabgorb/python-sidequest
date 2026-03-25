@@ -427,9 +427,9 @@ class TestBeatFilterChaseIntegration:
 
     def test_beat_filter_allows_chase(self, active_chase_state: GameState):
         """Active chase should always trigger art generation via beat_filter."""
-        from sidequest.renderer.beat_filter import should_render
+        from sidequest.renderer.beat_filter import should_generate
 
-        result = should_render(
+        result = should_generate(
             "Max guns the engine through the canyon",
             active_chase_state,
             previous_location="The Wasteland Highway",
@@ -462,8 +462,7 @@ class TestChaseExitSummary:
         response = (
             "Max's interceptor bursts through the canyon mouth into open desert.\n\n"
             '```json\n'
-            '{"in_chase": false, "outcome": "escape", '
-            '"summary": "Max escaped into the open desert"}\n'
+            '{"in_chase": false, "outcome": "escape"}\n'
             '```'
         )
         orch._extract_and_apply_chase_patch(response)

@@ -89,7 +89,7 @@ _BASE_COHERENCE: dict[str, list[RuleDefinition]] = {
     ],
 }
 
-_VALID_AGENTS = {"narrator", "combat", "npc", "world_state"}
+_VALID_AGENTS = {"narrator", "combat", "npc", "world_state", "chase"}
 
 
 # ---------------------------------------------------------------------------
@@ -320,6 +320,7 @@ _AGENT_PROMPT_CACHE: dict[str, str] = {}
 def _load_agent_prompts() -> dict[str, str]:
     """Lazy-load agent system prompt constants to avoid circular imports."""
     if not _AGENT_PROMPT_CACHE:
+        from sidequest.agents.chase import CHASE_SYSTEM_PROMPT
         from sidequest.agents.combat import COMBAT_SYSTEM_PROMPT
         from sidequest.agents.narrator import NARRATOR_SYSTEM_PROMPT
         from sidequest.agents.npc import NPC_SYSTEM_PROMPT
@@ -328,6 +329,7 @@ def _load_agent_prompts() -> dict[str, str]:
         _AGENT_PROMPT_CACHE.update({
             "narrator": NARRATOR_SYSTEM_PROMPT,
             "combat": COMBAT_SYSTEM_PROMPT,
+            "chase": CHASE_SYSTEM_PROMPT,
             "npc": NPC_SYSTEM_PROMPT,
             "world_state": WORLD_STATE_SYSTEM_PROMPT,
         })

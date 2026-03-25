@@ -26,9 +26,10 @@ class Intent(str, Enum):
     META = "meta"
     TELL_NPC = "tell_npc"
     ACCUSE = "accuse"
+    CHASE = "chase"
 
 
-VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state"}
+VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state", "chase"}
 
 DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.COMBAT: "combat",
@@ -40,6 +41,7 @@ DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.META: "narrator",
     Intent.TELL_NPC: "npc",
     Intent.ACCUSE: "narrator",
+    Intent.CHASE: "chase",
 }
 
 
@@ -110,6 +112,15 @@ class IntentRouter:
                 target_npc=target_npc,
             )
 
+        # If already in chase, route to chase agent
+        if game_state is not None and game_state.chase and game_state.chase.in_chase:
+            return IntentRoute(
+                intent=Intent.CHASE,
+                agents=["chase"],
+                confidence=0.9,
+                reasoning="Player is in active chase",
+            )
+
         # If already in combat, route to combat agent
         if game_state is not None and game_state.combat and game_state.combat.in_combat:
             return IntentRoute(
@@ -154,6 +165,39 @@ class IntentRouter:
                 agents=["combat"],
                 confidence=0.7,
                 reasoning=f"Combat keyword detected in: {player_input}",
+            )
+
+        # Keyword detection for chase triggers
+        chase_keywords = {
+            "flee",
+            "pursue",
+            "run",
+            "escape",
+            "chase",
+            "outrun",
+            "drive",
+        }
+
+        def _chase_match(kw: str) -> bool:
+            if " " in kw:
+                return kw in lower_input
+            return bool(_re.search(r"\b" + _re.escape(kw) + r"\b", lower_input))
+
+        if any(_chase_match(kw) for kw in chase_keywords):
+            if game_state is not None and not game_state.chase.in_chase:
+                game_state.chase.in_chase = True
+                # Set required fields for valid chase state
+                game_state.chase.pursuer = game_state.chase.pursuer or "unknown"
+                game_state.chase.quarry = game_state.chase.quarry or "player"
+                import logging
+                logging.getLogger(__name__).info(
+                    "CHASE: entering chase — keyword triggered in_chase=True",
+                )
+            return IntentRoute(
+                intent=Intent.CHASE,
+                agents=["chase"],
+                confidence=0.7,
+                reasoning=f"Chase keyword detected in: {player_input}",
             )
 
         # Accusation keywords — scenario pack whodunit/rat-hunt mechanic

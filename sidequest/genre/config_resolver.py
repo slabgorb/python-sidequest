@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Callable
 if TYPE_CHECKING:
     from sidequest.genre.models import AxisValue, GenrePack
 
-_VALID_AGENTS = frozenset({"narrator", "combat", "npc", "world_state"})
+_VALID_AGENTS = frozenset({"narrator", "combat", "npc", "world_state", "chase"})
 
 
 @dataclass(frozen=True)
