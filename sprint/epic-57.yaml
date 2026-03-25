@@ -285,9 +285,12 @@ stories:
     title: "WIRING: PTT flow end-to-end — key press → mic mute → record → local Whisper → preview → confirm → PLAYER_ACTION"
     points: 3
     priority: p1
-    status: backlog
+    status: in_progress
+    assigned_to: peloton
+    started: '2026-03-24'
     repos: pennyfarthing
     workflow: tdd
+    branch: feat/57-29-ptt-flow-e2e
   - id: 57-30
     title: "WIRING: Genre theme loaded on SESSION_EVENT join — server sends theme URL, client injects stylesheet"
     points: 2
