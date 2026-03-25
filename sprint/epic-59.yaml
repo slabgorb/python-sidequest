@@ -131,9 +131,12 @@ stories:
     title: Attrition narrative — progressive loss during extended chases
     points: 5
     priority: p1
-    status: backlog
+    status: done
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: sidequest
     workflow: tdd
+    completed: '2026-03-25'
   - id: 59-14
     title: Environmental escalation — terrain as rising threat
     points: 3

@@ -1876,3 +1876,8 @@ completed_stories:
     title: Combat exit and HP sync — end combat, persist HP changes, narrator summary
     points: 3
     completed: '2026-03-24'
+  - id: 59-13
+    epic: ''
+    title: Attrition narrative — progressive loss during extended chases
+    points: 5
+    completed: '2026-03-25'
