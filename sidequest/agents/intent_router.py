@@ -6,12 +6,15 @@ Story E1-6: Replaces keyword-based routing with LLM classification.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from enum import Enum
 
 from pydantic import BaseModel, field_validator
 
 from sidequest.game.state import GameState
+
+_log = logging.getLogger(__name__)
 
 
 class Intent(str, Enum):
@@ -26,9 +29,10 @@ class Intent(str, Enum):
     META = "meta"
     TELL_NPC = "tell_npc"
     ACCUSE = "accuse"
+    CHASE = "chase"
 
 
-VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state"}
+VALID_AGENTS: set[str] = {"narrator", "combat", "npc", "world_state", "chase"}
 
 DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.COMBAT: "combat",
@@ -40,6 +44,7 @@ DEFAULT_AGENT_FOR_INTENT: dict[Intent, str] = {
     Intent.META: "narrator",
     Intent.TELL_NPC: "npc",
     Intent.ACCUSE: "narrator",
+    Intent.CHASE: "chase",
 }
 
 
@@ -110,6 +115,15 @@ class IntentRouter:
                 target_npc=target_npc,
             )
 
+        # If already in chase, route to chase agent
+        if game_state is not None and game_state.chase and game_state.chase.in_chase:
+            return IntentRoute(
+                intent=Intent.CHASE,
+                agents=["chase"],
+                confidence=0.9,
+                reasoning="Player is in active chase",
+            )
+
         # If already in combat, route to combat agent
         if game_state is not None and game_state.combat and game_state.combat.in_combat:
             return IntentRoute(
@@ -119,41 +133,45 @@ class IntentRouter:
                 reasoning="Player is in active combat",
             )
 
-        # Keyword detection for combat triggers
-        import re as _re
-        combat_keywords = {
-            "attack",
-            "fight",
-            "cast",
-            "strike",
-            "draw weapon",
-            "draw sword",
-            "charge",
-            "shoot",
-            "defend",
-            "block",
-            "parry",
-        }
+        # Keyword detection — shared matcher for combat and chase
         lower_input = player_input.lower()
-        # Multi-word keywords use substring match; single words use word boundary
-        def _combat_match(kw: str) -> bool:
+
+        def _keyword_match(kw: str) -> bool:
             if " " in kw:
                 return kw in lower_input
-            return bool(_re.search(r"\b" + _re.escape(kw) + r"\b", lower_input))
+            return bool(re.search(r"\b" + re.escape(kw) + r"\b", lower_input))
 
-        if any(_combat_match(kw) for kw in combat_keywords):
-            # Set in_combat flag so subsequent turns stay routed to combat
+        # Combat triggers
+        combat_keywords = {
+            "attack", "fight", "cast", "strike", "draw weapon",
+            "draw sword", "charge", "shoot", "defend", "block", "parry",
+        }
+        if any(_keyword_match(kw) for kw in combat_keywords):
             if game_state is not None and not game_state.combat.in_combat:
                 game_state.combat.in_combat = True
-                import logging
-                logging.getLogger(__name__).info(
-                    "COMBAT: entering combat — keyword triggered in_combat=True",
-                )
+                _log.info("COMBAT: entering combat — keyword triggered in_combat=True")
             return IntentRoute(
                 intent=Intent.COMBAT,
                 agents=["combat"],
                 confidence=0.7,
                 reasoning=f"Combat keyword detected in: {player_input}",
+            )
+
+        # Chase triggers
+        chase_keywords = {
+            "flee", "pursue", "run", "escape", "chase", "outrun", "drive",
+        }
+        if any(_keyword_match(kw) for kw in chase_keywords):
+            if game_state is not None and not game_state.chase.in_chase:
+                game_state.chase.in_chase = True
+                game_state.chase.pursuer = game_state.chase.pursuer or "unknown"
+                game_state.chase.quarry = game_state.chase.quarry or "player"
+                _log.info("CHASE: entering chase — keyword triggered in_chase=True")
+            return IntentRoute(
+                intent=Intent.CHASE,
+                agents=["chase"],
+                confidence=0.7,
+                reasoning=f"Chase keyword detected in: {player_input}",
             )
 
         # Accusation keywords — scenario pack whodunit/rat-hunt mechanic

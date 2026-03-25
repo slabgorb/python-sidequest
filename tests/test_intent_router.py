@@ -312,7 +312,7 @@ class TestMultiAgentRouting:
         with patch.object(router, "_call_llm") as mock_llm:
             mock_llm.return_value = _mock_llm_response("combat", ["combat", "narrator"])
             route = router.classify(
-                "I leap from the balcony and drive my blade into the dragon's back",
+                "I leap from the balcony and plunge my blade into the dragon's back",
                 game_state,
             )
             assert "combat" in route.agents
@@ -388,7 +388,7 @@ class TestOrchestratorIntegration:
         """All agent names the router can return must exist in the orchestrator."""
         from sidequest.agents.intent_router import VALID_AGENTS
 
-        orchestrator_agents = {"narrator", "combat", "npc", "world_state"}
+        orchestrator_agents = {"narrator", "combat", "npc", "world_state", "chase"}
         assert VALID_AGENTS == orchestrator_agents
 
     def test_intent_to_agent_default_mapping(self):

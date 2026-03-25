@@ -498,6 +498,49 @@ class GameState(BaseModel):
         if hp_changes:
             self._emit("character_stats_changed")
 
+    def apply_chase_patch(self, patch: Any) -> None:
+        """Apply a ChasePatch to the chase state, handling rig damage and beats."""
+        from sidequest.game.chase import ChasePatch, RigStats
+
+        if not isinstance(patch, ChasePatch):
+            raise TypeError("Expected a ChasePatch instance")
+
+        updates = patch.model_dump(exclude_none=True)
+
+        # Extract special fields before merging
+        rig_damage: int = updates.pop("rig_damage", 0)
+        beat_data = updates.pop("beat", None)
+
+        # Merge into current chase state
+        if updates:
+            current = self.chase.model_dump()
+            current.update(updates)
+            self.chase = ChaseState(**current)
+
+        # Append beat if provided
+        if beat_data is not None:
+            from sidequest.game.chase import ChaseBeat
+            if isinstance(beat_data, dict):
+                beat_data = ChaseBeat(**beat_data)
+            self.chase.beats.append(beat_data)
+
+        # Apply rig damage with clamping
+        if rig_damage and self.chase.rig is not None:
+            new_hp = max(0, self.chase.rig.rig_hp - rig_damage)
+            self.chase.rig = RigStats(
+                rig_hp=new_hp,
+                max_rig_hp=self.chase.rig.max_rig_hp,
+                speed=self.chase.rig.speed,
+                armor=self.chase.rig.armor,
+                maneuver=self.chase.rig.maneuver,
+                fuel=self.chase.rig.fuel,
+                max_fuel=self.chase.rig.max_fuel,
+                rig_type=self.chase.rig.rig_type,
+            )
+
+        # Emit state change events
+        self._emit("chase_state_changed")
+
     def apply_patch(self, patch: dict, genre_pack: object | None = None) -> None:
         """Apply a partial update from the world_state agent."""
         _known_keys = {

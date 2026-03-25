@@ -62,6 +62,10 @@ def should_generate(
     if state.combat.in_combat:
         return True
 
+    # Chase — always generate during active chases
+    if state.chase.in_chase:
+        return True
+
     # Location change — always generate
     if previous_location is not None and state.location != previous_location:
         return True

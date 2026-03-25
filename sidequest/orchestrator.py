@@ -201,6 +201,7 @@ class Orchestrator:
         self.sync_pipeline: bool = False
         self._previous_location: str | None = None
         self._combat_exit_summary: str = ""
+        self._chase_exit_summary: str = ""
         self._on_render_complete = on_render_complete
         self._scene_cache_dir = scene_cache_dir
         self._enable_tts = enable_tts
@@ -408,7 +409,7 @@ class Orchestrator:
         )
 
         # Compose agent prompts and create sessions
-        agent_names = ("narrator", "combat", "npc", "world_state")
+        agent_names = ("narrator", "combat", "npc", "world_state", "chase")
         prompts: dict[str, str] = {}
         for name in agent_names:
             prompts[name] = self.composer.compose_system_prompt(name, self.state)
@@ -1351,11 +1352,19 @@ class Orchestrator:
                 if self._combat_exit_summary:
                     context += f"\n\n[COMBAT ENDED]\n{self._combat_exit_summary}"
                     self._combat_exit_summary = ""
+                # Inject chase summary if chase just ended
+                if self._chase_exit_summary:
+                    context += f"\n\n[CHASE ENDED]\n{self._chase_exit_summary}"
+                    self._chase_exit_summary = ""
             response = await session.send(context)
 
             # Extract and apply CombatPatch from combat agent response
             if agent_name == "combat":
                 response = self._extract_and_apply_combat_patch(response)
+
+            # Extract and apply ChasePatch from chase agent response
+            if agent_name == "chase":
+                response = self._extract_and_apply_chase_patch(response)
 
             # Fire pipelines — state update FIRST so render sees fresh state
             if self.sync_pipeline:
@@ -1485,6 +1494,9 @@ class Orchestrator:
             if self._combat_exit_summary:
                 context += f"\n\n[COMBAT ENDED]\n{self._combat_exit_summary}"
                 self._combat_exit_summary = ""
+            if self._chase_exit_summary:
+                context += f"\n\n[CHASE ENDED]\n{self._chase_exit_summary}"
+                self._chase_exit_summary = ""
         log.info("[STREAM] context built (%.0fms, %d chars)", (_time.monotonic() - t2) * 1000, len(context))
 
         # Stream chunks from the agent, buffering the full response
@@ -1493,13 +1505,14 @@ class Orchestrator:
         full_parts: list[str] = []
         chunk_count = 0
         is_combat = agent_name == "combat"
+        is_chase = agent_name == "chase"
         async for chunk in session.send_streaming(context):
             full_parts.append(chunk)
             chunk_count += 1
             if chunk_count == 1:
                 log.info("[STREAM] first chunk received (%.1fs)", _time.monotonic() - t3)
-            # Buffer combat agent chunks — don't yield until we strip JSON patch
-            if not is_combat:
+            # Buffer combat/chase agent chunks — don't yield until we strip JSON patch
+            if not is_combat and not is_chase:
                 yield chunk
 
         response = "".join(full_parts)
@@ -1508,6 +1521,11 @@ class Orchestrator:
         # Extract combat patch and yield clean narrative (without JSON block)
         if is_combat:
             response = self._extract_and_apply_combat_patch(response)
+            yield response
+
+        # Extract chase patch and yield clean narrative (without JSON block)
+        if is_chase:
+            response = self._extract_and_apply_chase_patch(response)
             yield response
 
         # Continuity check: detect narrator drift for correction on next turn
@@ -2101,6 +2119,53 @@ class Orchestrator:
                 self.renderer.update_combat_ui()
         except Exception as exc:
             log.warning("DEGRADED: failed to apply combat update: %s", exc)
+
+    def _extract_and_apply_chase_patch(self, response: str) -> str:
+        """Extract JSON chase patch from chase agent response, apply it, return clean narrative."""
+        import re as _re
+
+        match = _re.search(r"```json\s*\n?(.*?)\n?\s*```", response, _re.DOTALL)
+        if not match:
+            log.warning("SKIP: chase agent response has no JSON chase patch")
+            return response
+
+        json_str = match.group(1).strip()
+        narrative = response[:match.start()].strip()
+
+        try:
+            self._apply_chase_update(json_str)
+            log.info("CHASE: applied chase patch from agent response")
+
+            if not self.state.chase.in_chase:
+                import json as _json
+                try:
+                    patch_data = _json.loads(json_str)
+                    summary = patch_data.get("summary", "")
+                except _json.JSONDecodeError:
+                    summary = ""
+                char_status = "; ".join(
+                    f"{c.name} {c.hp}/{c.max_hp} HP"
+                    for c in self.state.characters
+                )
+                self._chase_exit_summary = (
+                    f"Chase has ended. {summary} "
+                    f"Party status: {char_status}."
+                ).strip()
+                log.info("CHASE: exiting chase — %s", self._chase_exit_summary)
+        except Exception as exc:
+            log.warning("DEGRADED: chase patch extraction failed: %s", exc)
+
+        return narrative
+
+    def _apply_chase_update(self, raw_update: str) -> None:
+        """Validate and apply a chase-specific patch."""
+        from sidequest.game.chase import validate_chase_patch
+
+        try:
+            patch = validate_chase_patch(raw_update)
+            self.state.apply_chase_patch(patch)
+        except Exception as exc:
+            log.warning("DEGRADED: failed to apply chase update: %s", exc)
 
     def _apply_state_update(self, raw_update: str) -> bool:
         """Validate and apply a JSON state patch from the world_state agent.
