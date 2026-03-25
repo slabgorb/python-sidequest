@@ -80,14 +80,20 @@ export interface MockAudioBuffer {
   length: number;
   sampleRate: number;
   numberOfChannels: number;
+  getChannelData: ReturnType<typeof vi.fn>;
+  copyToChannel: ReturnType<typeof vi.fn>;
 }
 
-export function createMockAudioBuffer(duration = 5): MockAudioBuffer {
+export function createMockAudioBuffer(duration = 5, length?: number, sampleRate = 44100): MockAudioBuffer {
+  const actualLength = length ?? duration * sampleRate;
+  const channelData = new Float32Array(actualLength);
   return {
     duration,
-    length: duration * 44100,
-    sampleRate: 44100,
-    numberOfChannels: 2,
+    length: actualLength,
+    sampleRate,
+    numberOfChannels: 1,
+    getChannelData: vi.fn().mockReturnValue(channelData),
+    copyToChannel: vi.fn(),
   };
 }
 
@@ -103,6 +109,7 @@ export interface MockAudioContext {
   close: ReturnType<typeof vi.fn>;
   suspend: ReturnType<typeof vi.fn>;
   createGain: ReturnType<typeof vi.fn>;
+  createBuffer: ReturnType<typeof vi.fn>;
   createBufferSource: ReturnType<typeof vi.fn>;
   decodeAudioData: ReturnType<typeof vi.fn>;
   _gainNodes: MockGainNode[];
@@ -124,6 +131,7 @@ export function createMockAudioContext(): MockAudioContext {
       this.state = "suspended";
     }),
     createGain: vi.fn(),
+    createBuffer: vi.fn(),
     createBufferSource: vi.fn(),
     decodeAudioData: vi.fn(),
     _gainNodes: [],
@@ -145,6 +153,11 @@ export function createMockAudioContext(): MockAudioContext {
     ctx._gainNodes.push(node);
     return node;
   });
+
+  ctx.createBuffer.mockImplementation(
+    (channels: number, length: number, sampleRate: number) =>
+      createMockAudioBuffer(length / sampleRate, length, sampleRate),
+  );
 
   ctx.createBufferSource.mockImplementation(() => {
     const source: MockAudioBufferSourceNode = {
@@ -176,7 +189,7 @@ export function installWebAudioMock(): MockAudioContext {
   const ctx = createMockAudioContext();
   vi.stubGlobal(
     "AudioContext",
-    vi.fn().mockImplementation(() => ctx),
+    vi.fn().mockImplementation(function () { return ctx; }),
   );
   return ctx;
 }

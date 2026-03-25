@@ -13,6 +13,11 @@
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  installWebAudioMock,
+  installLocalStorageMock,
+} from "@/audio/__tests__/web-audio-mock";
+import { AudioEngine } from "@/audio/AudioEngine";
 import App from "../App";
 import { MessageType, type GameMessage } from "@/types/protocol";
 
@@ -190,6 +195,9 @@ function sessionConnectedMessage(): GameMessage {
 const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
+  AudioEngine.resetInstance();
+  installWebAudioMock();
+  installLocalStorageMock();
   MockWebSocket.instances = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   globalThis.WebSocket = MockWebSocket as any;
@@ -205,9 +213,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  AudioEngine.resetInstance();
   globalThis.WebSocket = originalWebSocket;
   globalThis.fetch = originalFetch;
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 // ---------------------------------------------------------------------------

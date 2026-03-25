@@ -37,6 +37,21 @@ export function useAudio() {
     [],
   );
 
+  const getVolume = useCallback(
+    (channel: "music" | "sfx" | "voice" | "master"): number => {
+      return engineRef.current?.getVolume(channel) ?? 1.0;
+    },
+    [],
+  );
+
+  const mute = useCallback((channel: "music" | "sfx" | "voice") => {
+    engineRef.current?.mute(channel);
+  }, []);
+
+  const unmute = useCallback((channel: "music" | "sfx" | "voice") => {
+    engineRef.current?.unmute(channel);
+  }, []);
+
   return useMemo(
     () => ({
       engine: engineRef.current,
@@ -45,7 +60,10 @@ export function useAudio() {
       playSfx,
       playVoice,
       setVolume,
+      getVolume,
+      mute,
+      unmute,
     }),
-    [resume, playMusic, playSfx, playVoice, setVolume],
+    [resume, playMusic, playSfx, playVoice, setVolume, getVolume, mute, unmute],
   );
 }

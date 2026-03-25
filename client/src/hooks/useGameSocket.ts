@@ -4,6 +4,7 @@ import type { GameMessage } from "@/types/protocol";
 export interface UseGameSocketOptions {
   url: string;
   onMessage?: (message: GameMessage) => void;
+  onBinaryMessage?: (data: ArrayBuffer) => void;
   onError?: (error: Event) => void;
 }
 
@@ -20,6 +21,7 @@ const INITIAL_BACKOFF_MS = 1000;
 export function useGameSocket({
   url,
   onMessage,
+  onBinaryMessage,
   onError,
 }: UseGameSocketOptions): UseGameSocketReturn {
   const [readyState, setReadyState] = useState<number>(WebSocket.CLOSED);
@@ -46,37 +48,9 @@ export function useGameSocket({
 
     ws.onmessage = (ev: MessageEvent) => {
       if (ev.data instanceof Blob) {
-        // Binary frame: 4-byte header length (BE uint32) + JSON header + PCM s16le audio @ 24kHz mono
-        // Parse header to get message type, then decode PCM and play through Web Audio API
+        // Binary frame — delegate to onBinaryMessage for AudioEngine routing
         ev.data.arrayBuffer().then((buf) => {
-          const view = new DataView(buf);
-          const headerLen = view.getUint32(0, false); // big-endian
-          const headerBytes = new Uint8Array(buf, 4, headerLen);
-          const header = JSON.parse(new TextDecoder().decode(headerBytes));
-
-          // Copy audio bytes to aligned buffer (header may not end on 2-byte boundary)
-          const audioOffset = 4 + headerLen;
-          const audioBytes = new Uint8Array(buf, audioOffset);
-          const aligned = new ArrayBuffer(audioBytes.length);
-          new Uint8Array(aligned).set(audioBytes);
-          // Server sends PCM s16le (signed 16-bit LE) — convert to float32 for Web Audio
-          const s16 = new Int16Array(aligned);
-          const audioData = new Float32Array(s16.length);
-          for (let i = 0; i < s16.length; i++) {
-            audioData[i] = s16[i] / 32768;
-          }
-
-          if (audioData.length === 0) return;
-
-          // Play PCM s16le (converted to float32) @ 24kHz mono via Web Audio API
-          const ctx = new AudioContext({ sampleRate: 24000 });
-          const audioBuffer = ctx.createBuffer(1, audioData.length, 24000);
-          audioBuffer.getChannelData(0).set(audioData);
-          const source = ctx.createBufferSource();
-          source.buffer = audioBuffer;
-          source.connect(ctx.destination);
-          source.onended = () => ctx.close();
-          source.start();
+          onBinaryMessage?.(buf);
         }).catch((err) => {
           console.error("Binary frame decode failed:", err);
         });
@@ -100,7 +74,7 @@ export function useGameSocket({
         }, INITIAL_BACKOFF_MS);
       }
     };
-  }, [url, onMessage, onError]);
+  }, [url, onMessage, onBinaryMessage, onError]);
 
   const connect = useCallback(() => {
     cleanup();

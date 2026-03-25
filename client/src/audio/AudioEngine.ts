@@ -174,6 +174,31 @@ export class AudioEngine {
 
   async playVoice(audioData: ArrayBuffer): Promise<void> {
     const audioBuffer = await this.ctx.decodeAudioData(audioData);
+    this.playVoiceBuffer(audioBuffer);
+  }
+
+  /**
+   * Play raw PCM s16le audio through the voice channel with music ducking.
+   * Converts PCM int16 samples to float32 and creates an AudioBuffer directly,
+   * bypassing decodeAudioData (which can't decode raw PCM).
+   */
+  playVoicePCM(pcmData: ArrayBuffer, sampleRate = 24000): void {
+    // Ensure alignment
+    const aligned = new ArrayBuffer(pcmData.byteLength);
+    new Uint8Array(aligned).set(new Uint8Array(pcmData));
+    const s16 = new Int16Array(aligned);
+    const float32 = new Float32Array(s16.length);
+    for (let i = 0; i < s16.length; i++) {
+      float32[i] = s16[i] / 32768;
+    }
+    if (float32.length === 0) return;
+
+    const audioBuffer = this.ctx.createBuffer(1, float32.length, sampleRate);
+    audioBuffer.getChannelData(0).set(float32);
+    this.playVoiceBuffer(audioBuffer);
+  }
+
+  private playVoiceBuffer(audioBuffer: AudioBuffer): void {
     this.ducker.duck();
 
     const source = this.ctx.createBufferSource();
