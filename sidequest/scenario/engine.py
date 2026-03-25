@@ -20,6 +20,7 @@ class ScenarioAssignment(BaseModel):
     atmosphere_id: str
     weather: str
     mood_baseline: str
+    player_as_role: Optional[str] = None
     concurrent_event: Optional[str] = None
     npc_mood_overrides: dict[str, str] = {}
 
@@ -35,7 +36,7 @@ class AssignmentEngine:
         self._matrix = matrix
         self._atmosphere = atmosphere
 
-    def assign(self, seed: Optional[int] = None) -> ScenarioAssignment:
+    def assign(self, seed: Optional[int] = None, player_as_role: Optional[str] = None) -> ScenarioAssignment:
         """Pick a guilty suspect, motive, method, opportunity, and atmosphere.
 
         If *seed* is not None the selection is deterministic.
@@ -69,6 +70,7 @@ class AssignmentEngine:
             atmosphere_id=variant.id,
             weather=variant.weather,
             mood_baseline=variant.mood_baseline,
+            player_as_role=player_as_role,
             concurrent_event=variant.concurrent_event,
             npc_mood_overrides=variant.npc_mood_overrides,
         )
