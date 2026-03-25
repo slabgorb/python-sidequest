@@ -75,39 +75,40 @@ def chase_pacing_hint(drama_weight: float | None, phase: ChasePhase) -> str:
     """
     mode = rendering_mode_for_phase(phase)
 
-    if drama_weight is None:
-        return (
-            f"Pacing: 2-3 sentences. Standard chase narration. "
-            f"Camera: {mode.camera}. {mode.style}"
-        )
-
     if phase == ChasePhase.RESOLUTION:
         return (
             f"Pacing: 2-3 sentences. Let the aftermath settle — slower pace, "
-            f"pull back the camera. Camera: {mode.camera}. {mode.style}"
+            f"pull back the camera. Pace: {mode.pace}. Camera: {mode.camera}. {mode.style}"
+        )
+
+    if drama_weight is None:
+        return (
+            f"Pacing: 2-3 sentences. Standard chase narration. "
+            f"Pace: {mode.pace}. Camera: {mode.camera}. {mode.style}"
         )
 
     if drama_weight < 0.30:
         return (
             f"Pacing: 1-2 sentences. Brief, punchy chase narration. "
-            f"Camera: {mode.camera}. {mode.style}"
+            f"Pace: {mode.pace}. Camera: {mode.camera}. {mode.style}"
         )
 
     if drama_weight <= 0.50:
         return (
             f"Pacing: 2-3 sentences. Standard chase flow with rising tension. "
-            f"Camera: {mode.camera}. {mode.style}"
+            f"Pace: {mode.pace}. Camera: {mode.camera}. {mode.style}"
         )
 
     if drama_weight <= 0.70:
         return (
             f"Pacing: 3-4 sentences. Rising tension — track the action closely. "
-            f"Camera: {mode.camera}. {mode.style}"
+            f"Pace: {mode.pace}. Camera: {mode.camera}. {mode.style}"
         )
 
     return (
         f"Pacing: 4-6 sentences. Full cinematic treatment — the camera angle "
-        f"shifts to {mode.camera.lower()}, every detail matters. {mode.style}"
+        f"shifts to {mode.camera.lower()}, every detail matters. "
+        f"Pace: {mode.pace}. {mode.style}"
     )
 
 
@@ -166,12 +167,13 @@ def format_chase_context(state: ChaseState) -> str:
 
     lines.append("")
     lines.append(f"[Camera: {mode.camera}]")
+    lines.append(f"[Pace: {mode.pace}]")
     lines.append(f"[Style: {mode.style}]")
 
+    hint = chase_pacing_hint(state.drama_weight, state.phase)
     if state.drama_weight is not None:
-        hint = chase_pacing_hint(state.drama_weight, state.phase)
         lines.append(f"Drama weight: {state.drama_weight}")
-        lines.append(hint)
+    lines.append(hint)
 
     if state.beats:
         latest = state.beats[-1]
