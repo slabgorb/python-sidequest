@@ -47,15 +47,27 @@ _COMBAT_PATTERNS = re.compile(
 )
 
 _PORTRAIT_INDICATORS = re.compile(
-    r"\b(?:woman|man|figure|person|stranger|elf|dwarf|orc|"
+    # Character nouns — fantasy, sci-fi, wasteland, modern, genre-agnostic
+    r"\b(?:woman|man|figure|person|stranger|someone|creature|being|"
+    r"elf|dwarf|orc|goblin|troll|halfling|gnome|"
     r"priest|priestess|sister|brother|elder|knight|guard|"
     r"merchant|thief|mage|wizard|witch|nun|monk|soldier|"
     r"captain|lord|lady|queen|king|prince|princess|"
-    r"child|girl|boy|old\s+(?:man|woman))\b.{1,200}"
+    r"child|girl|boy|old\s+(?:man|woman)|"
+    r"drifter|operator|pilot|trader|scavenger|raider|"
+    r"synth|mutant|android|cyborg|veteran|survivor|"
+    r"bartender|innkeeper|shopkeeper|smith|hunter|healer|"
+    r"she|he)\b.{1,300}"
+    # Physical descriptors — body, gear, expression, genre-agnostic
     r"\b(?:wear|cloak|armor|armour|scar|eye|face|pendant|"
     r"tall|short|crouch|kneel|stand|lean|sit|hood|robe|"
-    r"hair|beard|voice|gaze|stare|look|grin|smile|frown)\b",
-    re.IGNORECASE,
+    r"hair|beard|voice|gaze|stare|look|grin|smile|frown|"
+    r"prosthetic|implant|mutation|cybernetic|augment|"
+    r"arm|limb|hand|finger|skin|jaw|neck|shoulder|"
+    r"tattoo|mark|brand|patch|visor|goggles|helmet|"
+    r"compact|wiry|hulk|massive|gaunt|weathered|grizzled|"
+    r"calloused|scarred|muscular|built|watching|coil)\b",
+    re.IGNORECASE | re.DOTALL,
 )
 
 _ATMOSPHERE_PATTERNS = re.compile(
