@@ -18,28 +18,24 @@ Acceptance criteria:
 
 from __future__ import annotations
 
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
 from sidequest.agents.intent_router import (
     DEFAULT_AGENT_FOR_INTENT,
     Intent,
-    IntentRoute,
     IntentRouter,
     VALID_AGENTS,
 )
 from sidequest.game.chase import (
     ChaseBeat,
-    ChaseEvent,
     ChaseOutcome,
     ChasePatch,
     ChasePhase,
     ChaseState,
     RigStats,
     RigType,
-    validate_chase_patch,
 )
 from sidequest.game.state import GameState
 from sidequest.game.character import Character
@@ -169,7 +165,7 @@ class TestChasePatchApplication:
 
     def test_apply_chase_patch_updates_chase_state(self, game_state: GameState):
         """Applying a ChasePatch should update the chase state fields."""
-        patch = ChasePatch(
+        chase_patch = ChasePatch(
             in_chase=True,
             pursuer="War Boys",
             quarry="Max",
@@ -178,7 +174,7 @@ class TestChasePatchApplication:
             beat_number=1,
             drama_weight=0.6,
         )
-        game_state.apply_chase_patch(patch)
+        game_state.apply_chase_patch(chase_patch)
         assert game_state.chase.in_chase is True
         assert game_state.chase.pursuer == "War Boys"
         assert game_state.chase.quarry == "Max"
@@ -188,8 +184,8 @@ class TestChasePatchApplication:
 
     def test_apply_chase_patch_updates_separation(self, active_chase_state: GameState):
         """Patch should update separation value."""
-        patch = ChasePatch(separation=8)
-        active_chase_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(separation=8)
+        active_chase_state.apply_chase_patch(chase_patch)
         assert active_chase_state.chase.separation == 8
 
     def test_apply_chase_patch_applies_rig_damage(self, game_state: GameState):
@@ -204,8 +200,8 @@ class TestChasePatchApplication:
                 maneuver=3, fuel=8, max_fuel=8, rig_type=RigType.INTERCEPTOR,
             ),
         )
-        patch = ChasePatch(rig_damage=5)
-        game_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(rig_damage=5)
+        game_state.apply_chase_patch(chase_patch)
         assert game_state.chase.rig is not None
         assert game_state.chase.rig.rig_hp == 10
 
@@ -221,8 +217,8 @@ class TestChasePatchApplication:
                 maneuver=3, fuel=8, max_fuel=8, rig_type=RigType.INTERCEPTOR,
             ),
         )
-        patch = ChasePatch(rig_damage=10)
-        game_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(rig_damage=10)
+        game_state.apply_chase_patch(chase_patch)
         assert game_state.chase.rig is not None
         assert game_state.chase.rig.rig_hp == 0
 
@@ -234,21 +230,21 @@ class TestChasePatchApplication:
     def test_apply_chase_patch_appends_beat(self, active_chase_state: GameState):
         """A patch with a beat should append it to the beats list."""
         beat = ChaseBeat(at=0.5, event="Sandstorm hits", stakes="Visibility drops to zero")
-        patch = ChasePatch(beat=beat)
-        active_chase_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(beat=beat)
+        active_chase_state.apply_chase_patch(chase_patch)
         assert len(active_chase_state.chase.beats) == 1
         assert active_chase_state.chase.beats[-1].event == "Sandstorm hits"
 
     def test_apply_chase_patch_updates_phase(self, active_chase_state: GameState):
         """Phase update should reflect in chase state."""
-        patch = ChasePatch(phase=ChasePhase.CLIMAX)
-        active_chase_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(phase=ChasePhase.CLIMAX)
+        active_chase_state.apply_chase_patch(chase_patch)
         assert active_chase_state.chase.phase == ChasePhase.CLIMAX
 
     def test_apply_chase_patch_sets_outcome_ends_chase(self, active_chase_state: GameState):
         """Setting outcome and in_chase=False should end the chase."""
-        patch = ChasePatch(in_chase=False, outcome=ChaseOutcome.ESCAPE)
-        active_chase_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(in_chase=False, outcome=ChaseOutcome.ESCAPE)
+        active_chase_state.apply_chase_patch(chase_patch)
         assert active_chase_state.chase.in_chase is False
         assert active_chase_state.chase.outcome == ChaseOutcome.ESCAPE
 
@@ -321,13 +317,13 @@ class TestChaseEventEmission:
         emitted: list[str] = []
         game_state.on_message = lambda msg: emitted.append(msg)
 
-        patch = ChasePatch(
+        chase_patch = ChasePatch(
             in_chase=True,
             pursuer="War Boys",
             quarry="Max",
             separation=5,
         )
-        game_state.apply_chase_patch(patch)
+        game_state.apply_chase_patch(chase_patch)
         assert "chase_state_changed" in emitted
 
     def test_rig_damage_emits_event(self, game_state: GameState):
@@ -345,8 +341,8 @@ class TestChaseEventEmission:
                 maneuver=3, fuel=8, max_fuel=8, rig_type=RigType.INTERCEPTOR,
             ),
         )
-        patch = ChasePatch(rig_damage=5)
-        game_state.apply_chase_patch(patch)
+        chase_patch = ChasePatch(rig_damage=5)
+        game_state.apply_chase_patch(chase_patch)
         assert "chase_state_changed" in emitted
 
 
