@@ -161,11 +161,28 @@ function useDinkusGlyph(messages: GameMessage[]): string {
   return glyph;
 }
 
+function useRunningHeader(messages: GameMessage[]) {
+  return useMemo(() => {
+    let chapter = "";
+    let turnCount = 0;
+    for (const msg of messages) {
+      if (msg.type === MessageType.CHAPTER_MARKER) {
+        chapter = msg.payload.location as string;
+      }
+      if (msg.type === MessageType.NARRATION_END) {
+        turnCount++;
+      }
+    }
+    return { chapter, turnCount };
+  }, [messages]);
+}
+
 export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const dinkusGlyph = useDinkusGlyph(messages);
+  const { chapter, turnCount } = useRunningHeader(messages);
 
   const segments = useMemo(() => buildSegments(messages), [messages]);
 
@@ -194,12 +211,23 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
   }, [lightboxUrl]);
 
   return (
-    <div
-      ref={scrollRef}
-      data-testid="narrative-view"
-      onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-6 py-8 space-y-4 flex flex-col justify-end"
-    >
+    <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Running header — book-style chapter + turn number */}
+      {chapter && (
+        <div
+          data-testid="running-header"
+          className="flex justify-between px-6 py-2 text-xs tracking-widest uppercase text-muted-foreground/40 border-b border-border/10 shrink-0"
+        >
+          <span>{chapter}</span>
+          <span>{turnCount}</span>
+        </div>
+      )}
+      <div
+        ref={scrollRef}
+        data-testid="narrative-view"
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-6 py-8 space-y-4 flex flex-col justify-end"
+      >
       {segments.length === 0 && (
         <div className="flex-1 flex items-end justify-center pb-8">
           <p className="text-sm italic text-muted-foreground/50 animate-pulse">
@@ -346,6 +374,7 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
           />
         </div>
       )}
+      </div>
     </div>
   );
 }
