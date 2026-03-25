@@ -3,10 +3,16 @@ import { audioToFloat32 } from "@/audio/audioPreprocess";
 
 export type PTTState = "idle" | "recording" | "transcribing" | "preview";
 
+export interface VoiceChatHandle {
+  muteOutgoing: () => void;
+  unmuteOutgoing: () => void;
+}
+
 export interface UsePushToTalkOptions {
   transcribe: (audio: Float32Array) => Promise<string>;
   onConfirm: (text: string) => void;
   pttKey?: string;
+  voiceChat?: VoiceChatHandle;
 }
 
 export interface UsePushToTalkResult {
@@ -19,7 +25,7 @@ export interface UsePushToTalkResult {
 }
 
 export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResult {
-  const { transcribe, onConfirm, pttKey = "Space" } = options;
+  const { transcribe, onConfirm, pttKey = "Space", voiceChat } = options;
   const [state, setState] = useState<PTTState>("idle");
   const [transcript, setTranscript] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
@@ -35,7 +41,8 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
     }
   }, []);
 
-  const startRecording = useCallback(async () => {
+  // Async media setup — called after state is already set to "recording"
+  const setupRecording = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -54,7 +61,13 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
 
         try {
           const float32 = await audioToFloat32(audioBlob);
-          const text = await transcribe(float32);
+          const STT_TIMEOUT_MS = 30_000;
+          const text = await Promise.race([
+            transcribe(float32),
+            new Promise<never>((_, reject) =>
+              setTimeout(() => reject(new Error("STT timeout")), STT_TIMEOUT_MS),
+            ),
+          ]);
           setTranscript(text);
           setState("preview");
         } catch {
@@ -63,7 +76,6 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
       };
 
       recorder.start(250);
-      setState("recording");
 
       const startTime = Date.now();
       durationIntervalRef.current = setInterval(() => {
@@ -109,13 +121,16 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
 
       e.preventDefault();
       if (state === "idle") {
-        startRecording();
+        voiceChat?.muteOutgoing();
+        setState("recording");
+        setupRecording();
       }
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
       if (e.code !== pttKey) return;
       if (state === "recording") {
+        voiceChat?.unmuteOutgoing();
         stopRecording();
       }
     };
@@ -127,7 +142,7 @@ export function usePushToTalk(options: UsePushToTalkOptions): UsePushToTalkResul
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [pttKey, state, startRecording, stopRecording]);
+  }, [pttKey, state, voiceChat, setupRecording, stopRecording]);
 
   return { state, transcript, duration, confirm, discard, editTranscript };
 }

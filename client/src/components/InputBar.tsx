@@ -7,9 +7,10 @@ export interface InputBarProps {
   disabled?: boolean;
   mobile?: boolean;
   thinking?: boolean;
+  recording?: boolean;
 }
 
-export default function InputBar({ onSend, disabled, mobile, thinking }: InputBarProps) {
+export default function InputBar({ onSend, disabled, mobile, thinking, recording }: InputBarProps) {
   const [text, setText] = useState("");
   const [aside, setAside] = useState(false);
 
@@ -32,6 +33,10 @@ export default function InputBar({ onSend, disabled, mobile, thinking }: InputBa
 
   return (
     <div data-testid="input-bar" className="flex items-center gap-2">
+      <div
+        data-testid="ptt-indicator"
+        className={`ptt-indicator ${recording ? "recording" : ""}`}
+      />
       <Input
         value={text}
         onChange={(e) => setText(e.target.value)}
