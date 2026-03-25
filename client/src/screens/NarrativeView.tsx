@@ -4,6 +4,7 @@ import { MessageType, type GameMessage } from "@/types/protocol";
 
 export interface NarrativeViewProps {
   messages: GameMessage[];
+  thinking?: boolean;
 }
 
 interface NarrativeSegment {
@@ -149,7 +150,7 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
   return segments;
 }
 
-export function NarrativeView({ messages }: NarrativeViewProps) {
+export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -304,6 +305,18 @@ export function NarrativeView({ messages }: NarrativeViewProps) {
             );
         }
       })}
+
+      {/* Thinking indicator */}
+      {thinking && (
+        <div
+          data-testid="thinking-indicator"
+          className="flex items-center gap-1.5 max-w-prose mx-auto py-2"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:0ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:150ms]" />
+          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 animate-bounce [animation-delay:300ms]" />
+        </div>
+      )}
 
       {/* Lightbox overlay */}
       {lightboxUrl && (

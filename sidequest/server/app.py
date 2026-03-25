@@ -485,6 +485,7 @@ class GameServer:
             await self._send_ws(ws, MessageType.ERROR, {
                 "message": "The narrator is momentarily confused. Try again."
             })
+            self._processing.discard(player_id)
             return
 
         # Chapter marker on location change
@@ -517,6 +518,9 @@ class GameServer:
             await self.broadcast_party_status()
         except Exception as exc:
             log.warning("DEGRADED: party status broadcast failed: %s", exc)
+
+        # Clear processing gate — player can send again
+        self._processing.discard(player_id)
 
     async def _broadcast_game_views(self, player_id: str) -> None:
         """Broadcast CHARACTER_SHEET and INVENTORY to the requesting player."""

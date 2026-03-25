@@ -12,11 +12,12 @@ import { MessageType, type GameMessage } from "@/types/protocol";
 
 type SessionPhase = "connect" | "creation" | "game";
 
-function GameView({ messages, send, addMessage, disconnected }: {
+function GameView({ messages, send, addMessage, disconnected, thinking }: {
   messages: GameMessage[];
   send: (message: GameMessage) => void;
   addMessage: (message: GameMessage) => void;
   disconnected: boolean;
+  thinking: boolean;
 }) {
   useAudioCue(messages);
 
@@ -35,9 +36,9 @@ function GameView({ messages, send, addMessage, disconnected }: {
 
   return (
     <div data-testid="game-view" className="flex flex-col flex-1 min-h-0">
-      <NarrativeView messages={messages} />
+      <NarrativeView messages={messages} thinking={thinking} />
       <div className="border-t border-border/50 px-4 py-4 mb-2 bg-card/50">
-        <InputBar onSend={handleSend} disabled={disconnected} />
+        <InputBar onSend={handleSend} disabled={disconnected || thinking} thinking={thinking} />
       </div>
     </div>
   );
@@ -51,6 +52,7 @@ function AppInner() {
   const [creationLoading, setCreationLoading] = useState(false);
   const [character, setCharacter] = useState<Record<string, unknown> | null>(null);
   const [genres, setGenres] = useState<string[]>([]);
+  const [thinking, setThinking] = useState(false);
   const sessionPhaseRef = useRef<SessionPhase>("connect");
 
   // Fetch available genres from the server — never hardcode
@@ -65,6 +67,15 @@ function AppInner() {
   useGenreTheme(messages);
 
   const handleMessage = useCallback((msg: GameMessage) => {
+    // Thinking indicator: show on THINKING, hide on first content
+    if (msg.type === MessageType.THINKING) {
+      setThinking(true);
+      return;
+    }
+    if (msg.type === MessageType.NARRATION_CHUNK || msg.type === MessageType.NARRATION || msg.type === MessageType.NARRATION_END) {
+      setThinking(false);
+    }
+
     if (msg.type === MessageType.SESSION_EVENT) {
       const event = msg.payload.event as string;
       if (event === "connected" && !msg.payload.has_character) {
@@ -176,6 +187,7 @@ function AppInner() {
               send={send}
               addMessage={(msg) => setMessages((prev) => [...prev, msg])}
               disconnected={readyState !== WebSocket.OPEN}
+              thinking={thinking}
             />
           </ErrorBoundary>
         )}

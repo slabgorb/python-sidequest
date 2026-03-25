@@ -47,7 +47,7 @@ class TestVoiceAudioMessageType:
 
     def test_total_member_count_includes_voice_audio(self) -> None:
         """MessageType enum count includes the new VOICE_AUDIO member."""
-        assert len(MessageType) == 18  # was 17, now 18
+        assert len(MessageType) == 20  # 19 base + THINKING
 
 
 # --------------------------------------------------------------------------- #

@@ -6,9 +6,10 @@ export interface InputBarProps {
   onSend: (text: string, aside: boolean) => void;
   disabled?: boolean;
   mobile?: boolean;
+  thinking?: boolean;
 }
 
-export default function InputBar({ onSend, disabled, mobile }: InputBarProps) {
+export default function InputBar({ onSend, disabled, mobile, thinking }: InputBarProps) {
   const [text, setText] = useState("");
   const [aside, setAside] = useState(false);
 
@@ -36,7 +37,7 @@ export default function InputBar({ onSend, disabled, mobile }: InputBarProps) {
         onChange={(e) => setText(e.target.value)}
         onKeyDown={handleKeyDown}
         disabled={disabled}
-        placeholder="What do you do?"
+        placeholder={thinking ? "The narrator is thinking..." : "What do you do?"}
         {...(mobile ? { "data-mobile": "true" } : {})}
       />
       <Toggle
