@@ -1,0 +1,92 @@
+id: '64'
+type: epic
+title: NPC Personality Engine — OCEAN Behavioral Model
+description: OCEAN Big Five personality profiles on NPCs as behavioral shorthand, shift tracking for narrative measurement, and instruction benchmarking. Floats 0.0-10.0, layers on disposition/attitude, shifts logged as RAG-indexable lore.
+priority: p1
+status: backlog
+repos: sidequest
+stories:
+  - id: 64-1
+    title: Add OCEAN profile to NPC model
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-2
+    title: Genre archetype OCEAN baselines and random NPC generation
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-3
+    title: OCEAN behavioral summary — scores to narrator prompt text
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-4
+    title: Narrator reads OCEAN and adjusts NPC voice and behavior
+    points: 5
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-5
+    title: OCEAN shift log — ocean_shifts.jsonl with cause tracking
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-6
+    title: Embed OCEAN shifts into lore.db as RAG fragments
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-7
+    title: World state agent proposes OCEAN shifts from game events
+    points: 5
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-8
+    title: Connect OCEAN A-dimension to disposition system
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-9
+    title: Playtest OCEAN shift scorecard
+    points: 3
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-10
+    title: Benchmark harness — variable instruction OCEAN diff with CI
+    points: 8
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 64-11
+    title: sq-tools OCEAN inspection and drift alerts
+    points: 2
+    priority: p2
+    status: backlog
+    repos: sidequest
+    workflow: trivial
+  - id: 64-12
+    title: Backfill OCEAN profiles on existing saves and NPC archetypes
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: trivial
