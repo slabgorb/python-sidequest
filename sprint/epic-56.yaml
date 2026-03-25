@@ -93,12 +93,13 @@ stories:
     description: 'Second scenario proving engine generality. Post-heist warehouse setting. Hidden role is the rat (police informant), not a killer. Behavioral clue graph — contradictions in testimony, who knew police response patterns. Rat has sympathetic motive (leverage, family). Atmosphere matrix: wounded member or not, police sirens proximity, paranoia level baseline. Proves same engine handles deduction (whodunit) and social paranoia (rat hunt).'
     points: 5
     priority: p2
-    status: in_progress
+    status: done
     started: '2026-03-25'
     repos: sidequest
+    workflow: tdd
+    completed: '2026-03-25'
     type: feature
     branch: feat/56-9-warehouse-scenario
-    workflow: tdd
   - id: 56-10
     title: Session scoring — newspaper article writeup and detective rating
     description: Post-session summary framed as newspaper article. Rates investigation on speed (scenes used), accuracy (false accusations), evidence completeness. Feeds into cumulative memory — next run narrator knows prior detective rating. Creates social sharing incentive for multiplayer.

@@ -1629,3 +1629,8 @@ completed_stories:
     title: Wire AudioStatus UI to useAudio hook for live volume control
     points: 1
     completed: '2026-03-25'
+  - id: 56-9
+    epic: ''
+    title: 'Scenario: The Warehouse — Reservoir Dogs rat-hunt variant'
+    points: 5
+    completed: '2026-03-25'
