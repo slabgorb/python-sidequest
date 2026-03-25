@@ -6,6 +6,10 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from typing import Optional, Union
+
+from pydantic import BaseModel
+
 from sidequest.game.depth_tracker import DepthTracker
 from sidequest.scenario.clue_activation import PlacedEvidence
 from sidequest.scenario.engine import ScenarioAssignment
@@ -24,11 +28,17 @@ class SessionArchiver:
         clues_found: list[PlacedEvidence],
         clues_missed: list[str],
         npc_interrogation_counts: dict[str, int],
-        score: int,
-        depth_tracker: DepthTracker,
+        score: Union[int, BaseModel],
+        depth_tracker: Optional[DepthTracker],
     ) -> None:
         """Append a session record, save depth, and extract cumulative fragments."""
         self._dir.mkdir(parents=True, exist_ok=True)
+
+        # Serialize score — supports both int (legacy) and Pydantic model
+        if isinstance(score, BaseModel):
+            score_data = score.model_dump()
+        else:
+            score_data = score
 
         # Build session record
         record = {
@@ -38,7 +48,7 @@ class SessionArchiver:
             "clues_found": [c.clue_id for c in clues_found],
             "clues_missed": list(clues_missed),
             "npc_interrogation_counts": dict(npc_interrogation_counts),
-            "score": score,
+            "score": score_data,
         }
 
         # Append to session_archive.jsonl
@@ -47,7 +57,8 @@ class SessionArchiver:
             f.write(json.dumps(record) + "\n")
 
         # Save depth state
-        depth_tracker.save(self._dir / "depth_unlocks.yaml")
+        if depth_tracker is not None:
+            depth_tracker.save(self._dir / "depth_unlocks.yaml")
 
         # Extract cumulative fragments (non-red-herring clues only, deduplicated)
         self._extract_fragments(clues_found)
