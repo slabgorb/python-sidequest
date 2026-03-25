@@ -46,6 +46,73 @@ class ChaseEvent(str, enum.Enum):
     TERRAIN_SHIFT = "terrain_shift"
 
 
+class RigType(str, enum.Enum):
+    INTERCEPTOR = "interceptor"
+    WAR_RIG = "war_rig"
+    BIKE = "bike"
+    HAULER = "hauler"
+    FRANKENSTEIN = "frankenstein"
+
+
+class RigDamageTier(str, enum.Enum):
+    PRISTINE = "pristine"
+    COSMETIC = "cosmetic"
+    FAILING = "failing"
+    SKELETON = "skeleton"
+    WRECK = "wreck"
+
+
+# ---------------------------------------------------------------------------
+# Rig Stats — mutable game state for vehicles
+# ---------------------------------------------------------------------------
+
+
+class RigStats(BaseModel):
+    """Mechanical state of a rig during a chase."""
+
+    rig_hp: int
+    max_rig_hp: int
+    speed: int
+    armor: int
+    maneuver: int
+    fuel: int
+    max_fuel: int
+    rig_type: RigType
+
+    @field_validator("rig_hp")
+    @classmethod
+    def rig_hp_non_negative(cls, v: int) -> int:
+        if v < 0:
+            raise ValueError("rig_hp must be >= 0 (non-negative)")
+        return v
+
+    @field_validator("max_rig_hp")
+    @classmethod
+    def max_rig_hp_positive(cls, v: int) -> int:
+        if v <= 0:
+            raise ValueError("max_rig_hp must be > 0 (positive)")
+        return v
+
+    @field_validator("fuel")
+    @classmethod
+    def fuel_non_negative(cls, v: int) -> int:
+        if v < 0:
+            raise ValueError("fuel must be >= 0 (non-negative)")
+        return v
+
+    @model_validator(mode="after")
+    def hp_within_max(self) -> RigStats:
+        if self.rig_hp > self.max_rig_hp:
+            raise ValueError("rig_hp cannot exceed max_rig_hp")
+        return self
+
+    @model_validator(mode="after")
+    def fuel_within_max(self) -> RigStats:
+        if self.fuel > self.max_fuel:
+            raise ValueError("fuel cannot exceed max_fuel")
+        return self
+
+
 # ---------------------------------------------------------------------------
 # Sub-models
 # ---------------------------------------------------------------------------
@@ -122,7 +189,7 @@ class ChaseState(BaseModel):
     beats: list[ChaseBeat] = []
     terrain_tags: list[str] = []
     active_decision: DecisionPoint | None = None
-    rig: object | None = None
+    rig: RigStats | None = None
 
     @field_validator("separation")
     @classmethod
@@ -169,6 +236,13 @@ class ChasePatch(BaseModel):
     def drama_weight_in_range(cls, v: float | None) -> float | None:
         if v is not None and not (0.0 <= v <= 1.0):
             raise ValueError("drama_weight must be between 0.0 and 1.0")
+        return v
+
+    @field_validator("rig_damage")
+    @classmethod
+    def rig_damage_non_negative(cls, v: int | None) -> int | None:
+        if v is not None and v < 0:
+            raise ValueError("rig_damage must be >= 0")
         return v
 
 
