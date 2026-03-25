@@ -269,6 +269,13 @@ class Orchestrator:
         self._npc_action_evaluator = None
         self._npc_beliefs: dict = {}
         self._pending_npc_actions: list = []
+        self._scenario_turn_count: int = 0
+        self._scene_turns: int = 3           # turns per scene (configurable)
+        self._false_accusations: int = 0
+        self._scenario_outcome: str = "completed"
+        self._belief_snapshots: dict = {}     # before-snapshots for cue deltas
+        self._pending_gossip_text: str = ""
+        self._pending_belief_cues_text: str = ""
 
         # PromptBuilder: extracted context assembly
         from sidequest.prompt_builder import PromptBuilder
@@ -877,13 +884,27 @@ class Orchestrator:
                 cumulative_dir = self.save_dir / "cumulative"
                 cumulative_dir.mkdir(parents=True, exist_ok=True)
                 archiver = SessionArchiver(cumulative_dir)
+                from sidequest.scenario.scoring import ScenarioScorer
+                real_clues = [e for e in self._placed_evidence if not e.is_red_herring]
+                if self._pacing_runtime is not None:
+                    scorer = ScenarioScorer(scene_budget=self._pacing_runtime._config.scene_budget)
+                    session_score = scorer.score(
+                        scenes_used=self._pacing_runtime.scenes_consumed,
+                        false_accusations=self._false_accusations,
+                        clues_found=len(real_clues),
+                        total_clues=len(self._placed_evidence),
+                        outcome=self._scenario_outcome,
+                        assignment=self._scenario_assignment,
+                    )
+                else:
+                    session_score = 0
                 archiver.archive(
                     assignment=self._scenario_assignment,
-                    outcome="completed",
-                    clues_found=[e for e in self._placed_evidence if not e.is_red_herring],
+                    outcome=self._scenario_outcome,
+                    clues_found=real_clues,
                     clues_missed=[],
                     npc_interrogation_counts={},
-                    score=0,
+                    score=session_score,
                     depth_tracker=self._depth_tracker or __import__("sidequest.game.depth_tracker", fromlist=["DepthTracker"]).DepthTracker(),
                 )
                 log.info("SCENARIO: session archived to %s", cumulative_dir)
@@ -1109,6 +1130,8 @@ class Orchestrator:
         pb.scenario_assignment = self._scenario_assignment
         pb.pacing_runtime = self._pacing_runtime
         pb.placed_evidence = self._placed_evidence
+        if self.save_dir is not None:
+            pb.cumulative_dir = self.save_dir / "cumulative"
 
     async def _build_agent_context(
         self, agent_name: str, player_input: str, player_id: str | None = None,
@@ -1250,6 +1273,12 @@ class Orchestrator:
             # Pacing telemetry: record time since last response
             self.pacing_telemetry.mark_input_received()
 
+            # Snapshot NPC beliefs before processing (for belief shift cues)
+            if self._scenario_assignment is not None and self._npc_beliefs:
+                self._belief_snapshots = {
+                    nid: bs.model_copy(deep=True) for nid, bs in self._npc_beliefs.items()
+                }
+
             # Cancel speculative work before any processing
             await self.playback_scheduler.on_player_input()
 
@@ -1301,7 +1330,22 @@ class Orchestrator:
                 if npc_action_text:
                     context += "\n\n" + npc_action_text
                 self._pending_npc_actions = []
+            # Inject aside routing for scenario hidden-role play
+            if self._scenario_assignment is not None:
+                aside_text = self._extract_aside(player_input)
+                if aside_text:
+                    from sidequest.scenario.context import build_aside_context
+                    context += "\n\n" + build_aside_context(aside_text, self._scenario_assignment)
+
             if agent_name == "narrator":
+                # Inject pending belief shift cues
+                if self._pending_belief_cues_text:
+                    context += "\n\n" + self._pending_belief_cues_text
+                    self._pending_belief_cues_text = ""
+                # Inject pending gossip text
+                if self._pending_gossip_text:
+                    context += "\n\n" + self._pending_gossip_text
+                    self._pending_gossip_text = ""
                 context += "\n\n[BREVITY: Respond in 3-5 sentences max. Keep it punchy. One vivid detail, not three.]"
                 # Inject combat summary if combat just ended
                 if self._combat_exit_summary:
@@ -1349,6 +1393,27 @@ class Orchestrator:
                     self._bg_tasks.add(task)
                     task.add_done_callback(self._bg_tasks.discard)
                     task.add_done_callback(self._bg_task_done)
+
+            # Compute belief shift cues for next narrator turn
+            if self._scenario_assignment is not None and self._npc_beliefs:
+                try:
+                    from sidequest.scenario.belief_shift_cues import (
+                        compute_behavioral_delta, BeliefShiftCueGenerator,
+                        format_belief_shift_cues_for_narrator,
+                    )
+                    cues = []
+                    gen = BeliefShiftCueGenerator()
+                    for npc_id, after in self._npc_beliefs.items():
+                        before = self._belief_snapshots.get(npc_id)
+                        delta = compute_behavioral_delta(npc_id, before, after)
+                        if delta.magnitude > 0:
+                            cues.extend(gen.generate(delta))
+                    self._pending_belief_cues_text = format_belief_shift_cues_for_narrator(cues)
+                except Exception as exc:
+                    log.warning("SCENARIO: belief shift cue computation failed (non-fatal): %s", exc)
+
+            # Scene boundary hook — advance scene and propagate gossip
+            self._maybe_advance_scene()
 
             # Pacing telemetry: mark response delivery for next input timing
             self.pacing_telemetry.mark_response_sent()
@@ -1512,6 +1577,68 @@ class Orchestrator:
         self._sync_prompt_builder_state()
         return self.prompt_builder.inject_scenario_context(agent_name, context)
 
+    def _npc_locations(self) -> dict[str, str]:
+        """Read NPC locations from the NPC registry."""
+        result: dict[str, str] = {}
+        if self.state and self.state.npc_registry and self.state.npc_registry.npcs:
+            for npc in self.state.npc_registry.npcs:
+                if npc.location:
+                    result[npc.name] = npc.location
+        return result
+
+    def _maybe_advance_scene(self) -> None:
+        """Advance scene boundary and run gossip propagation when due.
+
+        Called at end of handle_player_input() when a scenario is active.
+        Fires every self._scene_turns turns.
+        """
+        if self._scenario_assignment is None:
+            return
+
+        self._scenario_turn_count += 1
+        if self._scenario_turn_count % self._scene_turns != 0:
+            return
+
+        # Advance the pacing clock
+        if self._pacing_runtime is not None:
+            try:
+                pressure_events = self._pacing_runtime.advance_scene()
+                if pressure_events:
+                    log.info("SCENARIO: scene advanced — %d pressure events", len(pressure_events))
+            except Exception as exc:
+                log.warning("SCENARIO: scene advance failed (non-fatal): %s", exc)
+
+        # Run gossip propagation between colocated NPCs
+        if self._npc_beliefs:
+            try:
+                from sidequest.scenario.gossip import GossipEngine
+
+                locations = self._npc_locations()
+                scene_num = self._pacing_runtime.scenes_consumed if self._pacing_runtime else 0
+                gossip_result = GossipEngine().propagate(
+                    self._npc_beliefs, locations, scene_num,
+                )
+                gossip_text = gossip_result.format_for_narrator()
+                if gossip_text:
+                    self._pending_gossip_text = gossip_text
+                    log.info("SCENARIO: gossip propagated — %d exchanges", gossip_result.total_exchanges)
+            except Exception as exc:
+                log.warning("SCENARIO: gossip propagation failed (non-fatal): %s", exc)
+
+    def _extract_aside(self, player_input: str) -> str | None:
+        """Extract aside text from player input, if present.
+
+        Recognizes `/aside <text>` and `(aside: <text>)` patterns.
+        Returns None if no aside is detected.
+        """
+        stripped = player_input.strip()
+        if stripped.lower().startswith("/aside "):
+            return stripped[7:].strip()
+        m = re.match(r"\(aside:\s*(.*?)\)\s*$", stripped, re.IGNORECASE | re.DOTALL)
+        if m:
+            return m.group(1).strip()
+        return None
+
     async def _handle_accusation(self, player_input: str) -> str:
         """Handle a player accusation in a scenario pack session."""
         if self._scenario_assignment is None or self._pacing_runtime is None:
@@ -1549,6 +1676,13 @@ class Orchestrator:
 
             result = resolver.resolve(accusation)
             log.info("SCENARIO: accusation resolved — verdict=%s", result.verdict)
+
+            # Track outcome and false accusations for scoring
+            from sidequest.scenario.accusation import Verdict
+            if result.verdict == Verdict.CORRECT:
+                self._scenario_outcome = "solved"
+            else:
+                self._false_accusations += 1
 
             # Let the narrator dramatize the result
             session = self.sessions["narrator"]
@@ -1629,6 +1763,10 @@ class Orchestrator:
 
         chars = characters or self.state.characters
         rewriter = PerceptionRewriter()
+        if self._scenario_assignment is not None:
+            return await rewriter.rewrite_for_players_scenario(
+                narration, chars, self.state, self._scenario_assignment,
+            )
         return await rewriter.rewrite_for_players(narration, chars, self.state)
 
     async def _bg_audio(self, response: str) -> None:
