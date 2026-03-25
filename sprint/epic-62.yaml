@@ -28,10 +28,14 @@ stories:
     title: Ability experience content for low_fantasy progression
     points: 2
     priority: p1
-    status: backlog
+    status: done
+    started: '2026-03-25'
     repos: sidequest
     workflow: trivial
+    completed: '2026-03-25'
     type: chore
+    branch: feat/62-3-ability-experience-low-fantasy
+    review_verdict: approved
   - id: 62-4
     title: Ability experience content for mutant_wasteland
     points: 2

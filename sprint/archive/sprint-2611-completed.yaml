@@ -1901,3 +1901,8 @@ completed_stories:
     title: Ability perception narrator format — format_ability_perception() replaces bare bullet list
     points: 3
     completed: '2026-03-25'
+  - id: 62-3
+    epic: ''
+    title: Ability experience content for low_fantasy progression
+    points: 2
+    completed: '2026-03-25'
