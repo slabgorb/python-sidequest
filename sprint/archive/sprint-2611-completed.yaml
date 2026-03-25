@@ -33,6 +33,8 @@ completed_epics:
   - '30'
   - '33'
   - '35'
+  - '56'
+  - '57'
 completed_stories:
   - id: 1-1
     epic: ''
@@ -1654,3 +1656,223 @@ completed_stories:
     title: NPC gossip propagation — beliefs spread between NPCs at scene boundaries
     points: 5
     completed: '2026-03-25'
+  - id: 57-38
+    epic: ''
+    title: ConnectScreen remembers last genre, world, and character name via localStorage
+    points: 1
+    completed: '2026-03-25'
+  - id: 56-1
+    epic: '56'
+    title: ScenarioPack schema — assignment matrix, clue graph, atmosphere matrix, pacing clock models
+    points: 3
+    completed: '2026-03-23'
+  - id: 56-2
+    epic: '56'
+    title: Assignment engine — randomize hidden role, motive, method, and atmosphere at session start
+    points: 3
+    completed: '2026-03-24'
+  - id: 56-3
+    epic: '56'
+    title: Guilt-aware NPC prompts — hidden role gets truth/cover/breaking-point, innocents get alibi/suspicion/secret
+    points: 5
+    completed: '2026-03-24'
+  - id: 56-4
+    epic: '56'
+    title: Clue graph activation and evidence placement shuffle
+    points: 5
+    completed: '2026-03-24'
+  - id: 56-5
+    epic: '56'
+    title: Pacing clock — scene budget with act structure and pressure events
+    points: 3
+    completed: '2026-03-24'
+  - id: 56-6
+    epic: '56'
+    title: Cumulative memory layer — cross-session NPC enrichment via RAG
+    points: 5
+    completed: '2026-03-24'
+  - id: 56-7
+    epic: '56'
+    title: Accusation mechanic — formal accusation with evidence evaluation and dramatic consequences
+    points: 3
+    completed: '2026-03-24'
+  - id: 56-8
+    epic: '56'
+    title: 'Scenario: Murder on the Midnight Express — first pulp noir whodunit'
+    points: 5
+    completed: '2026-03-24'
+  - id: 56-12
+    epic: '56'
+    title: BeliefState model — per-NPC knowledge bubble with initial beliefs YAML schema
+    points: 3
+    completed: '2026-03-24'
+  - id: 56-13
+    epic: '56'
+    title: Perception layer — NpcPromptBuilder scoped to NPC beliefs, not global truth
+    points: 3
+    completed: '2026-03-24'
+  - id: 56-14
+    epic: '56'
+    title: Lie injection mechanic — player tells NPC X, credibility tracking, contradiction detection
+    points: 5
+    completed: '2026-03-24'
+  - id: 56-15
+    epic: '56'
+    title: Autonomous NPC actions — beliefs trigger narrator-described NPC initiative between scenes
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-1
+    epic: '57'
+    title: "React shell — Vite + React + TypeScript scaffold with WebSocket hook and ConnectScreen"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-2
+    epic: '57'
+    title: "NarrativeView — scrolling HTML narrative with inline images and narration chunks"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-3
+    epic: '57'
+    title: "InputBar — action text input with aside toggle and keyboard submit"
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-4
+    epic: '57'
+    title: "Genre CSS theming — load genre pack stylesheets as real CSS, CSS variable injection"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-5
+    epic: '57'
+    title: "Server TTS streaming — Kokoro synthesis on server, opus/PCM binary frames to client"
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-6
+    epic: '57'
+    title: "Web Audio engine — 3-channel mixer with crossfade, ducking, and volume controls"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-7
+    epic: '57'
+    title: "TTS voice playback — receive VOICE_AUDIO frames, decode and play via Web Audio voice channel"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-8
+    epic: '57'
+    title: "Music and SFX playback — AUDIO_CUE handling, static file fetch, mood crossfade"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-9
+    epic: '57'
+    title: "Local browser Whisper STT — Transformers.js whisper-tiny.en with WebGPU, IndexedDB caching"
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-10
+    epic: '57'
+    title: "Push-to-talk with transcript preview — PTT key binding, local STT, preview overlay, confirm submit"
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-11
+    epic: '57'
+    title: "Static asset serving — server serves React build, genre pack CSS, fonts, images, audio"
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-12
+    epic: '57'
+    title: "WebRTC group voice — browser peer mesh, STUN/TURN, always-on group chat"
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-14
+    epic: '57'
+    title: "Character creation flow — multi-step builder over WebSocket with genre-themed UI"
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-15
+    epic: '57'
+    title: "PartyPanel — character portraits, HP bars, status effects sidebar"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-16
+    epic: '57'
+    title: "AudioStatus bar — now-playing track, volume sliders for music/SFX/voice"
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-17
+    epic: '57'
+    title: "Character sheet and inventory overlays — keyboard toggle, WebSocket state sync"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-18
+    epic: '57'
+    title: "Map overlay — cartography display with fog of war, keyboard toggle"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-20
+    epic: '57'
+    title: "Audio autoplay gate — click-to-enter splash screen, AudioContext resume on gesture"
+    points: 1
+    completed: '2026-03-25'
+  - id: 57-21
+    epic: '57'
+    title: "Retire PySide6 client — remove sidequest/client/, update pyproject.toml deps"
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-22
+    epic: '57'
+    title: "Client state mirror — server piggybacks game state on messages, client caches in localStorage"
+    points: 5
+    completed: '2026-03-24'
+  - id: 57-23
+    epic: '57'
+    title: "Client-side slash commands — /inventory /map /character /journal resolve from local cache, zero round-trip"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-25
+    epic: '57'
+    title: 'WIRING: Server dispatch routes VOICE_TEXT through TTS service, streams VOICE_AUDIO to client'
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-26
+    epic: '57'
+    title: 'WIRING: Server attaches state_delta to NARRATION and TURN_STATUS messages for client mirror'
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-27
+    epic: '57'
+    title: "WIRING: NarrativeView handles all server message types — NARRATION_CHUNK, IMAGE, COMBAT_EVENT, SESSION_EVENT"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-28
+    epic: '57'
+    title: 'WIRING: AudioEngine receives AUDIO_CUE from WebSocket hook and plays music/SFX from static URLs'
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-30
+    epic: '57'
+    title: "WIRING: Genre theme loaded on SESSION_EVENT join — server sends theme URL, client injects stylesheet"
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-31
+    epic: '57'
+    title: "WIRING: Character creation over WebSocket — CHARACTER_CREATION messages drive React builder flow"
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-33
+    epic: '57'
+    title: 'WIRING: State mirror populates PartyPanel, map overlay, inventory modal from cached game state'
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-34
+    epic: '57'
+    title: Combat entry gate — set in_combat on keyword match, narrator abstains from dice
+    points: 2
+    completed: '2026-03-24'
+  - id: 57-35
+    epic: '57'
+    title: Combat agent wiring — real dice rolls from rules.py, CombatPatch state updates
+    points: 3
+    completed: '2026-03-24'
+  - id: 57-36
+    epic: '57'
+    title: Combat exit and HP sync — end combat, persist HP changes, narrator summary
+    points: 3
+    completed: '2026-03-24'

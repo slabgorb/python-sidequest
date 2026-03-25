@@ -3,7 +3,7 @@ type: epic
 title: React Web Client
 description: Replace PySide6 desktop client with React web app. Local browser Whisper STT, server-side Kokoro TTS, Web Audio, browser-native WebRTC. Zero-install distribution via URL.
 priority: p1
-status: backlog
+status: done
 repos: pennyfarthing
 stories:
   - id: 57-1
@@ -389,8 +389,11 @@ stories:
     title: ConnectScreen remembers last genre, world, and character name via localStorage
     points: 1
     priority: p2
-    status: in_progress
+    status: done
     assigned_to: keith.avery@1898andco.io
     started: '2026-03-25'
     repos: pennyfarthing
     workflow: trivial
+    completed: '2026-03-25'
+    review_verdict: approved
+completed: '2026-03-25'

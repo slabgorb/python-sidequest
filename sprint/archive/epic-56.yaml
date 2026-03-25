@@ -3,7 +3,7 @@ type: epic
 title: 'Scenario Packs: Repeatable Bottle Episodes'
 description: 'Hidden-role scenario engine for 2-hour replayable sessions with cumulative world memory. Closed settings with randomized role assignment (killer, rat, impostor, saboteur), clue graphs (physical or behavioral), atmosphere matrices, NPC depth layers that unlock across runs, and a pacing clock. First scenario: pulp noir whodunit. Second: Reservoir Dogs rat hunt. Engine is role-agnostic — content determines the variant.'
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: 56-1
@@ -176,3 +176,4 @@ stories:
     repos: pennyfarthing
     workflow: tdd
     completed: '2026-03-25'
+completed: '2026-03-25'
