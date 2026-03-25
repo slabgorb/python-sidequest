@@ -9,7 +9,7 @@ description: >-
   creation to world-shaping. Also includes chase beat system, player-initiated
   world building, and visual identity feedback loop.
 priority: p1
-status: backlog
+status: done
 repos: sidequest
 stories:
   - id: '18-1'
@@ -201,10 +201,3 @@ stories:
     workflow: trivial
     completed: '2026-03-25'
     type: chore
-  - id: 18-18
-    title: Image feedback — thumbs up/down on rendered images stored to game state
-    points: 8
-    priority: p2
-    status: backlog
-    repos: pennyfarthing
-    workflow: tdd
