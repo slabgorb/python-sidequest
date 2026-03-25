@@ -21,7 +21,7 @@ describe("ConnectScreen", () => {
   // -- validation ------------------------------------------------------------
   it("disables submit when fields are empty", () => {
     render(<ConnectScreen onConnect={vi.fn()} genres={GENRES} />);
-    expect(screen.getByRole("button", { name: /connect/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /begin/i })).toBeDisabled();
   });
 
   // -- submit ----------------------------------------------------------------
@@ -44,7 +44,7 @@ describe("ConnectScreen", () => {
     await waitFor(() => {
       expect(screen.getByLabelText(/world/i)).toHaveValue("greyhawk");
     });
-    await user.click(screen.getByRole("button", { name: /connect/i }));
+    await user.click(screen.getByRole("button", { name: /begin/i }));
 
     expect(onConnect).toHaveBeenCalledWith("Aberu", "low_fantasy", "greyhawk");
   });
@@ -172,7 +172,7 @@ describe("ConnectScreen", () => {
         expect(screen.getByLabelText(/world/i)).toHaveValue("greyhawk");
       });
 
-      await user.click(screen.getByRole("button", { name: /connect/i }));
+      await user.click(screen.getByRole("button", { name: /begin/i }));
 
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
       expect(stored).toEqual({

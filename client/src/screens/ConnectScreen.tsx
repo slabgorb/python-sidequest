@@ -101,95 +101,111 @@ export function ConnectScreen({
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh]">
-      <div className="w-full max-w-md rounded-lg border bg-card p-6 shadow-sm">
-        <h2 className="text-2xl font-bold mb-6 text-center">Join Game</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <label htmlFor="player-name" className="text-sm font-medium">
-              Player Name
-            </label>
-            <input
-              id="player-name"
-              type="text"
-              value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
-              placeholder="Enter your name"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-              disabled={isConnecting}
-            />
-          </div>
+    <div className="flex flex-col items-center justify-center min-h-[80vh] px-6">
+      {/* Opening ornament */}
+      <span className="text-muted-foreground/30 text-sm tracking-[0.5em] mb-12">
+        ── ◇ ──
+      </span>
 
-          <div className="space-y-2">
-            <label htmlFor="genre-select" className="text-sm font-medium">
-              Genre
-            </label>
+      <form onSubmit={handleSubmit} className="flex flex-col items-center gap-8 max-w-sm w-full">
+        {/* Name prompt */}
+        <div className="text-center w-full">
+          <p className="text-sm italic text-muted-foreground/60 mb-3">
+            What name shall be yours?
+          </p>
+          <input
+            id="player-name"
+            type="text"
+            value={playerName}
+            onChange={(e) => setPlayerName(e.target.value)}
+            className="w-full bg-transparent border-0 border-b border-muted-foreground/20
+                       text-center text-lg text-foreground/90
+                       focus:outline-none focus:border-muted-foreground/50
+                       placeholder:text-muted-foreground/20"
+            placeholder="…"
+            disabled={isConnecting}
+            aria-label="Player name"
+          />
+        </div>
+
+        {/* Genre + World prompts */}
+        <div className="text-center w-full">
+          <p className="text-sm italic text-muted-foreground/60 mb-3">
+            In which world do you seek passage?
+          </p>
+          <select
+            id="genre-select"
+            value={genre}
+            onChange={(e) => setGenre(e.target.value)}
+            className="w-full bg-transparent border-0 border-b border-muted-foreground/20
+                       text-center text-base text-foreground/90 appearance-none
+                       focus:outline-none focus:border-muted-foreground/50
+                       cursor-pointer mb-4"
+            disabled={isConnecting}
+            aria-label="Genre"
+          >
+            <option value="">…</option>
+            {genres.map((g) => (
+              <option key={g} value={g}>{g.replace(/_/g, " ")}</option>
+            ))}
+          </select>
+
+          {genre && !loadingWorlds && worlds.length > 0 && (
             <select
-              id="genre-select"
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              id="world-select"
+              value={world}
+              onChange={(e) => setWorld(e.target.value)}
+              className="w-full bg-transparent border-0 border-b border-muted-foreground/20
+                         text-center text-base text-foreground/90 appearance-none
+                         focus:outline-none focus:border-muted-foreground/50
+                         cursor-pointer"
               disabled={isConnecting}
+              aria-label="World"
             >
-              <option value="">Select a genre…</option>
-              {genres.map((g) => (
-                <option key={g} value={g}>
-                  {g.replace(/_/g, " ")}
-                </option>
+              {worlds.length > 1 && <option value="">…</option>}
+              {worlds.map((w) => (
+                <option key={w} value={w}>{w.replace(/_/g, " ")}</option>
               ))}
             </select>
-          </div>
-
-          {genre && (
-            <div className="space-y-2">
-              <label htmlFor="world-select" className="text-sm font-medium">
-                World
-              </label>
-              {loadingWorlds ? (
-                <p className="text-sm text-muted-foreground">Loading worlds…</p>
-              ) : worlds.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No worlds available for this genre.</p>
-              ) : (
-                <select
-                  id="world-select"
-                  value={world}
-                  onChange={(e) => setWorld(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  disabled={isConnecting}
-                >
-                  {worlds.length > 1 && <option value="">Select a world…</option>}
-                  {worlds.map((w) => (
-                    <option key={w} value={w}>
-                      {w.replace(/_/g, " ")}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
           )}
 
-          {error && (
-            <div role="alert" className="text-sm text-destructive">
-              {error}
-            </div>
+          {genre && loadingWorlds && (
+            <p className="text-sm italic text-muted-foreground/40 animate-pulse">
+              Discovering worlds…
+            </p>
           )}
+        </div>
 
-          {isConnecting && (
-            <div role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <span className="animate-spin h-4 w-4 border-2 border-current border-t-transparent rounded-full" />
-              Connecting…
-            </div>
-          )}
+        {/* Error */}
+        {error && (
+          <p role="alert" className="text-sm italic text-destructive/70">
+            {error}
+          </p>
+        )}
 
+        {/* Connecting state */}
+        {isConnecting && (
+          <p role="status" className="text-sm italic text-muted-foreground/50 animate-pulse">
+            The pages are turning…
+          </p>
+        )}
+
+        {/* Closing ornament + submit */}
+        <div className="flex flex-col items-center gap-4 mt-4">
+          <span className="text-muted-foreground/30 text-sm tracking-[0.5em]">
+            ── ◇ ──
+          </span>
           <button
             type="submit"
             disabled={!canSubmit || isConnecting}
-            className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium h-10 px-4 py-2 w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50"
+            className="text-base italic text-foreground/70 hover:text-foreground
+                       disabled:text-muted-foreground/30 disabled:cursor-default
+                       transition-colors bg-transparent border-0 cursor-pointer"
           >
-            Connect
+            Begin
           </button>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
   );
 }
