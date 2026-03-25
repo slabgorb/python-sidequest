@@ -203,7 +203,7 @@ stories:
     title: "Audio autoplay gate — click-to-enter splash screen, AudioContext resume on gesture"
     points: 1
     priority: p2
-    status: backlog
+    status: done
     repos: pennyfarthing
     workflow: trivial
   - id: 57-21
