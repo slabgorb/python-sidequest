@@ -3,14 +3,28 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import InputBar from '../InputBar';
 
+const defaultProps = {
+  onSend: vi.fn(),
+  micEnabled: false,
+  onMicToggle: vi.fn(),
+  pttState: "idle" as const,
+  onPttStart: vi.fn(),
+  onPttStop: vi.fn(),
+  transcript: null,
+  onTranscriptEdit: vi.fn(),
+  onTranscriptConfirm: vi.fn(),
+  onTranscriptDiscard: vi.fn(),
+  duration: 0,
+};
+
 describe('InputBar', () => {
   it('renders a text input field', () => {
-    render(<InputBar onSend={vi.fn()} />);
+    render(<InputBar {...defaultProps} />);
     expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
 
   it('renders an aside toggle button', () => {
-    render(<InputBar onSend={vi.fn()} />);
+    render(<InputBar {...defaultProps} />);
     expect(
       screen.getByRole('button', { name: /aside/i }),
     ).toBeInTheDocument();
@@ -19,7 +33,7 @@ describe('InputBar', () => {
   it('submits input text on Enter with aside=false by default', async () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
-    render(<InputBar onSend={onSend} />);
+    render(<InputBar {...defaultProps} onSend={onSend} />);
 
     const input = screen.getByRole('textbox');
     await user.type(input, 'open the door{Enter}');
@@ -30,7 +44,7 @@ describe('InputBar', () => {
   it('submits with aside=true when aside toggle is active', async () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
-    render(<InputBar onSend={onSend} />);
+    render(<InputBar {...defaultProps} onSend={onSend} />);
 
     const toggle = screen.getByRole('button', { name: /aside/i });
     await user.click(toggle);
@@ -43,7 +57,7 @@ describe('InputBar', () => {
 
   it('clears input after submit', async () => {
     const user = userEvent.setup();
-    render(<InputBar onSend={vi.fn()} />);
+    render(<InputBar {...defaultProps} />);
 
     const input = screen.getByRole('textbox');
     await user.type(input, 'hello{Enter}');
@@ -52,7 +66,7 @@ describe('InputBar', () => {
   });
 
   it('disables input and submit when disabled prop is true', () => {
-    render(<InputBar onSend={vi.fn()} disabled />);
+    render(<InputBar {...defaultProps} disabled />);
 
     expect(screen.getByRole('textbox')).toBeDisabled();
   });
@@ -60,7 +74,7 @@ describe('InputBar', () => {
   it('does not call onSend when input is empty', async () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
-    render(<InputBar onSend={onSend} />);
+    render(<InputBar {...defaultProps} onSend={onSend} />);
 
     const input = screen.getByRole('textbox');
     await user.type(input, '{Enter}');
@@ -71,7 +85,7 @@ describe('InputBar', () => {
   it('does not submit on Shift+Enter', async () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
-    render(<InputBar onSend={onSend} />);
+    render(<InputBar {...defaultProps} onSend={onSend} />);
 
     const input = screen.getByRole('textbox');
     await user.type(input, 'some text{Shift>}{Enter}{/Shift}');

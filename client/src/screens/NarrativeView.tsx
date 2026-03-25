@@ -186,10 +186,10 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
       ref={scrollRef}
       data-testid="narrative-view"
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-6 py-8 space-y-4"
+      className="flex-1 overflow-y-auto px-6 py-8 space-y-4 flex flex-col justify-end"
     >
       {segments.length === 0 && (
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-end justify-center pb-8">
           <p className="text-sm italic text-muted-foreground/50 animate-pulse">
             The narrator gathers their thoughts...
           </p>

@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import type { PTTState } from "@/hooks/usePushToTalk";
 
@@ -174,6 +173,7 @@ export default function InputBar({
     pttState === "transcribing" ? "Transcribing..." :
     isPreview ? "" :
     thinking ? "The narrator is thinking..." :
+    aside ? "What do you whisper?" :
     "What do you do?";
 
   return (
@@ -187,25 +187,40 @@ export default function InputBar({
         duration={duration}
         mobile={mobile}
       />
-      <Input
-        value={isPreview ? (transcript ?? "") : text}
-        onChange={isPreview
-          ? (e) => onTranscriptEdit(e.target.value)
-          : (e) => setText(e.target.value)
-        }
-        onKeyDown={isPreview ? handlePreviewKeys : handleKeyDown}
-        disabled={disabled || pttState === "recording" || pttState === "transcribing"}
-        placeholder={placeholder}
-        {...(mobile ? { "data-mobile": "true" } : {})}
-      />
-      <Toggle
-        aria-label="Aside"
-        pressed={aside}
-        onPressedChange={(pressed) => setAside(pressed)}
-        variant="outline"
+      <div className="flex items-center flex-1">
+        {aside && (
+          <span className="text-muted-foreground/40 text-lg pl-1 select-none">(</span>
+        )}
+        <Input
+          value={isPreview ? (transcript ?? "") : text}
+          onChange={isPreview
+            ? (e) => onTranscriptEdit(e.target.value)
+            : (e) => setText(e.target.value)
+          }
+          onKeyDown={isPreview ? handlePreviewKeys : handleKeyDown}
+          disabled={disabled || pttState === "recording" || pttState === "transcribing"}
+          placeholder={placeholder}
+          className={cn(aside && "text-muted-foreground/70 italic")}
+          {...(mobile ? { "data-mobile": "true" } : {})}
+        />
+        {aside && (
+          <span className="text-muted-foreground/40 text-lg pr-1 select-none">)</span>
+        )}
+      </div>
+      <button
+        data-testid="aside-toggle"
+        className={cn(
+          "text-sm transition-colors px-1.5",
+          aside
+            ? "text-muted-foreground/60"
+            : "text-muted-foreground/25 hover:text-muted-foreground/45"
+        )}
+        onClick={() => setAside(!aside)}
+        aria-label={aside ? "Speaking aside (click to speak normally)" : "Click to speak aside"}
+        title={aside ? "Speaking aside" : "Aside"}
       >
-        Aside
-      </Toggle>
+        (…)
+      </button>
     </div>
   );
 }
