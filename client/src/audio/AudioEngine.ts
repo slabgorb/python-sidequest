@@ -45,6 +45,23 @@ function saveVolumes(volumes: VolumeState): void {
 }
 
 export class AudioEngine {
+  /* ------------------------------------------------------------------ */
+  /* Singleton for the autoplay-gate pattern: ConnectScreen unlocks once */
+  /* ------------------------------------------------------------------ */
+  private static instance: AudioEngine | null = null;
+
+  static getInstance(): AudioEngine {
+    if (!AudioEngine.instance) {
+      AudioEngine.instance = new AudioEngine();
+    }
+    return AudioEngine.instance;
+  }
+
+  /** Reset singleton (for tests). */
+  static resetInstance(): void {
+    AudioEngine.instance = null;
+  }
+
   private ctx: AudioContext;
   private channels: Record<ChannelName, GainNode>;
   private masterGain: GainNode;
@@ -82,6 +99,34 @@ export class AudioEngine {
 
   async resume(): Promise<void> {
     await this.ctx.resume();
+  }
+
+  /**
+   * Ensure AudioContext is in "running" state.
+   * Browsers suspend AudioContext until a user gesture; call this from a
+   * click/tap handler (e.g. ConnectScreen "Join Game") to unlock audio.
+   * Also registers a visibility-change listener so audio resumes when the
+   * user returns to a backgrounded tab.
+   */
+  async ensureResumed(): Promise<void> {
+    if (this.ctx.state === "suspended") {
+      await this.ctx.resume();
+    }
+    this.registerVisibilityHandler();
+  }
+
+  private visibilityHandlerRegistered = false;
+
+  private registerVisibilityHandler(): void {
+    if (this.visibilityHandlerRegistered) return;
+    this.visibilityHandlerRegistered = true;
+
+    const handler = () => {
+      if (document.visibilityState === "visible" && this.ctx.state === "suspended") {
+        void this.ctx.resume();
+      }
+    };
+    document.addEventListener("visibilitychange", handler);
   }
 
   async playMusic(url: string, fadeMs?: number): Promise<void> {

@@ -5,7 +5,7 @@ export function useAudio() {
   const engineRef = useRef<AudioEngine | null>(null);
 
   if (!engineRef.current) {
-    engineRef.current = new AudioEngine();
+    engineRef.current = AudioEngine.getInstance();
   }
 
   useEffect(() => {

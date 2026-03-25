@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AudioEngine } from "@/audio/AudioEngine";
 
 export interface ConnectScreenProps {
   onConnect: (playerName: string, genre: string, world: string) => void;
@@ -52,11 +53,19 @@ export function ConnectScreen({
 
   const canSubmit = playerName.trim() !== "" && genre !== "" && world !== "";
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (canSubmit) {
-      onConnect(playerName, genre, world);
+    if (!canSubmit) return;
+
+    // Unlock AudioContext on this user gesture — browsers require a
+    // click/tap before audio can play.
+    try {
+      await AudioEngine.getInstance().ensureResumed();
+    } catch {
+      // Audio unlock is best-effort; never block game entry.
     }
+
+    onConnect(playerName, genre, world);
   };
 
   return (

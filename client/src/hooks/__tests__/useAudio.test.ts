@@ -10,16 +10,19 @@ import {
 // Module under test — does not exist yet (RED phase)
 // ---------------------------------------------------------------------------
 import { useAudio } from "@/hooks/useAudio";
+import { AudioEngine } from "@/audio/AudioEngine";
 
 describe("useAudio", () => {
   let ctx: MockAudioContext;
 
   beforeEach(() => {
+    AudioEngine.resetInstance();
     ctx = installWebAudioMock();
     installLocalStorageMock();
   });
 
   afterEach(() => {
+    AudioEngine.resetInstance();
     vi.unstubAllGlobals();
   });
 
