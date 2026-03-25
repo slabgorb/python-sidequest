@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioEngine } from "@/audio/AudioEngine";
 
 export interface ConnectScreenProps {
@@ -8,19 +8,47 @@ export interface ConnectScreenProps {
   error?: string | null;
 }
 
+const STORAGE_KEY = "sidequest-connect";
+
+interface SavedConnectState {
+  playerName?: string;
+  genre?: string;
+  world?: string;
+}
+
+function loadSavedState(): SavedConnectState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as SavedConnectState;
+  } catch {
+    return {};
+  }
+}
+
+function saveState(playerName: string, genre: string, world: string) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ playerName, genre, world }));
+  } catch {
+    // localStorage full or unavailable — non-critical
+  }
+}
+
 export function ConnectScreen({
   onConnect,
   genres,
   isConnecting = false,
   error,
 }: ConnectScreenProps) {
-  const [playerName, setPlayerName] = useState("");
-  const [genre, setGenre] = useState("");
-  const [world, setWorld] = useState("");
+  const [saved] = useState(loadSavedState);
+  const isInitialMount = useRef(true);
+  const [playerName, setPlayerName] = useState(saved.playerName ?? "");
+  const [genre, setGenre] = useState(saved.genre ?? "");
+  const [world, setWorld] = useState(saved.world ?? "");
   const [worlds, setWorlds] = useState<string[]>([]);
   const [loadingWorlds, setLoadingWorlds] = useState(false);
 
-  const fetchWorlds = useCallback(async (genreName: string) => {
+  const fetchWorlds = useCallback(async (genreName: string, preferredWorld?: string) => {
     if (!genreName) {
       setWorlds([]);
       setWorld("");
@@ -33,8 +61,9 @@ export function ConnectScreen({
       const genreData = data[genreName];
       const worldList: string[] = genreData?.worlds ?? [];
       setWorlds(worldList);
-      // Auto-select if only one world
-      if (worldList.length === 1) {
+      if (preferredWorld && worldList.includes(preferredWorld)) {
+        setWorld(preferredWorld);
+      } else if (worldList.length === 1) {
         setWorld(worldList[0]);
       } else {
         setWorld("");
@@ -48,8 +77,10 @@ export function ConnectScreen({
   }, []);
 
   useEffect(() => {
-    fetchWorlds(genre);
-  }, [genre, fetchWorlds]);
+    const preferred = isInitialMount.current ? saved.world : undefined;
+    isInitialMount.current = false;
+    fetchWorlds(genre, preferred);
+  }, [genre, fetchWorlds, saved.world]);
 
   const canSubmit = playerName.trim() !== "" && genre !== "" && world !== "";
 
@@ -65,6 +96,7 @@ export function ConnectScreen({
       // Audio unlock is best-effort; never block game entry.
     }
 
+    saveState(playerName, genre, world);
     onConnect(playerName, genre, world);
   };
 
