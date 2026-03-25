@@ -104,11 +104,14 @@ def initialize_affinities(character: Character, genre_pack: GenrePack) -> None:
 
 def resolve_abilities(character: Character, genre_pack: GenrePack) -> None:
     """Populate known_abilities from genre pack unlock data for current tiers."""
+    from sidequest.genre.models import AbilityDefinition
+
     if genre_pack.progression is None:
         return
 
     def_by_name = {aff.name: aff for aff in genre_pack.progression.affinities}
-    abilities: list[str] = []
+    ability_names: list[str] = []
+    ability_details: list[AbilityDefinition] = []
 
     for aff_state in character.progression.affinities:
         aff_def = def_by_name.get(aff_state.name)
@@ -117,9 +120,16 @@ def resolve_abilities(character: Character, genre_pack: GenrePack) -> None:
         for tier in range(aff_state.tier + 1):
             tier_unlock = aff_def.unlocks.get(f"tier_{tier}")
             if tier_unlock is not None:
-                abilities.extend(tier_unlock.abilities)
+                for ability in tier_unlock.abilities:
+                    if isinstance(ability, AbilityDefinition):
+                        ability_names.append(ability.name)
+                        ability_details.append(ability)
+                    else:
+                        ability_names.append(ability)
 
-    character.known_abilities = sorted(set(abilities))
+    character.known_abilities = sorted(set(ability_names))
+    if ability_details:
+        character.known_ability_details = ability_details
 
 
 def check_affinity_thresholds(
@@ -171,11 +181,14 @@ def check_affinity_thresholds(
 
 def resolve_abilities(character: Character, genre_pack: GenrePack) -> list[str]:
     """Return all abilities the character has earned based on affinity tiers."""
+    from sidequest.genre.models import AbilityDefinition
+
     if genre_pack.progression is None:
         return []
 
     def_by_name = {aff.name: aff for aff in genre_pack.progression.affinities}
     abilities: list[str] = []
+    ability_details: list[AbilityDefinition] = []
 
     for aff_state in character.progression.affinities:
         aff_def = def_by_name.get(aff_state.name)
@@ -196,12 +209,21 @@ def resolve_abilities(character: Character, genre_pack: GenrePack) -> list[str]:
                 tier_abilities = getattr(tier_data, "abilities", None) or (
                     tier_data.get("abilities", []) if isinstance(tier_data, dict) else []
                 )
-                abilities.extend(tier_abilities)
+                for ability in tier_abilities:
+                    if isinstance(ability, AbilityDefinition):
+                        abilities.append(ability.name)
+                        ability_details.append(ability)
+                    else:
+                        abilities.append(ability)
 
     # Populate character.known_abilities with resolved abilities
     for ability in abilities:
         if ability not in character.known_abilities:
             character.known_abilities.append(ability)
+
+    # Populate rich ability details when available
+    if ability_details:
+        character.known_ability_details = ability_details
 
     return abilities
 
