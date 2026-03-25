@@ -150,10 +150,22 @@ function buildSegments(messages: GameMessage[]): NarrativeSegment[] {
   return segments;
 }
 
+function useDinkusGlyph(messages: GameMessage[]): string {
+  const [glyph, setGlyph] = useState("◇");
+  // Re-read when messages change — theme_css arrives as a message
+  useEffect(() => {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--dinkus-glyph").trim();
+    const clean = raw.replace(/^['"]|['"]$/g, "");
+    if (clean) setGlyph(clean);
+  }, [messages]);
+  return glyph;
+}
+
 export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const autoScrollRef = useRef(true);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const dinkusGlyph = useDinkusGlyph(messages);
 
   const segments = useMemo(() => buildSegments(messages), [messages]);
 
@@ -312,9 +324,9 @@ export function NarrativeView({ messages, thinking }: NarrativeViewProps) {
           data-testid="thinking-indicator"
           className="flex items-center justify-center gap-3 max-w-prose mx-auto py-2 text-muted-foreground/30"
         >
-          <span className="text-sm animate-pulse [animation-delay:0ms]">◇</span>
-          <span className="text-sm animate-pulse [animation-delay:200ms]">◇</span>
-          <span className="text-sm animate-pulse [animation-delay:400ms]">◇</span>
+          <span className="text-sm animate-pulse [animation-delay:0ms]">{dinkusGlyph}</span>
+          <span className="text-sm animate-pulse [animation-delay:200ms]">{dinkusGlyph}</span>
+          <span className="text-sm animate-pulse [animation-delay:400ms]">{dinkusGlyph}</span>
         </div>
       )}
 

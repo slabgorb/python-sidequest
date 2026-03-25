@@ -44,6 +44,16 @@ def _generate_font_face_css(
     return "\n\n".join(blocks)
 
 
+def _extract_dinkus_glyph(theme: GenreTheme) -> str:
+    """Extract the light dinkus glyph from theme extras, or default to ◇."""
+    dinkus = getattr(theme, "dinkus", None)
+    if isinstance(dinkus, dict):
+        glyph = dinkus.get("glyph")
+        if isinstance(glyph, dict):
+            return glyph.get("light", "◇")
+    return "◇"
+
+
 def generate_web_theme_css(theme: GenreTheme, *, pack_dir: Path | None = None) -> str:
     """Generate CSS for the NarrativeView from a GenreTheme."""
     font_family = getattr(theme, "web_font_family", None)
@@ -61,6 +71,8 @@ def generate_web_theme_css(theme: GenreTheme, *, pack_dir: Path | None = None) -
     if font_face_css:
         css += font_face_css + "\n\n"
 
+    dinkus_glyph = _extract_dinkus_glyph(theme)
+
     css += f""":root {{
   --primary: {theme.primary};
   --secondary: {theme.secondary};
@@ -68,6 +80,7 @@ def generate_web_theme_css(theme: GenreTheme, *, pack_dir: Path | None = None) -
   --background: {theme.background};
   --surface: {theme.surface};
   --text: {theme.text};
+  --dinkus-glyph: '{dinkus_glyph}';
 }}
 
 body {{
