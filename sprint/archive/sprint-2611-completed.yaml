@@ -1573,4 +1573,9 @@ completed_stories:
     epic: ''
     title: "WIRING: WebRTC signaling through game server — VOICE_SIGNAL relay between browser peers"
     points: 2
-    completed: '2026-03-24'
+    completed: '2026-03-25'
+  - id: 59-3
+    epic: ''
+    title: Multi-actor beats — crew actions within narrative flow
+    points: 5
+    completed: '2026-03-25'
