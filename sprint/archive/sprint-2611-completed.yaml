@@ -1584,3 +1584,8 @@ completed_stories:
     title: Chase modes — foot/mounted/vehicular
     points: 3
     completed: '2026-03-24'
+  - id: 59-5
+    epic: ''
+    title: Rig-as-character — vehicle stats feed narrative stakes
+    points: 5
+    completed: '2026-03-24'
