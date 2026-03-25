@@ -190,6 +190,7 @@ class ChaseState(BaseModel):
     terrain_tags: list[str] = []
     active_decision: DecisionPoint | None = None
     rig: RigStats | None = None
+    attrition: Any | None = None
 
     @field_validator("separation")
     @classmethod
