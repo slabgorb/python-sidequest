@@ -25,6 +25,55 @@ from sidequest.scenario.engine import ScenarioAssignment
 
 _log = logging.getLogger(__name__)
 
+# ---------------------------------------------------------------------------
+# NPC attitude coercion — maps freeform LLM strings to disposition values
+# ---------------------------------------------------------------------------
+_POSITIVE_ATTITUDES = frozenset({
+    "friendly", "warm", "trusting", "grateful", "amused", "welcoming",
+    "loyal", "affectionate", "enthusiastic", "admiring", "helpful",
+})
+_NEUTRAL_ATTITUDES = frozenset({
+    "neutral", "watchful", "wary", "curious", "guarded", "cautious",
+    "indifferent", "reserved", "pensive", "observant", "calm",
+})
+_NEGATIVE_ATTITUDES = frozenset({
+    "hostile", "aggressive", "threatening", "angry", "suspicious",
+    "distrustful", "contemptuous", "fearful", "resentful", "bitter",
+    "hateful", "menacing", "scornful",
+})
+_SKIP_ATTITUDES = frozenset({"deceased", "dead"})
+
+
+def _coerce_attitude(raw: str) -> int | None:
+    """Map a freeform NPC attitude string to a disposition value.
+
+    Returns:
+        15 for positive, 0 for neutral, -15 for negative,
+        None for skip values (e.g. "deceased").
+    """
+    # Normalize: lowercase, strip whitespace
+    normalised = raw.strip().lower()
+
+    # Check skip values first
+    if normalised in _SKIP_ATTITUDES:
+        return None
+
+    # For compound strings like "suspicious — concealing", check each word
+    words = [w.strip() for w in normalised.replace("—", " ").replace("-", " ").split()]
+
+    # Check exact match on full string first, then individual words
+    for token in [normalised] + words:
+        if token in _POSITIVE_ATTITUDES:
+            return 15
+        if token in _NEGATIVE_ATTITUDES:
+            return -15
+        if token in _NEUTRAL_ATTITUDES:
+            return 0
+
+    # Fallback: unknown → neutral (don't drop)
+    _log.info("Coerced unknown NPC attitude %r to neutral (0)", raw)
+    return 0
+
 
 class TropeStatus(str, enum.Enum):
     """Lifecycle states of a trope instance."""
@@ -615,19 +664,18 @@ class GameState(BaseModel):
                             "Skipping malformed NPC data: %s", npc_data,
                         )
 
-        # Wire npc_attitudes to update NPC dispositions
+        # Wire npc_attitudes to update NPC dispositions (with coercion)
         if "npc_attitudes" in patch:
             from sidequest.game.npc import derive_attitude
 
-            attitude_map = {"friendly": 15, "neutral": 0, "hostile": -15}
             for npc_name, attitude_str in patch["npc_attitudes"].items():
                 for npc in self.npc_registry.npcs:
                     if npc.name.lower() == npc_name.lower():
-                        if attitude_str in attitude_map:
-                            npc.disposition = attitude_map[attitude_str]
+                        disposition = _coerce_attitude(attitude_str)
+                        if disposition is not None:
+                            npc.disposition = disposition
                             npc.attitude = derive_attitude(npc.disposition)
-                        else:
-                            _log.warning("Unknown NPC attitude %r for %s", attitude_str, npc_name)
+                        # None means skip (e.g. "deceased")
                         break
 
         # Inventory changes applied to the first character (simplification)

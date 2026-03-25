@@ -271,7 +271,7 @@ Output format — a structured JSON object conforming to the WorldStatePatch sch
   "inventory_add": ["old iron key"],
   "inventory_remove": [],
   "hp_changes": {"Thorin": -5},
-  "npc_attitudes": {"barkeep": "friendly"},
+  "npc_attitudes": {"barkeep": "friendly"},  // valid: friendly, neutral, hostile
   "quest_updates": {"find_the_key": "completed", "rescue_the_miller": "active"},
   "trope_activations": ["betrayal"],
   "notes": "The barkeep revealed the secret passage.",
@@ -314,6 +314,15 @@ Example first encounter:
  "description": "Tinkering with a valve assembly, doesn't look up"}
 
 On subsequent encounters, omit pronouns and appearance — they are locked.
+
+[NPC ATTITUDES]
+The npc_attitudes field accepts ONLY these three values: "friendly", "neutral", "hostile".
+Do NOT use freeform descriptions like "suspicious — concealing" or "watchful".
+Map the NPC's current emotional state to the closest of the three:
+- "friendly" — positive, warm, trusting, grateful, amused, helpful
+- "neutral" — watchful, wary, curious, guarded, cautious, indifferent
+- "hostile" — aggressive, threatening, angry, suspicious, distrustful, contemptuous
+If an NPC is deceased, omit them from npc_attitudes entirely.
 
 [IMPORTANT — FIELD GUIDELINES]
 Do NOT use the following fields — they are not recognized:
