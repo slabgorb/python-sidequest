@@ -10,7 +10,7 @@ from enum import Enum
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 if TYPE_CHECKING:
     from sidequest.game.item import Item
@@ -160,6 +160,10 @@ class RulesConfig(BaseModel):
                     f"class_hp_bases[{cls_name!r}] must be non-negative, got {hp_val}"
                 )
         return self
+
+
+# Alias for backward compatibility in tests and external consumers
+Rules = RulesConfig
 
 
 class PackMeta(BaseModel):
@@ -516,12 +520,42 @@ class AudioConfig(BaseModel):
     themes: list[ThemeFamily] = []
     variation_types: list[str] = []
 
+
+class AbilityDefinition(BaseModel):
+    """Rich ability description — how it feels to use and where it breaks down."""
+
+    name: str
+    experience: str = ""
+    limits: str = ""
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Ability name must not be empty")
+        return v
+
+
 class TierUnlock(BaseModel):
     """Abilities and flavor unlocked at a specific affinity tier."""
 
     name: str
     description: str = ""
-    abilities: list[str] = Field(default_factory=list)
+    abilities: list[str | AbilityDefinition] = Field(default_factory=list)
+
+    @field_validator("abilities", mode="before")
+    @classmethod
+    def _coerce_abilities(cls, v: list) -> list:
+        """Accept plain strings, dicts, or AbilityDefinition objects."""
+        result = []
+        for item in v:
+            if isinstance(item, str):
+                result.append(item)
+            elif isinstance(item, dict):
+                result.append(AbilityDefinition(**item))
+            else:
+                result.append(item)
+        return result
 
 
 class AffinityDefinition(BaseModel):
@@ -917,7 +951,24 @@ class GenrePack(BaseModel):
     meta: PackMeta
     lore: Lore
     rules: RulesConfig
-    prompts: PromptExtensions
+    prompts: PromptExtensions = Field(default_factory=PromptExtensions)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _auto_meta(cls, data: Any) -> Any:
+        """Auto-construct meta from flat name/description/version fields."""
+        if isinstance(data, dict) and "meta" not in data:
+            name = data.pop("name", "unknown")
+            description = data.pop("description", "")
+            version = data.pop("version", "0.0.0")
+            data["meta"] = {"name": name, "version": version, "description": description}
+        return data
+
+    @property
+    def name(self) -> str:
+        """Shortcut to meta.name."""
+        return self.meta.name
+
     archetypes: list[NpcArchetype] = []
     char_creation: list[CharCreationScene] = []
     visual_style: VisualStyle = VisualStyle()
