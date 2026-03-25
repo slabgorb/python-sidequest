@@ -64,3 +64,17 @@ stories:
     status: backlog
     repos: sidequest
     workflow: trivial
+  - id: 62-9
+    title: Wire ability perception end-to-end — orchestrator to narrator response
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd
+  - id: 62-10
+    title: Wire narrative character sheet to React client
+    points: 3
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd

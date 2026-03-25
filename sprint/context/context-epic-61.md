@@ -11,7 +11,7 @@ This epic adds three extensions to existing systems (no new agents, no new game 
 
 **Priority:** P1
 **Repo:** sidequest (standalone)
-**Stories:** 8 (18 points)
+**Stories:** 9 (20 points)
 
 ## Planning Documents
 
@@ -95,4 +95,4 @@ Applied to `tick_passive_progression()` rate, and determines which faction agend
 61-8 (scenario entrances) is independent, P2
 ```
 
-Stories 61-1, 61-3, 61-4 can be parallelized. 61-5 requires 61-1 + 61-4. Content stories (61-6, 61-7) require 61-4.
+Stories 61-1, 61-3, 61-4 can be parallelized. 61-5 requires 61-1 + 61-4. Content stories (61-6, 61-7) require 61-4. 61-9 (end-to-end wiring) requires 61-1 + 61-3 + 61-5.

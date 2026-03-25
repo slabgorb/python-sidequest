@@ -64,3 +64,10 @@ stories:
     status: backlog
     repos: sidequest
     workflow: tdd
+  - id: 61-9
+    title: Wire scene directive into orchestrator turn loop
+    points: 2
+    priority: p1
+    status: backlog
+    repos: sidequest
+    workflow: tdd

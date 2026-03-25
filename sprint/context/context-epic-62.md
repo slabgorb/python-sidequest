@@ -12,7 +12,7 @@ This epic adds four extensions to existing systems:
 
 **Priority:** P1
 **Repo:** sidequest (standalone)
-**Stories:** 8 (18 points)
+**Stories:** 10 (23 points)
 
 ## Planning Documents
 
@@ -105,4 +105,4 @@ Character perception goes with the character. Scene directive goes after — the
 62-2 + 62-5 ──► 62-6 (both feed narrator prompt)
 ```
 
-Stories 62-1 and 62-5 can be parallelized. Content stories (62-3, 62-4) depend on 62-1. Story 62-6 depends on both 62-2 and 62-5.
+Stories 62-1 and 62-5 can be parallelized. Content stories (62-3, 62-4) depend on 62-1. Story 62-6 depends on both 62-2 and 62-5. 62-9 (end-to-end wiring) requires 62-1 + 62-2 + 62-5 + 62-6. 62-10 (React client) requires 62-7.
