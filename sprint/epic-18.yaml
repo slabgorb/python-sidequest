@@ -17,25 +17,26 @@ stories:
     description: >-
       When SDXL renders an image involving a player character, automatically extract visual details (clothing, build, hair, distinguishing features, posture) from the render prompt and result, and append them to the character's visual description. Over successive renders, the character's visual identity stabilizes — each new image reinforces and refines the description, producing increasingly consistent depictions. If the player corrects or rejects a visual detail ("she doesn't have red hair"), that correction overrides the auto-captured description. The visual description feeds back into future PromptComposer prompts for that character, creating a convergent loop: render → capture → describe → render.
     points: 5
-    status: backlog
+    status: canceled
   - id: '18-2'
     title: Personality extraction from creation conversation
     description: >-
       During character creation, extract personality traits, backstory elements, tone preferences, and character quirks from the conversational flow. Persist these alongside the mechanical character data (name, race, class, stats). Include personality context in narrator prompts so the AI writes narration that matches the character the player actually created.
     points: 5
-    status: backlog
+    status: canceled
   - id: 18-3
     title: Player-initiated world building — canonize player inventions into world state
     points: 5
     priority: p2
-    status: backlog
+    status: done
     repos: sq-1
     workflow: tdd
+    completed: '2026-03-25'
   - id: 18-4
     title: Chase beat system — cinematic chase scenes as branching decision points
     points: 5
     priority: p2
-    status: backlog
+    status: canceled
     repos: sq-1
     workflow: tdd
   - id: 18-5
@@ -66,7 +67,7 @@ stories:
     title: Beat vocabulary per genre pack — chase/heist/escape templates
     points: 2
     priority: p2
-    status: backlog
+    status: canceled
     repos: sq-1
     workflow: trivial
   - id: 18-9
@@ -178,7 +179,7 @@ stories:
       18-3 and 18-12.
     points: 2
     priority: p2
-    status: backlog
+    status: canceled
     repos: sidequest
     workflow: tdd
   - id: 18-16
@@ -197,3 +198,10 @@ stories:
     repos: pennyfarthing
     workflow: trivial
     type: chore
+  - id: 18-18
+    title: Image feedback — thumbs up/down on rendered images stored to game state
+    points: 2
+    priority: p2
+    status: backlog
+    repos: pennyfarthing
+    workflow: tdd
