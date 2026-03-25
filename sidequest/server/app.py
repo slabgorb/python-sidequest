@@ -982,8 +982,15 @@ class GameServer:
 
     def _pack_binary_frame(self, msg_type: MessageType, audio_data: bytes,
                            metadata: dict[str, Any]) -> bytes:
-        """Pack a binary frame: header length + JSON header + audio data."""
+        """Pack a binary frame: header length + JSON header + audio data.
+
+        Header is padded to a 4-byte boundary so audio data starts at an
+        aligned offset for Float32Array on the client.
+        """
         header = json.dumps({"type": msg_type.value, **metadata}).encode()
+        # Pad header to 4-byte boundary (total = 4-byte length prefix + header)
+        padding_needed = (4 - (len(header) % 4)) % 4
+        header = header + b"\x00" * padding_needed
         return struct.pack(">I", len(header)) + header + audio_data
 
     async def send_binary(self, player_id: str, msg_type: MessageType,
