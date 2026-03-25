@@ -23,6 +23,7 @@ export enum MessageType {
   ACTION_QUEUE = "ACTION_QUEUE",
   CHAPTER_MARKER = "CHAPTER_MARKER",
   THINKING = "THINKING",
+  COMBAT_EVENT = "COMBAT_EVENT",
 }
 
 export interface GameMessage {

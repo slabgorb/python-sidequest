@@ -28,6 +28,7 @@ class MessageType(str, enum.Enum):
     ACTION_QUEUE = "ACTION_QUEUE"
     CHAPTER_MARKER = "CHAPTER_MARKER"
     THINKING = "THINKING"
+    COMBAT_EVENT = "COMBAT_EVENT"
 
 
 @dataclass

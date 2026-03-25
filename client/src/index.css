@@ -128,3 +128,23 @@
     @apply font-sans;
     }
 }
+
+/* PTT recording indicator */
+.ptt-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background 0.15s ease;
+  flex-shrink: 0;
+}
+
+.ptt-indicator.recording {
+  background: oklch(0.577 0.245 27.325);
+  animation: ptt-pulse 1s ease-in-out infinite;
+}
+
+@keyframes ptt-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.3); }
+}

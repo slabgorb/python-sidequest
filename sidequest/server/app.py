@@ -439,6 +439,9 @@ class GameServer:
         self._processing.add(player_id)
         await self._send_ws(ws, MessageType.THINKING, {"thinking": True})
 
+        # Snapshot combat state before narration for combat event detection
+        combat_before = self.orchestrator.state.combat.in_combat if self.orchestrator else False
+
         # Snapshot state before narration for state_delta computation
         snap_before = snapshot_state(self.orchestrator.state) if self.orchestrator else {}
 
@@ -522,6 +525,29 @@ class GameServer:
             })
             self._processing.discard(player_id)
             return
+
+        # Combat event — broadcast when combat state changes or is active
+        try:
+            if self.orchestrator:
+                combat = self.orchestrator.state.combat
+                combat_after = combat.in_combat
+                if combat_after or combat_after != combat_before:
+                    enemies_data = []
+                    for e in (combat.enemies or []):
+                        enemies_data.append({
+                            "name": e.name,
+                            "hp": e.hp,
+                            "max_hp": e.max_hp,
+                            "ac": getattr(e, "ac", 10),
+                        })
+                    await self.broadcast(MessageType.COMBAT_EVENT, {
+                        "in_combat": combat_after,
+                        "enemies": enemies_data,
+                        "turn_order": combat.turn_order or [],
+                        "current_turn": combat.current_turn or "",
+                    })
+        except Exception as exc:
+            log.warning("DEGRADED: combat event broadcast failed: %s", exc)
 
         # Chapter marker on location change
         try:

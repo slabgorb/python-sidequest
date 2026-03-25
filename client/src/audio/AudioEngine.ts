@@ -1,3 +1,4 @@
+import { AudioCache } from "./AudioCache";
 import { Crossfader } from "./Crossfader";
 import { Ducker } from "./Ducker";
 
@@ -70,6 +71,7 @@ export class AudioEngine {
   private volumes: VolumeState;
   private preMuteVolumes: Partial<Record<ChannelName, number>> = {};
   private activeSources: AudioBufferSourceNode[] = [];
+  private cache = new AudioCache();
 
   constructor() {
     this.ctx = new AudioContext();
@@ -130,9 +132,7 @@ export class AudioEngine {
   }
 
   async playMusic(url: string, fadeMs?: number): Promise<void> {
-    const response = await fetch(url);
-    const arrayBuffer = await response.arrayBuffer();
-    const audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
+    const audioBuffer = await this.cache.getBuffer(this.ctx, url);
     await this.crossfader.crossfade(
       this.ctx,
       audioBuffer,
@@ -157,9 +157,7 @@ export class AudioEngine {
   }
 
   async playSfx(url: string): Promise<void> {
-    const response = await fetch(url);
-    const arrayBuffer = await response.arrayBuffer();
-    const audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
+    const audioBuffer = await this.cache.getBuffer(this.ctx, url);
 
     const source = this.ctx.createBufferSource();
     source.buffer = audioBuffer;
