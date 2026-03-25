@@ -380,6 +380,8 @@ stories:
     title: ConnectScreen remembers last genre, world, and character name via localStorage
     points: 1
     priority: p2
-    status: backlog
+    status: in_progress
+    assigned_to: keith.avery@1898andco.io
+    started: '2026-03-25'
     repos: pennyfarthing
     workflow: trivial
