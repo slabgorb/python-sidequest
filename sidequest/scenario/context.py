@@ -1,6 +1,11 @@
-"""Returning investigator context — surface prior session scores for narrator."""
+"""Scenario context — returning investigator + hidden-role aside routing."""
 
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from sidequest.scenario.engine import ScenarioAssignment
 
 
 def build_returning_investigator_context(records: list[dict]) -> str:
@@ -37,3 +42,22 @@ def build_returning_investigator_context(records: list[dict]) -> str:
             lines.append(f"  Case {i}: {outcome} (rating {s.get('overall', '?')}/10)")
 
     return "\n".join(lines)
+
+
+def build_aside_context(aside_text: str, assignment: ScenarioAssignment) -> str:
+    """Wrap a player's aside with role context for the narrator.
+
+    Returns empty string for empty aside text.
+    """
+    if not aside_text:
+        return ""
+
+    if assignment.player_as_role:
+        return (
+            f"[PRIVATE — NARRATOR ONLY]\n"
+            f"Hidden role player ({assignment.player_as_role}) — guilty suspect "
+            f"({assignment.suspect_id}) aside:\n"
+            f"{aside_text}"
+        )
+
+    return f"[NARRATOR ONLY]\nPlayer aside:\n{aside_text}"

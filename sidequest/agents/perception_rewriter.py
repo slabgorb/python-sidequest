@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sidequest.game.character import Character
     from sidequest.game.state import GameState
+    from sidequest.scenario.engine import ScenarioAssignment
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +37,12 @@ _CONDITION_DESCRIPTIONS = {
     "dominated": "This character is DOMINATED — they perceive their controller's commands as their own desires. Rewrite any coercion or commands to feel like the character's own brilliant ideas and genuine wishes.",
     "invisible": "This character is INVISIBLE — they can see everything but know others cannot see them. Add subtle awareness of their unseen state.",
     "frightened": "This character is FRIGHTENED — the source of their fear appears more terrifying and powerful than it actually is. Amplify threatening descriptions, add trembling and dread.",
+}
+
+_SCENARIO_PERCEPTION = {
+    "guilty_role": "You notice details that confirm your cover is holding. When evidence against you is mentioned, you feel a flash of panic. You see opportunities to deflect, misdirect, or destroy evidence that other players don't notice.",
+    "investigator_role": "Your trained eye catches details others miss. Body language, micro-expressions, inconsistencies.",
+    "rat_role": "You notice which NPCs are watching you. Every conversation feels like it might be your last. You see escape routes others don't.",
 }
 
 
@@ -83,6 +90,66 @@ class PerceptionRewriter:
         for player_key, task in tasks:
             results[player_key] = await task
 
+        return results
+
+    def has_scenario_role(self, character: Character, assignment: ScenarioAssignment) -> bool:
+        """Check if a character is the hidden-role player in this scenario."""
+        player_key = character.player_name or character.name.lower()
+        return assignment.player_as_role is not None and assignment.player_as_role == player_key
+
+    async def rewrite_for_scenario_role(
+        self,
+        narration: str,
+        character: Character,
+        assignment: ScenarioAssignment,
+        role_type: str,
+    ) -> str:
+        """Rewrite narration for a hidden-role player using scenario perception modifiers."""
+        modifier = _SCENARIO_PERCEPTION.get(role_type, "")
+        # Include status-based perception context if applicable
+        status_context = ""
+        active_modifiers = set(character.statuses) & _PERCEPTION_MODIFIERS
+        if active_modifiers:
+            status_context = "\n".join(
+                _CONDITION_DESCRIPTIONS[mod]
+                for mod in active_modifiers
+                if mod in _CONDITION_DESCRIPTIONS
+            )
+
+        prompt = (
+            f"Rewrite the following narration from the perspective of {character.name}, "
+            f"who has the hidden role of {role_type} in this scenario.\n\n"
+            f"Role perception: {modifier}\n\n"
+        )
+        if status_context:
+            prompt += f"Additional conditions:\n{status_context}\n\n"
+        prompt += (
+            f"Original narration:\n{narration}\n\n"
+            f"Rewrite so it reflects what {character.name} uniquely perceives as the {role_type}. "
+            f"Keep the same length and narrative style. Return ONLY the rewritten narration."
+        )
+        return await self._call_claude(prompt)
+
+    async def rewrite_for_players_scenario(
+        self,
+        narration: str,
+        characters: list[Character],
+        state: GameState,
+        assignment: ScenarioAssignment,
+    ) -> dict[str, str]:
+        """Rewrite narration for multiplayer with scenario roles.
+
+        Hidden-role player gets rewritten narration; innocent players get the original.
+        """
+        results: dict[str, str] = {}
+        for char in characters:
+            player_key = char.player_name or char.name.lower()
+            if self.has_scenario_role(char, assignment):
+                results[player_key] = await self.rewrite_for_scenario_role(
+                    narration, char, assignment, "guilty_role"
+                )
+            else:
+                results[player_key] = narration
         return results
 
     def _build_prompt(self, narration: str, character: Character) -> str:

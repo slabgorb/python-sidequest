@@ -18,6 +18,7 @@ from sidequest.game.turn_reminder import TurnReminder
 if TYPE_CHECKING:
     from sidequest.game.character import Character
     from sidequest.orchestrator import Orchestrator
+    from sidequest.scenario.engine import ScenarioAssignment
 
 
 class TurnStatus(str, Enum):
@@ -44,10 +45,12 @@ class MultiplayerSession:
         players: dict[str, Character],
         perception: object | None = None,
         reminder_delay: float = 30.0,
+        scenario_assignment: ScenarioAssignment | None = None,
     ) -> None:
         self.orchestrator = orchestrator
         self.players = players
         self.perception = perception
+        self.scenario_assignment = scenario_assignment
         self.turn_manager = TurnManager(player_ids=list(players.keys()))
         self.composer = MessageComposer()
         self.turn_number: int = 1
