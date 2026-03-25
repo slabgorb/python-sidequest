@@ -1,3 +1,4 @@
+# TODO(wiring-audit): verify superseded by CharacterBuilder, candidate for removal
 """Guided Creation Agent — conversational character building.
 
 Story 18-13: Drives back-and-forth character creation dialogue via claude

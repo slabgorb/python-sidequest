@@ -18,6 +18,17 @@ import {
   installLocalStorageMock,
 } from "@/audio/__tests__/web-audio-mock";
 import { AudioEngine } from "@/audio/AudioEngine";
+
+// Mock useWhisper to avoid @huggingface/transformers dependency in tests
+vi.mock("@/hooks/useWhisper", () => ({
+  useWhisper: () => ({
+    transcribe: vi.fn().mockResolvedValue(""),
+    status: "ready" as const,
+    loadProgress: 1,
+    isWebGPU: false,
+  }),
+}));
+
 import App from "../App";
 import { MessageType, type GameMessage } from "@/types/protocol";
 
@@ -198,6 +209,20 @@ beforeEach(() => {
   AudioEngine.resetInstance();
   installWebAudioMock();
   installLocalStorageMock();
+  // Mock matchMedia for useBreakpoint (GameLayout uses it)
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
   MockWebSocket.instances = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   globalThis.WebSocket = MockWebSocket as any;
@@ -250,7 +275,7 @@ describe("AC-1: new player enters character creation", () => {
     expect(
       screen.getByTestId("character-creation"),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("game-view")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("game-layout")).not.toBeInTheDocument();
   });
 
   it("displays the first scene narration text", async () => {
@@ -521,7 +546,7 @@ describe("AC-4: complete transitions to game view", () => {
 
     // GameView should now be rendered, creation should be gone
     expect(screen.queryByTestId("character-creation")).not.toBeInTheDocument();
-    expect(screen.getByTestId("game-view")).toBeInTheDocument();
+    expect(screen.getByTestId("game-layout")).toBeInTheDocument();
   });
 
   it("integrates character into GameState after completion", async () => {
@@ -583,7 +608,7 @@ describe("AC-5: returning player skips creation", () => {
 
     // Should go straight to game view — no creation
     expect(screen.queryByTestId("character-creation")).not.toBeInTheDocument();
-    expect(screen.getByTestId("game-view")).toBeInTheDocument();
+    expect(screen.getByTestId("game-layout")).toBeInTheDocument();
   });
 
   it("does not receive CHARACTER_CREATION messages for returning player", async () => {
@@ -603,7 +628,7 @@ describe("AC-5: returning player skips creation", () => {
     });
 
     expect(screen.queryByTestId("character-creation")).not.toBeInTheDocument();
-    expect(screen.getByTestId("game-view")).toBeInTheDocument();
+    expect(screen.getByTestId("game-layout")).toBeInTheDocument();
   });
 });
 

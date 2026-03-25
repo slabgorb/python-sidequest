@@ -1,23 +1,30 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageType, type GameMessage } from "@/types/protocol";
 import type { AudioEngine } from "@/audio/AudioEngine";
 
-type Channel = "music" | "sfx";
+const DEFAULT_FADE_MS = 3000;
 
-const DEFAULT_FADE_MS = 2000;
+export interface NowPlaying {
+  title: string;
+  mood: string;
+}
 
 /**
  * Listens for AUDIO_CUE messages and routes audio playback
  * through AudioEngine's unified mixer channels.
  *
- * Replaces the previous HTMLAudioElement-based implementation
- * to enable unified volume control, ducking, and crossfade.
+ * Server payload format (from build_audio_cue_payload):
+ *   { mood: string, music_track: string, sfx_triggers: string[] }
+ *
+ * Returns nowPlaying metadata for AudioStatus display.
  */
 export function useAudioCue(
   messages: GameMessage[],
   engine: AudioEngine | null,
-): void {
+): NowPlaying | null {
   const processedCountRef = useRef(0);
+  const currentMoodRef = useRef<string | null>(null);
+  const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
 
   useEffect(() => {
     if (!engine) return;
@@ -29,32 +36,30 @@ export function useAudioCue(
     processedCountRef.current = cues.length;
 
     for (const msg of newCues) {
-      const { action, cue_type, url } = msg.payload as {
-        action: "play" | "stop" | "fade";
-        cue_type: Channel;
-        url?: string;
+      const { mood, music_track, sfx_triggers } = msg.payload as {
+        mood?: string;
+        music_track?: string;
+        sfx_triggers?: string[];
       };
 
-      const channel = cue_type ?? "music";
+      // Music: play track if mood changed (avoid re-triggering same track)
+      if (music_track && mood && mood !== currentMoodRef.current) {
+        currentMoodRef.current = mood;
+        engine.playMusic(music_track, DEFAULT_FADE_MS);
 
-      if (action === "play") {
-        if (!url) continue;
+        // Extract filename for display
+        const title = music_track.split("/").pop()?.replace(/\.\w+$/, "").replace(/[_-]/g, " ") ?? mood;
+        setNowPlaying({ title, mood });
+      }
 
-        if (channel === "music") {
-          engine.playMusic(url, DEFAULT_FADE_MS);
-        } else {
-          engine.playSfx(url);
-        }
-      } else if (action === "stop") {
-        if (channel === "music") {
-          engine.stopMusic();
-        }
-        // SFX are fire-and-forget; no stop needed
-      } else if (action === "fade") {
-        if (channel === "music") {
-          engine.stopMusic(DEFAULT_FADE_MS);
+      // SFX: fire each trigger
+      if (sfx_triggers) {
+        for (const trigger of sfx_triggers) {
+          engine.playSfx(trigger);
         }
       }
     }
   }, [messages, engine]);
+
+  return nowPlaying;
 }

@@ -1,3 +1,4 @@
+# TODO(wiring-audit): verify superseded by CharacterBuilder, candidate for removal
 """Freeform Creation Agent — maps player concepts to mechanics and lore.
 
 Story 18-12: Takes freeform character descriptions and maps them to:

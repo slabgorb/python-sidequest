@@ -200,14 +200,14 @@ describe("18-16: useAudioCue routes through AudioEngine", () => {
     const messages = [
       {
         type: MessageType.AUDIO_CUE,
-        payload: { action: "play", cue_type: "music", url: "http://localhost/audio/bg.mp3", volume: 0.7 },
+        payload: { mood: "tense", music_track: "/genre/low_fantasy/audio/tense.mp3", sfx_triggers: [] },
         player_id: "server",
       },
     ];
 
     renderHook(() => useAudioCue(messages, engine));
 
-    expect(playMusicSpy).toHaveBeenCalledWith("http://localhost/audio/bg.mp3", expect.any(Number));
+    expect(playMusicSpy).toHaveBeenCalledWith("/genre/low_fantasy/audio/tense.mp3", expect.any(Number));
     engine.dispose();
   });
 
@@ -223,14 +223,14 @@ describe("18-16: useAudioCue routes through AudioEngine", () => {
     const messages = [
       {
         type: MessageType.AUDIO_CUE,
-        payload: { action: "play", cue_type: "sfx", url: "http://localhost/audio/hit.mp3" },
+        payload: { mood: "combat", music_track: null, sfx_triggers: ["/genre/low_fantasy/audio/sword_clash.mp3"] },
         player_id: "server",
       },
     ];
 
     renderHook(() => useAudioCue(messages, engine));
 
-    expect(playSfxSpy).toHaveBeenCalledWith("http://localhost/audio/hit.mp3");
+    expect(playSfxSpy).toHaveBeenCalledWith("/genre/low_fantasy/audio/sword_clash.mp3");
     engine.dispose();
   });
 
@@ -248,7 +248,7 @@ describe("18-16: useAudioCue routes through AudioEngine", () => {
     const messages = [
       {
         type: MessageType.AUDIO_CUE,
-        payload: { action: "play", cue_type: "music", url: "http://localhost/audio/bg.mp3" },
+        payload: { mood: "calm", music_track: "/genre/low_fantasy/audio/calm.mp3", sfx_triggers: [] },
         player_id: "server",
       },
     ];
@@ -260,34 +260,35 @@ describe("18-16: useAudioCue routes through AudioEngine", () => {
     engine.dispose();
   });
 
-  it("useAudioCue stop action calls engine.stopMusic", async () => {
+  it("useAudioCue deduplicates same mood (no re-trigger)", async () => {
     const { useAudioCue } = await import("@/hooks/useAudioCue");
     const { renderHook } = await import("@testing-library/react");
     const { MessageType } = await import("@/types/protocol");
 
     const engine = new AudioEngine();
     await engine.resume();
-    const stopMusicSpy = vi.spyOn(engine, "stopMusic");
+    const playMusicSpy = vi.spyOn(engine, "playMusic");
 
-    const playMsg = {
+    const msg1 = {
       type: MessageType.AUDIO_CUE,
-      payload: { action: "play", cue_type: "music", url: "http://localhost/audio/bg.mp3" },
+      payload: { mood: "tense", music_track: "/genre/low_fantasy/audio/tense.mp3", sfx_triggers: [] },
       player_id: "server",
     };
-    const stopMsg = {
+    const msg2 = {
       type: MessageType.AUDIO_CUE,
-      payload: { action: "stop", cue_type: "music" },
+      payload: { mood: "tense", music_track: "/genre/low_fantasy/audio/tense.mp3", sfx_triggers: [] },
       player_id: "server",
     };
 
     const { rerender } = renderHook(
       ({ msgs }) => useAudioCue(msgs, engine),
-      { initialProps: { msgs: [playMsg] } },
+      { initialProps: { msgs: [msg1] } },
     );
 
-    rerender({ msgs: [playMsg, stopMsg] });
+    rerender({ msgs: [msg1, msg2] });
 
-    expect(stopMusicSpy).toHaveBeenCalled();
+    // Should only call playMusic once — second cue has same mood
+    expect(playMusicSpy).toHaveBeenCalledTimes(1);
     engine.dispose();
   });
 });

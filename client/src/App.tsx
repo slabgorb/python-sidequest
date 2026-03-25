@@ -1,51 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConnectScreen } from "@/screens/ConnectScreen";
-import { NarrativeView } from "@/screens/NarrativeView";
-import InputBar from "@/components/InputBar";
 import { CharacterCreation, type CreationScene } from "@/components/CharacterCreation/CharacterCreation";
+import { GameLayout } from "@/components/GameLayout";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/providers/ThemeProvider";
+import { GameStateProvider, useGameState } from "@/providers/GameStateProvider";
 import { useGameSocket } from "@/hooks/useGameSocket";
 import { useGenreTheme } from "@/hooks/useGenreTheme";
 import { useAudioCue } from "@/hooks/useAudioCue";
 import { useAudio } from "@/hooks/useAudio";
+import { useStateMirror } from "@/hooks/useStateMirror";
+import { useSlashCommands } from "@/hooks/useSlashCommands";
 import { decodeVoiceFrame, isVoiceAudioFrame } from "@/hooks/useVoicePlayback";
 import { MessageType, type GameMessage } from "@/types/protocol";
+import type { CharacterSheetData } from "@/components/CharacterSheet";
+import type { InventoryData } from "@/components/InventoryPanel";
+import type { MapState } from "@/components/MapOverlay";
+import type { CharacterSummary } from "@/components/PartyPanel";
 
 type SessionPhase = "connect" | "creation" | "game";
-
-function GameView({ messages, send, addMessage, disconnected, thinking, engine }: {
-  messages: GameMessage[];
-  send: (message: GameMessage) => void;
-  addMessage: (message: GameMessage) => void;
-  disconnected: boolean;
-  thinking: boolean;
-  engine: ReturnType<typeof useAudio>["engine"];
-}) {
-  useAudioCue(messages, engine);
-
-  const handleSend = useCallback(
-    (text: string, aside: boolean) => {
-      const msg: GameMessage = {
-        type: MessageType.PLAYER_ACTION,
-        payload: { action: text, aside },
-        player_id: "",
-      };
-      addMessage(msg);
-      send(msg);
-    },
-    [send, addMessage],
-  );
-
-  return (
-    <div data-testid="game-view" className="flex flex-col flex-1 min-h-0">
-      <NarrativeView messages={messages} thinking={thinking} />
-      <div className="border-t border-border/50 px-4 py-4 mb-2 bg-card/50">
-        <InputBar onSend={handleSend} disabled={disconnected || thinking} thinking={thinking} />
-      </div>
-    </div>
-  );
-}
 
 function AppInner() {
   const [messages, setMessages] = useState<GameMessage[]>([]);
@@ -57,6 +30,14 @@ function AppInner() {
   const [genres, setGenres] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
   const sessionPhaseRef = useRef<SessionPhase>("connect");
+
+  // Overlay data from server messages
+  const [characterSheet, setCharacterSheet] = useState<CharacterSheetData | null>(null);
+  const [inventoryData, setInventoryData] = useState<InventoryData | null>(null);
+  const [mapData, setMapData] = useState<MapState | null>(null);
+
+  // Party status — richer than state_delta (includes portrait_url)
+  const [partyMembers, setPartyMembers] = useState<CharacterSummary[]>([]);
 
   // Fetch available genres from the server — never hardcode
   useEffect(() => {
@@ -86,6 +67,18 @@ function AppInner() {
 
   // Genre theme CSS must process in ALL phases, not just game view
   useGenreTheme(messages);
+
+  // State mirror: process state_delta from server messages into GameStateContext
+  useStateMirror(messages);
+
+  // Audio cue processing — runs in all phases so cues aren't missed
+  const nowPlaying = useAudioCue(messages, audio.engine);
+
+  // Slash commands — resolve locally from cached state, zero round-trip
+  const { execute: executeSlashCommand } = useSlashCommands();
+
+  // Game state for mapping to UI components
+  const { state: gameState } = useGameState();
 
   const handleMessage = useCallback((msg: GameMessage) => {
     // Thinking indicator: show on THINKING, hide on first content
@@ -129,6 +122,36 @@ function AppInner() {
       return;
     }
 
+    // Capture party status — richer data with portrait_url for PartyPanel
+    if (msg.type === MessageType.PARTY_STATUS) {
+      const members = (msg.payload.members as Array<Record<string, unknown>>) ?? [];
+      setPartyMembers(
+        members.map((m) => ({
+          player_id: "",
+          name: (m.name as string) ?? "",
+          hp: (m.current_hp as number) ?? 0,
+          hp_max: (m.max_hp as number) ?? 0,
+          statuses: (m.statuses as string[]) ?? [],
+          portrait_url: (m.portrait_url as string) || undefined,
+        })),
+      );
+      return;
+    }
+
+    // Capture overlay data from server — these update the panels/overlays
+    if (msg.type === MessageType.CHARACTER_SHEET) {
+      setCharacterSheet(msg.payload as unknown as CharacterSheetData);
+      return;
+    }
+    if (msg.type === MessageType.INVENTORY) {
+      setInventoryData(msg.payload as unknown as InventoryData);
+      return;
+    }
+    if (msg.type === MessageType.MAP_UPDATE) {
+      setMapData(msg.payload as unknown as MapState);
+      return;
+    }
+
     setMessages((prev) => [...prev, msg]);
   }, []);
 
@@ -167,6 +190,27 @@ function AppInner() {
     [send],
   );
 
+  // Send handler with slash command interception
+  const handleSend = useCallback(
+    (text: string, aside: boolean) => {
+      // Try slash commands first — resolve locally, no server round-trip
+      const slashResult = executeSlashCommand(text);
+      if (slashResult.handled) {
+        setMessages((prev) => [...prev, ...slashResult.messages]);
+        return;
+      }
+
+      const msg: GameMessage = {
+        type: MessageType.PLAYER_ACTION,
+        payload: { action: text, aside },
+        player_id: "",
+      };
+      setMessages((prev) => [...prev, msg]);
+      send(msg);
+    },
+    [send, executeSlashCommand],
+  );
+
   const isConnecting = connected && readyState !== WebSocket.OPEN;
   const socketError = error ? "Connection failed. Is the game server running?" : null;
 
@@ -176,6 +220,21 @@ function AppInner() {
         ...messages,
       ]
     : messages;
+
+  // Map characters for PartyPanel — prefer PARTY_STATUS (has portrait_url), fall back to state_delta
+  const characters: CharacterSummary[] = useMemo(
+    () =>
+      partyMembers.length > 0
+        ? partyMembers
+        : gameState.characters.map((c) => ({
+            player_id: "",
+            name: c.name,
+            hp: c.hp,
+            hp_max: c.max_hp,
+            statuses: c.statuses,
+          })),
+    [partyMembers, gameState.characters],
+  );
 
   return (
     <div data-testid="app" className="min-h-screen flex flex-col bg-background text-foreground">
@@ -206,13 +265,17 @@ function AppInner() {
         )}
         {sessionPhase === "game" && (
           <ErrorBoundary name="Game">
-            <GameView
+            <GameLayout
               messages={gameMessages}
-              send={send}
-              addMessage={(msg) => setMessages((prev) => [...prev, msg])}
-              disconnected={readyState !== WebSocket.OPEN}
+              characters={characters}
+              onSend={handleSend}
+              disabled={readyState !== WebSocket.OPEN || thinking}
               thinking={thinking}
-              engine={audio.engine}
+              characterSheet={characterSheet}
+              inventoryData={inventoryData}
+              mapData={mapData}
+              audio={audio}
+              nowPlaying={nowPlaying}
             />
           </ErrorBoundary>
         )}
@@ -224,7 +287,9 @@ function AppInner() {
 function App() {
   return (
     <ThemeProvider>
-      <AppInner />
+      <GameStateProvider>
+        <AppInner />
+      </GameStateProvider>
     </ThemeProvider>
   );
 }

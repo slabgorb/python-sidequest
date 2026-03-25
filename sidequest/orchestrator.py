@@ -70,6 +70,7 @@ from sidequest.game.progression import (
 )
 from sidequest.game.session_stats import SessionStats
 from sidequest.renderer.beat_filter import should_generate
+from sidequest.action_preprocessor import ActionPreprocessor
 from sidequest.slash_commands.tone import register_tone_command
 from sidequest.slash_commands.gm import register_gm_command
 from sidequest.slash_commands.inventory import register_inventory_command
@@ -242,6 +243,9 @@ class Orchestrator:
         from sidequest.game.consequence import WishConsequenceEngine
 
         self._wish_engine = WishConsequenceEngine()
+
+        # Action preprocessor: cleans STT transcripts, reframes per viewer
+        self._action_preprocessor = ActionPreprocessor()
 
         # Active trope system: track turn count and pending escalation beats
         self._narrative_log_hwm: int = len(self.state.narrative_log)
@@ -1077,6 +1081,17 @@ class Orchestrator:
                     return i
         return 0
 
+    def _resolve_character_name(self, player_id: str | None) -> str:
+        """Resolve the character name for a player_id, or empty string if unknown."""
+        if player_id is not None and self.state.characters:
+            for c in self.state.characters:
+                if getattr(c, "player_name", None) == player_id:
+                    return c.name
+        # Fallback: use first character's name if only one exists
+        if self.state.characters:
+            return self.state.characters[0].name
+        return ""
+
     def _sync_prompt_builder_state(self) -> None:
         """Sync mutable orchestrator state into the prompt builder before use."""
         pb = self.prompt_builder
@@ -1251,6 +1266,13 @@ class Orchestrator:
             if cached is not None:
                 return cached
 
+            # Clean STT transcript and reframe per viewer (graceful fallback on failure)
+            char_name = self._resolve_character_name(player_id)
+            if char_name and not player_input.strip().startswith("/"):
+                preprocessed = self._action_preprocessor.preprocess(player_input, char_name)
+                player_input = preprocessed.intent
+                log.info("PREPROCESS: %r → %r", preprocessed.intent[:80], player_input[:80])
+
             route = self._route(player_input)
 
             # Accusation interception — scenario pack mechanic
@@ -1362,6 +1384,13 @@ class Orchestrator:
         if cached is not None:
             yield cached
             return
+
+        # Clean STT transcript and reframe per viewer (graceful fallback on failure)
+        char_name = self._resolve_character_name(player_id)
+        if char_name and not player_input.strip().startswith("/"):
+            preprocessed = self._action_preprocessor.preprocess(player_input, char_name)
+            player_input = preprocessed.intent
+            log.info("PREPROCESS: %r → %r", preprocessed.intent[:80], player_input[:80])
 
         import time as _time
 

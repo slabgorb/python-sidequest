@@ -14,6 +14,7 @@ from typing import Any
 from aiohttp import web, WSMsgType
 
 from sidequest.game.narration_segment import Audience, NarrationSegment
+from sidequest.game.state_delta import compute_state_delta, snapshot_state
 from sidequest.server.protocol import GameMessage, MessageType
 
 log = logging.getLogger(__name__)
@@ -140,6 +141,17 @@ class GameServer:
             backend = LibraryBackend(audio_config=audio_config, base_path=pack_dir)
 
         payload = build_audio_cue_payload(cues, audio_backend=backend)
+
+        # Prefix relative paths with genre static URL so client can fetch directly
+        genre_prefix = f"/genre/{self.genre}" if self.genre else ""
+        if payload.get("music_track") and not payload["music_track"].startswith("/"):
+            payload["music_track"] = f"{genre_prefix}/{payload['music_track']}"
+        if payload.get("sfx_triggers"):
+            payload["sfx_triggers"] = [
+                f"{genre_prefix}/{t}" if not t.startswith("/") else t
+                for t in payload["sfx_triggers"]
+            ]
+
         log.info(
             "AUDIO_CUE: mood=%s, track=%s, sfx=%d triggers",
             payload.get("mood"),
@@ -428,6 +440,9 @@ class GameServer:
         self._processing.add(player_id)
         await self._send_ws(ws, MessageType.THINKING, {"thinking": True})
 
+        # Snapshot state before narration for state_delta computation
+        snap_before = snapshot_state(self.orchestrator.state) if self.orchestrator else {}
+
         # Pre-set render flag so orchestrator's _bg_render skips — server handles renders
         if self.orchestrator is not None:
             self.orchestrator._server_submitted_render = True
@@ -447,9 +462,14 @@ class GameServer:
                     seq += 1
             finally:
                 # NARRATION_END always fires, even on exception
-                await self._send_ws(ws, MessageType.NARRATION_END, {
-                    "player_id": player_id,
-                })
+                narration_end_payload: dict[str, Any] = {"player_id": player_id}
+                # Attach state_delta so client mirror stays in sync
+                if self.orchestrator:
+                    snap_after = snapshot_state(self.orchestrator.state)
+                    delta = compute_state_delta(snap_before, snap_after)
+                    if delta:
+                        narration_end_payload["state_delta"] = delta
+                await self._send_ws(ws, MessageType.NARRATION_END, narration_end_payload)
 
             response = "".join(full_parts)
             log.info("Narration complete: %d chunks, %d chars, response=%s",

@@ -67,15 +67,26 @@
       "max_hp": 12,
       "ac": 0,
       "primary_affinity": "",
+      "rig_hp": 0,
+      "rig_max_hp": 0,
       "inventory": {
         "items": [],
-        "unstructured": [],
+        "unstructured": [
+          "wrench (dried black residue at the head)",
+          "coil of copper wire",
+          "oilskin pouch (machine oil scent)",
+          "black-wrapped waterproof package (wax-resin sealed)"
+        ],
         "gold": 0
       },
       "progression": {
         "affinities": [],
-        "milestones": [],
-        "milestone_count": 0
+        "milestones": [
+          "connection:Recognized the Glass Flat as the only refuge from the constant psychic noise of human minds",
+          "revelation:Recognized that their memory blackouts may not be malfunction — they may be the scars of deliberate removal",
+          "triumph:Used psychic static offensively for the first time — deflected Mira without detection"
+        ],
+        "milestone_count": 3
       },
       "known_abilities": []
     }
@@ -87,6 +98,8 @@
         "name": "Bill",
         "role": "glassboat racer",
         "location": "Glass Flat, near the back of the race line — unconfirmed",
+        "pronouns": "",
+        "appearance": "",
         "description": "Gonzo's friend, possibly the pilot of a battered yellow-hulled glassboat with a patched sail, running near the back of the race pack.",
         "personality": "",
         "backstory": "",
@@ -97,7 +110,7 @@
           "emotional_state": "",
           "goals": []
         },
-        "voice_id": null,
+        "voice_id": 14,
         "disposition": 10,
         "attitude": "neutral",
         "level": 1,
@@ -114,9 +127,42 @@
       {
         "id": "drifter-longcoat-01",
         "name": "Unknown Drifter",
-        "role": "customer",
+        "role": "drifter",
         "location": "near the trade post entrance",
-        "description": "A Drifter in a patchwork longcoat, arguing with nobody visible near the trade post door.",
+        "pronouns": "unknown",
+        "appearance": "Road-worn, indeterminate age, the kind of face that's been sandblasted smooth by Reach weather",
+        "description": "Standing loose and still near the trade post entrance, watching Gonzo close the distance with flat compass-needle attention. Hands at their sides — not reaching, not retreating.",
+        "personality": "",
+        "backstory": "",
+        "dialogue_quirks": [],
+        "relationships": [],
+        "narrative_state": {
+          "situation": "",
+          "emotional_state": "",
+          "goals": []
+        },
+        "voice_id": 47,
+        "disposition": -15,
+        "attitude": "hostile",
+        "level": 1,
+        "hp": 10,
+        "max_hp": 10,
+        "ac": 10,
+        "stats": {},
+        "inventory": {
+          "items": [],
+          "unstructured": [],
+          "gold": 0
+        }
+      },
+      {
+        "id": "mira-01",
+        "name": "Mira",
+        "role": "glassboat sailor",
+        "location": "at the yellow hull's waterline",
+        "pronouns": "she/her",
+        "appearance": "Unknown — not yet encountered in person. Identified only by her yellow-hulled glassboat with a patched sail, moored on the Glass Flat.",
+        "description": "Crouched at the hull's waterline, working a wrench against a runner fitting. Back to Gonzo. Hasn't looked up.",
         "personality": "",
         "backstory": "",
         "dialogue_quirks": [],
@@ -143,15 +189,119 @@
     ],
     "archetypes": []
   },
-  "location": "Krel's Trade Post, edge of the Glass Flat",
+  "location": "Glass Flat, near the yellow hull's far side",
   "time_of_day": "",
-  "quest_log": {},
+  "quest_log": {
+    "uncover_the_gaps": "active",
+    "find_mira": "completed"
+  },
   "notes": [
     "Three sail-rigged glassboats are racing on the Glass Flat, the lead boat running hard on a mylar patchwork sail. The glass plain emits slow, non-human psychic noise distinct from ordinary minds.",
     "Gonzo scanned the Glass Flat with Nini-oculars. A dozen glassboats now visible on the race line. A battered yellow hull with a patched sail runs near the back of the pack — possibly Bill's boat, unconfirmed at this distance. The Glass Flat's subsonic hum intensified through the lenses, as though the plain registered being observed.",
-    "Gonzo turned away from the Glass Flat to face the trade post. A Drifter near the entrance appears to be arguing with the wall — Gonzo's whisper-sense suggests the wall may be answering back, or at least something is."
+    "Gonzo turned away from the Glass Flat to face the trade post. A Drifter near the entrance appears to be arguing with the wall — Gonzo's whisper-sense suggests the wall may be answering back, or at least something is.",
+    "Gonzo stepped outside and made direct psychic contact with the Glass Flat's emanations. The ordinary human whisper-static fell quiet; what replaced it was slower and older — a low resonance of pressure, not words, as though something vast turned its attention toward Gonzo without eyes.",
+    "Gonzo has found that the Glass Flat's ancient emanations suppress the constant whisper-static of nearby human minds — the only place where the psychic noise goes quiet. The vast, slow attention of the plain replaces it with something older and bearable.",
+    "Gonzo is walking the edge of the Glass Flat, using the plain's psychic suppression to find mental quiet. The whisper-static from the trade post — Krel's financial anxiety, the drifter's surface thoughts — fades with distance. Gonzo is actively reviewing their growing mental abilities during a period of psychic expansion.",
+    "Gonzo has clarified the extent of their psychic abilities at the Glass Flat's edge: reception only — surface noise, emotional fragments, mental static from nearby minds. No projection, no precision reading, no control. The Glass Flat's suppression field makes the limits legible by removing the background noise. The unknown Drifter near the trade post remains faintly audible — a smudge of wariness and hunger at the edge of perception.",
+    "Gonzo reached toward the Drifter's mind using the Glass Flat as an amplifier. The plain intensified the attempt — perception snapped outward with unusual force. Fragments received: dust and distance, a number repeated like a prayer, and a recurring sub-name that functions more like a frequency than a word. The Drifter detected the probe and turned to look directly at Gonzo.",
+    "Gonzo is approaching the unknown Drifter. The Drifter watches without moving — hands loose, flat attention fixed on Gonzo. Weathered face, gender ambiguous, a faded Czyåabytrz route-mark tattoo across their collarbone. Whether Gonzo and the Drifter have met before is unknown — memory gaps obscure it.",
+    "Gonzo acknowledged their memory blackouts aloud. The Glass Flat's hum frames the moment. The narrator surfaced lore Krel mentioned about deliberate memory removal — now sitting as a splinter in Gonzo's awareness. The unknown Drifter continues to watch from under a sand-scoured brim.",
+    "Gonzo reached inward for what Mira said about deliberate memory removal. Found only the shape of the memory — clean architectural edges, the same surgical neatness Krel described. The information was taken, not lost. Mira's yellow hull is moored ahead on the Glass Flat.",
+    "Mira's yellow hull is moored approximately a quarter-kilometer out on the Glass Flat, sail furled — no figure visible on or near the boat. Bill died somewhere on the Glass Flat; Mira recovered his body from the plain. The precise location and circumstances of his death are in the same memory gap that took everything else.",
+    "Gonzo is approaching Mira and Bill's boat with intent to steal it. Mira is unaware — focused on repairs, back turned. The hull is moored at the flat's edge. Window of action exists before she notices.",
+    "Gonzo boarded the far side of the hull undetected. The BILL #7 box is locked. The wrench below it shows dried dark residue inconsistent with mechanical work. Mira's repair sounds have ceased — she may have heard the boarding.",
+    "Gonzo is concealed behind the BILL #7 box on deck. The psychic static trick worked — Mira felt unease and moved toward the stern without identifying the source. She has not spotted Gonzo.",
+    "Gonzo examined the wrench closely. The dark residue is not rust — it smears copper-brown under pressure, consistent with dried blood. Mira has stopped moving at the stern.",
+    "Gonzo cracked the BILL #7 box lid. Contents partially visible but not yet retrieved. Mira has gone completely silent at the stern — no movement, no sound. The scrape may have carried.",
+    "The black-wrapped package is waterproofed with wax-resin compound — professional field prep, not casual wrapping. Someone expected it to be somewhere wet or submerged. Mira has made a sound at the stern — a single board creak after extended silence.",
+    "Gonzo dropped off the far rail onto the Glass Flat. The plain amplified the mental static broadcast — whatever stirred at the stern went still. Mira remains aboard, location approximate: stern or waterline. The package is in hand. Gonzo is now on foot on the flat with the stolen contents."
   ],
-  "narrative_log": [],
+  "narrative_log": [
+    {
+      "description": "Gonzo walked the flat's edge to find psychic quiet, using the Glass Flat's suppression field to take stock of their expanding mental abilities away from human noise.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:00:00Z"
+    },
+    {
+      "description": "Standing at the Glass Flat's edge, Gonzo took stock of their psychic limits: receiver, not transmitter. The flat's suppression field stripped the noise away and left the shape of the ability clear — passive, ambient, imprecise. The drifter near the trade post remains a faint smudge of wariness and hunger at the threshold of perception.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:01:00Z"
+    },
+    {
+      "description": "Gonzo used the Glass Flat's amplification field to attempt a directed read on the unknown Drifter. The reach worked — fragments of the Drifter's mind arrived: dust, distance, a repeated number, and a frequency-name running underneath everything. The Drifter felt it and turned.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:02:00Z"
+    },
+    {
+      "description": "Gonzo approached the Drifter who detected the psychic probe. The Drifter holds still and watches — hands loose, tracking without aggression but without warmth. A Czyåabytrz route-mark is tattooed across their collarbone. Gonzo's memory gaps make prior acquaintance unknowable.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:03:00Z"
+    },
+    {
+      "description": "Gonzo acknowledged the blackouts. The Glass Flat's psychic presence surfaced a fragment — not Gonzo's thought — carrying the texture of deliberate erasure. Krel's offhand lore about intentional memory removal now feels like it applies directly.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:04:00Z"
+    },
+    {
+      "description": "Gonzo reached inward for Mira's words and found only the wound — clean edges, deliberate removal. Whatever she said was taken. Her yellow hull sits moored on the Glass Flat ahead.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:05:00Z"
+    },
+    {
+      "description": "Gonzo scanned for Mira — yellow hull sits moored a quarter-kilometer out, empty. Mira is not visible. The knowledge of where and how Bill died on the Flat belongs to the same erased space as everything else connected to her.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:06:00Z"
+    },
+    {
+      "description": "Gonzo moved toward the moored yellow hull. Mira is crouched at the waterline running repairs, back turned, unaware of approach.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:07:00Z"
+    },
+    {
+      "description": "Gonzo climbed the far rail of the yellow hull in silence. Found a locked steel box labeled BILL #7 and a wrench with dried black residue tucked beneath it. Mira stopped working.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:08:00Z"
+    },
+    {
+      "description": "Gonzo grabbed the stained wrench, folded into shadow behind BILL #7, and pushed psychic static into Mira's mind. She felt it as formless unease and moved aft — away from Gonzo, not toward.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:09:00Z"
+    },
+    {
+      "description": "Gonzo emptied the BILL #7 box — copper wire pocketed, oilskin pouch and a wax-resin sealed waterproof package in hand. A board creaked at the stern.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:10:00Z"
+    },
+    {
+      "description": "Gonzo slipped off the far rail onto the Glass Flat and pushed mental static outward — the plain amplified it like a canyon. The movement at the stern stopped. Gonzo is clear of the hull with the wax-sealed package in hand.",
+      "encounter_tags": [],
+      "speaker": null,
+      "entry_type": null,
+      "timestamp": "2026-03-24T00:11:00Z"
+    }
+  ],
   "combat": {
     "in_combat": false,
     "turn_order": [],
@@ -162,17 +312,35 @@
     "active_effects": [],
     "drama_weight": null
   },
+  "chase": {
+    "in_chase": false,
+    "pursuer": null,
+    "quarry": null,
+    "separation": 0,
+    "phase": "setup",
+    "beat_number": 0,
+    "outcome": null,
+    "drama_weight": null,
+    "beats": [],
+    "terrain_tags": [],
+    "active_decision": null,
+    "rig": null
+  },
   "agent_sessions": {
     "narrator": "b5613418-adda-42ff-b61f-b2566c14fb63",
     "combat": "89107c1b-cd29-47f6-b4ce-535dfa8e602d",
     "npc": "dcac8e15-2b61-4e8b-8ca9-6e87595a9ba1",
     "world_state": "ae4f4e6c-a69a-46b9-bfb7-c7183ad1f598"
   },
-  "atmosphere": "Crooked salvaged panels and heat-warped corrugated metal lashed with wire. A hand-painted sign reads KREL'S — WATER FUEL PARTS ARGUMENT.",
+  "atmosphere": "Fused earth hums underfoot — the bell-tone ring of boots on glass fading into the plain's subsonic resonance. The yellow hull rises above to one side. Open flat in every direction. The stern has gone quiet.",
   "points_of_interest": [
     {
-      "name": "Krel's Trade Post",
-      "description": "A crooked structure of salvaged panels and heat-warped corrugated metal, lashed together with wire. Sign advertises water, fuel, parts, and argument — one presumably free."
+      "name": "BILL #7 steel box (empty)",
+      "description": "Lid open, contents removed. The box itself is welded to the deck — not portable."
+    },
+    {
+      "name": "The second wrench",
+      "description": "Tucked hastily under the steel box. Dried black at the head — not rust."
     }
   ],
   "active_stakes": "",
@@ -183,7 +351,20 @@
     "The Glass Flat's psychic emanations intensify when observed through optical instruments, as if the plain is aware of being watched",
     "At least a dozen glassboats race the Glass Flat; the field includes a battered yellow hull running near the back of the pack",
     "Krel's Trade Post offers water, fuel, parts, and argument at the edge of the Glass Flat",
-    "Some Drifters in the Reach appear to communicate with inanimate surfaces — possibly a mutation or psychic bleed from the Glass Flat"
+    "Some Drifters in the Reach appear to communicate with inanimate surfaces — possibly a mutation or psychic bleed from the Glass Flat",
+    "The Glass Flat's psychic emanations suppress ordinary human mind-noise in nearby sensitives, replacing it with a slower, older pressure — vast and attention-like, but without eyes or language",
+    "The Glass Flat's psychic pressure actively suppresses nearby human mind-noise for sensitives like Gonzo — the only known place in the Reach where the constant whisper-static falls silent",
+    "Gonzo's psychic ability is receptive only — surface noise, emotions, fragments from nearby minds; no projection, thought-planting, or mind control; precision reading is not possible, only ambient reception",
+    "The Glass Flat actively amplifies psychic perception in sensitives — directed reaches that would normally fail become possible at the plain's edge",
+    "Some individuals in the Reach can detect psychic contact — the unknown Drifter turned and located Gonzo immediately upon being probed",
+    "The Drifter's mind contains: dust and distance, a number repeated like a mantra, and a sub-verbal frequency that functions as a name or identifier",
+    "The Czyåabytrz is a known drifter route through the Reach; riders mark themselves with route tattoos as identity and navigation history",
+    "Memory removal in the Reach can be deliberate — surgical, leaving clean edges like a wound that healed too neatly; Krel mentioned this at the trade post",
+    "Gonzo's memory gaps are not natural decay — they are deliberate removals with clean surgical edges, the same kind Krel described as intentional",
+    "Someone named Mira is connected to Gonzo's erased past — what she said has been taken, not forgotten",
+    "The yellow-hulled glassboat on the Glass Flat belongs to Mira, not Bill",
+    "Bill died on the Glass Flat — Mira recovered his body from the plain; the circumstances and exact location are unknown to Gonzo, lost to deliberate memory removal",
+    "The dried black residue on the wrench smears copper-brown — consistent with dried blood, not mechanical fluid or rust"
   ],
   "current_region": "",
   "previous_region": "",
@@ -191,7 +372,7 @@
   "discovered_routes": [],
   "active_tropes": [],
   "genie_wishes": [],
-  "last_saved_at": "2026-03-24T23:10:46.925103Z",
+  "last_saved_at": "2026-03-25T03:44:46.785008Z",
   "axis_values": [],
   "inventory_philosophy": {
     "carry_limit": 30,

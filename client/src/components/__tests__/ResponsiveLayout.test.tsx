@@ -2,6 +2,16 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
+// Mock useWhisper to avoid @huggingface/transformers dependency in tests
+vi.mock("@/hooks/useWhisper", () => ({
+  useWhisper: () => ({
+    transcribe: vi.fn().mockResolvedValue(""),
+    status: "ready" as const,
+    loadProgress: 1,
+    isWebGPU: false,
+  }),
+}));
+
 // ---------------------------------------------------------------------------
 // The responsive layout component doesn't exist yet — this is RED phase.
 // These tests define the expected behavior for the GameLayout component

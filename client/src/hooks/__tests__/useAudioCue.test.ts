@@ -31,23 +31,17 @@ afterEach(() => {
 });
 
 // ---------------------------------------------------------------------------
-// Fixtures
+// Fixtures — match server's build_audio_cue_payload format
 // ---------------------------------------------------------------------------
 
 function makeAudioCue(
-  action: "play" | "stop" | "fade",
-  cueType: "music" | "sfx" = "music",
-  url?: string,
-  volume?: number,
+  mood: string | null,
+  musicTrack: string | null = null,
+  sfxTriggers: string[] = [],
 ): GameMessage {
   return {
     type: MessageType.AUDIO_CUE,
-    payload: {
-      action,
-      cue_type: cueType,
-      ...(url !== undefined ? { url } : {}),
-      ...(volume !== undefined ? { volume } : {}),
-    },
+    payload: { mood, music_track: musicTrack, sfx_triggers: sfxTriggers },
     player_id: "server",
   };
 }
@@ -77,55 +71,81 @@ describe("useAudioCue", () => {
     engine.dispose();
   });
 
-  it("plays audio when AUDIO_CUE with action=play is received", () => {
+  it("plays music when AUDIO_CUE has mood + music_track", () => {
     const engine = new AudioEngine();
     const playMusicSpy = vi.spyOn(engine, "playMusic");
 
-    const msg = makeAudioCue("play", "music", "http://localhost/genre/low_fantasy/audio/tavern.mp3", 0.8);
+    const msg = makeAudioCue("tense", "/genre/low_fantasy/audio/tense.mp3");
 
     renderHook(() => useAudioCue([msg], engine));
 
     expect(playMusicSpy).toHaveBeenCalledWith(
-      "http://localhost/genre/low_fantasy/audio/tavern.mp3",
+      "/genre/low_fantasy/audio/tense.mp3",
       expect.any(Number),
     );
     engine.dispose();
   });
 
-  it("stops audio when AUDIO_CUE with action=stop is received", () => {
+  it("deduplicates same mood — no re-trigger", () => {
     const engine = new AudioEngine();
-    const stopMusicSpy = vi.spyOn(engine, "stopMusic");
+    const playMusicSpy = vi.spyOn(engine, "playMusic");
 
-    const playMsg = makeAudioCue("play", "music", "http://localhost/genre/low_fantasy/audio/tavern.mp3");
-    const stopMsg = makeAudioCue("stop", "music");
+    const msg1 = makeAudioCue("tense", "/genre/low_fantasy/audio/tense.mp3");
+    const msg2 = makeAudioCue("tense", "/genre/low_fantasy/audio/tense.mp3");
 
     const { rerender } = renderHook(
       ({ msgs }) => useAudioCue(msgs, engine),
-      { initialProps: { msgs: [playMsg] } },
+      { initialProps: { msgs: [msg1] } },
     );
 
-    // Now stop
-    rerender({ msgs: [playMsg, stopMsg] });
+    rerender({ msgs: [msg1, msg2] });
 
-    expect(stopMusicSpy).toHaveBeenCalled();
+    expect(playMusicSpy).toHaveBeenCalledTimes(1);
     engine.dispose();
   });
 
-  it("handles music and sfx as separate channels", () => {
+  it("plays new track when mood changes", () => {
+    const engine = new AudioEngine();
+    const playMusicSpy = vi.spyOn(engine, "playMusic");
+
+    const msg1 = makeAudioCue("tense", "/genre/low_fantasy/audio/tense.mp3");
+    const msg2 = makeAudioCue("calm", "/genre/low_fantasy/audio/calm.mp3");
+
+    const { rerender } = renderHook(
+      ({ msgs }) => useAudioCue(msgs, engine),
+      { initialProps: { msgs: [msg1] } },
+    );
+
+    rerender({ msgs: [msg1, msg2] });
+
+    expect(playMusicSpy).toHaveBeenCalledTimes(2);
+    expect(playMusicSpy).toHaveBeenLastCalledWith("/genre/low_fantasy/audio/calm.mp3", expect.any(Number));
+    engine.dispose();
+  });
+
+  it("plays SFX triggers", () => {
+    const engine = new AudioEngine();
+    const playSfxSpy = vi.spyOn(engine, "playSfx");
+
+    const msg = makeAudioCue(null, null, ["/genre/low_fantasy/audio/sword_clash.mp3"]);
+
+    renderHook(() => useAudioCue([msg], engine));
+
+    expect(playSfxSpy).toHaveBeenCalledWith("/genre/low_fantasy/audio/sword_clash.mp3");
+    engine.dispose();
+  });
+
+  it("handles music and sfx in same cue", () => {
     const engine = new AudioEngine();
     const playMusicSpy = vi.spyOn(engine, "playMusic");
     const playSfxSpy = vi.spyOn(engine, "playSfx");
 
-    const musicMsg = makeAudioCue("play", "music", "http://localhost/audio/music.mp3", 0.7);
-    const sfxMsg = makeAudioCue("play", "sfx", "http://localhost/audio/sfx.mp3", 1.0);
+    const msg = makeAudioCue("combat", "/genre/low_fantasy/audio/battle.mp3", ["/genre/low_fantasy/audio/clash.mp3"]);
 
-    renderHook(() => useAudioCue([musicMsg, sfxMsg], engine));
+    renderHook(() => useAudioCue([msg], engine));
 
-    expect(playMusicSpy).toHaveBeenCalledWith(
-      "http://localhost/audio/music.mp3",
-      expect.any(Number),
-    );
-    expect(playSfxSpy).toHaveBeenCalledWith("http://localhost/audio/sfx.mp3");
+    expect(playMusicSpy).toHaveBeenCalledWith("/genre/low_fantasy/audio/battle.mp3", expect.any(Number));
+    expect(playSfxSpy).toHaveBeenCalledWith("/genre/low_fantasy/audio/clash.mp3");
     engine.dispose();
   });
 
@@ -141,9 +161,9 @@ describe("useAudioCue", () => {
     engine.dispose();
   });
 
-  it("handles missing URL gracefully (no crash)", () => {
+  it("handles missing music_track gracefully (no crash)", () => {
     const engine = new AudioEngine();
-    const msg = makeAudioCue("play", "music", undefined, 0.8);
+    const msg = makeAudioCue("ambient", null);
 
     // Should not throw
     expect(() => {
@@ -152,30 +172,34 @@ describe("useAudioCue", () => {
     engine.dispose();
   });
 
-  it("fade action calls stopMusic with fade duration", () => {
-    const engine = new AudioEngine();
-    const stopMusicSpy = vi.spyOn(engine, "stopMusic");
-
-    const playMsg = makeAudioCue("play", "music", "http://localhost/audio/ambient.mp3", 0.8);
-    const fadeMsg = makeAudioCue("fade", "music");
-
-    const { rerender } = renderHook(
-      ({ msgs }) => useAudioCue(msgs, engine),
-      { initialProps: { msgs: [playMsg] } },
-    );
-
-    rerender({ msgs: [playMsg, fadeMsg] });
-
-    expect(stopMusicSpy).toHaveBeenCalledWith(expect.any(Number));
-    engine.dispose();
-  });
-
   it("does nothing when engine is null", () => {
-    const msg = makeAudioCue("play", "music", "http://localhost/audio/track.mp3");
+    const msg = makeAudioCue("tense", "/genre/low_fantasy/audio/track.mp3");
 
     // Should not throw when engine is null
     expect(() => {
       renderHook(() => useAudioCue([msg], null));
     }).not.toThrow();
+  });
+
+  it("returns nowPlaying with mood and title", () => {
+    const engine = new AudioEngine();
+    const msg = makeAudioCue("tense", "/genre/low_fantasy/audio/tense_exploration.mp3");
+
+    const { result } = renderHook(() => useAudioCue([msg], engine));
+
+    expect(result.current).toEqual({
+      title: "tense exploration",
+      mood: "tense",
+    });
+    engine.dispose();
+  });
+
+  it("returns null when no cues processed", () => {
+    const engine = new AudioEngine();
+
+    const { result } = renderHook(() => useAudioCue([], engine));
+
+    expect(result.current).toBeNull();
+    engine.dispose();
   });
 });
