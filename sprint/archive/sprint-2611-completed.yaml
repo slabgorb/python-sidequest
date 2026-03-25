@@ -1594,3 +1594,8 @@ completed_stories:
     title: Boarding and inter-vehicle action
     points: 3
     completed: '2026-03-24'
+  - id: 59-7
+    epic: ''
+    title: Damage cascade as narrative escalation
+    points: 3
+    completed: '2026-03-24'
