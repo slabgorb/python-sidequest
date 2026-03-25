@@ -118,6 +118,21 @@ npc: >-
   </rule>
   </rules>
 
+chase: >-
+  Chases on the road are the beating heart of this genre. Every chase is
+  vehicular first — engines screaming, metal grinding, dust and smoke.
+  Obstacles are physical and mechanical: oil slicks, wreckage fields,
+  blown bridges, tire shredders. Every obstacle demands a stat check —
+  Grip for control, Nerve for risk, Road Sense for reading the terrain.
+  Failure has mechanical teeth: Speed penalties, Rig HP damage, blown
+  tires. The rig degrades visibly through the chase — what started as a
+  roaring machine ends as a smoking skeleton. Use the beat vocabulary
+  for genre-appropriate obstacles and event descriptions. Crew members
+  act per beat: driver steers, gunner fires, mechanic patches, support
+  assists. Boarding happens when separation is low — war boys on the
+  hood, hands reaching for the wheel. Frame decisions in terms of the
+  road: fuel vs speed, shortcut vs safety, fight vs flight.
+
 world_state: >-
   The road is alive. Track: fuel availability in known areas, faction
   territory and movement, convoy routes and schedules, weather and road
