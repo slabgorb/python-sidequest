@@ -1569,3 +1569,8 @@ completed_stories:
     title: Chase cinematography — narrator rendering modes for chase beats
     points: 5
     completed: '2026-03-25'
+  - id: 57-32
+    epic: ''
+    title: "WIRING: WebRTC signaling through game server — VOICE_SIGNAL relay between browser peers"
+    points: 2
+    completed: '2026-03-24'
